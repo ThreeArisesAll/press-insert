@@ -10,6 +10,7 @@ import { useEscKeyInterceptor } from "./hooks/useEscKeyInterceptor";
 import { useGlobalAppShortcuts } from "./hooks/useGlobalAppShortcuts";
 import { useQuickInsertKeyHandler } from "./hooks/useQuickInsertKeyHandler";
 import { useNotificationStore } from "./store";
+import { errorMessage } from "./utils/errors";
 
 interface ShortcutLayerProps {
   children: React.ReactNode;
@@ -42,7 +43,7 @@ export function ShortcutLayer({
 
   useQuickInsertKeyHandler({
     onError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       enqueueNotification({ message: message || "Failed to insert content.", type: "error" });
     },
   });

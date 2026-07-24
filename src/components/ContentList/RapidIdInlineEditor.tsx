@@ -5,6 +5,7 @@ import { useIsPro } from "../../store/useLicenseStore";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { useNotificationStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
+import { errorMessage } from "../../utils/errors";
 import type { Content } from "../../types";
 
 const MAX_RAPID_ID = 9007199254740991;
@@ -53,7 +54,7 @@ export const RapidIdInlineEditor: React.FC<RapidIdInlineEditorProps> = ({ conten
         .updateContent(content.id, { rapid_id: updated.rapid_id, updated_at: updated.updated_at });
       setIsEditingRapidId(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       useNotificationStore
         .getState()
         .enqueue({

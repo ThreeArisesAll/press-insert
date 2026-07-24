@@ -7,6 +7,7 @@ import type {
   AiValidateProviderResult,
 } from "../../../../types";
 import { useI18n } from "../../../../i18n";
+import { errorMessage } from "../../../../utils/errors";
 import {
   createProviderDraft,
   generateProviderDefaultName,
@@ -149,7 +150,7 @@ export const AiActionProviders: React.FC<AiActionProvidersProps> = ({ config, on
           : result.error || "Validation failed.",
       }));
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       setValidationMessages((prev) => ({ ...prev, [provider.id]: message }));
     } finally {
       if (timeoutId) clearTimeout(timeoutId);

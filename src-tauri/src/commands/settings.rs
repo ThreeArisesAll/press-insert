@@ -103,8 +103,11 @@ pub fn set_settings(
     coord: CoordinatorState<'_>,
     app: AppHandle,
     mut prefs: UserPreferences,
-) -> Result<(), String> {
-    let packs = coord.style_packs().list().map_err(|e| e.to_string())?;
+) -> Result<(), PressInsertError> {
+    let packs = coord
+        .style_packs()
+        .list()
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     sync_style_pack_preferences(&mut prefs, &packs);
     // Broadcast to all webviews. issue #205: QaPanel runs in an independent webview
     // without HotkeySettingsContext, so it must rely on events to detect hotkey changes;

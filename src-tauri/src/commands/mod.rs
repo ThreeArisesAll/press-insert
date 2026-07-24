@@ -8,6 +8,7 @@ pub(crate) use serde_json::Value;
 pub(crate) use tauri::{AppHandle, Emitter, Manager, Window};
 
 pub(crate) use crate::coordinator::Coordinator;
+pub(crate) use crate::error::PressInsertError;
 pub(crate) use crate::net;
 pub(crate) use crate::permissions::{self, PermissionStatus};
 pub(crate) use crate::persistence::{

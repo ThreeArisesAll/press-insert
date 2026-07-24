@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { getHotkeyCapability, getSettings, isTauri, setSettings } from "../lib/ipc";
 import type { HotkeyCapability, UserPreferences } from "../lib/types";
 import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
+import { errorMessage } from "../utils/errors";
 
 interface HotkeySettingsContextValue {
   prefs: UserPreferences | null;
@@ -13,8 +14,6 @@ interface HotkeySettingsContextValue {
 }
 
 const HotkeySettingsContext = createContext<HotkeySettingsContextValue | null>(null);
-
-const errorMessage = (error: unknown) => String(error instanceof Error ? error.message : error);
 
 export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<UserPreferences | null>(null);

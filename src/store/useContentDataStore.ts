@@ -11,6 +11,7 @@
 
 import { create } from "zustand";
 import { getContentsBulk, transferContentToLibrary } from "../api";
+import { errorMessage } from "../utils/errors";
 
 import { updateCollectionItemWithTimestamp } from "./shared/updateCollectionItem";
 import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
@@ -151,7 +152,7 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
       return { ok: true as const };
     } catch (error) {
       console.error("Failed to transfer contents between libraries:", error);
-      const errorMessage = error instanceof Error ? error.message : "Failed to transfer content";
+      const errorMsg = errorMessage(error) || "Failed to transfer content";
 
       try {
         const refreshedContents = await getContentsBulk(affectedLibraryIds);
@@ -171,7 +172,7 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
         get().setSelectedContentId(originalSelectedContentId);
       }
 
-      return { ok: false as const, reason: "api-error" as const, message: errorMessage };
+      return { ok: false as const, reason: "api-error" as const, message: errorMsg };
     } finally {
       for (const contentId of movableContentIds) {
         inFlightTransferContentIds.delete(contentId);

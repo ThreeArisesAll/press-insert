@@ -8,6 +8,7 @@ import { DefaultThumbnail } from "../DefaultThumbnail";
 import { Refresh } from "../Icon";
 import { Tooltip } from "../Tooltip";
 import { resolveMediaSrc } from "../../utils/mediaSrc";
+import { errorMessage } from "../../utils/errors";
 import { openExternal } from "../../lib/ipc";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { FadeTruncate } from "./FadeTruncate";
@@ -56,7 +57,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
       const updated = await updateContentThumbnail(content.id, savedPath);
       useContentDataStore.getState().updateContent(content.id, updated);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       useNotificationStore.getState().enqueue({ message, type: "error" });
       setIsRefreshingThumbnail(false);
     }

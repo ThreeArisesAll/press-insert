@@ -1,5 +1,6 @@
 import { resolveDirectInsertTemplateValues, type DirectInsertTemplateValuesRequest } from "../api";
 import { useTemplateVariablesStore } from "../store";
+import { errorMessage } from "../utils/errors";
 
 const inFlightRequestIds = new Set<string>();
 
@@ -20,7 +21,7 @@ export async function handleDirectInsertTemplateValuesRequest(
     const values = await useTemplateVariablesStore.getState().requestVariables(payload.variables, "detached");
     await resolveDirectInsertTemplateValues(requestId, values);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessage(error);
     try {
       await resolveDirectInsertTemplateValues(requestId, null, message);
     } catch (resolveError) {

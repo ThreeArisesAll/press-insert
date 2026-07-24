@@ -1,5 +1,9 @@
 /** Unified API re-exports — import from "../api", not individual domain files. */
 
+// Error handling
+export { normalizeError, errorMessage } from "../utils/errors";
+export type { PressInsertErrorKind, StructuredError } from "../utils/errors";
+
 // Types
 export type {
   ContentPositionUpdateItem,

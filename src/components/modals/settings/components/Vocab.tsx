@@ -16,11 +16,10 @@ import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "..
 import { Btn, Card } from "./shared";
 import { STYLES } from "../constants";
 import { EVENT_VOCAB_UPDATED } from "../../../../constants/tauriEvents";
+import { errorMessage as errMessage } from "../../../../utils/errors";
 
 const NEW_PRESET_DRAFT_ID = "__new__";
 const NUM_TOKEN = "{num}";
-const errMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
-
 function isSupportedCorrectionRule(pattern: string, replacement: string) {
   if (!pattern) return false;
   const tokenCount = pattern.split(NUM_TOKEN).length - 1;

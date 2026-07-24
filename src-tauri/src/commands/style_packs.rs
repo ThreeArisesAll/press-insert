@@ -64,12 +64,12 @@ pub(crate) fn activate_builtin_style_mode(
 // ─────────────────────────── style packs ───────────────────────────
 
 #[tauri::command]
-pub fn list_style_packs(coord: CoordinatorState<'_>) -> Result<Vec<StylePack>, String> {
+pub fn list_style_packs(coord: CoordinatorState<'_>) -> Result<Vec<StylePack>, PressInsertError> {
     let prefs = coord.prefs().get();
     coord
         .style_packs()
         .list_with_active(&prefs.active_style_pack_id)
-        .map_err(|e| e.to_string())
+        .map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
 #[tauri::command]
@@ -77,7 +77,7 @@ pub fn create_style_pack_from_template(
     coord: CoordinatorState<'_>,
     app: AppHandle,
     template: StylePack,
-) -> Result<StylePack, String> {
+) -> Result<StylePack, PressInsertError> {
     log::info!(
         "[style-pack] command create_from_template name={} base_mode={:?}",
         template.name,
@@ -86,7 +86,7 @@ pub fn create_style_pack_from_template(
     let created = coord
         .style_packs()
         .create_from_template(template)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     let prefs = coord.prefs().get();
     let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
     Ok(created)
@@ -97,7 +97,7 @@ pub fn save_style_pack(
     coord: CoordinatorState<'_>,
     app: AppHandle,
     style_pack: StylePack,
-) -> Result<StylePack, String> {
+) -> Result<StylePack, PressInsertError> {
     log::info!(
         "[style-pack] command save id={} kind={:?} base_mode={:?}",
         style_pack.id,
@@ -107,7 +107,7 @@ pub fn save_style_pack(
     let saved = coord
         .style_packs()
         .upsert(style_pack)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     if saved.kind == StylePackKind::Builtin {
         let prefs = coord.prefs().get();
         let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
@@ -119,7 +119,7 @@ pub fn save_style_pack(
 pub fn preview_style_pack_runtime(
     coord: CoordinatorState<'_>,
     style_pack: StylePack,
-) -> Result<StylePackRuntimeDiagnostics, String> {
+) -> Result<StylePackRuntimeDiagnostics, PressInsertError> {
     log::info!(
         "[style-pack] command preview_runtime id={} base_mode={:?} prompt_chars={}",
         style_pack.id,
@@ -134,8 +134,8 @@ pub fn set_active_style_pack(
     coord: CoordinatorState<'_>,
     app: AppHandle,
     id: String,
-) -> Result<StylePack, String> {
-    activate_style_pack_by_id(&coord, &app, &id)
+) -> Result<StylePack, PressInsertError> {
+    Ok(activate_style_pack_by_id(&coord, &app, &id)?)
 }
 
 #[tauri::command]
@@ -144,7 +144,7 @@ pub fn set_style_pack_enabled(
     app: AppHandle,
     id: String,
     enabled: bool,
-) -> Result<Vec<StylePack>, String> {
+) -> Result<Vec<StylePack>, PressInsertError> {
     log::info!(
         "[style-pack] command set_enabled requested id={} enabled={}",
         id,
@@ -153,7 +153,7 @@ pub fn set_style_pack_enabled(
     coord
         .style_packs()
         .set_enabled(&id, enabled)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     let mut prefs = coord.prefs().get();
     if !enabled && prefs.active_style_pack_id == id {
         prefs.active_style_pack_id = default_active_style_pack_id();
@@ -162,7 +162,7 @@ pub fn set_style_pack_enabled(
     coord
         .style_packs()
         .list_with_active(&prefs.active_style_pack_id)
-        .map_err(|e| e.to_string())
+        .map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
 #[tauri::command]
@@ -170,12 +170,12 @@ pub fn reset_builtin_style_pack(
     coord: CoordinatorState<'_>,
     app: AppHandle,
     id: String,
-) -> Result<StylePack, String> {
+) -> Result<StylePack, PressInsertError> {
     log::info!("[style-pack] command reset_builtin requested id={id}");
     let saved = coord
         .style_packs()
         .reset_builtin(&id)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     let prefs = coord.prefs().get();
     let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
     Ok(saved)
@@ -186,13 +186,13 @@ pub fn delete_style_pack(
     coord: CoordinatorState<'_>,
     app: AppHandle,
     id: String,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     let mut prefs = coord.prefs().get();
     log::info!("[style-pack] command delete requested id={id}");
     coord
         .style_packs()
         .remove_custom(&id)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     if prefs.active_style_pack_id == id {
         prefs.active_style_pack_id = default_active_style_pack_id();
         let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
@@ -206,14 +206,14 @@ pub fn delete_style_pack(
 pub fn import_style_pack_from_zip(
     coord: CoordinatorState<'_>,
     zip_path: String,
-) -> Result<StylePack, String> {
+) -> Result<StylePack, PressInsertError> {
     log::info!("[style-pack] command import requested zip_path={zip_path}");
     let safe_path = crate::file_utils::validate_user_path(&zip_path, true)?;
     crate::file_utils::require_extension(&safe_path, &["zip"])?;
     coord
         .style_packs()
         .import_from_zip(&safe_path)
-        .map_err(|e| e.to_string())
+        .map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
 #[tauri::command]
@@ -221,7 +221,7 @@ pub fn export_style_pack_to_zip(
     coord: CoordinatorState<'_>,
     id: String,
     target_path: String,
-) -> Result<String, String> {
+) -> Result<String, PressInsertError> {
     log::info!(
         "[style-pack] command export requested id={} target_path={}",
         id,
@@ -232,7 +232,7 @@ pub fn export_style_pack_to_zip(
     coord
         .style_packs()
         .export_to_zip(&id, &safe_path)
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     Ok(safe_path.to_string_lossy().to_string())
 }
 
@@ -243,8 +243,9 @@ pub fn set_default_polish_mode(
     coord: CoordinatorState<'_>,
     app: AppHandle,
     mode: PolishMode,
-) -> Result<(), String> {
-    activate_builtin_style_mode(&coord, &app, mode)
+) -> Result<(), PressInsertError> {
+    let _ = activate_builtin_style_mode(&coord, &app, mode)?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -253,7 +254,7 @@ pub fn set_style_enabled(
     app: AppHandle,
     mode: PolishMode,
     enabled: bool,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     let _ = set_style_pack_enabled(coord, app, builtin_style_pack_id(mode).to_string(), enabled)?;
     Ok(())
 }

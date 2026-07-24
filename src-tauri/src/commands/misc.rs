@@ -49,15 +49,16 @@ pub fn get_windows_ime_status() -> WindowsImeStatus {
 }
 
 #[tauri::command]
-pub fn list_microphone_devices() -> Result<Vec<crate::recorder::MicrophoneDevice>, String> {
-    crate::recorder::list_input_devices().map_err(|e| e.to_string())
+pub fn list_microphone_devices() -> Result<Vec<crate::recorder::MicrophoneDevice>, PressInsertError>
+{
+    crate::recorder::list_input_devices().map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
 #[tauri::command]
 pub async fn start_microphone_level_monitor(
     app: AppHandle,
     device_name: String,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<MicrophoneMonitorState>();
         if let Some(existing) = state.lock().take() {
@@ -78,12 +79,12 @@ pub async fn start_microphone_level_monitor(
         });
         let (recorder, _runtime_errors, _archive_active) =
             Recorder::start(microphone_device_name, consumer, level_handler, None)
-                .map_err(|e| e.to_string())?;
+                .map_err(|e| PressInsertError::Internal(e.to_string()))?;
         *state.lock() = Some(recorder);
         Ok(())
     })
     .await
-    .map_err(|e| format!("start microphone monitor task failed: {e}"))?
+    .map_err(|e| PressInsertError::Internal(format!("start microphone monitor task failed: {e}")))?
 }
 
 #[tauri::command]

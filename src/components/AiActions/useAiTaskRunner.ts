@@ -16,6 +16,7 @@ import { CONTENT_TYPE } from "../../constants/contentType";
 import { resolveOptionProvider, getUnboundProviderMessage } from "./menuOptions";
 import { customUserTemplateHasInputPlaceholder, resolveCustomPromptPayload } from "./templates";
 import { getFriendlyErrorMessage, resolveSourceText } from "./utils";
+import { errorMessage } from "../../utils/errors";
 import type { AiMenuOption, AiActionsProps, PendingResultAction } from "./types";
 
 interface UseAiTaskRunnerParams {
@@ -201,7 +202,7 @@ export function useAiTaskRunner({
         setActiveTaskId(started.task_id);
       } catch (error) {
         openPanelForOption(option);
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorMessage(error);
         setIsStreaming(false);
         setActiveTaskId(null);
         setErrorState({ code: ERROR_CODE_REQUEST, message });

@@ -13,6 +13,7 @@ import {
 } from "../api";
 import { playSound } from "../utils/sound";
 import { transferContentsToLibrary } from "../store/useContentDataStore";
+import { errorMessage } from "../utils/errors";
 
 interface UseLibraryHandlersOptions {
   libraryById: Map<LibraryId, Library>;
@@ -40,9 +41,9 @@ export function useLibraryHandlers({
         useLibraryStore.getState().createLibrary(createdLibrary);
         setSelectedLibraryId(createdLibrary.id);
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-        console.error("Failed to create library:", errorMessage);
-        throw new Error(errorMessage);
+        const errorMessageVal = errorMessage(error);
+        console.error("Failed to create library:", errorMessageVal);
+        throw new Error(errorMessageVal);
       }
     },
     [setSelectedLibraryId],
@@ -56,7 +57,7 @@ export function useLibraryHandlers({
         .updateLibrary(id, { name: updatedLibrary.name, updated_at: updatedLibrary.updated_at });
     } catch (error) {
       console.error("Failed to rename library:", error);
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       useNotificationStore.getState().enqueue({ message: `Failed to rename library: ${message}`, type: "error" });
     }
   }, []);
@@ -68,7 +69,7 @@ export function useLibraryHandlers({
       useContentDataStore.getState().removeContentsByLibrary(id);
     } catch (error) {
       console.error("Failed to delete library:", error);
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       useNotificationStore.getState().enqueue({ message: `Failed to delete library: ${message}`, type: "error" });
     }
   }, []);
@@ -123,7 +124,7 @@ export function useLibraryHandlers({
       libraryState.setLibraries(updatedLibraries);
     } catch (error) {
       console.error("Failed to reorder libraries:", error);
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       useNotificationStore.getState().enqueue({ message: `Failed to reorder library: ${message}`, type: "error" });
     }
   }, []);

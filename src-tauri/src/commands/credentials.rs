@@ -79,48 +79,62 @@ fn configured(field: &Option<String>) -> bool {
 }
 
 #[tauri::command]
-pub fn set_credential(window: Window, account: String, value: String) -> Result<(), String> {
+pub fn set_credential(
+    window: Window,
+    account: String,
+    value: String,
+) -> Result<(), PressInsertError> {
     ensure_main_window(&window)?;
     let acc = parse_account(&account)?;
     if value.is_empty() {
-        CredentialsVault::remove(acc).map_err(|e| e.to_string())?;
+        CredentialsVault::remove(acc).map_err(|e| PressInsertError::Internal(e.to_string()))?;
     } else {
-        CredentialsVault::set(acc, &value).map_err(|e| e.to_string())?;
+        CredentialsVault::set(acc, &value)
+            .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     }
     let _ = window.emit(crate::events::CREDENTIALS_CHANGED, ());
     Ok(())
 }
 
 #[tauri::command]
-pub async fn set_active_asr_provider(provider: String) -> Result<(), String> {
-    CredentialsVault::set_active_asr_provider(&provider).map_err(|e| e.to_string())
+pub async fn set_active_asr_provider(provider: String) -> Result<(), PressInsertError> {
+    CredentialsVault::set_active_asr_provider(&provider)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
 #[tauri::command]
-pub fn set_active_llm_provider(provider: String) -> Result<(), String> {
-    CredentialsVault::set_active_llm_provider(&provider).map_err(|e| e.to_string())
+pub fn set_active_llm_provider(provider: String) -> Result<(), PressInsertError> {
+    CredentialsVault::set_active_llm_provider(&provider)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
 #[tauri::command]
-pub fn read_credential(window: Window, account: String) -> Result<Option<String>, String> {
+pub fn read_credential(
+    window: Window,
+    account: String,
+) -> Result<Option<String>, PressInsertError> {
     ensure_main_window(&window)?;
     let acc = parse_account(&account)?;
-    CredentialsVault::get(acc).map_err(|e| e.to_string())
+    CredentialsVault::get(acc).map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
-fn ensure_main_window(window: &Window) -> Result<(), String> {
+fn ensure_main_window(window: &Window) -> Result<(), PressInsertError> {
     if window.label() == "main" {
         Ok(())
     } else {
-        Err("credential access is only allowed from the main window".to_string())
+        Err(PressInsertError::PermissionDenied(
+            "credential access is only allowed from the main window".into(),
+        ))
     }
 }
 
-fn parse_account(s: &str) -> Result<CredentialAccount, String> {
+fn parse_account(s: &str) -> Result<CredentialAccount, PressInsertError> {
     // ponytail: reverse lookup of keyring_account() — auto-adapts when variants are added
     CredentialAccount::all()
         .iter()
         .find(|a| a.keyring_account() == s)
         .copied()
-        .ok_or_else(|| format!("unknown account: {s}"))
+        .ok_or_else(|| PressInsertError::Validation {
+            message: format!("unknown account: {s}"),
+        })
 }

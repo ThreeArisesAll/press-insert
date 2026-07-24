@@ -13,6 +13,7 @@ import { useLicenseStore, useIsPro } from "../store/useLicenseStore";
 import type { License } from "../types";
 import { detectOS } from "../lib/detectOS";
 import { purchasePro, restorePurchases } from "../api";
+import { errorMessage } from "../utils/errors";
 
 export interface LicenseManagerProps {
   onClose?: () => void;
@@ -51,10 +52,7 @@ function normalizeActivationErrorCasing(message: string): string {
 }
 
 function formatActivationErrorMessage(error: unknown): string {
-  const rawMessage =
-    error instanceof Error ? error.message
-    : typeof error === "string" ? error
-    : "";
+  const rawMessage = errorMessage(error);
   const message = rawMessage.trim();
 
   if (!message) {
@@ -99,7 +97,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
         await refreshLicenseLifecycle();
       } catch (error) {
         if (!cancelled) {
-          const errorMsg = error instanceof Error ? error.message : "Failed to load license info";
+          const errorMsg = errorMessage(error) || "Failed to load license info";
           setMessage({ type: "error", text: errorMsg });
         }
       } finally {
@@ -160,7 +158,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
         setMessage({ type: "error", text: result.message });
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message : t("license.purchaseFailed");
+      const msg = errorMessage(error) || t("license.purchaseFailed");
       setMessage({ type: "error", text: msg });
     } finally {
       setIsPurchasing(false);
@@ -175,7 +173,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
       await refreshLicenseLifecycle();
       setMessage({ type: "success", text: t("license.restoreSuccess") });
     } catch (error) {
-      const msg = error instanceof Error ? error.message : t("license.restoreFailed");
+      const msg = errorMessage(error) || t("license.restoreFailed");
       setMessage({ type: "error", text: msg });
     } finally {
       setIsRestoring(false);

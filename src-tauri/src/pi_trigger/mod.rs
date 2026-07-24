@@ -32,6 +32,7 @@ mod macos_impl;
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 
+use crate::error::PressInsertError;
 use crate::events::{PI_DIRECT_INSERT_CLEARED, PI_INSERT_SUCCESS, PI_LOOKUP_FAILED};
 use types::{
     validate_resolve_input, DirectInsertTemplateValuesRequest,
@@ -168,14 +169,14 @@ pub async fn resolve_pi_direct_insert_template_values(
     input: ResolveDirectInsertTemplateValuesInput,
     pending_store: tauri::State<'_, PendingTemplateJobStore>,
     app_handle: AppHandle,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     use insert::execute_trigger_job_phase2;
 
     // H-1: Validate frontend input at the IPC trust boundary before any state
     // mutation. If validation fails, the pending job stays in the store with
     // its capture guard — the guard drops when the job is eventually evicted.
     if let Err(e) = validate_resolve_input(&input) {
-        return Err(e);
+        return Err(e.into());
     }
 
     let pending_job = match pending_store.remove(&input.request_id)? {
@@ -183,7 +184,7 @@ pub async fn resolve_pi_direct_insert_template_values(
         None => {
             // Job not found or expired — it was already evicted, and its
             // capture guard already dropped. No manual resume needed.
-            return Err("Template request not found or already resolved.".to_string());
+            return Err("Template request not found or already resolved.".into());
         }
     };
 
@@ -268,7 +269,7 @@ pub async fn resolve_pi_direct_insert_template_values(
 #[tauri::command]
 pub fn check_pending_template_requests(
     pending_store: tauri::State<'_, PendingTemplateJobStore>,
-) -> Result<Vec<DirectInsertTemplateValuesRequest>, String> {
+) -> Result<Vec<DirectInsertTemplateValuesRequest>, PressInsertError> {
     let requests = pending_store.peek_pending_requests()?;
     Ok(requests)
 }

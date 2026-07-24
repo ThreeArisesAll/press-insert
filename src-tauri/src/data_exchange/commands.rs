@@ -8,6 +8,7 @@ use super::export::{
 use super::helpers::{acquire_data_transfer_lock, normalize_missing_media_policy};
 use super::import::{detect_and_normalize_import_input, run_import, validate_payload};
 use super::types::*;
+use crate::error::PressInsertError;
 use crate::services::is_premium_entitled;
 
 /// Export custom libraries to a ZIP file at the specified path.
@@ -15,12 +16,12 @@ use crate::services::is_premium_entitled;
 pub async fn export_custom_libraries_to_file(
     app_handle: AppHandle,
     input: ExportCustomLibrariesToFileInput,
-) -> Result<ExportCustomLibrariesToFileResult, String> {
+) -> Result<ExportCustomLibrariesToFileResult, PressInsertError> {
     let _lock_guard = acquire_data_transfer_lock()?;
     ensure_data_transfer_license_active(&app_handle, "export")?;
-    let fail = |code: &str, error: String| -> String {
+    let fail = |code: &str, error: String| -> PressInsertError {
         emit_failed(&app_handle, "export", code, &error);
-        error
+        PressInsertError::from(error)
     };
     let missing_media_policy =
         match normalize_missing_media_policy(input.missing_media_policy.as_deref()) {
@@ -79,7 +80,7 @@ pub async fn export_custom_libraries_to_file(
 pub async fn detect_import_json_format(
     app_handle: AppHandle,
     input: DetectImportJsonFormatInput,
-) -> Result<DetectImportJsonFormatResult, String> {
+) -> Result<DetectImportJsonFormatResult, PressInsertError> {
     let _lock_guard = acquire_data_transfer_lock()?;
     ensure_data_transfer_license_active(&app_handle, "import")?;
     emit_progress(
@@ -121,13 +122,13 @@ pub async fn detect_import_json_format(
 pub async fn import_custom_libraries_json(
     app_handle: AppHandle,
     input: ImportCustomLibrariesJsonInput,
-) -> Result<ImportCustomLibrariesJsonResult, String> {
+) -> Result<ImportCustomLibrariesJsonResult, PressInsertError> {
     let _lock_guard = acquire_data_transfer_lock()?;
     ensure_data_transfer_license_active(&app_handle, "import")?;
     let mode = input.mode;
-    let fail = |code: &str, error: String| -> String {
+    let fail = |code: &str, error: String| -> PressInsertError {
         emit_failed(&app_handle, "import", code, &error);
-        error
+        PressInsertError::from(error)
     };
 
     emit_progress(&app_handle, "import", "parse", 0, 1, "Parsing import file");

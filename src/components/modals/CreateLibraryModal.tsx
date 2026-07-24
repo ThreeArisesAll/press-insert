@@ -5,6 +5,7 @@ import ModalAlert from "./common/ModalAlert";
 import { useI18n } from "../../i18n";
 import { MAX_LIBRARY_NAME } from "../../constants/limits";
 import { playSound } from "../../utils/sound";
+import { errorMessage } from "../../utils/errors";
 
 export interface CreateLibraryModalProps {
   isOpen: boolean;
@@ -53,7 +54,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
       setLibraryName("");
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create library");
+      setError(errorMessage(err) || "Failed to create library");
     } finally {
       setIsCreating(false);
     }

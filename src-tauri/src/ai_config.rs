@@ -1,3 +1,4 @@
+use crate::error::PressInsertError;
 use crate::secure_storage::{KeyringSecretStore, SecretStore};
 use serde::Deserialize;
 use serde_json::Value;
@@ -314,8 +315,13 @@ fn set_ai_engine_config_with_store<S: SecretStore>(
 
 /// Get the AI engine configuration from secure storage.
 #[tauri::command]
-pub async fn get_ai_engine_config(app_handle: AppHandle) -> Result<Option<String>, String> {
-    get_ai_engine_config_with_store(&app_handle, &KeyringSecretStore)
+pub async fn get_ai_engine_config(
+    app_handle: AppHandle,
+) -> Result<Option<String>, PressInsertError> {
+    Ok(get_ai_engine_config_with_store(
+        &app_handle,
+        &KeyringSecretStore,
+    )?)
 }
 
 /// Save the AI engine configuration to secure storage.
@@ -323,8 +329,9 @@ pub async fn get_ai_engine_config(app_handle: AppHandle) -> Result<Option<String
 pub async fn set_ai_engine_config(
     app_handle: AppHandle,
     input: SetAiEngineConfigInput,
-) -> Result<(), String> {
-    set_ai_engine_config_with_store(&app_handle, input, &KeyringSecretStore)
+) -> Result<(), PressInsertError> {
+    set_ai_engine_config_with_store(&app_handle, input, &KeyringSecretStore)?;
+    Ok(())
 }
 
 #[cfg(test)]

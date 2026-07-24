@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
 import { isTauri } from "../../../../lib/ipc";
+import { errorMessage } from "../../../../utils/errors";
 import { Toggle } from "../../ui/Toggle";
 import { STYLES } from "../constants";
 
@@ -47,7 +48,7 @@ export function Autostart() {
     } catch (err) {
       console.error("[autostart] toggle failed", err);
       setEnabled(!next);
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     }
   };
 

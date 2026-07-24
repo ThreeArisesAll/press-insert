@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useI18n } from "../../i18n";
+import { errorMessage } from "../../utils/errors";
 import {
   detectImportJsonFormat,
   exportCustomLibrariesToFile,
@@ -39,20 +40,9 @@ export interface LibraryImportExportWizardModalProps {
   isProUser?: boolean;
 }
 
+/** Extract a non-empty error message, falling back to `fallback` when blank. */
 function extractErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message;
-  }
-  if (typeof error === "string" && error.trim()) {
-    return error;
-  }
-  if (typeof error === "object" && error !== null && "message" in error) {
-    const message = (error as { message?: unknown }).message;
-    if (typeof message === "string" && message.trim()) {
-      return message;
-    }
-  }
-  return fallback;
+  return errorMessage(error).trim() || fallback;
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
@@ -154,7 +144,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
       } catch (listenError) {
         if (mounted) {
           setIsRunning(false);
-          setError(listenError instanceof Error ? listenError.message : "Failed to subscribe to data transfer events.");
+          setError(errorMessage(listenError) || "Failed to subscribe to data transfer events.");
         }
       }
     };

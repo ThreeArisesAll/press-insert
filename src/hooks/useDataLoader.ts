@@ -9,6 +9,7 @@ import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 import { EVENT_CLIPBOARD_NEW } from "../constants/tauriEvents";
 import { initVideoExtensions } from "../utils/videoCompatibility";
+import { errorMessage } from "../utils/errors";
 
 let globalDataLoaded = false;
 let globalLoadPromise: Promise<void> | null = null;
@@ -102,8 +103,8 @@ export function useDataLoader(): UseDataLoaderReturn {
         setIsLoading(false);
       } catch (err) {
         console.error("[useDataLoader] Failed to load data:", err);
-        const errorMessage = err instanceof Error ? err.message : String(err);
-        setError(errorMessage);
+        const msg = errorMessage(err);
+        setError(msg);
         setIsLoading(false);
       } finally {
         globalLoadPromise = null;

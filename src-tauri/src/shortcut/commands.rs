@@ -10,6 +10,7 @@
 //! * [`multi_token_perform_insert`] — orchestrate the multi-part multi-token insert flow
 //!   (write clipboard parts → simulate paste → restore focus).
 
+use crate::error::PressInsertError;
 use crate::insert_session::{
     derive_focus_target, end_main_window_input_flow, ForegroundWindowInfo, ShortcutGlobalState,
 };
@@ -60,7 +61,7 @@ fn emit_insert_pressed(app: &AppHandle, _shortcut: &Shortcut, event: ShortcutEve
 
 /// Register the Insert key and Ctrl+Alt+I global shortcuts.
 #[tauri::command]
-pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, String> {
+pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, PressInsertError> {
     let shortcut_manager = app_handle.global_shortcut();
 
     // Register Insert key shortcut
@@ -95,7 +96,7 @@ pub async fn register_insert_shortcut(app_handle: AppHandle) -> Result<bool, Str
 
 /// Unregister the Insert key and Ctrl+Alt+I global shortcuts.
 #[tauri::command]
-pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, String> {
+pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, PressInsertError> {
     let shortcut_manager = app_handle.global_shortcut();
 
     shortcut_manager
@@ -119,7 +120,7 @@ pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, S
 pub async fn show_insert_window(
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
-) -> Result<ForegroundWindowInfo, String> {
+) -> Result<ForegroundWindowInfo, PressInsertError> {
     tracing::info!("Starting show_insert_window operation");
     let observed_foreground = get_foreground_window_info_internal();
     let foreground_info = update_target_application_from_observed(
@@ -176,7 +177,7 @@ pub async fn show_insert_window(
 pub async fn hide_insert_window(
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
-) -> Result<bool, String> {
+) -> Result<bool, PressInsertError> {
     let window = app_handle
         .get_webview_window("main")
         .ok_or("Main window not found")?;
@@ -222,7 +223,7 @@ pub async fn hide_insert_window(
 
 /// Get information about the current foreground window (title, handle, focus).
 #[tauri::command]
-pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, String> {
+pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, PressInsertError> {
     Ok(get_foreground_window_info_internal())
 }
 
@@ -230,7 +231,7 @@ pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, St
 #[tauri::command]
 pub async fn get_insert_target_focus_anchor_context(
     state: State<'_, ShortcutGlobalState>,
-) -> Result<Option<FocusAnchorContext>, String> {
+) -> Result<Option<FocusAnchorContext>, PressInsertError> {
     let target_application = state.target_application_snapshot();
 
     #[cfg(any(windows, target_os = "macos"))]
@@ -292,11 +293,11 @@ pub async fn copy_and_paste_content(
     content_id: i64,
     state: State<'_, ShortcutGlobalState>,
     template_values: Option<HashMap<String, String>>,
-) -> Result<CopyPasteResult, String> {
+) -> Result<CopyPasteResult, PressInsertError> {
     tracing::info!(content_id = content_id, "Starting copy_and_paste operation");
-    state
+    Ok(state
         .execute_single_insert(&app_handle, content_id, template_values)
-        .await
+        .await?)
 }
 
 /// Perform a full multi token insert: write multiple parts to clipboard and paste them sequentially.
@@ -309,7 +310,7 @@ pub async fn multi_token_perform_insert(
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
     template_values: Option<HashMap<String, String>>,
-) -> Result<CopyPasteResult, String> {
+) -> Result<CopyPasteResult, PressInsertError> {
     tracing::debug!(
         context = "[multi_token_perform_insert]",
         stage = "clipboard_prepare",
@@ -425,6 +426,6 @@ pub async fn multi_token_perform_insert(
             success: true,
             message: "Content inserted successfully".to_string(),
         }),
-        Some(error) => Err(format!("{}", error)),
+        Some(error) => Err(format!("{}", error).into()),
     }
 }

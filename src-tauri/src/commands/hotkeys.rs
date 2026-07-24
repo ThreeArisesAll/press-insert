@@ -1,22 +1,27 @@
 use super::*;
 
 #[tauri::command]
-pub fn validate_shortcut_binding(binding: ShortcutBinding) -> Result<(), String> {
-    crate::shortcut_binding::validate_binding(&binding).map_err(|e| e.to_string())
+pub fn validate_shortcut_binding(binding: ShortcutBinding) -> Result<(), PressInsertError> {
+    crate::shortcut_binding::validate_binding(&binding)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
 #[tauri::command]
 pub fn set_dictation_hotkey(
     coord: CoordinatorState<'_>,
     binding: ShortcutBinding,
-) -> Result<(), String> {
-    crate::shortcut_binding::validate_binding(&binding).map_err(|e| e.to_string())?;
+) -> Result<(), PressInsertError> {
+    crate::shortcut_binding::validate_binding(&binding)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     reject_bare_shift_dictation_shortcut(&binding)?;
     let mut prefs = coord.prefs().get();
     prefs.dictation_hotkey = binding;
     sync_dictation_hotkey_legacy_fields(&mut prefs);
     reject_hotkey_collisions(&prefs)?;
-    coord.prefs().set(prefs).map_err(|e| e.to_string())?;
+    coord
+        .prefs()
+        .set(prefs)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     coord.update_hotkey_binding();
     coord.update_combo_hotkey_binding();
     Ok(())
@@ -26,40 +31,52 @@ pub fn set_dictation_hotkey(
 pub fn set_translation_hotkey(
     coord: CoordinatorState<'_>,
     binding: ShortcutBinding,
-) -> Result<(), String> {
-    crate::shortcut_binding::validate_binding(&binding).map_err(|e| e.to_string())?;
+) -> Result<(), PressInsertError> {
+    crate::shortcut_binding::validate_binding(&binding)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     let previous = coord.prefs().get();
     let mut prefs = previous.clone();
     prefs.translation_hotkey = binding;
     reject_hotkey_collisions(&prefs)?;
-    coord.prefs().set(prefs).map_err(|e| e.to_string())?;
+    coord
+        .prefs()
+        .set(prefs)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     if let Err(e) = coord.try_update_translation_hotkey_binding() {
         if let Err(rollback_err) = coord.prefs().set(previous) {
             log::warn!("[commands] Failed to roll back translation hotkey: {rollback_err}");
         }
         coord.update_translation_hotkey_binding();
-        return Err(e);
+        return Err(e.into());
     }
     Ok(())
 }
 
 // ponytail: ComboBinding is a type alias for ShortcutBinding, no conversion needed
 #[tauri::command]
-pub fn validate_combo_hotkey(binding: ComboBinding) -> Result<(), String> {
+pub fn validate_combo_hotkey(binding: ComboBinding) -> Result<(), PressInsertError> {
     reject_bare_shift_dictation_shortcut(&binding)?;
-    crate::combo_hotkey::validate_binding(&binding).map_err(|e| e.to_string())
+    crate::combo_hotkey::validate_binding(&binding)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
 /// Set custom dictation combo hotkey and hot-reload the monitor.
 #[tauri::command]
-pub fn set_combo_hotkey(coord: CoordinatorState<'_>, binding: ComboBinding) -> Result<(), String> {
+pub fn set_combo_hotkey(
+    coord: CoordinatorState<'_>,
+    binding: ComboBinding,
+) -> Result<(), PressInsertError> {
     let mut prefs = coord.prefs().get();
     reject_bare_shift_dictation_shortcut(&binding)?;
-    crate::combo_hotkey::validate_binding(&binding).map_err(|e| e.to_string())?;
+    crate::combo_hotkey::validate_binding(&binding)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     prefs.dictation_hotkey = binding;
     sync_dictation_hotkey_legacy_fields(&mut prefs);
     reject_hotkey_collisions(&prefs)?;
-    coord.prefs().set(prefs).map_err(|e| e.to_string())?;
+    coord
+        .prefs()
+        .set(prefs)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     coord.update_hotkey_binding();
     coord.update_combo_hotkey_binding();
     Ok(())

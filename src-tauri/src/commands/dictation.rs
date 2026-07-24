@@ -1,13 +1,13 @@
 use super::*;
 
 #[tauri::command]
-pub async fn start_dictation(coord: CoordinatorState<'_>) -> Result<(), String> {
-    coord.start_dictation().await
+pub async fn start_dictation(coord: CoordinatorState<'_>) -> Result<(), PressInsertError> {
+    Ok(coord.start_dictation().await?)
 }
 
 #[tauri::command]
-pub async fn stop_dictation(coord: CoordinatorState<'_>) -> Result<(), String> {
-    coord.stop_dictation().await
+pub async fn stop_dictation(coord: CoordinatorState<'_>) -> Result<(), PressInsertError> {
+    Ok(coord.stop_dictation().await?)
 }
 
 #[tauri::command]
@@ -22,16 +22,18 @@ pub async fn handle_window_hotkey_event(
     key: String,
     code: String,
     repeat: bool,
-) -> Result<(), String> {
-    coord
+) -> Result<(), PressInsertError> {
+    Ok(coord
         .handle_window_hotkey_event(event_type, key, code, repeat)
-        .await
+        .await?)
 }
 
 #[cfg(debug_assertions)]
 #[tauri::command]
-pub async fn inject_hotkey_click_for_dev(coord: CoordinatorState<'_>) -> Result<(), String> {
-    coord.inject_hotkey_click_for_dev().await
+pub async fn inject_hotkey_click_for_dev(
+    coord: CoordinatorState<'_>,
+) -> Result<(), PressInsertError> {
+    Ok(coord.inject_hotkey_click_for_dev().await?)
 }
 
 #[tauri::command]
@@ -39,6 +41,6 @@ pub async fn repolish(
     coord: CoordinatorState<'_>,
     raw_text: String,
     mode: PolishMode,
-) -> Result<String, String> {
-    coord.repolish(raw_text, mode).await
+) -> Result<String, PressInsertError> {
+    Ok(coord.repolish(raw_text, mode).await?)
 }

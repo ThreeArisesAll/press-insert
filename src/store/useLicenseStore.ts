@@ -11,6 +11,7 @@ import { validateLicense, getLicenseInfo, activateLicense, devTogglePremium } fr
 import type { ActivationResult, License, LicenseInfo } from "../types";
 import { detectOS } from "../lib/detectOS";
 import { invoke } from "@tauri-apps/api/core";
+import { errorMessage as extractErrorMessage } from "../utils/errors";
 
 function mapLicenseInfoToStoreLicense(info: LicenseInfo): License {
   return {
@@ -31,13 +32,8 @@ function mapLicenseInfoToStoreLicense(info: LicenseInfo): License {
 }
 
 function normalizeError(error: unknown, fallbackMessage: string): Error {
-  if (error instanceof Error) {
-    return error;
-  }
-  if (typeof error === "string" && error.trim()) {
-    return new Error(error);
-  }
-  return new Error(fallbackMessage);
+  const message = extractErrorMessage(error);
+  return new Error(message || fallbackMessage);
 }
 
 export interface LicenseStoreState {

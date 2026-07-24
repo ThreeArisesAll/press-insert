@@ -9,6 +9,8 @@ pub use manager::ClipboardManager;
 
 use tauri::{AppHandle, Manager, State};
 
+use crate::error::PressInsertError;
+
 pub fn init_clipboard_manager(app_handle: &AppHandle) {
     if app_handle.try_state::<ClipboardManager>().is_some() {
         tracing::warn!("Clipboard manager is already initialized");
@@ -20,33 +22,35 @@ pub fn init_clipboard_manager(app_handle: &AppHandle) {
 #[tauri::command]
 pub async fn start_clipboard_monitoring(
     manager: State<'_, ClipboardManager>,
-) -> Result<(), String> {
-    manager.start()
+) -> Result<(), PressInsertError> {
+    Ok(manager.start()?)
 }
 
 #[tauri::command]
-pub async fn stop_clipboard_monitoring(manager: State<'_, ClipboardManager>) -> Result<(), String> {
-    manager.stop()
+pub async fn stop_clipboard_monitoring(
+    manager: State<'_, ClipboardManager>,
+) -> Result<(), PressInsertError> {
+    Ok(manager.stop()?)
 }
 
 #[tauri::command]
 pub async fn is_clipboard_monitoring_enabled(
     manager: State<'_, ClipboardManager>,
-) -> Result<bool, String> {
+) -> Result<bool, PressInsertError> {
     Ok(manager.is_running())
 }
 
 #[tauri::command]
-pub async fn get_clipboard_max_items() -> Result<usize, String> {
+pub async fn get_clipboard_max_items() -> Result<usize, PressInsertError> {
     Ok(crate::database::MAX_LIBRARY_CONTENT_ITEMS)
 }
 
 #[tauri::command]
-pub async fn get_clipboard_text() -> Result<String, String> {
+pub async fn get_clipboard_text() -> Result<String, PressInsertError> {
     #[cfg(target_os = "windows")]
     {
         use clipboard_win::get_clipboard_string;
-        get_clipboard_string().map_err(|e| e.to_string())
+        get_clipboard_string().map_err(|e| PressInsertError::Internal(e.to_string()))
     }
 
     #[cfg(target_os = "macos")]
@@ -61,12 +65,16 @@ pub async fn get_clipboard_text() -> Result<String, String> {
             let content: id = msg_send![pasteboard, stringForType: string_type];
 
             if content == nil {
-                return Err("No text content in clipboard".to_string());
+                return Err(PressInsertError::Internal(
+                    "No text content in clipboard".into(),
+                ));
             }
 
             let text: *const i8 = msg_send![content, UTF8String];
             if text.is_null() {
-                return Err("Failed to get clipboard text".to_string());
+                return Err(PressInsertError::Internal(
+                    "Failed to get clipboard text".into(),
+                ));
             }
 
             Ok(std::ffi::CStr::from_ptr(text).to_string_lossy().to_string())
@@ -75,11 +83,11 @@ pub async fn get_clipboard_text() -> Result<String, String> {
 }
 
 #[tauri::command]
-pub async fn set_clipboard_text(text: String) -> Result<(), String> {
+pub async fn set_clipboard_text(text: String) -> Result<(), PressInsertError> {
     #[cfg(target_os = "windows")]
     {
         use clipboard_win::set_clipboard_string;
-        set_clipboard_string(&text).map_err(|e| e.to_string())
+        set_clipboard_string(&text).map_err(|e| PressInsertError::Internal(e.to_string()))
     }
 
     #[cfg(target_os = "macos")]
@@ -99,7 +107,9 @@ pub async fn set_clipboard_text(text: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn get_clipboard_image(_app_handle: AppHandle) -> Result<Option<String>, String> {
+pub async fn get_clipboard_image(
+    _app_handle: AppHandle,
+) -> Result<Option<String>, PressInsertError> {
     // ponytail: stub returns None, implement when actual image clipboard reading is needed
     Ok(None)
 }

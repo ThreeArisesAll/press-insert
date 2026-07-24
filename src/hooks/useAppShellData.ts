@@ -16,6 +16,7 @@ import { useAiEngineConfig } from "./useAiEngineConfig";
 import { useContentListHeight } from "./useContentListHeight";
 import { useUserGuidePreference } from "./useUserGuidePreference";
 import { sortContentsForDisplay } from "../utils/contentReorder";
+import { errorMessage } from "../utils/errors";
 
 export function useAppShellData() {
   const libraries = useLibraryStore((state) => state.libraries);
@@ -67,7 +68,7 @@ export function useAppShellData() {
 
   const quickInsert = useQuickInsert({
     onInsertError: (error) => {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       useNotificationStore.getState().enqueue({ message: message || "Failed to insert content.", type: "error" });
     },
   });

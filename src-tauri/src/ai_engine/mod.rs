@@ -42,6 +42,7 @@ pub use types::{
     AiStartTaskInput, AiStartTaskResult, AiTaskProviderConfig, AiValidateProviderResult,
 };
 
+use crate::error::PressInsertError;
 use crate::events::{
     AI_COMPLETED as AI_COMPLETED_EVENT, AI_FAILED as AI_FAILED_EVENT, AI_STREAM as AI_STREAM_EVENT,
 };
@@ -52,19 +53,27 @@ pub async fn ai_start_task(
     app_handle: AppHandle,
     state: State<'_, AiEngineState>,
     input: AiStartTaskInput,
-) -> Result<AiStartTaskResult, String> {
+) -> Result<AiStartTaskResult, PressInsertError> {
     if input.input_text.trim().is_empty() {
-        return Err("Input text cannot be empty".into());
+        return Err(PressInsertError::Validation {
+            message: "Input text cannot be empty".to_string(),
+        });
     }
     if input.provider.model.trim().is_empty() {
-        return Err("Model cannot be empty".into());
+        return Err(PressInsertError::Validation {
+            message: "Model cannot be empty".to_string(),
+        });
     }
     if input.provider.api_base_url.trim().is_empty() {
-        return Err("API endpoint cannot be empty".into());
+        return Err(PressInsertError::Validation {
+            message: "API endpoint cannot be empty".to_string(),
+        });
     }
     if let Some(custom_prompt) = &input.custom_prompt {
         if custom_prompt.user_prompt.trim().is_empty() {
-            return Err("Custom user prompt cannot be empty".into());
+            return Err(PressInsertError::Validation {
+                message: "Custom user prompt cannot be empty".to_string(),
+            });
         }
     }
 
@@ -108,7 +117,7 @@ pub async fn ai_start_task(
 pub async fn ai_cancel_task(
     state: State<'_, AiEngineState>,
     task_id: String,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     state.cancel_task(&task_id).await;
     Ok(())
 }
@@ -117,7 +126,7 @@ pub async fn ai_cancel_task(
 #[tauri::command]
 pub async fn ai_validate_provider(
     input: AiTaskProviderConfig,
-) -> Result<AiValidateProviderResult, String> {
+) -> Result<AiValidateProviderResult, PressInsertError> {
     let started = Instant::now();
     let probe_input = AiStartTaskInput {
         function_type: "writing_improve".to_string(),

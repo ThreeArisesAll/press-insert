@@ -3,6 +3,7 @@
 use tauri::AppHandle;
 
 use super::core;
+use crate::error::PressInsertError;
 
 #[cfg(debug_assertions)]
 use super::core::is_dev_super_license_key;
@@ -14,7 +15,7 @@ use super::core::is_super_license;
 pub async fn activate_license_command(
     app_handle: AppHandle,
     license_key: String,
-) -> Result<core::ActivationResult, String> {
+) -> Result<core::ActivationResult, PressInsertError> {
     #[cfg(debug_assertions)]
     let mut result = if is_dev_super_license_key(&license_key) {
         let machine_code = crate::machine_id::get_machine_code().map_err(|e| e.to_string())?;
@@ -82,7 +83,7 @@ pub async fn activate_license_command(
 #[allow(unreachable_code)]
 pub async fn validate_license_command(
     app_handle: AppHandle,
-) -> Result<core::LicenseValidationResult, String> {
+) -> Result<core::LicenseValidationResult, PressInsertError> {
     // Get license from database
     let license = crate::services::get_license(&app_handle)?;
 
@@ -207,7 +208,9 @@ pub async fn validate_license_command(
 /// Tauri command to get license info
 #[tauri::command]
 #[allow(unreachable_code)]
-pub async fn get_license_info_command(app_handle: AppHandle) -> Result<core::LicenseInfo, String> {
+pub async fn get_license_info_command(
+    app_handle: AppHandle,
+) -> Result<core::LicenseInfo, PressInsertError> {
     let license = crate::services::get_license(&app_handle)?;
 
     #[cfg(debug_assertions)]
@@ -271,7 +274,7 @@ pub async fn get_license_info_command(app_handle: AppHandle) -> Result<core::Lic
 pub async fn dev_toggle_premium_command(
     app_handle: AppHandle,
     enabled: bool,
-) -> Result<(), String> {
+) -> Result<(), PressInsertError> {
     let now = core::current_unix_timestamp();
     let license = crate::services::get_license(&app_handle)?;
 

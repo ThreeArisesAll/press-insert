@@ -7,6 +7,7 @@ import { useModalStore } from "../../store";
 import { findLostFiles, type FindLostFilesResult } from "../../api";
 import { useLibraryRefresh } from "../../hooks/useLibraryRefresh";
 import { Folder, Plus, X } from "../Icon";
+import { errorMessage } from "../../utils/errors";
 
 const MAX_DIRECTORIES = 5;
 
@@ -60,7 +61,7 @@ export function FindLostFilesModal(): React.JSX.Element {
         await reloadAllData();
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorMessage(e));
     } finally {
       setIsScanning(false);
     }

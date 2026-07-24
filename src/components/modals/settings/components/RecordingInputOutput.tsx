@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../ShortcutRecorder";
+import { errorMessage } from "../../../../utils/errors";
 import { playRecordStartCue } from "../../../../lib/audioCue";
 import {
   isTauri,
@@ -42,7 +43,7 @@ export function RecordingInputOutput() {
       console.error("[settings] list microphone devices failed", err);
       if (signal?.cancelled) return;
       setMicrophoneDevices([]);
-      setMicrophoneDevicesError(err instanceof Error ? err.message : String(err));
+      setMicrophoneDevicesError(errorMessage(err));
       setMicrophoneDevicesLoaded(true);
     }
   }, []);

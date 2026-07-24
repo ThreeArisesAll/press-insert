@@ -1,16 +1,16 @@
 use super::*;
 
 #[tauri::command]
-pub async fn validate_provider_credentials(kind: String) -> Result<(), String> {
+pub async fn validate_provider_credentials(kind: String) -> Result<(), PressInsertError> {
     match kind.as_str() {
-        "llm" => validate_llm_provider().await,
-        "asr" => validate_asr_provider().await,
-        _ => Err(format!("unknown provider kind: {kind}")),
+        "llm" => Ok(validate_llm_provider().await?),
+        "asr" => Ok(validate_asr_provider().await?),
+        _ => Err(PressInsertError::Validation { message: format!("unknown provider kind: {kind}") }),
     }
 }
 
 #[tauri::command]
-pub async fn list_provider_models(kind: String) -> Result<Vec<String>, String> {
+pub async fn list_provider_models(kind: String) -> Result<Vec<String>, PressInsertError> {
     if kind == "asr" {
         let active_asr = CredentialsVault::get_active_asr();
         if active_asr == crate::asr::bailian::PROVIDER_ID {
@@ -28,7 +28,7 @@ pub async fn list_provider_models(kind: String) -> Result<Vec<String>, String> {
         ]);
     }
     let config = read_openai_provider_config(&kind)?;
-    fetch_provider_models(&config).await
+    Ok(fetch_provider_models(&config).await?)
 }
 
 pub(crate) struct ProviderConfig {

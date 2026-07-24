@@ -1,3 +1,4 @@
+use crate::error::PressInsertError;
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 
@@ -147,14 +148,18 @@ pub struct RenderTemplateTextInput {
 
 /// Extract template variables (e.g. `{{name}}`) from text.
 #[tauri::command]
-pub async fn extract_template_variables(text: String) -> Result<Vec<String>, String> {
+pub async fn extract_template_variables(text: String) -> Result<Vec<String>, PressInsertError> {
     Ok(extract_variables(&text))
 }
 
 /// Render a template text by substituting variable values.
 #[tauri::command]
-pub async fn render_template_text(input: RenderTemplateTextInput) -> Result<String, String> {
-    render_text(&input.text, &input.values).map_err(|error| error.to_string())
+pub async fn render_template_text(
+    input: RenderTemplateTextInput,
+) -> Result<String, PressInsertError> {
+    render_text(&input.text, &input.values).map_err(|e| PressInsertError::Validation {
+        message: e.to_string(),
+    })
 }
 
 #[cfg(test)]

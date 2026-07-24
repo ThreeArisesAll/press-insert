@@ -10,6 +10,7 @@ import {
 } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
 import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
+import { errorMessage } from "../../../utils/errors";
 import { useI18n } from "../../../i18n";
 import { MAX_TAG_LENGTH } from "../../../constants/limits";
 import { CONTENT_TYPE } from "../../../constants/contentType";
@@ -243,7 +244,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       setThumbnailPath(savedPath);
       useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       console.error("Failed to upload thumbnail:", message);
       setThumbnailError(`${t("editContent.thumbnailFetchError")}: ${message}`);
     }
@@ -311,7 +312,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
           updatedWithAlias = await updateContentRapidAlias(editingContentId, newAlias);
         } catch (error) {
           console.error("Failed to update Rapid Alias:", error);
-          const message = error instanceof Error ? error.message : String(error);
+          const message = errorMessage(error);
           useNotificationStore.getState().enqueue({ message, type: "error" });
           return;
         }
@@ -375,7 +376,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
       useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
     } catch (error) {
       if (token !== thumbnailOpTokenRef.current) return;
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       console.error("Failed to fetch page thumbnail:", message);
       setThumbnailError(`${t("editContent.thumbnailFetchError")}: ${message}`);
     } finally {

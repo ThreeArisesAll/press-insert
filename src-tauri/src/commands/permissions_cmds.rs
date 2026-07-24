@@ -22,7 +22,7 @@ pub fn request_microphone_permission(app: AppHandle) -> PermissionStatus {
 
 /// Jump to the specified privacy pane in macOS System Settings. pane: "accessibility" | "microphone".
 #[tauri::command]
-pub fn open_system_settings(pane: String) -> Result<(), String> {
+pub fn open_system_settings(pane: String) -> Result<(), PressInsertError> {
     #[cfg(target_os = "macos")]
     {
         let url = match pane.as_str() {
@@ -38,7 +38,7 @@ pub fn open_system_settings(pane: String) -> Result<(), String> {
             .arg(url)
             .spawn()
             .map(|_| ())
-            .map_err(|e| e.to_string());
+            .map_err(PressInsertError::Io);
     }
     #[cfg(target_os = "windows")]
     {
@@ -70,7 +70,10 @@ pub fn open_system_settings(pane: String) -> Result<(), String> {
         };
 
         return if result.0 as isize <= 32 {
-            Err(format!("ShellExecuteW failed: {}", result.0 as isize))
+            Err(PressInsertError::Internal(format!(
+                "ShellExecuteW failed: {}",
+                result.0 as isize
+            )))
         } else {
             Ok(())
         };
@@ -78,6 +81,8 @@ pub fn open_system_settings(pane: String) -> Result<(), String> {
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
     {
         let _ = pane;
-        return Err("open_system_settings is only supported on macOS and Windows".to_string());
+        return Err(PressInsertError::Internal(
+            "open_system_settings is only supported on macOS and Windows".into(),
+        ));
     }
 }

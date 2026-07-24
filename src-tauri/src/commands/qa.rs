@@ -7,13 +7,20 @@ pub fn get_qa_hotkey_label(coord: CoordinatorState<'_>) -> String {
 
 /// Set QA hotkey and hot-reload the monitor.
 #[tauri::command]
-pub fn set_qa_hotkey(coord: CoordinatorState<'_>, binding: ShortcutBinding) -> Result<(), String> {
-    crate::shortcut_binding::validate_binding(&binding).map_err(|e| e.to_string())?;
+pub fn set_qa_hotkey(
+    coord: CoordinatorState<'_>,
+    binding: ShortcutBinding,
+) -> Result<(), PressInsertError> {
+    crate::shortcut_binding::validate_binding(&binding)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     reject_bare_shift_dictation_shortcut(&binding)?;
     let mut prefs = coord.prefs().get();
     prefs.qa_hotkey = binding;
     reject_hotkey_collisions(&prefs)?;
-    coord.prefs().set(prefs).map_err(|e| e.to_string())?;
+    coord
+        .prefs()
+        .set(prefs)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     coord.update_qa_hotkey_binding();
     Ok(())
 }

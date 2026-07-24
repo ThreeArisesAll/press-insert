@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listProviderModels, setCredential, validateProviderCredentials } from "../../../../lib/ipc";
+import { errorMessage } from "../../../../utils/errors";
 import { Select } from "../../ui/Select";
 import { STYLES } from "../constants";
 import { SettingRow } from "./shared";
@@ -18,7 +19,7 @@ const EXACT_ERROR_KEYS: Record<string, string> = {
 };
 
 function providerErrorMessage(error: unknown, t: ReturnType<typeof useTranslation>["t"]): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = errorMessage(error);
   const exact = EXACT_ERROR_KEYS[message];
   if (exact) return t(exact);
   if (message.startsWith("providerHttpStatus:")) {
@@ -61,7 +62,7 @@ export function ProviderTools({
       await validateProviderCredentials(kind);
       setResult("success", t("settings.providers.validateSuccess"));
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       if (message === (kind === "llm" ? "llmModelMissing" : "asrModelMissing")) {
         setResult("empty", t("settings.providers.modelMissing"));
         return;

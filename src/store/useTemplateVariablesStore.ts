@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { closeExistingDialogWindow, requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
+import { errorMessage } from "../utils/errors";
 
 export type { TemplateValues };
 export type TemplateVariablesMode = "inline" | "detached";
@@ -157,10 +158,7 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
         set((state) => ({ recentValues: { ...state.recentValues, ...confirmedValues } }));
         return confirmedValues;
       } catch (error) {
-        console.error(
-          "[TemplateVariablesStore] Detached template variables window failed:",
-          error instanceof Error ? error.message : String(error),
-        );
+        console.error("[TemplateVariablesStore] Detached template variables window failed:", errorMessage(error));
         throw error;
       } finally {
         set({ inflightDetached: false });

@@ -2,6 +2,7 @@ import { useCallback, useState } from "react";
 import { useNotificationStore } from "../../store/useNotificationStore";
 import { useLibraryStore } from "../../store";
 import { ERROR_CODE_NO_LIBS, ERROR_CODE_INVALID_LIB, ERROR_CODE_RESULT_ACTION } from "./constants";
+import { errorMessage } from "../../utils/errors";
 import type { AiMenuOption, AiActionsProps, PendingResultAction } from "./types";
 
 interface UseAiResultActionsParams {
@@ -97,7 +98,7 @@ export function useAiResultActions({
       setIsPanelOpen(false);
       setShowLibrarySelector(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       setErrorState({ code: ERROR_CODE_RESULT_ACTION, message: `Save as New Content failed: ${message}` });
       setShowLibrarySelector(false);
       enqueueNotification({ message, type: "error" });
@@ -130,7 +131,7 @@ export function useAiResultActions({
       setIsPanelOpen(false);
       setShowLibrarySelector(false);
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       setErrorState({ code: ERROR_CODE_RESULT_ACTION, message: `Apply failed: ${message}` });
       enqueueNotification({ message, type: "error" });
     } finally {

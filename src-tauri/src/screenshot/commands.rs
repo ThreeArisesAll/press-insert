@@ -1,4 +1,5 @@
 use crate::database::media_store;
+use crate::error::PressInsertError;
 use crate::screenshot::{self, CapturePageScreenshotInput};
 use tauri::AppHandle;
 
@@ -11,7 +12,7 @@ use tauri::AppHandle;
 pub async fn capture_and_save_url_thumbnail(
     app_handle: AppHandle,
     input: CapturePageScreenshotInput,
-) -> Result<String, String> {
+) -> Result<String, PressInsertError> {
     let screenshot = screenshot::capture_page_screenshot(app_handle.clone(), input).await?;
 
     let thumbnail_path =

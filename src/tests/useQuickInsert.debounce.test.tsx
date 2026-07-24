@@ -8,6 +8,7 @@ import { useQuickInsertStore } from "../store/useQuickInsertStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useNotificationStore } from "../store/useNotificationStore";
+import { errorMessage } from "../utils/errors";
 import { createContent } from "./helpers/contentFactory";
 
 const mockInvoke = vi.fn();
@@ -176,7 +177,7 @@ describe("useQuickInsert flow (no debounce)", () => {
     });
 
     const onInsertError = vi.fn((error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error);
+      const message = errorMessage(error);
       useNotificationStore.getState().enqueue({ message, type: "error" });
     });
     renderHook(() => useQuickInsert({ onInsertError }));

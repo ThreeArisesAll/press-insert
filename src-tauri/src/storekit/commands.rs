@@ -4,6 +4,7 @@ use serde::Serialize;
 use tauri::AppHandle;
 
 use super::ffi;
+use crate::error::PressInsertError;
 use crate::services;
 
 /// Result of a purchase attempt.
@@ -15,7 +16,9 @@ pub struct PurchaseResult {
 
 /// Purchase the Pro IAP via StoreKit.
 #[tauri::command]
-pub async fn purchase_pro_command(app_handle: AppHandle) -> Result<PurchaseResult, String> {
+pub async fn purchase_pro_command(
+    app_handle: AppHandle,
+) -> Result<PurchaseResult, PressInsertError> {
     // Dev super-license bypass in debug builds.
     #[cfg(debug_assertions)]
     {
@@ -51,7 +54,7 @@ pub async fn purchase_pro_command(app_handle: AppHandle) -> Result<PurchaseResul
 
 /// Restore purchases — re-check StoreKit entitlement and update local cache.
 #[tauri::command]
-pub async fn restore_purchases_command(app_handle: AppHandle) -> Result<(), String> {
+pub async fn restore_purchases_command(app_handle: AppHandle) -> Result<(), PressInsertError> {
     let entitled = ffi::check_entitlement();
     let now = crate::license::core::current_unix_timestamp();
     services::update_license_validation(&app_handle, entitled, now)?;
@@ -60,7 +63,9 @@ pub async fn restore_purchases_command(app_handle: AppHandle) -> Result<(), Stri
 
 /// Check StoreKit entitlement — called at app startup to refresh cache.
 #[tauri::command]
-pub async fn check_storekit_entitlement_command(app_handle: AppHandle) -> Result<bool, String> {
+pub async fn check_storekit_entitlement_command(
+    app_handle: AppHandle,
+) -> Result<bool, PressInsertError> {
     let entitled = ffi::check_entitlement();
     let now = crate::license::core::current_unix_timestamp();
     services::update_license_validation(&app_handle, entitled, now)?;

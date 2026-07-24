@@ -2,6 +2,7 @@ import { createContent, getContents, setContentStarred, setContentTags, updateCo
 import { useContentDataStore, useNotificationStore } from "../store";
 import { mergeRefreshedLibrariesContents } from "./libraryContentSync";
 import { repositionAfterDuplicate } from "./contentPlacement";
+import { errorMessage } from "./errors";
 import { playSound } from "./sound";
 import type { Content, ContentId, LibraryId } from "../types";
 
@@ -74,7 +75,7 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
     onCreatedIds?.(createdIds);
     playSound("/sounds/success-3.mp3");
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessage(error);
     useNotificationStore.getState().enqueue({ message: t("contentItem.duplicateFailed", { message }), type: "error" });
   }
 }
