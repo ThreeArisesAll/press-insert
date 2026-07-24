@@ -553,7 +553,9 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
     }
 }
 
-pub(crate) fn has_target_application_focus(state: &crate::insert_session::ShortcutGlobalState) -> bool {
+pub(crate) fn has_target_application_focus(
+    state: &crate::insert_session::ShortcutGlobalState,
+) -> bool {
     let target_application = match state.target_application.lock() {
         Ok(guard) => guard.clone(),
         Err(e) => {

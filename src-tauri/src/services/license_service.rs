@@ -156,10 +156,12 @@ pub fn update_license_validation(
     is_active: bool,
     last_validated_at: i64,
 ) -> Result<(), String> {
-    db(app_handle, |db| db.update_license_validation(UpdateLicenseValidationInput {
-        is_active,
-        last_validated_at,
-    }))
+    db(app_handle, |db| {
+        db.update_license_validation(UpdateLicenseValidationInput {
+            is_active,
+            last_validated_at,
+        })
+    })
 }
 
 /// Record a failed online validation attempt.
@@ -167,5 +169,7 @@ pub fn record_license_validation_failure(
     app_handle: &AppHandle,
     last_failure_at: i64,
 ) -> Result<(), String> {
-    db(app_handle, |db| db.record_license_validation_failure(last_failure_at))
+    db(app_handle, |db| {
+        db.record_license_validation_failure(last_failure_at)
+    })
 }

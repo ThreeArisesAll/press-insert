@@ -28,29 +28,30 @@ pub(crate) use crate::types::{
     StyleSystemPrompts, SupportedVariants, UserPreferences, VocabPresetStore, WindowsImeStatus,
 };
 
-mod credentials;
-mod dictation;
-mod dictionary;
-mod history;
-mod hotkeys;
-mod misc;
-mod permissions_cmds;
-mod providers;
-mod qa;
-mod settings;
-mod style_packs;
+// Submodules are `pub` so `main.rs` can reference each command by its full
+// path (e.g. `commands::credentials::get_credentials`), making command sources
+// trivially grep-traceable. No wildcard re-exports — new `pub` items in a
+// submodule stay in their own namespace and never silently leak into the flat
+// `commands::` namespace.
+pub mod credentials;
+pub mod dictation;
+pub mod dictionary;
+pub mod history;
+pub mod hotkeys;
+pub mod misc;
+pub mod permissions_cmds;
+pub mod providers;
+pub mod qa;
+pub mod settings;
+pub mod style_packs;
 
-pub use credentials::*;
-pub use dictation::*;
-pub use dictionary::*;
-pub use history::*;
-pub use hotkeys::*;
-pub use misc::*;
-pub use permissions_cmds::*;
-pub use providers::*;
-pub use qa::*;
-pub use settings::*;
-pub use style_packs::*;
+// Crate-internal hotkey helpers shared across sibling submodules via `use super::*`.
+pub(crate) use hotkeys::{
+    reject_bare_shift_dictation_shortcut, reject_hotkey_collisions,
+    sync_dictation_hotkey_legacy_fields,
+};
+// Crate-internal helper used by `tray.rs` via `commands::activate_builtin_style_mode`.
+pub(crate) use style_packs::activate_builtin_style_mode;
 
 pub(crate) type CoordinatorState<'a> = State<'a, Arc<Coordinator>>;
 pub type MicrophoneMonitorState = Mutex<Option<Recorder>>;
@@ -642,7 +643,7 @@ mod tests {
 
     #[test]
     fn validate_combo_hotkey_rejects_bare_shift() {
-        let result = super::validate_combo_hotkey(ComboBinding {
+        let result = super::hotkeys::validate_combo_hotkey(ComboBinding {
             primary: "Shift".into(),
             modifiers: vec![],
         });
@@ -671,7 +672,7 @@ mod tests {
         };
 
         assert_eq!(
-            super::reject_dictation_qa_hotkey_overlap(&binding, &binding),
+            super::hotkeys::reject_dictation_qa_hotkey_overlap(&binding, &binding),
             Err("QA hotkey cannot be the same as the dictation hotkey".into())
         );
     }
@@ -688,7 +689,7 @@ mod tests {
         };
 
         assert_eq!(
-            super::reject_dictation_qa_hotkey_overlap(&dictation, &qa),
+            super::hotkeys::reject_dictation_qa_hotkey_overlap(&dictation, &qa),
             Err("QA hotkey cannot be the same as the dictation hotkey".into())
         );
     }
@@ -704,7 +705,7 @@ mod tests {
             modifiers: vec!["ctrl".into(), "shift".into()],
         };
 
-        assert!(super::reject_dictation_qa_hotkey_overlap(&dictation, &qa).is_ok());
+        assert!(super::hotkeys::reject_dictation_qa_hotkey_overlap(&dictation, &qa).is_ok());
     }
 
     #[test]
@@ -715,7 +716,7 @@ mod tests {
         };
 
         assert_eq!(
-            super::reject_dictation_translation_hotkey_overlap(&binding, &binding),
+            super::hotkeys::reject_dictation_translation_hotkey_overlap(&binding, &binding),
             Err("Translation hotkey cannot be the same as the dictation hotkey".into())
         );
     }
@@ -732,7 +733,7 @@ mod tests {
         };
 
         assert_eq!(
-            super::reject_dictation_translation_hotkey_overlap(&dictation, &translation),
+            super::hotkeys::reject_dictation_translation_hotkey_overlap(&dictation, &translation),
             Err("Translation hotkey cannot be the same as the dictation hotkey".into())
         );
     }
@@ -748,9 +749,11 @@ mod tests {
             modifiers: vec![],
         };
 
-        assert!(
-            super::reject_dictation_translation_hotkey_overlap(&dictation, &translation).is_ok()
-        );
+        assert!(super::hotkeys::reject_dictation_translation_hotkey_overlap(
+            &dictation,
+            &translation
+        )
+        .is_ok());
     }
 
     #[test]

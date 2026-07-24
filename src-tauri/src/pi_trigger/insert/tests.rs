@@ -446,14 +446,21 @@ fn collect_direct_insert_template_variables_ignores_file_text_value() {
 
 #[test]
 fn derive_direct_insert_target_rejects_blank_tokens() {
-    assert_eq!(derive_insert_target_identity(Some("   "), "focus", InsertTargetStrength::Strong), None);
-    assert_eq!(derive_insert_target_identity(None, "focus", InsertTargetStrength::Strong), None);
+    assert_eq!(
+        derive_insert_target_identity(Some("   "), "focus", InsertTargetStrength::Strong),
+        None
+    );
+    assert_eq!(
+        derive_insert_target_identity(None, "focus", InsertTargetStrength::Strong),
+        None
+    );
 }
 
 #[test]
 fn derive_direct_insert_target_preserves_strong_strength() {
-    let target = derive_insert_target_identity(Some("0x123"), "focus", InsertTargetStrength::Strong)
-        .expect("target should exist");
+    let target =
+        derive_insert_target_identity(Some("0x123"), "focus", InsertTargetStrength::Strong)
+            .expect("target should exist");
     assert_eq!(
         target,
         InsertTargetIdentity {

@@ -60,13 +60,10 @@ mod platform {
         let enumerator: IMMDeviceEnumerator =
             unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }
                 .map_err(|e| format!("create audio device enumerator failed: {e}"))?;
-        let device = unsafe {
-            enumerator.GetDefaultAudioEndpoint(eRender, eConsole)
-        }
-        .map_err(|e| format!("get default render endpoint failed: {e}"))?;
-        let endpoint: IAudioEndpointVolume =
-            unsafe { device.Activate(CLSCTX_ALL, None) }
-                .map_err(|e| format!("activate endpoint volume failed: {e}"))?;
+        let device = unsafe { enumerator.GetDefaultAudioEndpoint(eRender, eConsole) }
+            .map_err(|e| format!("get default render endpoint failed: {e}"))?;
+        let endpoint: IAudioEndpointVolume = unsafe { device.Activate(CLSCTX_ALL, None) }
+            .map_err(|e| format!("activate endpoint volume failed: {e}"))?;
         f(&endpoint)
     }
 }

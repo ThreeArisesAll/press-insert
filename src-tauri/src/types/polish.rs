@@ -38,10 +38,7 @@ pub(crate) const SUPPORTED_LANGUAGE_VARIANTS: &[(&str, &[(&str, &str, bool)])] =
             ("en-CA", "English (Canada)", false),
         ],
     ),
-    (
-        "简体中文",
-        &[("zh-Hans-CN", "简体中文（中国大陆）", true)],
-    ),
+    ("简体中文", &[("zh-Hans-CN", "简体中文（中国大陆）", true)]),
     (
         "繁体中文",
         &[
@@ -192,8 +189,12 @@ mod tests {
         // Sanity: each guidance text starts with "{language_name}：" so context_premise
         // can use it directly as a sub-clause.
         assert!(variant_guidance("en-US").unwrap().starts_with("English："));
-        assert!(variant_guidance("zh-Hans-CN").unwrap().starts_with("简体中文："));
-        assert!(variant_guidance("zh-Hant-TW").unwrap().starts_with("繁体中文："));
+        assert!(variant_guidance("zh-Hans-CN")
+            .unwrap()
+            .starts_with("简体中文："));
+        assert!(variant_guidance("zh-Hant-TW")
+            .unwrap()
+            .starts_with("繁体中文："));
     }
 
     #[test]
@@ -202,7 +203,14 @@ mod tests {
         let names: Vec<&str> = sv.languages.iter().map(|l| l.name.as_str()).collect();
         assert_eq!(
             names,
-            vec!["English", "简体中文", "繁体中文", "Español", "Français", "Português"]
+            vec![
+                "English",
+                "简体中文",
+                "繁体中文",
+                "Español",
+                "Français",
+                "Português"
+            ]
         );
     }
 
@@ -213,9 +221,21 @@ mod tests {
         let value = serde_json::to_value(&sv).expect("SupportedVariants serializes to JSON");
         let first_lang = value["languages"].as_array().unwrap().first().unwrap();
         let first_variant = first_lang["variants"].as_array().unwrap().first().unwrap();
-        assert!(first_variant.get("displayName").is_some(), "displayName key missing");
-        assert!(first_variant.get("isDefault").is_some(), "isDefault key missing");
-        assert!(first_variant.get("display_name").is_none(), "unexpected snake_case display_name");
-        assert!(first_variant.get("is_default").is_none(), "unexpected snake_case is_default");
+        assert!(
+            first_variant.get("displayName").is_some(),
+            "displayName key missing"
+        );
+        assert!(
+            first_variant.get("isDefault").is_some(),
+            "isDefault key missing"
+        );
+        assert!(
+            first_variant.get("display_name").is_none(),
+            "unexpected snake_case display_name"
+        );
+        assert!(
+            first_variant.get("is_default").is_none(),
+            "unexpected snake_case is_default"
+        );
     }
 }

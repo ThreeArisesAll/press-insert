@@ -5,7 +5,8 @@ mod tests {
 
     #[test]
     fn test_product_info_serde() {
-        let json = r#"{"id":"com.pressinsert.pro","displayName":"PressInsert Pro","price":"$9.99"}"#;
+        let json =
+            r#"{"id":"com.pressinsert.pro","displayName":"PressInsert Pro","price":"$9.99"}"#;
         let info: super::super::ffi::ProductInfo = serde_json::from_str(json).unwrap();
         assert_eq!(info.id, "com.pressinsert.pro");
         assert_eq!(info.display_name, "PressInsert Pro");

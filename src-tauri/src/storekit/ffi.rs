@@ -26,10 +26,7 @@ pub struct PurchaseOutcome {
 
 extern "C" {
     fn sk_fetch_product(product_id: *const c_char) -> *mut c_char;
-    fn sk_purchase(
-        product_id: *const c_char,
-        callback: extern "C" fn(c_int, *const c_char),
-    );
+    fn sk_purchase(product_id: *const c_char, callback: extern "C" fn(c_int, *const c_char));
     fn sk_check_entitlement(product_id: *const c_char) -> c_int;
     fn sk_free_string(ptr: *mut c_char);
 }

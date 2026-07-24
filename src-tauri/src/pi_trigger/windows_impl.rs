@@ -11,12 +11,12 @@
 //! extraneous keystrokes while modifiers are held.
 
 use super::insert::{execute_trigger_job, DirectInsertError};
-use crate::insert_session::{derive_insert_target_identity, InsertTargetStrength};
 use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
     reset_buffer_if_idle, touch_last_input,
 };
 use super::types::DirectInsertListenerStatus;
+use crate::insert_session::{derive_insert_target_identity, InsertTargetStrength};
 use crate::insert_types::RapidToken;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};

@@ -27,8 +27,10 @@ pub fn set_setting<R: Runtime>(
     key: &str,
     value: &str,
 ) -> Result<(), String> {
-    db(app_handle, |db| db.set_setting(database::SetSettingInput {
-        key: key.to_string(),
-        value: value.to_string(),
-    }))
+    db(app_handle, |db| {
+        db.set_setting(database::SetSettingInput {
+            key: key.to_string(),
+            value: value.to_string(),
+        })
+    })
 }

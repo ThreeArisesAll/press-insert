@@ -5,7 +5,9 @@ pub async fn validate_provider_credentials(kind: String) -> Result<(), PressInse
     match kind.as_str() {
         "llm" => Ok(validate_llm_provider().await?),
         "asr" => Ok(validate_asr_provider().await?),
-        _ => Err(PressInsertError::Validation { message: format!("unknown provider kind: {kind}") }),
+        _ => Err(PressInsertError::Validation {
+            message: format!("unknown provider kind: {kind}"),
+        }),
     }
 }
 

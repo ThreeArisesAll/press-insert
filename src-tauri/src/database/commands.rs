@@ -1,8 +1,8 @@
 use tauri::AppHandle;
 
+use super::content_repository::{FindLostFilesInput, FindLostFilesResult};
 use super::models::*;
 use crate::error::PressInsertError;
-use super::content_repository::{FindLostFilesInput, FindLostFilesResult};
 
 /// Generates a `#[tauri::command]` that forwards `app_handle` (+ optional arg) to a repo fn.
 macro_rules! db_command {
