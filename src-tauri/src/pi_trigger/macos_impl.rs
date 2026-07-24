@@ -349,7 +349,11 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     // re-validation and InsertSessionGuard target comparison).
     let focus_target = {
         let handle = focus_handle.as_deref().or(window_handle.as_deref());
-        super::insert::derive_direct_insert_target(handle)
+        crate::insert_session::derive_insert_target_identity(
+            handle,
+            "focus",
+            crate::insert_session::InsertTargetStrength::Strong,
+        )
     };
 
     tracing::debug!(tokens = ?tokens, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");

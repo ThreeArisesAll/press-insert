@@ -6,9 +6,7 @@
 
 use std::collections::HashMap;
 
-use super::core::{
-    is_file_path_unavailable_error, render_template_text, InsertPart, InsertPartInput,
-};
+use super::core::{is_file_path_unavailable_error, InsertPart, InsertPartInput};
 use crate::database::{Content, ContentType};
 use crate::insert_types::{content_matches_token, RapidToken};
 
@@ -41,7 +39,8 @@ pub(crate) fn prepare_insert_part_from_content(
     if content.content_type.is_text_like() {
         let text = renderable_text_for_content(content)
             .ok_or_else(|| format!("Content has no {} value", content.content_type.as_str()))?;
-        let rendered = render_template_text(text, template_values)?;
+        let rendered = crate::template::render_text(text, template_values)
+            .map_err(|e| format!("Template rendering failed: {}", e))?;
         return Ok(InsertPart::Text(rendered));
     }
 
@@ -81,7 +80,8 @@ pub(crate) fn prepare_insert_parts_from_contents(
 
         if let Some(text) = renderable_text_for_content(content) {
             if !text.is_empty() {
-                let rendered = render_template_text(text, &sanitized_values)?;
+                let rendered = crate::template::render_text(text, &sanitized_values)
+                    .map_err(|e| format!("Template rendering failed: {}", e))?;
                 if !rendered.is_empty() {
                     sequence_parts.push(InsertPart::Text(rendered));
                 }
@@ -117,7 +117,8 @@ pub(crate) fn prepare_insert_part_from_multi_token_input(
             let text = part
                 .text
                 .ok_or_else(|| "Text multi token part is missing text payload".to_string())?;
-            let rendered_text = render_template_text(&text, template_values)?;
+            let rendered_text = crate::template::render_text(&text, template_values)
+                .map_err(|e| format!("Template rendering failed: {}", e))?;
             if rendered_text.is_empty() {
                 Ok(None)
             } else {

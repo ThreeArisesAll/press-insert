@@ -5,8 +5,6 @@
 //! Key functions:
 //! * [`execute_trigger_job`] — main entry point: look up content, resolve
 //!   templates, build parts, execute insert.
-//! * [`derive_direct_insert_target`] — builds a focus target identity from the
-//!   snapshot captured at trigger time.
 
 use std::collections::{HashMap, HashSet};
 use std::thread;
@@ -15,8 +13,8 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::insert_session::{
-    derive_insert_target_identity, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
-    InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
+    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, InsertTargetIdentity,
+    ShortcutGlobalState,
 };
 
 use super::emit_direct_insert_cleared_event;
@@ -412,6 +410,31 @@ fn execute_paste_and_emit<R: Runtime>(
     Ok(())
 }
 
+/// Verify the foreground window still matches the trigger-time target on
+/// Windows. Aborts with [`DirectInsertError::FocusDrift`] and restores the
+/// clipboard if the foreground window has changed.
+#[cfg(windows)]
+fn check_windows_focus_drift<R: Runtime>(
+    target: &InsertTargetIdentity,
+    clipboard_guard: &mut crate::shortcut::ClipboardMonitoringPauseGuard<R>,
+    label: &str,
+) -> Result<(), DirectInsertError> {
+    if let Some(hwnd_str) = target.key.strip_prefix("focus:") {
+        if let Ok(expected_hwnd) = hwnd_str.parse::<isize>() {
+            if !crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
+                clipboard_guard.restore_clipboard();
+                tracing::warn!(
+                    target = %target.key,
+                    "[pi_trigger] {}: aborting — focus drifted",
+                    label
+                );
+                return Err(DirectInsertError::FocusDrift);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Synchronous insert path for triggers without template variables.
 ///
 /// Called by Phase 1 when `collect_direct_insert_template_variables` returns
@@ -459,7 +482,7 @@ where
 
     // Fail-closed on Windows sync path: verify the foreground window still
     // matches the trigger-time target. target.key is always "focus:<isize>"
-    // (from derive_direct_insert_target), so strip_prefix and parse always
+    // (from derive_insert_target_identity with focus prefix), so strip_prefix
     // succeed — the only reachable abort path is FocusDrift.
     //
     // This check is an early-out optimization: it fails fast before the paste
@@ -471,18 +494,7 @@ where
     #[cfg(windows)]
     {
         if let Some(target) = target {
-            if let Some(hwnd_str) = target.key.strip_prefix("focus:") {
-                if let Ok(expected_hwnd) = hwnd_str.parse::<isize>() {
-                    if !crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
-                        _clipboard_guard.restore_clipboard();
-                        tracing::warn!(
-                            target = %target.key,
-                            "[pi_trigger] sync path: aborting — focus drifted"
-                        );
-                        return Err(DirectInsertError::FocusDrift);
-                    }
-                }
-            }
+            check_windows_focus_drift(target, &mut _clipboard_guard, "sync path")?;
         }
     }
 
@@ -606,24 +618,13 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // Windows: verify the foreground window still matches the trigger-time
     // target. Mirrors the sync path's pre-paste FocusDrift check (see
     // `execute_trigger_job_sync`). The per-job `target` key is always
-    // `focus:<isize>` (from `derive_direct_insert_target`), so strip_prefix
+    // `focus:<isize>` (from `derive_insert_target_identity` with focus prefix),
     // and parse always succeed — the only reachable abort path is
     // FocusDrift when the user Alt-Tabs during the template dialog.
     #[cfg(windows)]
     {
         if let Some(ref target) = pending_job.target {
-            if let Some(hwnd_str) = target.key.strip_prefix("focus:") {
-                if let Ok(expected_hwnd) = hwnd_str.parse::<isize>() {
-                    if !crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
-                        _clipboard_guard.restore_clipboard();
-                        tracing::warn!(
-                            target = %target.key,
-                            "[pi_trigger] Phase 2: aborting — focus drifted"
-                        );
-                        return Err(DirectInsertError::FocusDrift);
-                    }
-                }
-            }
+            check_windows_focus_drift(target, &mut _clipboard_guard, "Phase 2")?;
         }
     }
 
@@ -659,16 +660,6 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         &mut _clipboard_guard,
         "Phase 2",
     )
-}
-
-/// Build a focus target identity from the snapshot captured at trigger time.
-///
-/// Thin wrapper that hardcodes the `"focus"` prefix and `Strong` strength for
-/// the direct-insert call sites (macOS + Windows).
-pub(crate) fn derive_direct_insert_target(
-    focus_token: Option<&str>,
-) -> Option<InsertTargetIdentity> {
-    derive_insert_target_identity(focus_token, "focus", InsertTargetStrength::Strong)
 }
 
 #[cfg(test)]

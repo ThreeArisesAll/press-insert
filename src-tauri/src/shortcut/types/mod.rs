@@ -24,8 +24,8 @@ pub use core::{
 };
 
 pub(crate) use core::{
-    build_focus_restore_plan, build_insert_success_result, ClipboardWriteMode,
-    FocusPreparationOptions, FocusRestorePlan, APP_WINDOW_TITLE_SUBSTR,
+    build_focus_restore_plan, build_insert_success_result, FocusPreparationOptions,
+    FocusRestorePlan, APP_WINDOW_TITLE_SUBSTR,
 };
 
 pub(crate) use insert_part::{

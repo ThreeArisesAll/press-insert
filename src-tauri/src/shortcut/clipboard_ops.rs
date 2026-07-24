@@ -1,4 +1,4 @@
-use crate::shortcut::types::{ClipboardWriteMode, InsertPart};
+use crate::shortcut::types::InsertPart;
 use crate::ErrorContext;
 use tauri::{AppHandle, Runtime};
 
@@ -14,7 +14,7 @@ pub fn copy_to_clipboard_internal(text: &str) -> Result<(), String> {
 
 pub(crate) fn copy_media_file_to_clipboard_internal(
     file_path: &str,
-) -> Result<ClipboardWriteMode, String> {
+) -> Result<(), String> {
     if file_path.trim().is_empty() {
         return Err("File path is empty".to_string());
     }
@@ -26,25 +26,20 @@ pub(crate) fn copy_media_file_to_clipboard_internal(
 
     #[cfg(windows)]
     {
-        copy_file_path_to_file_list_clipboard_windows(file_path)?;
-        Ok(ClipboardWriteMode::FileList)
+        copy_file_path_to_file_list_clipboard_windows(file_path)
     }
 
     #[cfg(not(windows))]
     {
-        copy_file_path_to_file_list_clipboard_cross_platform(file_path)?;
-        Ok(ClipboardWriteMode::FileList)
+        copy_file_path_to_file_list_clipboard_cross_platform(file_path)
     }
 }
 
 pub(crate) fn copy_insert_part_to_clipboard_with_mode(
     part: &InsertPart,
-) -> Result<ClipboardWriteMode, String> {
+) -> Result<(), String> {
     match part {
-        InsertPart::Text(text) => {
-            copy_to_clipboard_internal(text)?;
-            Ok(ClipboardWriteMode::Text)
-        }
+        InsertPart::Text(text) => copy_to_clipboard_internal(text),
         InsertPart::FilePath(path) => copy_media_file_to_clipboard_internal(path),
     }
 }

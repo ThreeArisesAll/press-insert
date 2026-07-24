@@ -10,8 +10,7 @@ use super::types::{
     format_insert_sequence_part_error, is_file_path_unavailable_error,
     prepare_insert_part_from_content, prepare_insert_part_from_multi_token_input,
     prepare_multi_token_insert_parts, should_skip_file_prepare_error,
-    should_skip_insert_part_copy_error, ClipboardWriteMode, InsertPart, InsertPartInput,
-    PasteHotkeyMode,
+    should_skip_insert_part_copy_error, InsertPart, InsertPartInput, PasteHotkeyMode,
 };
 use crate::database::{Content, ContentType};
 use crate::insert_session::{
@@ -285,10 +284,10 @@ fn sequence_copy_rules_skip_file_errors_and_keep_supported_parts() {
     let mut skipped_part_indices: Vec<usize> = Vec::new();
 
     for (index, part) in parts.iter().enumerate() {
-        let copy_outcome: Result<ClipboardWriteMode, String> = match index {
-            0 => Ok(ClipboardWriteMode::Text),
+        let copy_outcome: Result<(), String> = match index {
+            0 => Ok(()),
             1 => Err("File not found: C:/tmp/missing.mp4".to_string()),
-            2 => Ok(ClipboardWriteMode::FileList),
+            2 => Ok(()),
             3 => Err("File path is empty".to_string()),
             _ => unreachable!(),
         };

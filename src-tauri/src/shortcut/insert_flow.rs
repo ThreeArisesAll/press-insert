@@ -26,8 +26,8 @@ use crate::shortcut::foreground::{
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
     build_focus_restore_plan, format_insert_sequence_part_error, get_insert_flow_thresholds,
-    ClipboardWriteMode, FocusPreparationOptions, FocusRestorePlan, InsertFlowKind,
-    InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
+    FocusPreparationOptions, FocusRestorePlan, InsertFlowKind, InsertFlowThresholds,
+    InsertPart, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
     PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
 };
 use crate::ErrorContext;
@@ -464,10 +464,28 @@ async fn prepare_focus_for_insert(
         tokio::time::sleep(tokio::time::Duration::from_millis(plan.transition_wait_ms)).await;
     }
 
-    // target_application was captured when the PressInsert window was shown
-    // (show_insert_window / show_main_window / init_window_state).
-    // It represents the user's intent — the app they were in when they opened
-    // PressInsert. Use it directly for focus restoration; do not re-capture.
+    // Re-capture target_application after the window has been hidden/minimized.
+    //
+    // The window was just hidden by `apply_pre_insert_window_transition`.
+    // The OS has now switched focus to the previously active application —
+    // the app the user was actually in when they triggered the insert.
+    //
+    // This is critical for AlwaysOnTop mode: after the first insert, the
+    // PressInsert window is re-shown without stealing focus ("focus stays on
+    // target app"). If the user then switches to a different app and triggers
+    // another insert from the still-visible window (middle-click, context menu,
+    // Enter, or typing a rapid ID), the stored target_application still points
+    // to the first app. Re-capturing here picks up the correct target because
+    // hiding the window causes the OS to reveal the user's actual current app.
+    //
+    // `update_target_application_from_observed` (called internally by
+    // `capture_target_application`) skips the update if the observed foreground
+    // is PressInsert itself, so this is safe even if the window hasn't fully
+    // hidden yet.
+    #[cfg(any(windows, target_os = "macos"))]
+    {
+        crate::shortcut::capture_target_application(state, log_prefix);
+    }
 
     if plan.restore_focus_after_transition {
         ensure_focus_on_target_application(state, log_prefix);
@@ -758,19 +776,13 @@ async fn paste_sequence_part<R: Runtime>(
     let part_is_file = part.is_file();
     let part_thresholds = get_insert_flow_thresholds(part_is_file);
 
-    let clipboard_mode = match copy_insert_part_to_clipboard_with_mode(part) {
-        Ok(mode) => mode,
-        Err(error) => {
-            return Err(InsertSequenceError::ClipboardCopy(
-                format_insert_sequence_part_error("copy", error_part_label, part_index, &error),
-            ));
-        }
-    };
+    if let Err(error) = copy_insert_part_to_clipboard_with_mode(part) {
+        return Err(InsertSequenceError::ClipboardCopy(
+            format_insert_sequence_part_error("copy", error_part_label, part_index, &error),
+        ));
+    }
 
-    let clipboard_strategy = match clipboard_mode {
-        ClipboardWriteMode::Text => "text clipboard",
-        ClipboardWriteMode::FileList => "file-list clipboard",
-    };
+    let clipboard_strategy = if part.is_file() { "file-list" } else { "text" };
     tracing::debug!(
         context = log_prefix,
         part_index = part_index,

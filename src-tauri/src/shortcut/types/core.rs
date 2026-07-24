@@ -10,7 +10,6 @@
 
 use crate::window::WindowBehaviorMode;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -97,12 +96,6 @@ impl PasteHotkeyMode {
 
 // Re-exported from the shared `insert_types` module.
 pub use crate::insert_types::{InsertFlowKind, InsertPart, InsertPartInput};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum ClipboardWriteMode {
-    Text,
-    FileList,
-}
 
 #[derive(Debug, Clone, Copy)]
 pub struct InsertFlowThresholds {
@@ -211,14 +204,6 @@ pub(crate) fn build_insert_success_result() -> CopyPasteResult {
     }
 }
 
-pub(crate) fn render_template_text(
-    text: &str,
-    template_values: &HashMap<String, String>,
-) -> Result<String, String> {
-    crate::template::render_text(text, template_values)
-        .map_err(|error| format!("Template rendering failed: {}", error))
-}
-
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -226,7 +211,6 @@ pub(crate) fn render_template_text(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::HashMap;
 
     // --- InsertPart ---
 
@@ -249,32 +233,6 @@ mod tests {
         let result = build_insert_success_result();
         assert!(result.success);
         assert!(!result.message.is_empty());
-    }
-
-    // --- render_template_text ---
-
-    #[test]
-    fn render_template_text_substitutes_variables() {
-        let mut values = HashMap::new();
-        values.insert("name".to_string(), "world".to_string());
-        let result =
-            render_template_text("hello {{name}}", &values).expect("render should succeed");
-        assert_eq!(result, "hello world");
-    }
-
-    #[test]
-    fn render_template_text_no_variables() {
-        let values = HashMap::new();
-        let result = render_template_text("plain text", &values).expect("render should succeed");
-        assert_eq!(result, "plain text");
-    }
-
-    #[test]
-    fn render_template_text_missing_variable_returns_error() {
-        let values = HashMap::new();
-        let error = render_template_text("hello {{name}}", &values)
-            .expect_err("missing variable should fail");
-        assert!(error.contains("Missing template values"));
     }
 
     // --- get_insert_flow_thresholds ---
