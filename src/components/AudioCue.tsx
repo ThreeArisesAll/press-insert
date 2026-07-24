@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { isTauri } from "../lib/ipc";
+import { isTauri } from "../api";
 import { playRecordStartCue, stopAudioCue } from "../lib/audioCue";
 import type { CapsuleState, UserPreferences } from "../lib/types";
 import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
@@ -21,7 +21,7 @@ export function AudioCueListener() {
     let cancelled = false;
     (async () => {
       try {
-        const { getSettings } = await import("../lib/ipc");
+        const { getSettings } = await import("../api");
         const prefs = await getSettings();
         if (!cancelled) audioCueEnabledRef.current = prefs.audioCueOnRecord !== false;
       } catch {}

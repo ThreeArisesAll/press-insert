@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { readContentFileDataUrl } from "../../api";
 import { useI18n } from "../../i18n";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DefaultThumbnail } from "../DefaultThumbnail";
@@ -61,7 +61,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
 
     attemptedImageFallbackRef.current = true;
     try {
-      const fallbackDataUrl = await invoke<string>("read_content_file_data_url", { input: { file_path: sourcePath } });
+      const fallbackDataUrl = await readContentFileDataUrl(sourcePath);
       if (isMountedRef.current && fallbackDataUrl) {
         setDisplayImageSrc(fallbackDataUrl);
       } else {

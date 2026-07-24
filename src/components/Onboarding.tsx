@@ -6,7 +6,7 @@ import {
   openSystemSettings,
   requestAccessibilityPermission,
   requestMicrophonePermission,
-} from "../lib/ipc";
+} from "../api";
 import { getHotkeyTriggerLabel } from "../lib/hotkey";
 import type { PermissionStatus } from "../lib/types";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";

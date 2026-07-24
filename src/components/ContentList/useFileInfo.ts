@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { getFileInfo } from "../../api";
 import { getFileExtension } from "../../utils/filePreview";
 
 export function useFileInfo(filePath: string) {
@@ -10,7 +10,7 @@ export function useFileInfo(filePath: string) {
   useEffect(() => {
     if (!filePath) return;
     let cancelled = false;
-    invoke<{ size: number }>("get_file_info", { input: { file_path: filePath } })
+    getFileInfo(filePath)
       .then((info) => {
         if (!cancelled) setFileSize(info.size);
       })

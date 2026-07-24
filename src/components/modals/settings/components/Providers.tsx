@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../lib/ipc";
+import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../api";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Select } from "../../ui/Select";
 import { STYLES } from "../constants";

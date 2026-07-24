@@ -1,15 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useI18n } from "../../i18n";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { useNotificationStore } from "../../store";
-import { updateContentThumbnail } from "../../api";
+import { captureAndSaveUrlThumbnail, openExternal, updateContentThumbnail } from "../../api";
 import { DefaultThumbnail } from "../DefaultThumbnail";
 import { Refresh } from "../Icon";
 import { Tooltip } from "../Tooltip";
 import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { errorMessage } from "../../utils/errors";
-import { openExternal } from "../../lib/ipc";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { FadeTruncate } from "./FadeTruncate";
 import { ContentMetaLines } from "./ContentMetaLines";
@@ -53,7 +51,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
     }
     setIsRefreshingThumbnail(true);
     try {
-      const savedPath = await invoke<string>("capture_and_save_url_thumbnail", { input: { url: content.url_value } });
+      const savedPath = await captureAndSaveUrlThumbnail(content.url_value);
       const updated = await updateContentThumbnail(content.id, savedPath);
       useContentDataStore.getState().updateContent(content.id, updated);
     } catch (error) {

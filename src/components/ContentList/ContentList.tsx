@@ -23,7 +23,12 @@ import {
   extendRangeContent,
 } from "../../store/stateActions";
 import { useContentListActions } from "../../hooks/useContentListActions";
-import { createContent, getContents, updateContentsPositions as updateContentsPositionsApi } from "../../api";
+import {
+  createContent,
+  getContents,
+  updateContent as updateContentApi,
+  updateContentsPositions as updateContentsPositionsApi,
+} from "../../api";
 import { sortContentsForDisplay, resolveSwapSourceStarred } from "../../utils/contentReorder";
 import { executeOrderedContentInsert } from "../../utils/insertExecution";
 import { playSound } from "../../utils/sound";
@@ -351,14 +356,11 @@ export const ContentList: React.FC<ContentListProps> = ({
         : nextValue.trim() ? nextValue
         : null;
 
-      const { invoke } = await import("@tauri-apps/api/core");
-      const updated = await invoke<Content>("update_content", {
-        input: {
-          id: contentId,
-          text_value: nextTextValue,
-          file_path: target.file_path ?? null,
-          note_text: nextNoteText,
-        },
+      const updated = await updateContentApi({
+        id: contentId,
+        text_value: nextTextValue,
+        file_path: target.file_path ?? null,
+        note_text: nextNoteText,
       });
 
       const updates = { text_value: updated.text_value, note_text: updated.note_text, updated_at: updated.updated_at };

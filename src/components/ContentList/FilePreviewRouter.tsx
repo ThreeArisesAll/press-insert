@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { checkFileExists } from "../../api";
 import { useI18n } from "../../i18n";
 import type { Content } from "../../types";
 import { DefaultThumbnail } from "../DefaultThumbnail";
@@ -38,7 +38,7 @@ export const FilePreviewRouter: React.FC<FilePreviewRouterProps> = ({ content, i
       return;
     }
     let cancelled = false;
-    invoke<boolean>("check_file_exists", { input: { file_path: filePath } })
+    checkFileExists(filePath)
       .then((exists) => {
         if (!cancelled) setFileExists(exists);
       })

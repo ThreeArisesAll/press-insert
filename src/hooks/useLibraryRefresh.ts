@@ -1,6 +1,5 @@
 import { useCallback } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { getContentsBulk as getContentsBulkApi } from "../api";
+import { getContentsBulk as getContentsBulkApi, getLibraries } from "../api";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
@@ -12,7 +11,7 @@ export function useLibraryRefresh() {
 
   const reloadAllData = useCallback(async () => {
     try {
-      const refreshedLibraries = await invoke<Library[]>("get_libraries");
+      const refreshedLibraries = await getLibraries();
       const refreshedContents = await getContentsBulkApi(refreshedLibraries.map((library) => library.id));
       const validSelectedId = getValidSelectedLibraryId(
         refreshedLibraries,

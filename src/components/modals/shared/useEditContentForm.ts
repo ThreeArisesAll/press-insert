@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
 import {
+  captureAndSaveUrlThumbnail,
+  checkFileExists,
   setContentTags,
   savePageThumbnailFromPath,
+  updateContent as updateContentApi,
   updateContentThumbnail,
   updateContentRapidAlias,
 } from "../../../api";
@@ -199,7 +201,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     // media element to fire it, so probe uniformly via the existing command.
     if (editingContent.content_type === CONTENT_TYPE.FILE && editingContent.file_path) {
       let cancelled = false;
-      invoke<boolean>("check_file_exists", { input: { file_path: editingContent.file_path } })
+      checkFileExists(editingContent.file_path)
         .then((exists) => {
           if (!cancelled && !exists) setFilePreviewUrl("");
         })
@@ -281,7 +283,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
 
       let updated: Content;
       try {
-        updated = await invoke<Content>("update_content", { input: updateInput });
+        updated = await updateContentApi(updateInput);
       } catch (error) {
         console.error("Failed to update content:", error);
         return;
@@ -368,7 +370,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     setThumbnailError("");
 
     try {
-      const savedPath = await invoke<string>("capture_and_save_url_thumbnail", { input: { url: urlValue } });
+      const savedPath = await captureAndSaveUrlThumbnail(urlValue);
       if (token !== thumbnailOpTokenRef.current) return;
       await updateContentThumbnail(editingContentId, savedPath);
       if (token !== thumbnailOpTokenRef.current) return;

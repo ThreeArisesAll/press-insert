@@ -10,7 +10,7 @@ import {
   listStylePacks,
   saveStylePack,
   setActiveStylePack,
-} from "../../../../lib/ipc";
+} from "../../../../api";
 import { STYLES } from "../../settings";
 import type { StylePack, StyleSystemPrompts } from "../../../../lib/types";
 import { Btn, Pill } from "./shared";

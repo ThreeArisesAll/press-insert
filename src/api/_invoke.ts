@@ -1,0 +1,35 @@
+/**
+ * IPC primitive for the unified API layer.
+ *
+ * `invokeOrMock` is the only sanctioned bridge between the webview and the
+ * Rust backend. Domain wrappers in `src/api/<domain>.ts` call it; no code
+ * outside `src/api/` should touch `@tauri-apps/api/core`'s `invoke` directly
+ * (enforced by `scripts/check-api-layer.mjs`).
+ *
+ * When the webview is not running under Tauri (e.g. `vite dev` in a plain
+ * browser), the `mock` factory supplies a fallback so settings UI screens can
+ * be iterated on without the native backend.
+ */
+
+import { checkTauriInternals } from "../utils/tauriEnvironment";
+
+export const isTauri = checkTauriInternals();
+
+/**
+ * Invoke a Tauri command, falling back to `mock()` when not running under Tauri.
+ *
+ * @param cmd     Tauri command name (registered in `main.rs` `invoke_handler!`).
+ * @param args    Argument object passed straight through to `invoke`.
+ * @param mock    Factory invoked only in the non-Tauri (browser dev) path.
+ */
+export async function invokeOrMock<T>(
+  cmd: string,
+  args: Record<string, unknown> | undefined,
+  mock: () => T,
+): Promise<T> {
+  if (!isTauri) {
+    return mock();
+  }
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<T>(cmd, args);
+}

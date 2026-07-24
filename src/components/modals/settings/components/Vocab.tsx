@@ -10,7 +10,7 @@ import {
   removeVocab,
   setCorrectionRuleEnabled,
   setVocabEnabled,
-} from "../../../../lib/ipc";
+} from "../../../../api";
 import type { CorrectionRule, DictionaryEntry, VocabPreset } from "../../../../lib/types";
 import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../../../../lib/vocabPresets";
 import { Btn, Card } from "./shared";

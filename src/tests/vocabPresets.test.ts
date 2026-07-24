@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => ({
   saveFn: vi.fn<(s: VocabPresetStore) => Promise<void>>(),
 }));
 
-vi.mock("../lib/ipc", () => ({ listVocabPresets: mocks.listFn, saveVocabPresets: mocks.saveFn }));
+vi.mock("../api", () => ({ listVocabPresets: mocks.listFn, saveVocabPresets: mocks.saveFn }));
 
 import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../lib/vocabPresets";
 

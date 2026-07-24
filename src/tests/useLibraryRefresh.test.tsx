@@ -11,7 +11,10 @@ const mockGetContentsBulk = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
 
-vi.mock("../api", () => ({ getContentsBulk: (...args: unknown[]) => mockGetContentsBulk(...args) }));
+vi.mock("../api", () => ({
+  getContentsBulk: (...args: unknown[]) => mockGetContentsBulk(...args),
+  getLibraries: () => mockInvoke("get_libraries"),
+}));
 
 import { useLibraryRefresh } from "../hooks/useLibraryRefresh";
 

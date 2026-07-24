@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { getSupportedLanguageVariants } from "../../../../api";
 import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Select, type SelectOption } from "../../ui/Select";
@@ -17,7 +17,7 @@ export function LanguageVariants() {
   const [variants, setVariants] = useState<SupportedVariants | null>(null);
 
   useEffect(() => {
-    invoke<SupportedVariants>("get_supported_language_variants")
+    getSupportedLanguageVariants()
       .then(setVariants)
       .catch((err) => console.warn("[LanguageVariants] failed to load variants", err));
   }, []);

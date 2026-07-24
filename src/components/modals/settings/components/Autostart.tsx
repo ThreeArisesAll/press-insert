@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { useTranslation } from "react-i18next";
-import { isTauri } from "../../../../lib/ipc";
+import { isAutostartEnabled, isTauri, setAutostartEnabled } from "../../../../api";
 import { errorMessage } from "../../../../utils/errors";
 import { Toggle } from "../../ui/Toggle";
 import { STYLES } from "../constants";
 
 export async function autostartIsEnabled(): Promise<boolean> {
-  return invoke<boolean>("plugin:autostart|is_enabled");
+  return isAutostartEnabled();
 }
 
 export function Autostart() {
@@ -43,7 +42,7 @@ export function Autostart() {
     setError(null);
     try {
       if (!isTauri) return;
-      await invoke(next ? "plugin:autostart|enable" : "plugin:autostart|disable");
+      await setAutostartEnabled(next);
       window.dispatchEvent(new CustomEvent("autostart:changed", { detail: { enabled: next } }));
     } catch (err) {
       console.error("[autostart] toggle failed", err);

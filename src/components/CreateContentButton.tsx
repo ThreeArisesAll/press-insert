@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Tooltip } from "./Tooltip";
 import { Plus } from "./Icon";
 import { useI18n } from "../i18n";
-import { invokeOrMock, isTauri } from "../lib/ipc";
+import { invokeOrMock, isTauri } from "../api";
 import type { CapsulePayload, CapsuleState } from "../lib/types";
 import { Pill } from "./capsule/CapsulePill";
 

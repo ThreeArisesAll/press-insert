@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { currentPlatform, formatComboLabelParts } from "../lib/hotkey";
-import { setShortcutRecordingActive, validateShortcutBinding } from "../lib/ipc";
+import { setShortcutRecordingActive, validateShortcutBinding } from "../api";
 import type { ShortcutBinding } from "../lib/types";
 
 let activeRecordingCount = 0;

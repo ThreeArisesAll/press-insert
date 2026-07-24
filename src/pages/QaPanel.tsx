@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from "../lib/ipc";
+import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from "../api";
 import type { QaChatMessage, QaStatePayload, UserPreferences } from "../lib/types";
 import { getHotkeyBindingLabel } from "../lib/hotkey";
 import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";

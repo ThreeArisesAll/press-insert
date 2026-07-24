@@ -121,20 +121,34 @@ db_command!(
     create_content(CreateContentInput) -> Content => super::content_repository::create_content
 );
 
-db_command!(
-    /// Get all content items in a library.
-    get_contents(library_id: LibraryId) -> Vec<Content> => super::content_repository::get_contents
-);
+/// Get all content items in a library.
+#[tauri::command]
+pub async fn get_contents(
+    app_handle: AppHandle,
+    library_id: LibraryId,
+) -> Result<Vec<Content>, PressInsertError> {
+    crate::database::with_database(&app_handle, |db| Ok(db.get_contents(library_id)?))
+}
 
-db_command!(
-    /// Get content items across multiple libraries in bulk.
-    get_contents_bulk(GetContentsBulkInput) -> Vec<Content> => super::content_repository::get_contents_bulk
-);
+/// Get content items across multiple libraries in bulk.
+#[tauri::command]
+pub async fn get_contents_bulk(
+    app_handle: AppHandle,
+    input: GetContentsBulkInput,
+) -> Result<Vec<Content>, PressInsertError> {
+    crate::database::with_database(&app_handle, |db| {
+        Ok(db.get_contents_bulk(&input.library_ids)?)
+    })
+}
 
-db_command!(
-    /// Get a single content item by ID.
-    get_content(id: ContentId) -> Content => super::content_repository::get_content
-);
+/// Get a single content item by ID.
+#[tauri::command]
+pub async fn get_content(
+    app_handle: AppHandle,
+    id: ContentId,
+) -> Result<Content, PressInsertError> {
+    crate::database::with_database(&app_handle, |db| Ok(db.get_content(id)?))
+}
 
 db_command!(
     /// Update a content item's mutable fields.

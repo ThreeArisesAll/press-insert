@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { detectOS } from "../lib/detectOS";
 import { getCapsuleHostMetrics, getCapsulePillMetrics } from "../lib/capsuleLayout";
-import { invokeOrMock, isTauri } from "../lib/ipc";
+import { invokeOrMock, isTauri } from "../api";
 import { useThemeSync } from "../store";
 import type { CapsulePayload, CapsuleState } from "../lib/types";
 import { Pill } from "./capsule/CapsulePill";

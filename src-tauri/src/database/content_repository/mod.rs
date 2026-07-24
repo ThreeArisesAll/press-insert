@@ -11,7 +11,6 @@ mod recover;
 
 pub use content_move::*;
 pub use mutations::*;
-pub use queries::*;
 pub use recover::{find_lost_files, FindLostFilesInput, FindLostFilesResult};
 
 // ponytail: was `pub use media::*` — narrowed to the one fn accessed outside content_repository (tests)

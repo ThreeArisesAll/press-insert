@@ -3,13 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../ShortcutRecorder";
 import { errorMessage } from "../../../../utils/errors";
 import { playRecordStartCue } from "../../../../lib/audioCue";
-import {
-  isTauri,
-  listMicrophoneDevices,
-  setDictationHotkey,
-  setQaHotkey,
-  setTranslationHotkey,
-} from "../../../../lib/ipc";
+import { isTauri, listMicrophoneDevices, setDictationHotkey, setQaHotkey, setTranslationHotkey } from "../../../../api";
 import { SUPPORTED_LANGUAGES, type HotkeyMode, type MicrophoneDevice, type PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Microphone } from "./Microphone";

@@ -15,7 +15,7 @@ import { detectOS } from "../../lib/detectOS";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
 import { playSound } from "../../utils/sound";
 import packageJson from "../../../package.json";
-import { isTauri, openExternal } from "../../lib/ipc";
+import { isTauri, openExternal } from "../../api";
 import { RecordingInputOutput } from "./settings/components/RecordingInputOutput";
 import { Autostart, autostartIsEnabled } from "./settings/components/Autostart";
 import { Providers } from "./settings/components/Providers";

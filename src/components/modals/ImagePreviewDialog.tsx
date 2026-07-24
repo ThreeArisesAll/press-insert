@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { readContentFileDataUrl } from "../../api";
 import { parseGIF, decompressFrames } from "gifuct-js";
 import { decodeAnimated as decodeAnimatedWebp, init as initWebp } from "@jsquash/webp/decode";
 import webpWasmUrl from "@jsquash/webp/codec/dec/webp_dec.wasm?url";
@@ -87,9 +87,7 @@ function AnimatedImagePlayer({
         return fetch(src).then((res) => res.arrayBuffer());
       }
       if (filePath) {
-        return invoke<string>("read_content_file_data_url", { input: { file_path: filePath } }).then((dataUrl) =>
-          fetch(dataUrl).then((res) => res.arrayBuffer()),
-        );
+        return readContentFileDataUrl(filePath).then((dataUrl) => fetch(dataUrl).then((res) => res.arrayBuffer()));
       }
       return Promise.reject(new Error("Cannot fetch image: no filePath for protocol URL"));
     };

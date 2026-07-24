@@ -92,3 +92,49 @@ export interface FindLostFilesResult {
 export async function findLostFiles(scanDirectories: string[] | null): Promise<FindLostFilesResult> {
   return invoke<FindLostFilesResult>("find_lost_files", { input: { scan_directories: scanDirectories } });
 }
+
+// ── Content mutation wrappers (absorbed from scattered direct invokes) ──
+
+/** Mirrors Rust `UpdateContentInput` (`database/models.rs`). All fields except `id` optional. */
+export interface UpdateContentInput {
+  id: ContentId;
+  text_value?: string | null;
+  file_path?: string | null;
+  note_text?: string | null;
+  url_value?: string | null;
+  thumbnail_path?: string | null;
+}
+
+export async function updateContent(input: UpdateContentInput): Promise<Content> {
+  return invoke<Content>("update_content", { input });
+}
+
+export async function updateContentRapidId(id: ContentId, rapidId: number): Promise<Content> {
+  return invoke<Content>("update_content_rapid_id", { input: { id, rapid_id: rapidId } });
+}
+
+/** Persist a file path into app storage and return the stored path. */
+export async function saveContentFilePath(filePath: string): Promise<string> {
+  return invoke<string>("save_content_file_path", { input: { file_path: filePath } });
+}
+
+export async function checkFileExists(filePath: string): Promise<boolean> {
+  return invoke<boolean>("check_file_exists", { input: { file_path: filePath } });
+}
+
+export interface FileInfo {
+  size: number;
+}
+
+export async function getFileInfo(filePath: string): Promise<FileInfo> {
+  return invoke<FileInfo>("get_file_info", { input: { file_path: filePath } });
+}
+
+export async function readContentFileDataUrl(filePath: string): Promise<string> {
+  return invoke<string>("read_content_file_data_url", { input: { file_path: filePath } });
+}
+
+/** Capture a URL page thumbnail and return the saved thumbnail path. */
+export async function captureAndSaveUrlThumbnail(url: string): Promise<string> {
+  return invoke<string>("capture_and_save_url_thumbnail", { input: { url } });
+}

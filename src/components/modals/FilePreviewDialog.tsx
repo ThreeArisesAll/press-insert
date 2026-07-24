@@ -1,15 +1,13 @@
 import React from "react";
 import { useI18n } from "../../i18n";
 import { getPreviewCategory, getFileExtension, formatFileSize } from "../../utils/filePreview";
-import { openInSystem } from "../../lib/ipc";
+import { getFileInfo, openInSystem } from "../../api";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import { ModalActions, ModalButton } from "./common/ModalTemplate";
 import { PreviewDialogShell } from "./common/PreviewDialogShell";
 import ImagePreviewDialog from "./ImagePreviewDialog";
 import VideoPreviewDialog from "./VideoPreviewDialog";
 import AudioPreviewDialog from "./AudioPreviewDialog";
-import { invoke } from "@tauri-apps/api/core";
-
 interface FilePreviewDialogProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
@@ -75,7 +73,7 @@ function GenericFileInfoDialog({
     if (!isOpen || !filePath) return;
     setOpenError(null);
     let cancelled = false;
-    invoke<{ size: number }>("get_file_info", { input: { file_path: filePath } })
+    getFileInfo(filePath)
       .then((info) => {
         if (!cancelled) setFileSize(info.size);
       })

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { invoke } from "@tauri-apps/api/core";
 import { Content, LibraryId } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
 import { selectSingleContent } from "../store/stateActions";
-import { getLibraries, getContents, getContentsBulk } from "../api";
+import { getLibraries, getContents, getContentsBulk, getVideoExtensionConfig } from "../api";
 import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 import { EVENT_CLIPBOARD_NEW } from "../constants/tauriEvents";
@@ -68,7 +67,7 @@ export function useDataLoader(): UseDataLoaderReturn {
       try {
         // Sync video extension sets from the backend (single source of truth)
         // before any component reads them.
-        const videoConfig = await invoke<{ canonical: string[]; playable: string[] }>("get_video_extension_config");
+        const videoConfig = await getVideoExtensionConfig();
         initVideoExtensions(videoConfig);
 
         const libraries = await getLibraries();

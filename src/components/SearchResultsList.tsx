@@ -1,5 +1,5 @@
 import React from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { updateContent as updateContentApi } from "../api";
 import { useI18n } from "../i18n";
 import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content, ContentId, LibraryId } from "../types";
@@ -199,13 +199,11 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           : nextValue.trim() ? nextValue
           : null;
 
-        const updated = await invoke<Content>("update_content", {
-          input: {
-            id: contentId,
-            text_value: nextTextValue,
-            file_path: target.file_path ?? null,
-            note_text: nextNoteText,
-          },
+        const updated = await updateContentApi({
+          id: contentId,
+          text_value: nextTextValue,
+          file_path: target.file_path ?? null,
+          note_text: nextNoteText,
         });
 
         const updates = {

@@ -14,10 +14,10 @@ vi.mock("../utils/contentFile", () => ({ saveContentFilePath: vi.fn() }));
 const mockEnqueue = vi.fn();
 vi.mock("../store", () => ({ useNotificationStore: { getState: () => ({ enqueue: mockEnqueue }) } }));
 
-vi.mock("../lib/ipc", () => ({ probeVideoCodec: vi.fn() }));
+vi.mock("../api", () => ({ probeVideoCodec: vi.fn() }));
 
 import { saveContentFilePath } from "../utils/contentFile";
-import { probeVideoCodec } from "../lib/ipc";
+import { probeVideoCodec } from "../api";
 
 const mockedSavePath = vi.mocked(saveContentFilePath);
 const mockedProbe = vi.mocked(probeVideoCodec);

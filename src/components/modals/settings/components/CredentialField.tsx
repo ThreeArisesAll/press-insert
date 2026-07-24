@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
-import { readCredential, setCredential } from "../../../../lib/ipc";
+import { readCredential, setCredential } from "../../../../api";
 import { STYLES } from "../constants";
 import { SettingRow } from "./shared";
 

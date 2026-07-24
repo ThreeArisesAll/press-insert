@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { getWindowBehavior } from "../api";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 
 import { useTauriEventListener } from "./useTauriEventListener";
@@ -14,7 +14,7 @@ function isValidWindowBehavior(value: string): value is WindowBehavior {
 
 async function syncFromBackend(): Promise<void> {
   try {
-    const mode = await invoke<string>("get_window_behavior");
+    const mode = await getWindowBehavior();
     if (!isValidWindowBehavior(mode)) {
       throw new Error(`Invalid window behavior mode from backend: ${mode}`);
     }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "../../i18n";
-import { openInSystem } from "../../lib/ipc";
+import { openInSystem } from "../../api";
 import { PreviewDialogShell } from "./common/PreviewDialogShell";
 import { ModalActions, ModalButton } from "./common/ModalTemplate";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";

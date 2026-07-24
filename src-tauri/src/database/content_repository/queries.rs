@@ -5,7 +5,6 @@
 
 use super::CONTENT_SELECT_COLUMNS;
 use crate::database::*;
-use crate::error::PressInsertError;
 use crate::insert_types::RapidToken;
 use rusqlite::OptionalExtension;
 
@@ -273,27 +272,4 @@ impl Database {
 
         rows.collect()
     }
-}
-
-pub async fn get_contents(
-    app_handle: AppHandle,
-    library_id: LibraryId,
-) -> Result<Vec<Content>, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| Ok(db.get_contents(library_id)?))
-}
-
-pub async fn get_contents_bulk(
-    app_handle: AppHandle,
-    input: GetContentsBulkInput,
-) -> Result<Vec<Content>, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| {
-        Ok(db.get_contents_bulk(&input.library_ids)?)
-    })
-}
-
-pub async fn get_content(
-    app_handle: AppHandle,
-    id: ContentId,
-) -> Result<Content, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| Ok(db.get_content(id)?))
 }

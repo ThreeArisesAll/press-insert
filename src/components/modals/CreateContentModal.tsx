@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { createContent } from "../../api";
 import { useModalStore, useContentDataStore, useContentUiStore, useLibraryStore } from "../../store";
 import { selectSingleContent } from "../../store/stateActions";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
@@ -125,7 +125,16 @@ export function CreateContentModal(): React.JSX.Element {
 
     let newContent: Content;
     try {
-      newContent = await invoke<Content>("create_content", { input: createInput });
+      newContent = await createContent(
+        createInput.library_id,
+        createInput.content_type,
+        createInput.text_value,
+        createInput.file_path,
+        createInput.note_text,
+        createInput.url_value,
+        createInput.thumbnail_path,
+        createInput.rapid_alias,
+      );
     } catch (error) {
       console.error("Failed to create content via backend:", error);
       return;

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { CONTENT_TYPE } from "../../../constants/contentType";
 import type { Content } from "../../../types";
 import { resolveMediaSrc } from "../../../utils/mediaSrc";
@@ -8,7 +7,7 @@ import { DefaultThumbnail } from "../../DefaultThumbnail";
 import { useI18n } from "../../../i18n";
 import FilePreviewDialog from "../FilePreviewDialog";
 import { getPreviewCategory } from "../../../utils/filePreview";
-import { openExternal } from "../../../lib/ipc";
+import { checkFileExists, openExternal } from "../../../api";
 import { AudioVinylDisc } from "./MediaPreviewTrigger";
 
 export interface ContentPreviewCardProps {
@@ -35,7 +34,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
       return;
     }
     let cancelled = false;
-    invoke<boolean>("check_file_exists", { input: { file_path: content.file_path } })
+    checkFileExists(content.file_path)
       .then((exists) => {
         if (!cancelled) setFileExists(exists);
       })

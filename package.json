@@ -23,13 +23,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "pretauri:build": "npm run version:bump:patch && npm run check:version-sync && npm run i18n:check",
+    "pretauri:build": "npm run version:bump:patch && npm run check:version-sync && npm run i18n:check && npm run check:api-layer",
     "tauri:dev": "node scripts/tauri-dev-safe.js",
     "tauri:dev:manual:win": "node scripts/tauri-dev-manual-win.cjs",
     "tauri:build": "tauri build",
-    "pretauri:build:win": "npm run version:bump:patch && npm run check:version-sync && npm run i18n:check && node scripts/clean-win-bundle.js",
+    "pretauri:build:win": "npm run version:bump:patch && npm run check:version-sync && npm run i18n:check && npm run check:api-layer && node scripts/clean-win-bundle.js",
     "tauri:build:win": "tauri build --bundles nsis --target x86_64-pc-windows-msvc",
-    "pretauri:build:mac": "npm run version:bump:patch && npm run check:version-sync && npm run i18n:check",
+    "pretauri:build:mac": "npm run version:bump:patch && npm run check:version-sync && npm run i18n:check && npm run check:api-layer",
     "tauri:build:mac": "tauri build --target universal-apple-darwin",
     "test": "vitest",
     "test:ui": "vitest --ui",
@@ -86,6 +86,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
+      "node scripts/check-api-layer.mjs",
       "prettier --write"
     ],
     "*.{css,scss,md,json}": [

@@ -1,5 +1,5 @@
 import { CONTENT_TYPE } from "../../../constants/contentType";
-import { probeVideoCodec } from "../../../lib/ipc";
+import { probeVideoCodec } from "../../../api";
 import { useNotificationStore } from "../../../store";
 import type { Content } from "../../../types";
 import { saveContentFilePath } from "../../../utils/contentFile";

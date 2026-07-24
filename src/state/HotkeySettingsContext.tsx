@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { getHotkeyCapability, getSettings, isTauri, setSettings } from "../lib/ipc";
+import { getHotkeyCapability, getSettings, isTauri, setSettings } from "../api";
 import type { HotkeyCapability, UserPreferences } from "../lib/types";
 import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
 import { errorMessage } from "../utils/errors";

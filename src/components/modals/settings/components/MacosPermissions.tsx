@@ -10,8 +10,8 @@ import {
   openSystemSettings,
   requestAccessibilityPermission,
   requestMicrophonePermission,
-} from "../../../../lib/ipc";
-import type { NetworkCheckResult } from "../../../../lib/ipc";
+} from "../../../../api";
+import type { NetworkCheckResult } from "../../../../api";
 import type { HotkeyStatus, PermissionStatus, WindowsImeStatus } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { SettingRow, SectionTitle } from "./shared";

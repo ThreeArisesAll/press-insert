@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { checkAccessibilityPermission, checkMicrophonePermission } from "../lib/ipc";
+import { checkAccessibilityPermission, checkMicrophonePermission } from "../api";
 import type { PermissionStatus } from "../lib/types";
 import { checkTauriInternals } from "../utils/tauriEnvironment";
 

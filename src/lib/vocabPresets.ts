@@ -1,5 +1,5 @@
 import defaultPresetsJson from "../constants/vocab-presets.json";
-import { listVocabPresets, saveVocabPresets } from "./ipc";
+import { listVocabPresets, saveVocabPresets } from "../api";
 import type { VocabPreset, VocabPresetStore } from "./types";
 
 export const DEFAULT_VOCAB_PRESETS: VocabPreset[] = defaultPresetsJson as VocabPreset[];

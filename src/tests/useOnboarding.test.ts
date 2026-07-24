@@ -6,7 +6,7 @@ const mockCheckAccessibility = vi.fn();
 const mockCheckMicrophone = vi.fn();
 const mockIsTauriEnvironment = vi.fn(() => true);
 
-vi.mock("../lib/ipc", () => ({
+vi.mock("../api", () => ({
   checkAccessibilityPermission: (...args: unknown[]) => mockCheckAccessibility(...args),
   checkMicrophonePermission: (...args: unknown[]) => mockCheckMicrophone(...args),
 }));

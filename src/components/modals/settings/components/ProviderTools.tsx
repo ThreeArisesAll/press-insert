@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { listProviderModels, setCredential, validateProviderCredentials } from "../../../../lib/ipc";
+import { listProviderModels, setCredential, validateProviderCredentials } from "../../../../api";
 import { errorMessage } from "../../../../utils/errors";
 import { Select } from "../../ui/Select";
 import { STYLES } from "../constants";

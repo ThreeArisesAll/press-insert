@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { updateContentRapidId } from "../../api";
 import { useI18n } from "../../i18n";
 import { useIsPro } from "../../store/useLicenseStore";
 import { useContentDataStore } from "../../store/useContentDataStore";
@@ -48,7 +48,7 @@ export const RapidIdInlineEditor: React.FC<RapidIdInlineEditorProps> = ({ conten
     }
 
     try {
-      const updated = await invoke<Content>("update_content_rapid_id", { input: { id: content.id, rapid_id: parsed } });
+      const updated = await updateContentRapidId(content.id, parsed);
       useContentDataStore
         .getState()
         .updateContent(content.id, { rapid_id: updated.rapid_id, updated_at: updated.updated_at });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Icon } from "../../../../components/Icon";
 import { formatComboLabel } from "../../../../lib/hotkey";
-import { getCredentials, listHistory } from "../../../../lib/ipc";
+import { getCredentials, listHistory } from "../../../../api";
 import type { CredentialsStatus, DictationSession } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { useTauriEventListener } from "../../../../hooks/useTauriEventListener";

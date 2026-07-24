@@ -6,7 +6,7 @@ import VideoPreviewDialog from "../modals/VideoPreviewDialog";
 import { resolveMediaSrc } from "../../utils/mediaSrc";
 import { isPlatformPlayableVideo } from "../../utils/videoCompatibility";
 import { computeMetadataTimeoutMs } from "../../utils/videoTimeout";
-import { generateVideoThumbnail } from "../../lib/ipc";
+import { generateVideoThumbnail } from "../../api";
 import { updateContentThumbnail } from "../../api/contents";
 import { useContentDataStore } from "../../store";
 import { FileInfoText } from "./FileInfoText";
