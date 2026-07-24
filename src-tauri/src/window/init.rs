@@ -103,6 +103,59 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
                     tracing::error!(error = %error, "Failed to clear main window input flow on tray close");
                 }
             }
+
+            // When PressInsert loses focus, capture the new foreground window
+            // as target_application.
+            //
+            // In AlwaysOnTop mode the window stays visible after an insert.
+            // Without this handler, target_application retains the value from
+            // the original show_insert_window call — if the user switches to a
+            // different app and triggers another insert from the still-visible
+            // PressInsert window, the paste goes to the stale target.
+            //
+            // The Focused(false) event also fires during the insert flow when
+            // the window is hidden/minimized. We guard against that by checking
+            // active_insert_session — if an insert is in progress, the insert
+            // flow manages target_application itself.
+            if matches!(event, tauri::WindowEvent::Focused(false)) {
+                #[cfg(any(windows, target_os = "macos"))]
+                if let Some(state) = app_handle_clone.try_state::<ShortcutGlobalState>() {
+                    let state = state.inner();
+                    let has_active_session = state
+                        .active_insert_session
+                        .lock()
+                        .map(|guard| guard.is_some())
+                        .unwrap_or(false);
+                    if !has_active_session {
+                        let app_handle_for_capture = app_handle_clone.clone();
+                        tauri::async_runtime::spawn(async move {
+                            // Delay to let the OS complete the focus transition.
+                            // NSWorkspace.frontmostApplication (macOS) and
+                            // GetForegroundWindow (Windows) may not reflect the
+                            // new foreground at the exact moment Focused(false)
+                            // fires.
+                            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+                            if let Some(state) =
+                                app_handle_for_capture.try_state::<ShortcutGlobalState>()
+                            {
+                                // Re-check: an insert may have started during the delay.
+                                let still_active = state
+                                    .inner()
+                                    .active_insert_session
+                                    .lock()
+                                    .map(|guard| guard.is_some())
+                                    .unwrap_or(false);
+                                if !still_active {
+                                    crate::shortcut::capture_target_application(
+                                        state.inner(),
+                                        "[window_focus_lost]",
+                                    );
+                                }
+                            }
+                        });
+                    }
+                }
+            }
         });
 
         // Minimize-to-tray polling for Windows.
