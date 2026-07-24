@@ -26,17 +26,6 @@ pub async fn get_window_behavior(app_handle: AppHandle) -> Result<String, String
 /// Show the main window
 #[tauri::command]
 pub async fn show_main_window(app_handle: AppHandle) -> Result<(), String> {
-    // Capture the foreground window BEFORE restoring the main window.
-    // Without this, target_application is unset when the user triggers an
-    // insert from the restored window, and the paste has no target to
-    // restore focus to — see capture_target_application_before_window_show.
-    #[cfg(any(windows, target_os = "macos"))]
-    {
-        use tauri::Manager;
-        if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-            crate::shortcut::capture_target_application(state.inner(), "[show_main_window]");
-        }
-    }
     restore_main_window_for_interaction(&app_handle, "[show_main_window]")
 }
 

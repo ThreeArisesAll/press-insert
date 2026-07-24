@@ -2,13 +2,26 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 
 /// Restore and activate the main window for direct user interaction.
 ///
-/// Sequence is always: `unminimize -> show -> focus`.
+/// Sequence is always: `capture target → unminimize → show → focus`.
 /// On Windows we additionally retry focus confirmation because foreground
 /// activation can be temporarily denied during restore transitions.
+///
+/// `capture_target_application` is called BEFORE showing the window so that
+/// `target_application` always reflects the app the user was in when they
+/// opened PressInsert — regardless of which caller invoked this function
+/// (show_main_window command, single-instance reopen, macOS Dock Reopen,
+/// show_insert_window's activation closure).
 pub fn restore_main_window_for_interaction(
     app_handle: &AppHandle,
     log_prefix: &str,
 ) -> Result<(), String> {
+    #[cfg(any(windows, target_os = "macos"))]
+    {
+        if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
+            crate::shortcut::capture_target_application(state.inner(), log_prefix);
+        }
+    }
+
     let window = app_handle
         .get_webview_window("main")
         .ok_or("Main window not found".to_string())?;
