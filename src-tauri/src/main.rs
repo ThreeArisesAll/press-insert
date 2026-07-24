@@ -52,6 +52,243 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
     trackpad_gesture::shutdown_trackpad_gesture_listener();
 }
 
+// ============================================================================
+// Application setup helpers
+//
+// Each helper corresponds to a single, named stage of the `.setup(|app| …)`
+// orchestration in [`main`]. Keeping them as free functions lets the setup
+// closure read as a flat, linear boot sequence while the implementation
+// details live next to them.
+// ============================================================================
+
+/// Resolve (and create) the app-data directory, initialise logging and back up
+/// the database if required. Must run before anything that writes logs or
+/// touches the database.
+fn bootstrap_observability(app: &tauri::App) {
+    let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .expect("Failed to resolve app data dir");
+    std::fs::create_dir_all(&app_data_dir).ok();
+    observability::init_logging();
+    observability::maybe_backup_database(&app_data_dir);
+    log::info!("=== PressInsert started (with PressInsert engine) ===");
+}
+
+/// Install the macOS Edit menu (cut/copy/paste) so standard text shortcuts work
+/// inside webview windows. No-op on other platforms.
+#[cfg(target_os = "macos")]
+fn init_edit_menu(app: &tauri::App) {
+    use tauri::menu::{MenuBuilder, PredefinedMenuItem, SubmenuBuilder};
+    let edit_menu_result = (|| -> tauri::Result<()> {
+        let cut = PredefinedMenuItem::cut(app, None)?;
+        let copy = PredefinedMenuItem::copy(app, None)?;
+        let paste = PredefinedMenuItem::paste(app, None)?;
+        let edit = SubmenuBuilder::with_id(app, "edit", "Edit")
+            .item(&cut)
+            .item(&copy)
+            .item(&paste)
+            .build()?;
+        let menu = MenuBuilder::new(app).item(&edit).build()?;
+        app.set_menu(menu)?;
+        Ok(())
+    })();
+    if let Err(e) = edit_menu_result {
+        log::warn!("[main] failed to install Edit menu (cut/copy/paste): {e}");
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn init_edit_menu(_app: &tauri::App) {}
+
+/// Bootstrap the database state and register it with Tauri's managed state.
+fn bootstrap_database(
+    app: &tauri::App,
+    perf_monitor: &Arc<PerformanceMonitor>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let database_state = database::DatabaseState::new(app.handle()).map_err(|error| {
+        std::io::Error::other(format!("Failed to bootstrap database: {}", error))
+    })?;
+    app.manage(database_state);
+    perf_monitor.checkpoint(Checkpoint::DatabaseInit);
+    Ok(())
+}
+
+/// Initialise window state, position the capsule/QA windows and apply the
+/// platform-specific main-window effects (vibrancy on macOS, mica on Windows).
+fn init_windows(
+    app: &tauri::App,
+    coordinator: &Arc<coordinator::Coordinator>,
+    is_autostart_launch: bool,
+    perf_monitor: &Arc<PerformanceMonitor>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    window::init_window_state(app.handle(), is_autostart_launch).map_err(|error| {
+        std::io::Error::other(format!("Failed to initialize window state: {}", error))
+    })?;
+    perf_monitor.checkpoint(Checkpoint::WindowInit);
+
+    if let Some(capsule) = app.get_webview_window("capsule") {
+        if let Err(e) = position_capsule_bottom_center(&capsule, false) {
+            log::warn!("[capsule] position failed: {e}");
+        }
+        let _ = capsule.hide();
+    }
+
+    if let Some(qa) = app.get_webview_window("qa") {
+        if let Err(e) = position_qa_window(&qa) {
+            log::warn!("[qa] position failed: {e}");
+        }
+        #[cfg(target_os = "macos")]
+        make_qa_window_draggable_macos(&qa);
+        let _ = qa.hide();
+    } else {
+        log::info!("[qa] qa window not declared in tauri.conf.json");
+    }
+
+    if let Some(main) = app.get_webview_window("main") {
+        #[cfg(target_os = "macos")]
+        {
+            use window_vibrancy::{apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState};
+            if let Err(e) = main.set_decorations(true) {
+                log::warn!("[main] enable native decorations failed: {e}");
+            }
+            if let Err(e) = apply_vibrancy(
+                &main,
+                NSVisualEffectMaterial::HudWindow,
+                Some(NSVisualEffectState::Active),
+                Some(20.0),
+            ) {
+                log::warn!("[main] vibrancy failed: {e}");
+            }
+        }
+        #[cfg(target_os = "windows")]
+        {
+            use window_vibrancy::apply_mica;
+            if let Err(e) = apply_mica(&main, None) {
+                log::warn!("[main] mica failed: {e}");
+            }
+            apply_windows_caption_color(&main);
+        }
+        let force_show = std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
+            .ok()
+            .as_deref()
+            == Some("1");
+        let suppress_show = !force_show && coordinator.prefs().get().start_minimized;
+        if suppress_show {
+            log::info!("[main] start_minimized=true → skipping initial show");
+        } else if let Err(e) = main.show() {
+            log::warn!("[main] initial show failed: {e}");
+        }
+    }
+
+    Ok(())
+}
+
+/// Request macOS Accessibility permission (prompted on first launch). No-op on
+/// other platforms.
+#[cfg(target_os = "macos")]
+fn request_system_permissions() {
+    let status = pi_lib::permissions::request_accessibility();
+    log::info!("[startup] Accessibility status = {:?}", status);
+}
+
+#[cfg(not(target_os = "macos"))]
+fn request_system_permissions() {}
+
+/// Build and register the system-tray icon and its context menu.
+fn init_tray(
+    app: &tauri::App,
+    coordinator: &Arc<coordinator::Coordinator>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    tray::init(app, coordinator).map_err(|error| {
+        std::io::Error::other(format!("Failed to initialize system tray: {}", error))
+    })?;
+    Ok(())
+}
+
+/// Initialise the clipboard manager and start monitoring the system clipboard.
+fn init_clipboard(app: &tauri::App, perf_monitor: &Arc<PerformanceMonitor>) {
+    clipboard::init_clipboard_manager(app.handle());
+    let manager: tauri::State<'_, clipboard::ClipboardManager> = app.state();
+    if let Err(e) = manager.start() {
+        tracing::error!(error = %e, "Failed to start clipboard monitoring");
+    }
+    perf_monitor.checkpoint(Checkpoint::ClipboardInit);
+}
+
+/// Asynchronously register the global insert shortcut.
+fn register_global_shortcut(app: &tauri::App) {
+    tauri::async_runtime::spawn({
+        let app_handle = app.handle().clone();
+        async move {
+            if let Err(e) = shortcut::register_insert_shortcut(app_handle.clone()).await {
+                tracing::error!(error = %e, "Failed to register Insert shortcut");
+            }
+        }
+    });
+}
+
+/// Start the platform-level background listeners: the pi-trigger listener, the
+/// trackpad-gesture listener (macOS) and the coordinator's hotkey listener.
+fn init_background_listeners(app: &tauri::App, coordinator: &Arc<coordinator::Coordinator>) {
+    pi_trigger::init_pi_trigger_listener(app.handle());
+    trackpad_gesture::init_trackpad_gesture_listener(app.handle());
+    coordinator.start_hotkey_listener();
+}
+
+/// Show the main window when launched with `PRESSINSERT_SHOW_MAIN_ON_START=1`.
+fn maybe_show_main_on_start(app: &tauri::App) {
+    if std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
+        .ok()
+        .as_deref()
+        == Some("1")
+    {
+        show_main_window_full(app.handle());
+    }
+}
+
+/// Parse a CLI intent from this process's own args (first launch) and dispatch
+/// it. Secondary launches are handled by the single-instance plugin instead.
+fn dispatch_first_run_cli_intent(app: &tauri::App) {
+    let first_run_args: Vec<String> = std::env::args().collect();
+    if let Some(intent) = cli::parse_cli_intent(&first_run_args) {
+        log::info!("[startup] first-run CLI intent={intent:?}, dispatching");
+        cli::dispatch_cli_intent(app.handle(), intent);
+    }
+}
+
+/// Emit performance metrics (if enabled) and warn on slow startups in debug
+/// builds.
+fn log_startup_performance(perf_monitor: &Arc<PerformanceMonitor>, log_performance: bool) {
+    if log_performance {
+        perf_monitor.log_metrics();
+    }
+
+    #[cfg(debug_assertions)]
+    {
+        let total = perf_monitor.total_elapsed().as_millis();
+        // ponytail: 1s slow-startup threshold; raise if noisy in CI
+        if total > 1000 {
+            tracing::warn!(duration_ms = total, "Slow startup detected");
+        }
+    }
+}
+
+/// Kick off the asynchronous App Store entitlement / license validation
+/// (macOS only).
+#[cfg(target_os = "macos")]
+fn spawn_license_validation(app: &tauri::App) {
+    let app_handle = app.handle().clone();
+    tauri::async_runtime::spawn(async move {
+        let entitled = storekit::ffi::check_entitlement();
+        let now = chrono::Utc::now().timestamp();
+        let _ = services::update_license_validation(&app_handle, entitled, now);
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn spawn_license_validation(_app: &tauri::App) {}
+
 fn main() {
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
@@ -131,176 +368,24 @@ fn main() {
 
     let app = app
         .setup(move |app| {
-            let app_data_dir = app
-                .path()
-                .app_data_dir()
-                .expect("Failed to resolve app data dir");
-            std::fs::create_dir_all(&app_data_dir).ok();
-            observability::init_logging();
-            observability::maybe_backup_database(&app_data_dir);
-
-            log::info!("=== PressInsert started (with PressInsert engine) ===");
-
-            #[cfg(target_os = "macos")]
-            {
-                use tauri::menu::{MenuBuilder, PredefinedMenuItem, SubmenuBuilder};
-                let edit_menu_result = (|| -> tauri::Result<()> {
-                    let cut = PredefinedMenuItem::cut(app, None)?;
-                    let copy = PredefinedMenuItem::copy(app, None)?;
-                    let paste = PredefinedMenuItem::paste(app, None)?;
-                    let edit = SubmenuBuilder::with_id(app, "edit", "Edit")
-                        .item(&cut)
-                        .item(&copy)
-                        .item(&paste)
-                        .build()?;
-                    let menu = MenuBuilder::new(app).item(&edit).build()?;
-                    app.set_menu(menu)?;
-                    Ok(())
-                })();
-                if let Err(e) = edit_menu_result {
-                    log::warn!("[main] failed to install Edit menu (cut/copy/paste): {e}");
-                }
-            }
+            // ── Boot sequence ───────────────────────────────────────────────
+            bootstrap_observability(app);
+            init_edit_menu(app);
 
             coordinator.bind_app(app.handle().clone());
+            bootstrap_database(app, &perf_monitor)?;
+            init_windows(app, &coordinator, is_autostart_launch, &perf_monitor)?;
+            request_system_permissions();
+            init_tray(app, &coordinator)?;
+            init_clipboard(app, &perf_monitor);
+            register_global_shortcut(app);
+            init_background_listeners(app, &coordinator);
 
-            let database_state = database::DatabaseState::new(app.handle()).map_err(|error| {
-                std::io::Error::other(format!("Failed to bootstrap database: {}", error))
-            })?;
-            app.manage(database_state);
-            perf_monitor.checkpoint(Checkpoint::DatabaseInit);
-
-            window::init_window_state(app.handle(), is_autostart_launch).map_err(|error| {
-                std::io::Error::other(format!("Failed to initialize window state: {}", error))
-            })?;
-            perf_monitor.checkpoint(Checkpoint::WindowInit);
-
-            if let Some(capsule) = app.get_webview_window("capsule") {
-                if let Err(e) = position_capsule_bottom_center(&capsule, false) {
-                    log::warn!("[capsule] position failed: {e}");
-                }
-                let _ = capsule.hide();
-            }
-
-            if let Some(qa) = app.get_webview_window("qa") {
-                if let Err(e) = position_qa_window(&qa) {
-                    log::warn!("[qa] position failed: {e}");
-                }
-                #[cfg(target_os = "macos")]
-                make_qa_window_draggable_macos(&qa);
-                let _ = qa.hide();
-            } else {
-                log::info!("[qa] qa window not declared in tauri.conf.json");
-            }
-
-            if let Some(main) = app.get_webview_window("main") {
-                #[cfg(target_os = "macos")]
-                {
-                    use window_vibrancy::{
-                        apply_vibrancy, NSVisualEffectMaterial, NSVisualEffectState,
-                    };
-                    if let Err(e) = main.set_decorations(true) {
-                        log::warn!("[main] enable native decorations failed: {e}");
-                    }
-                    if let Err(e) = apply_vibrancy(
-                        &main,
-                        NSVisualEffectMaterial::HudWindow,
-                        Some(NSVisualEffectState::Active),
-                        Some(20.0),
-                    ) {
-                        log::warn!("[main] vibrancy failed: {e}");
-                    }
-                }
-                #[cfg(target_os = "windows")]
-                {
-                    use window_vibrancy::apply_mica;
-                    if let Err(e) = apply_mica(&main, None) {
-                        log::warn!("[main] mica failed: {e}");
-                    }
-                    apply_windows_caption_color(&main);
-                }
-                let force_show = std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
-                    .ok()
-                    .as_deref()
-                    == Some("1");
-                let suppress_show = !force_show && coordinator.prefs().get().start_minimized;
-                if suppress_show {
-                    log::info!("[main] start_minimized=true → skipping initial show");
-                } else {
-                    if let Err(e) = main.show() {
-                        log::warn!("[main] initial show failed: {e}");
-                    }
-                }
-            }
-
-            #[cfg(target_os = "macos")]
-            {
-                let status = pi_lib::permissions::request_accessibility();
-                log::info!("[startup] Accessibility status = {:?}", status);
-            }
-
-            tray::init(app, &coordinator).map_err(|error| {
-                std::io::Error::other(format!("Failed to initialize system tray: {}", error))
-            })?;
-
-            clipboard::init_clipboard_manager(app.handle());
-            let manager: tauri::State<'_, clipboard::ClipboardManager> = app.state();
-            if let Err(e) = manager.start() {
-                tracing::error!(error = %e, "Failed to start clipboard monitoring");
-            }
-            perf_monitor.checkpoint(Checkpoint::ClipboardInit);
-
-            tauri::async_runtime::spawn({
-                let app_handle = app.handle().clone();
-                async move {
-                    if let Err(e) = shortcut::register_insert_shortcut(app_handle.clone()).await {
-                        tracing::error!(error = %e, "Failed to register Insert shortcut");
-                    }
-                }
-            });
-
-            pi_trigger::init_pi_trigger_listener(app.handle());
-
-            trackpad_gesture::init_trackpad_gesture_listener(app.handle());
-
-            coordinator.start_hotkey_listener();
-
-            if std::env::var("PRESSINSERT_SHOW_MAIN_ON_START")
-                .ok()
-                .as_deref()
-                == Some("1")
-            {
-                show_main_window_full(app.handle());
-            }
-
-            let first_run_args: Vec<String> = std::env::args().collect();
-            if let Some(intent) = cli::parse_cli_intent(&first_run_args) {
-                log::info!("[startup] first-run CLI intent={intent:?}, dispatching");
-                cli::dispatch_cli_intent(app.handle(), intent);
-            }
-
-            if log_performance {
-                perf_monitor.log_metrics();
-            }
-
-            #[cfg(debug_assertions)]
-            {
-                let total = perf_monitor.total_elapsed().as_millis();
-                // ponytail: 1s slow-startup threshold; raise if noisy in CI
-                if total > 1000 {
-                    tracing::warn!(duration_ms = total, "Slow startup detected");
-                }
-            }
-
-            #[cfg(target_os = "macos")]
-            {
-                let app_handle = app.handle().clone();
-                tauri::async_runtime::spawn(async move {
-                    let entitled = storekit::ffi::check_entitlement();
-                    let now = chrono::Utc::now().timestamp();
-                    let _ = services::update_license_validation(&app_handle, entitled, now);
-                });
-            }
+            // ── Post-init ──────────────────────────────────────────────────
+            maybe_show_main_on_start(app);
+            dispatch_first_run_cli_intent(app);
+            log_startup_performance(&perf_monitor, log_performance);
+            spawn_license_validation(app);
 
             Ok(())
         })
