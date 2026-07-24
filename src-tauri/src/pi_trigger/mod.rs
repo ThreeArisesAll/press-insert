@@ -225,7 +225,9 @@ pub async fn resolve_pi_direct_insert_template_values(
         return Ok(());
     }
 
-    let values = input.values.unwrap();
+    let values = input
+        .values
+        .expect("guarded by !has_values early-return above");
 
     // Spawn Phase 2 on a background thread so the IPC handler returns
     // immediately. Phase 2 re-acquires the session lock and may fail if

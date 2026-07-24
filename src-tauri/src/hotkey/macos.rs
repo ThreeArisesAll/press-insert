@@ -120,11 +120,11 @@ fn run_listen_loop(
             )));
             return;
         }
-        *handles.tap.lock().unwrap() = Some(tap);
+        *handles.tap.lock().unwrap_or_else(|e| e.into_inner()) = Some(tap);
 
         let source = CFMachPortCreateRunLoopSource(std::ptr::null(), tap, 0);
         let runloop = CFRunLoopGetCurrent();
-        *handles.runloop.lock().unwrap() = Some(runloop);
+        *handles.runloop.lock().unwrap_or_else(|e| e.into_inner()) = Some(runloop);
         CFRunLoopAddSource(runloop, source, kCFRunLoopCommonModes);
         CGEventTapEnable(tap, true);
 
@@ -148,7 +148,7 @@ unsafe extern "C" fn tap_callback(
 
     match event_type {
         KCG_EVENT_TAP_DISABLED_BY_TIMEOUT | KCG_EVENT_TAP_DISABLED_BY_USER_INPUT => {
-            if let Some(tap) = *ctx.handles.tap.lock().unwrap() {
+            if let Some(tap) = *ctx.handles.tap.lock().unwrap_or_else(|e| e.into_inner()) {
                 CGEventTapEnable(tap, true);
             }
             return event;

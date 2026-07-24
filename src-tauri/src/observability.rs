@@ -96,7 +96,7 @@ pub fn init_logging() {
     // Store the guard so `flush_logs()` can drain the channel before an
     // abrupt `std::process::exit()`.  The guard lives for the process
     // lifetime (it is only taken out by `flush_logs`).
-    *LOG_GUARD.lock().unwrap() = Some(guard);
+    *LOG_GUARD.lock().unwrap_or_else(|e| e.into_inner()) = Some(guard);
 
     let file_layer = fmt::layer()
         .with_writer(non_blocking)
@@ -138,7 +138,7 @@ pub fn init_logging() {
 /// After this call the file layer is shut down; the console (stderr) layer
 /// continues to work synchronously.
 pub fn flush_logs() {
-    if let Some(guard) = LOG_GUARD.lock().unwrap().take() {
+    if let Some(guard) = LOG_GUARD.lock().unwrap_or_else(|e| e.into_inner()).take() {
         drop(guard);
     }
 }

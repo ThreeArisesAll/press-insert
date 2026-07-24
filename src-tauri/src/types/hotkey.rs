@@ -79,7 +79,10 @@ fn display_primary(primary: &str) -> String {
         return "?".to_string();
     }
     if trimmed.chars().count() == 1 {
-        let ch = trimmed.chars().next().unwrap();
+        let ch = trimmed
+            .chars()
+            .next()
+            .expect("guarded by chars().count() == 1 check above");
         if ch.is_ascii_alphabetic() {
             return ch.to_ascii_uppercase().to_string();
         }

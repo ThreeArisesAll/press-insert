@@ -71,15 +71,14 @@ impl Serialize for PressInsertError {
 
 // ── Bridge impls for gradual migration ─────────────────────────────────────
 //
-// These allow `?` to work in functions that are still mid-migration:
-//   * `From<String>` / `From<&str>` — lets old `Result<T, String>` code use `?`
-//     in functions returning `Result<T, PressInsertError>`.
-//   * `From<PressInsertError> for String` — lets functions still returning
-//     `Result<T, String>` use `?` on `PressInsertError` results.
+// `From<String>` / `From<&str>` let old `Result<T, String>` code use `?` in
+// functions returning `Result<T, PressInsertError>`. These wrap the string in
+// `PressInsertError::Internal` — no type information is lost.
 //
-// Once all Tauri commands are migrated to `PressInsertError`, the
-// `From<PressInsertError> for String` impl should be removed to prevent
-// accidental type-information collapse.
+// The reverse direction (`From<PressInsertError> for String`) was **removed**
+// to prevent accidental type-information collapse. Functions still returning
+// `Result<T, String>` must explicitly convert via `.map_err(|e| e.to_string())`
+// or `.context("…")` (the `ErrorContext` trait).
 
 impl From<String> for PressInsertError {
     fn from(s: String) -> Self {
@@ -93,11 +92,11 @@ impl From<&str> for PressInsertError {
     }
 }
 
-impl From<PressInsertError> for String {
-    fn from(e: PressInsertError) -> Self {
-        e.to_string()
-    }
-}
+// NOTE: `From<PressInsertError> for String` was removed to prevent
+// type-information collapse. Functions still returning `Result<T, String>`
+// must explicitly convert `PressInsertError` via `.map_err(|e| e.to_string())`
+// or `.context("…")` (the ErrorContext trait). This makes every error-shape
+// conversion a conscious decision rather than a silent `?` coercion.
 
 #[cfg(test)]
 mod tests {

@@ -105,7 +105,10 @@ fn parse_primary(raw: &str) -> Result<Code, ShortcutBindingError> {
         return Err(ShortcutBindingError::UnsupportedKey("(empty)".into()));
     }
     if trimmed.chars().count() == 1 {
-        let ch = trimmed.chars().next().unwrap();
+        let ch = trimmed
+            .chars()
+            .next()
+            .expect("guarded by chars().count() == 1 check above");
         if let Some(code) = char_to_code(ch) {
             return Ok(code);
         }
