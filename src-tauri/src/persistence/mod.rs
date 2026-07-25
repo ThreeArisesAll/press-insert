@@ -26,10 +26,6 @@ pub use credentials::{CredentialAccount, CredentialsSnapshot, CredentialsVault};
 pub use dictionary::DictionaryStore;
 pub use history::HistoryStore;
 pub use preferences::PreferencesStore;
-pub use shared::{
-    default_models_root, prune_recordings, recording_path_for_session, recordings_root,
-};
-pub use style_packs::{
-    enabled_modes_from_style_packs, sync_style_pack_preferences, StylePackStore,
-};
+pub use shared::{prune_recordings, recording_path_for_session};
+pub use style_packs::{sync_style_pack_preferences, StylePackStore};
 pub use vocab_presets::{list_vocab_presets, save_vocab_presets};

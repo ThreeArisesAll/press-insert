@@ -29,8 +29,7 @@ pub(crate) use prompt_assembly::{
 };
 pub use providers::{ActiveLLMProvider, CodexOAuthLLMProvider, OpenAICompatibleLLMProvider};
 pub use types::{
-    CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig,
-    PolishSystemPromptAssembly, CODEX_DEFAULT_BASE_URL, CODEX_DEFAULT_MODEL,
+    CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig, CODEX_DEFAULT_MODEL,
     CODEX_OAUTH_PROVIDER_ID,
 };
 

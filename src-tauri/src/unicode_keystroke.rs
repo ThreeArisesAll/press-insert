@@ -394,11 +394,7 @@ mod tests {
 // Public exports (dispatched to corresponding implementation by cfg)
 // ═══════════════════════════════════════════════════════════════════════════
 #[cfg(target_os = "macos")]
-pub use macos_impl::{
-    restore_input_source, switch_to_ascii, type_unicode_chunk, PreviousInputSource,
-};
+pub use macos_impl::{restore_input_source, switch_to_ascii, type_unicode_chunk};
 
 #[cfg(target_os = "windows")]
-pub use windows_impl::{
-    restore_input_source, switch_to_ascii, type_unicode_chunk, PreviousInputSource,
-};
+pub use windows_impl::{restore_input_source, switch_to_ascii, type_unicode_chunk};
