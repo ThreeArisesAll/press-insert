@@ -10,8 +10,6 @@ use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 pub enum MachineIdError {
     #[error("IO error: {0}")]
     IoError(#[from] std::io::Error),
-    #[error("Unsupported platform")]
-    UnsupportedPlatform,
     #[error("No stable machine identifiers available")]
     NoIdentifiers,
 }
@@ -161,11 +159,6 @@ fn get_platform_machine_code() -> Result<String> {
     combine_identifiers(vec![get_hardware_uuid(), get_serial_number(), get_cpu_id()])
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
-fn get_platform_machine_code() -> Result<String> {
-    Err(MachineIdError::UnsupportedPlatform)
-}
-
 pub fn get_machine_code() -> Result<String> {
     let combined = get_platform_machine_code()?;
     let mut hasher = Sha256::new();
@@ -182,7 +175,7 @@ mod tests {
     fn combine_identifiers_all_empty_or_err_returns_no_identifiers() {
         assert!(matches!(
             combine_identifiers(vec![
-                Err(MachineIdError::UnsupportedPlatform),
+                Err(MachineIdError::NoIdentifiers),
                 Ok("   ".to_string()),
             ]),
             Err(MachineIdError::NoIdentifiers)
@@ -193,7 +186,7 @@ mod tests {
     fn combine_identifiers_joins_ok_values_skipping_err_and_empty() {
         let code = combine_identifiers(vec![
             Ok("uuid-1".to_string()),
-            Err(MachineIdError::UnsupportedPlatform),
+            Err(MachineIdError::NoIdentifiers),
             Ok("  ".to_string()),
             Ok(" serial-2 ".to_string()),
         ])

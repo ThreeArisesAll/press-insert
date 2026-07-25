@@ -24,6 +24,9 @@ pub(crate) const CODEX_MIN_TOKEN_TTL_SECS: u64 = 60;
 #[derive(Clone, Debug)]
 pub struct OpenAICompatibleConfig {
     pub provider_id: String,
+    /// Human-readable provider name; written at construction but not yet read.
+    /// Retained for future logging/diagnostics.
+    #[allow(dead_code)]
     pub display_name: String,
     pub base_url: String,
     pub api_key: String,
@@ -108,11 +111,15 @@ impl CodexOAuthConfig {
         }
     }
 
+    /// Test-only builder: injects a mock server URL instead of the default Codex endpoint.
+    #[cfg(test)]
     pub fn with_base_url(mut self, base_url: impl Into<String>) -> Self {
         self.base_url = base_url.into();
         self
     }
 
+    /// Test-only builder: injects a fixture auth path instead of the default Codex login file.
+    #[cfg(test)]
     pub fn with_auth_path(mut self, auth_path: PathBuf) -> Self {
         self.auth_path = Some(auth_path);
         self

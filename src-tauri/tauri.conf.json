@@ -71,7 +71,8 @@
           "$APPDATA/page_thumbnails/**"
         ]
       },
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost pi-media: http://pi-media.localhost data: blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; media-src 'self' asset: http://asset.localhost https://asset.localhost pi-media: http://pi-media.localhost data: blob:; object-src 'none'; frame-src 'none';",
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost pi-media: http://pi-media.localhost data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; media-src 'self' asset: http://asset.localhost https://asset.localhost pi-media: http://pi-media.localhost data: blob:; object-src 'none'; frame-src 'none';",
+      "devCsp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://asset.localhost pi-media: http://pi-media.localhost data: blob:; script-src 'self' 'unsafe-eval' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self'; media-src 'self' asset: http://asset.localhost https://asset.localhost pi-media: http://pi-media.localhost data: blob:; object-src 'none'; frame-src 'none';",
       "capabilities": ["default"]
     }
   },

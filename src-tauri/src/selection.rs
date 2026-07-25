@@ -21,11 +21,10 @@ const SELECTION_TRUNCATE_TAIL: usize = 2000;
 const SELECTION_TRUNCATED_MARKER: &str = "\n[…truncated…]\n";
 
 /// Selection context read from foreground app.
-/// `text` is already truncated; `source_app` is human-readable label of foreground app (may be null).
+/// `text` is already truncated.
 #[derive(Debug, Clone)]
 pub struct SelectionContext {
     pub text: String,
-    pub source_app: Option<String>,
 }
 
 /// Attempts to capture current selection text. All IO completes on calling thread (short, blocking but < 200ms).
@@ -75,7 +74,6 @@ fn try_build_context(
     );
     Some(SelectionContext {
         text: truncate_selection(trimmed),
-        source_app: source_app.clone(),
     })
 }
 

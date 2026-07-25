@@ -106,7 +106,15 @@ pub(crate) mod video_codec;
 pub(crate) mod video_thumb;
 #[cfg(target_os = "windows")]
 pub(crate) mod win_com;
+// `windows_ime_profile` is cross-platform: only `get_windows_ime_status()` and its
+// non-Windows fallback need to compile everywhere. All other types (profile snapshots,
+// error types, `WindowsImeProfileManager`) are Windows-only and are cfg-gated.
+// `windows_ime_session` is also Windows-only (its sole consumer is the coordinator,
+// which gates imports with `#[cfg(target_os = "windows")]`).
+#[cfg(windows)]
 pub(crate) mod windows_ime_ipc;
 pub(crate) mod windows_ime_profile;
+#[cfg(windows)]
 pub(crate) mod windows_ime_protocol;
+#[cfg(windows)]
 pub(crate) mod windows_ime_session;

@@ -3,8 +3,15 @@
 //! 提供润色、翻译、QA 等场景所需的 system prompt 以及 `user_prompt` 信封。
 //! `sanitize_for_xml_envelope` 负责中和用户注入的伪标签，防止 prompt injection。
 
+#[cfg(test)]
 use crate::types::PolishMode;
 
+/// Test-only accessor: returns the built-in default style system prompt for a
+/// mode. Production code resolves the style prompt from user preferences
+/// (`style_pack` / `StyleSystemPrompts`) and passes it as an already-resolved
+/// `&str` into the prompt assembly functions, so this helper has no non-test
+/// callers and is gated to `cfg(test)` to avoid dead-code warnings.
+#[cfg(test)]
 pub fn system_prompt(mode: PolishMode) -> String {
     crate::types::default_style_system_prompt_for_mode(mode)
 }

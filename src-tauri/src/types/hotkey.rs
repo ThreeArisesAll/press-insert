@@ -38,8 +38,7 @@ impl ShortcutBinding {
     }
 }
 
-/// Legacy type aliases — same wire format as `ShortcutBinding`, kept for readability at call sites.
-pub type QaHotkeyBinding = ShortcutBinding;
+/// Legacy type alias — same wire format as `ShortcutBinding`, kept for readability at call sites.
 pub type ComboBinding = ShortcutBinding;
 
 impl Default for ShortcutBinding {

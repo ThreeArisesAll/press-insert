@@ -36,15 +36,6 @@ pub struct CredentialsStatus {
     pub llm_configured: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
-#[serde(rename_all = "camelCase")]
-pub struct TodayMetrics {
-    pub chars_today: u64,
-    pub segments_today: u64,
-    pub avg_latency_ms: u64,
-    pub total_duration_ms: u64,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QaChatMessage {

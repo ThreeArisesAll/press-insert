@@ -13,9 +13,18 @@ pub(super) fn default_true() -> bool {
     true
 }
 
-pub use builtin_prompts::{default_style_system_prompt_for_mode, HOTWORDS_PLACEHOLDER};
+pub use builtin_prompts::HOTWORDS_PLACEHOLDER;
+// Only consumed by the test-only `polish::prompts::system_prompt` via
+// `crate::types::default_style_system_prompt_for_mode`; other callers
+// (`style_pack`, `style_prompts`) import directly from `builtin_prompts`.
+#[cfg(test)]
+pub use builtin_prompts::default_style_system_prompt_for_mode;
 pub use dictation::DictationSession;
-pub use dictionary::{CorrectionRule, DictionaryEntry, VocabPreset, VocabPresetStore};
+pub use dictionary::{CorrectionRule, DictionaryEntry, VocabPresetStore};
+// `VocabPreset` is only consumed by the `#[cfg(test)]` module in
+// `persistence::vocab_presets`; gate the re-export to match.
+#[cfg(test)]
+pub use dictionary::VocabPreset;
 pub use hotkey::{
     ComboBinding, HotkeyAdapterKind, HotkeyBinding, HotkeyCapability, HotkeyInstallError,
     HotkeyMode, HotkeyStatus, HotkeyStatusState, HotkeyTrigger, ShortcutBinding,

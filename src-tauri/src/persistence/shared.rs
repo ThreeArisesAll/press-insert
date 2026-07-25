@@ -45,13 +45,6 @@ pub(crate) fn ensure_dir(dir: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Default models root: `<data_dir>/models/`.
-pub fn default_models_root() -> Result<PathBuf> {
-    let dir = data_dir()?.join("models");
-    ensure_dir(&dir)?;
-    Ok(dir)
-}
-
 /// Recordings archive directory: `<data_dir>/recordings/`.
 /// Only has content when user enables `prefs.record_audio_for_debug` (one `<session_id>.wav` per session).
 /// Also subject to `history_retention_days` cleanup (old recordings pruned when new ones are written).

@@ -129,22 +129,6 @@ pub fn platform_supported_video_extensions() -> &'static [&'static str] {
 // General Extension Helpers
 // ============================================================================
 
-/// Get file extension as lowercase string from a Path.
-///
-/// Returns `None` if the path has no extension or the extension is not valid UTF-8.
-///
-/// # Examples
-/// ```ignore
-/// use std::path::Path;
-/// assert_eq!(get_extension_lowercase(Path::new("file.PNG")), Some("png".to_string()));
-/// assert_eq!(get_extension_lowercase(Path::new("noext")), None);
-/// ```
-pub fn get_extension_lowercase(path: &Path) -> Option<String> {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .map(|ext| ext.to_ascii_lowercase())
-}
-
 /// Normalize a file path to a canonical key for deduplication.
 ///
 /// This function canonicalizes the path and converts it to lowercase on Windows
@@ -256,27 +240,6 @@ pub fn ext_from_mime(mime: Option<&str>) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // Helper function tests
-    #[test]
-    fn get_extension_lowercase_returns_lowercase_extension() {
-        use std::path::Path;
-        assert_eq!(
-            get_extension_lowercase(Path::new("file.PNG")),
-            Some("png".to_string())
-        );
-        assert_eq!(
-            get_extension_lowercase(Path::new("file.JpEg")),
-            Some("jpeg".to_string())
-        );
-    }
-
-    #[test]
-    fn get_extension_lowercase_returns_none_for_no_extension() {
-        use std::path::Path;
-        assert_eq!(get_extension_lowercase(Path::new("noext")), None);
-        assert_eq!(get_extension_lowercase(Path::new(".hidden")), None);
-    }
 
     // MIME type mapping tests
     #[test]

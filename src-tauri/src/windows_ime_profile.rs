@@ -1,5 +1,8 @@
+#[cfg(target_os = "windows")]
 pub const PRESSINSERT_TSF_LANG_ID: u16 = 0x0804;
+#[cfg(target_os = "windows")]
 pub const PRESSINSERT_TEXT_SERVICE_CLSID_BRACED: &str = "{6B9F3F4F-5EE7-42D6-9C61-9F80B03A5D7D}";
+#[cfg(target_os = "windows")]
 pub const PRESSINSERT_PROFILE_GUID_BRACED: &str = "{9B5F5E04-23F6-47DA-9A26-D221F6C3F02E}";
 
 use crate::types::{WindowsImeInstallState, WindowsImeStatus};
@@ -11,12 +14,14 @@ fn parse_guid(value: &str) -> WindowsImeProfileResult<windows::core::GUID> {
         .map_err(|err| WindowsImeProfileError::WindowsApi(format!("invalid GUID {value}: {err}")))
 }
 
+#[cfg(target_os = "windows")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ImeProfileKind {
     KeyboardLayout,
     TextService,
 }
 
+#[cfg(target_os = "windows")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ImeProfileSnapshot {
     kind: ImeProfileKind,
@@ -26,6 +31,7 @@ pub struct ImeProfileSnapshot {
     hkl: Option<isize>,
 }
 
+#[cfg(target_os = "windows")]
 impl ImeProfileSnapshot {
     pub fn text_service(lang_id: u16, clsid: String, profile_guid: String) -> Self {
         Self {
@@ -68,12 +74,14 @@ impl ImeProfileSnapshot {
     }
 }
 
+#[cfg(target_os = "windows")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProfileRestoreDecision {
     RestoreSavedProfile,
     KeepCurrentProfile,
 }
 
+#[cfg(target_os = "windows")]
 pub fn restore_decision(
     saved: Option<&ImeProfileSnapshot>,
     pressinsert_profile_is_current: bool,
@@ -86,12 +94,14 @@ pub fn restore_decision(
     }
 }
 
+#[cfg(target_os = "windows")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WindowsImeProfileError {
     Unavailable(String),
     WindowsApi(String),
 }
 
+#[cfg(target_os = "windows")]
 impl std::fmt::Display for WindowsImeProfileError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -100,8 +110,10 @@ impl std::fmt::Display for WindowsImeProfileError {
     }
 }
 
+#[cfg(target_os = "windows")]
 impl std::error::Error for WindowsImeProfileError {}
 
+#[cfg(target_os = "windows")]
 pub type WindowsImeProfileResult<T> = Result<T, WindowsImeProfileError>;
 
 pub fn get_windows_ime_status() -> WindowsImeStatus {
@@ -144,38 +156,6 @@ impl WindowsImeProfileManager {
 
     pub fn is_pressinsert_profile_active(&self) -> WindowsImeProfileResult<bool> {
         windows_impl::is_pressinsert_profile_active()
-    }
-}
-
-#[cfg(not(target_os = "windows"))]
-pub struct WindowsImeProfileManager;
-
-#[cfg(not(target_os = "windows"))]
-impl WindowsImeProfileManager {
-    pub fn new() -> Self {
-        Self
-    }
-
-    pub fn capture_active_profile(&self) -> WindowsImeProfileResult<ImeProfileSnapshot> {
-        Err(WindowsImeProfileError::Unavailable(
-            "Windows TSF profiles are only available on Windows".to_string(),
-        ))
-    }
-
-    pub fn activate_pressinsert_profile(&self) -> WindowsImeProfileResult<()> {
-        Err(WindowsImeProfileError::Unavailable(
-            "Windows TSF profiles are only available on Windows".to_string(),
-        ))
-    }
-
-    pub fn restore_profile(&self, _snapshot: &ImeProfileSnapshot) -> WindowsImeProfileResult<()> {
-        Err(WindowsImeProfileError::Unavailable(
-            "Windows TSF profiles are only available on Windows".to_string(),
-        ))
-    }
-
-    pub fn is_pressinsert_profile_active(&self) -> WindowsImeProfileResult<bool> {
-        Ok(false)
     }
 }
 
@@ -572,7 +552,7 @@ mod windows_impl {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "windows"))]
 mod tests {
     use super::*;
 

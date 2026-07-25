@@ -58,8 +58,6 @@ pub enum VolcengineASRError {
     /// Copy is brief, full reason is in docs; capsule avoids long guidance.
     #[error("Credentials rejected ({0})")]
     AuthRejected(u16),
-    #[error("authentication failed")]
-    AuthenticationFailed,
     #[error("no final result")]
     NoFinalResult,
     #[error("final result timed out")]
@@ -125,10 +123,6 @@ impl VolcengineStreamingASR {
             pending_sends: Arc::new(AtomicUsize::new(0)),
             send_done: Arc::new(Notify::new()),
         }
-    }
-
-    pub fn is_connected(&self) -> bool {
-        self.state.lock().is_connected
     }
 
     pub async fn open_session(self: &Arc<Self>) -> Result<(), VolcengineASRError> {

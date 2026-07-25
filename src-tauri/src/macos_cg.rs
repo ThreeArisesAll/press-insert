@@ -121,8 +121,6 @@ pub const KVK_SHIFT: CGKeyCode = 56;
 pub const KVK_COMMAND: CGKeyCode = 55;
 /// kVK_Option
 pub const KVK_OPTION: CGKeyCode = 58;
-/// kVK_Function
-pub const KVK_FN: CGKeyCode = 63;
 
 /// Inter-event delay to prevent event swallowing.
 ///
