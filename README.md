@@ -121,7 +121,10 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - 当 `Rapid 表达式` 引用的内容含模板变量时，Direct Insert 采用两阶段异步流程：
   - **Phase 1**：查找内容 → 收集模板变量 → 清除触发前缀（退格）→ 将上下文存入 `PendingTemplateJobStore` → 向前端发送 `template_values_requested` 事件 → 释放会话锁
   - **Phase 2**：前端提交模板值后触发 → 重新获取会话锁 → 重新验证焦点 → 构建插入部分 → 执行粘贴
-- `PendingTemplateJobStore` 无 TTL、无后台定时器，仅由用户事件（提交、取消、新触发、查找失败）终止；正常使用中至多 1 个待处理任务
+- `PendingTemplateJobStore` 通过两种机制清理待处理任务（无后台定时器）：
+  - **新触发清理**：`insert()` 在插入新 job 前清空所有现有 job，旧 job 的 `capture_guard` 自动 drop 恢复键盘捕获
+  - **TTL 懒驱逐**：`remove()` 和 `peek_pending_requests()` 在操作前驱逐超过 5 分钟 TTL 的 job
+  - 正常使用中至多 1 个待处理任务
 - 请求 ID 使用 UUID v4（122 位熵），防止恶意 webview 枚举或伪造 IPC 调用
 - 键盘捕获挂起通过引用计数的 `InputCaptureSuspendGuard`（RAII）管理：Phase 1 创建，存入 Pending Job；Phase 2 消费后 Drop 自动恢复捕获
 

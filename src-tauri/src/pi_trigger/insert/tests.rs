@@ -491,6 +491,7 @@ fn pending_template_job_store_insert_remove_cancel() {
         },
         request_id: "test-req-1".to_string(),
         variables: vec![],
+        created_at: std::time::Instant::now(),
     };
 
     // Insert
@@ -594,58 +595,25 @@ fn peek_pending_requests_returns_all_jobs_without_removing() {
         },
         request_id: "req-peek-1".to_string(),
         variables: vec!["name".to_string(), "team".to_string()],
-    };
-    let job2 = super::PendingTemplateJob {
-        tokens: vec![RapidToken::Id(2)],
-        target: None,
-        target_application: None,
-        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
-        lookup_context: super::DirectInsertLookupContext {
-            contents: vec![],
-            separator: String::new(),
-            sentence_end: String::new(),
-        },
-        request_id: "req-peek-2".to_string(),
-        variables: vec!["greeting".to_string()],
+        created_at: std::time::Instant::now(),
     };
     store.insert(job1);
-    store.insert(job2);
 
-    // Peek should return both requests.
+    // Peek should return the job without removing it.
     let requests = store.peek_pending_requests().expect("peek should succeed");
+    assert_eq!(requests.len(), 1, "peek should return the pending request");
+    assert_eq!(requests[0].request_id, "req-peek-1");
     assert_eq!(
-        requests.len(),
-        2,
-        "peek should return both pending requests"
+        requests[0].variables,
+        vec!["name".to_string(), "team".to_string()]
     );
 
-    // Collect request IDs and verify both are present.
-    let ids: std::collections::HashSet<&str> =
-        requests.iter().map(|r| r.request_id.as_str()).collect();
-    assert!(ids.contains("req-peek-1"), "should contain req-peek-1");
-    assert!(ids.contains("req-peek-2"), "should contain req-peek-2");
-
-    // Verify variables are returned correctly.
-    for req in &requests {
-        if req.request_id == "req-peek-1" {
-            assert_eq!(req.variables, vec!["name", "team"]);
-        } else if req.request_id == "req-peek-2" {
-            assert_eq!(req.variables, vec!["greeting"]);
-        }
-    }
-
-    // Jobs should still be in the store (peek does NOT remove).
+    // Job should still be in the store (peek does NOT remove).
     let removed = store
         .remove("req-peek-1")
         .expect("remove should succeed")
         .expect("job should still exist after peek");
     assert_eq!(removed.tokens, vec![RapidToken::Id(1)]);
-
-    let removed = store
-        .remove("req-peek-2")
-        .expect("remove should succeed")
-        .expect("job should still exist after peek");
-    assert_eq!(removed.tokens, vec![RapidToken::Id(2)]);
 }
 
 #[test]

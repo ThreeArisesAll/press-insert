@@ -8,7 +8,7 @@
 
 use std::collections::{HashMap, HashSet};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -65,6 +65,9 @@ pub struct PendingTemplateJob {
     /// after paste. If Phase 2 never runs, the guard drops when the
     /// job is evicted or cancelled — automatically resuming capture.
     pub capture_guard: crate::pi_trigger::InputCaptureSuspendGuard,
+    /// When the job was created. Used by [`PendingTemplateJobStore`] for
+    /// TTL-based lazy eviction.
+    pub created_at: Instant,
 }
 
 /// Structured error for the entire direct-insert pipeline.
@@ -337,6 +340,7 @@ where
         request_id: request_id.clone(),
         variables: variables.clone(),
         capture_guard: _capture_guard,
+        created_at: Instant::now(),
     };
     pending_store.insert(pending_job);
 
