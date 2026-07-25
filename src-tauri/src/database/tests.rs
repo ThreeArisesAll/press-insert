@@ -8,23 +8,11 @@ use std::thread;
 use tempfile::TempDir;
 
 fn setup_test_db() -> Database {
-    let conn = Connection::open_in_memory().expect("in-memory sqlite should open");
-    conn.execute("PRAGMA foreign_keys = ON", [])
-        .expect("foreign keys should enable");
-    let db = Database { conn };
-    db.create_tables()
-        .expect("test tables should be created successfully");
-    db
+    crate::database::db::test_database()
 }
 
 fn open_file_test_db(db_path: &Path) -> Database {
-    let conn = Connection::open(db_path).expect("file-backed sqlite should open");
-    conn.execute("PRAGMA foreign_keys = ON", [])
-        .expect("foreign keys should enable");
-    conn.busy_timeout(SQLITE_BUSY_TIMEOUT)
-        .expect("busy timeout should be configured");
-
-    Database { conn }
+    crate::database::db::test_file_database(db_path)
 }
 
 fn setup_file_test_db() -> (TempDir, PathBuf) {

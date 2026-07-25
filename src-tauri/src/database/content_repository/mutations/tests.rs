@@ -1,15 +1,8 @@
 use super::rapid_id::MAX_RAPID_ID;
 use super::*;
-use rusqlite::Connection;
 
 fn setup_test_db() -> Database {
-    let conn = Connection::open_in_memory().expect("in-memory sqlite should open");
-    conn.execute("PRAGMA foreign_keys = ON", [])
-        .expect("foreign keys should enable");
-    let db = Database { conn };
-    db.create_tables()
-        .expect("test tables should be created successfully");
-    db
+    crate::database::db::test_database()
 }
 
 fn make_text_input(library_id: i64, text: &str) -> CreateContentInput {

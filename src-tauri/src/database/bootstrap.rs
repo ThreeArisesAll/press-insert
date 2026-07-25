@@ -5,7 +5,9 @@ use std::path::PathBuf;
 use tauri::Runtime;
 
 impl Database {
-    fn get_db_path<R: Runtime>(app_handle: &AppHandle<R>) -> Result<PathBuf, PressInsertError> {
+    pub(crate) fn get_db_path<R: Runtime>(
+        app_handle: &AppHandle<R>,
+    ) -> Result<PathBuf, PressInsertError> {
         let app_data_dir = crate::database::app_data_dir(app_handle)?;
         fs::create_dir_all(&app_data_dir)?;
         Ok(app_data_dir.join("pi.db"))
@@ -32,16 +34,6 @@ impl Database {
             tracing::error!(error = %error, "Failed to set synchronous NORMAL");
         }
         Ok(())
-    }
-
-    /// Initialize runtime database connection.
-    ///
-    /// Opens a standard plaintext SQLite database and configures connection pragmas.
-    pub fn init<R: Runtime>(app_handle: &AppHandle<R>) -> Result<Self, PressInsertError> {
-        let db_path = Self::get_db_path(app_handle)?;
-        let conn = Connection::open(&db_path)?;
-        Self::configure_connection(&conn)?;
-        Ok(Database { conn })
     }
 
     fn ensure_license_singleton(&self) -> SqliteResult<()> {

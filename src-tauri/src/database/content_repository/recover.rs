@@ -420,13 +420,9 @@ pub async fn find_lost_files(
 mod tests {
     use super::*;
     use crate::database::{CreateLibraryInput, LibraryType};
-    use rusqlite::Connection;
 
     fn setup_db() -> Database {
-        let conn = Connection::open_in_memory().expect("in-memory sqlite should open");
-        let db = Database { conn };
-        db.create_tables().expect("tables should be created");
-        db
+        crate::database::db::test_database()
     }
 
     fn create_clipboard_library(db: &Database) -> i64 {
