@@ -215,10 +215,10 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - 前端业务逻辑：`npm run test:run`
 - Rust 后端：`cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test`
 - macOS 桌面 E2E：`npm run e2e:desktop:mac`
-  - 构建并驱动独立 Bundle ID 的真实 Tauri 应用，覆盖 Command 有序加选后的 Enter / 中键 / 内容菜单插入、有序范围选择 + Enter、Rapid Alias / ID 混合 Quick Insert、三种前缀下的数字 / Alias / 混合 Direct Insert、双目标窗口 A → B → A 焦点切换、持久化读取及向独立 AppKit 文本窗口插入
+  - 构建并驱动独立 Bundle ID 的真实 Tauri 应用，覆盖 Command 有序加选后的 Enter / 中键 / 内容菜单插入、有序范围选择 + Enter、Rapid Alias / ID 混合 Quick Insert、真实文件列表插入、目标拒绝及失效文件跳过、三种前缀下的数字 / Alias / 混合 Direct Insert、双目标窗口 A → B → A 的粘贴路由与焦点恢复、持久化读取及向独立 AppKit 目标窗口插入
   - 首次运行前需在 macOS「隐私与安全性 → 辅助功能」中授权执行命令的终端或 Codex；Direct Insert 场景还需为构建出的 `PressInsert E2E.app` 授予辅助功能与输入监控权限
 - Windows 桌面 E2E：`npm run e2e:desktop:win`
-  - 通过 Windows UI Automation 驱动真实 WebView2 窗口，覆盖相同的 Quick Insert / Direct Insert 原生按键路径，并向独立 WinForms 文本窗口执行插入
+  - 通过 Windows UI Automation 驱动真实 WebView2 窗口，覆盖相同的 Quick Insert / Direct Insert 原生按键、`CF_HDROP` 文件列表、目标拒绝及失效文件跳过路径，并向独立 WinForms 目标窗口执行插入
 - 两个平台都会验证目标焦点恢复和原文本剪贴板恢复；详细设置、隔离边界和当前限制见 [`docs/testing/desktop-e2e.md`](docs/testing/desktop-e2e.md)
 
 ### 结构化日志

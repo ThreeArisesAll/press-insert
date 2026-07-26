@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 
@@ -13,6 +13,7 @@ const inputSourceControllerSource = join(projectRoot, "scripts", "fixtures", "ma
 const keySenderSource = join(projectRoot, "scripts", "fixtures", "macos-key-sender.swift");
 const skipBuild = process.argv.includes("--skip-build");
 const skipDirectInsert = process.argv.includes("--skip-direct-insert");
+const insertionTargetProcessNames = new Map();
 
 function run(command, args, options = {}) {
   return execFileSync(command, args, {
@@ -202,9 +203,35 @@ function pressEnter(keySender, processName) {
   run(keySender, ["", "--enter"], { capture: true });
 }
 
-function buildInsertionTarget(directory) {
-  const executablePath = join(directory, "PressInsertInsertionTarget");
+function buildInsertionTarget(directory, executableName, bundleIdentifier) {
+  if (!/^[A-Za-z0-9]+$/.test(executableName) || !/^[a-z0-9.-]+$/.test(bundleIdentifier)) {
+    throw new Error("Insertion target bundle metadata must use safe fixed identifiers");
+  }
+  const bundlePath = join(directory, `${executableName}.app`);
+  const contentsPath = join(bundlePath, "Contents");
+  const macOSPath = join(contentsPath, "MacOS");
+  mkdirSync(macOSPath, { recursive: true });
+  const executablePath = join(macOSPath, executableName);
   run("xcrun", ["swiftc", insertionTargetSource, "-framework", "AppKit", "-o", executablePath]);
+  writeFileSync(
+    join(contentsPath, "Info.plist"),
+    `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key>
+  <string>${executableName}</string>
+  <key>CFBundleIdentifier</key>
+  <string>${bundleIdentifier}</string>
+  <key>CFBundleName</key>
+  <string>${executableName}</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+</dict>
+</plist>
+`,
+    "utf8",
+  );
   return executablePath;
 }
 
@@ -221,11 +248,18 @@ function buildKeySender(directory) {
 }
 
 function runInsertionTargetScript(processId, steps) {
+  if (!Number.isInteger(processId) || processId <= 0) {
+    throw new Error(`Invalid insertion target process ID: ${processId}`);
+  }
+  const processName = insertionTargetProcessNames.get(processId);
+  if (!processName || !/^[A-Za-z0-9]+$/.test(processName)) {
+    throw new Error(`Missing safe insertion target process name for PID ${processId}`);
+  }
   const script = `
-on run argv
-  set targetPid to item 1 of argv as integer
+on run
   tell application "System Events"
-    set targetProcess to first application process whose unix id is targetPid
+    set targetProcess to application process "${processName}"
+    if (unix id of targetProcess) is not ${processId} then error "Insertion target PID mismatch"
     repeat 100 times
       if exists window 1 of targetProcess then exit repeat
       delay 0.1
@@ -238,7 +272,7 @@ ${steps}
 end run
 `;
 
-  return run("/usr/bin/osascript", ["-", processId.toString()], { capture: true, input: script }).trim();
+  return run("/usr/bin/osascript", ["-"], { capture: true, input: script }).trim();
 }
 
 function prepareInsertionTarget(processId) {
@@ -252,6 +286,10 @@ function prepareInsertionTarget(processId) {
 
 function readInsertionTargetText(processId) {
   return runInsertionTargetScript(processId, `    return value of attribute "AXValue" of targetTextArea`);
+}
+
+function readInsertionTargetTitle(processId) {
+  return runInsertionTargetScript(processId, `    return name of targetWindow`);
 }
 
 function isInsertionTargetFrontmost(processId) {
@@ -276,7 +314,7 @@ function readClipboardText() {
   return run("/usr/bin/pbpaste", [], { capture: true });
 }
 
-function launchApp(executablePath, insertionTargetProcessId) {
+function launchApp(executablePath, insertionTargetProcessId, targetStatePath) {
   const child = spawn(executablePath, [], {
     cwd: projectRoot,
     env: {
@@ -286,6 +324,7 @@ function launchApp(executablePath, insertionTargetProcessId) {
       PRESSINSERT_SKIP_ACCESSIBILITY_PROMPT: "1",
       ...(skipDirectInsert ? {} : { PRESSINSERT_E2E_ENABLE_DIRECT_INSERT: "1" }),
       PRESSINSERT_E2E_TARGET_PID: insertionTargetProcessId.toString(),
+      PRESSINSERT_E2E_TARGET_STATE_FILE: targetStatePath,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -301,8 +340,13 @@ function launchApp(executablePath, insertionTargetProcessId) {
   return child;
 }
 
-function launchInsertionTarget(executablePath, windowTitle) {
-  return spawn(executablePath, [windowTitle], { cwd: projectRoot, stdio: ["ignore", "pipe", "pipe"] });
+function launchInsertionTarget(executablePath, windowTitle, options = []) {
+  const child = spawn(executablePath, [windowTitle, ...options], {
+    cwd: projectRoot,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  insertionTargetProcessNames.set(child.pid, basename(executablePath));
+  return child;
 }
 
 async function stopApp(child) {
@@ -343,7 +387,20 @@ async function main() {
   const secondAlias = "OutRo_2";
   const clipboardSentinel = `E2E clipboard sentinel ${runId}`;
   const insertionTargetDirectory = mkdtempSync(join(tmpdir(), "pressinsert-e2e-target-"));
-  const insertionTargetExecutable = buildInsertionTarget(insertionTargetDirectory);
+  const targetStatePath = join(insertionTargetDirectory, "active-target-pid");
+  const fileFixturePath = join(insertionTargetDirectory, `PressInsert E2E file ${runId}.txt`);
+  writeFileSync(fileFixturePath, `PressInsert E2E file payload ${runId}\n`, "utf8");
+  const canonicalFileFixturePath = realpathSync(fileFixturePath);
+  const insertionTargetExecutable = buildInsertionTarget(
+    insertionTargetDirectory,
+    "PressInsertInsertionTargetA",
+    "com.pressinsert.e2e.target-a",
+  );
+  const secondaryInsertionTargetExecutable = buildInsertionTarget(
+    insertionTargetDirectory,
+    "PressInsertInsertionTargetB",
+    "com.pressinsert.e2e.target-b",
+  );
   const inputSourceController = buildInputSourceController(insertionTargetDirectory);
   const keySender = buildKeySender(insertionTargetDirectory);
   let originalInputSource;
@@ -372,7 +429,9 @@ async function main() {
       prepareInsertionTarget(insertionTarget.pid);
       return true;
     });
-    secondaryInsertionTarget = launchInsertionTarget(insertionTargetExecutable, "PressInsert E2E Target B");
+    secondaryInsertionTarget = launchInsertionTarget(secondaryInsertionTargetExecutable, "PressInsert E2E Target B", [
+      "--reject-files",
+    ]);
     await waitFor("the secondary native insertion target", () => {
       if (secondaryInsertionTarget.exitCode !== null) {
         throw new Error(`Secondary insertion target exited early with code ${secondaryInsertionTarget.exitCode}`);
@@ -381,8 +440,9 @@ async function main() {
       return true;
     });
     prepareInsertionTarget(insertionTarget.pid);
+    writeFileSync(targetStatePath, insertionTarget.pid.toString(), "utf8");
 
-    app = launchApp(executablePath, insertionTarget.pid);
+    app = launchApp(executablePath, insertionTarget.pid, targetStatePath);
     await waitFor("the E2E database", () => existsSync(databasePath));
     assertAppRunning(app);
     await sleep(1_500);
@@ -433,7 +493,7 @@ async function main() {
       databasePath,
       "INSERT OR REPLACE INTO settings (key, value) VALUES ('window_behavior', 'always-on-top'); SELECT changes();",
     );
-    app = launchApp(executablePath, insertionTarget.pid);
+    app = launchApp(executablePath, insertionTarget.pid, targetStatePath);
     await waitFor("the restarted desktop app", () => {
       assertAppRunning(app);
       return existsSync(databasePath);
@@ -488,6 +548,8 @@ async function main() {
         processId,
         text: readInsertionTargetText(processId),
       }));
+      writeFileSync(targetStatePath, targetProcessId.toString(), "utf8");
+      await sleep(150);
       prepareInsertionTarget(targetProcessId);
       writeClipboardText(caseClipboardSentinel);
       await invoke();
@@ -596,6 +658,76 @@ async function main() {
       pressEnter(keySender, executableName);
     });
 
+    runAccessibilityScript(
+      executableName,
+      `      my pressDomElement(targetWindow, "desktop-e2e-create-content")
+      my pressDomElement(targetWindow, "desktop-e2e-create-content-tab-file")
+      delay 0.3
+      my setDomElementValue(targetWindow, "desktop-e2e-create-content-file-path", "${fileFixturePath}")
+      my setDomElementValue(targetWindow, "desktop-e2e-create-content-rapid-alias", "E2E-File")
+      delay 0.3
+      my pressDomElement(targetWindow, "desktop-e2e-create-content-submit")`,
+    );
+
+    await waitFor("the file content write", () => {
+      const count = queryScalar(
+        databasePath,
+        `SELECT COUNT(*) FROM contents WHERE library_id = ${sqlString(
+          libraryId,
+        )} AND content_type = 'file' AND file_path = ${sqlString(canonicalFileFixturePath)} AND rapid_alias = 'E2E-File';`,
+      );
+      return count === "1";
+    });
+
+    await verifyNativeInsertion("Quick Insert file content", `FILE:${canonicalFileFixturePath}`, async () => {
+      typeQuickInsertExpression(keySender, executableName, "e2e-file");
+      await sleep(300);
+      pressEnter(keySender, executableName);
+    });
+
+    const mixedFileExpression = "mixed-intro+e2e-file+OUTRO_2";
+    const mixedFileExpectedText = `${firstContent}FILE:${canonicalFileFixturePath}${secondContent}`;
+    await verifyNativeInsertion("Quick Insert mixed text and file content", mixedFileExpectedText, async () => {
+      typeQuickInsertExpression(keySender, executableName, mixedFileExpression);
+      await sleep(300);
+      pressEnter(keySender, executableName);
+    });
+
+    await verifyNativeInsertion(
+      "Quick Insert file rejected by target",
+      "",
+      async () => {
+        typeQuickInsertExpression(keySender, executableName, "e2e-file");
+        await sleep(300);
+        pressEnter(keySender, executableName);
+        await waitFor(
+          `the secondary target ${secondaryInsertionTarget.pid} to observe and reject the file-list paste`,
+          () => {
+            if (secondaryInsertionTarget.exitCode !== null) {
+              throw new Error(`secondary target exited with code ${secondaryInsertionTarget.exitCode}`);
+            }
+            const title = readInsertionTargetTitle(secondaryInsertionTarget.pid);
+            if (!title.endsWith("[file rejected]")) {
+              throw new Error(`received target title ${JSON.stringify(title)}`);
+            }
+            return true;
+          },
+        );
+      },
+      secondaryInsertionTarget.pid,
+      [insertionTarget.pid],
+    );
+
+    rmSync(fileFixturePath);
+    await verifyNativeInsertion("Quick Insert missing file skipped", "", async () => {
+      typeQuickInsertExpression(keySender, executableName, "e2e-file");
+      await sleep(300);
+      pressEnter(keySender, executableName);
+    });
+    await waitFor("the backend to report the unavailable file payload skip", () =>
+      app.output().includes("All parts were skipped due to unavailable file payloads"),
+    );
+
     if (!skipDirectInsert) {
       const directInsertCases = [
         { prefix: "*-", expression: secondRapidId, expectedText: secondContent },
@@ -630,6 +762,9 @@ async function main() {
         "- inserted the ordered selection through the content menu",
         "- switched target focus from A to B and back to A without writing to the stale target",
         "- inserted Quick Insert numeric and case-insensitive mixed Rapid Alias expressions",
+        "- inserted single and mixed text/file Quick expressions through the native file-list clipboard",
+        "- completed safely when the active target rejected a file-list paste",
+        "- skipped a content record whose referenced file was removed before insertion",
         "- inserted an ordered Shift+Down multi-selection with Enter",
         skipDirectInsert ?
           "- skipped Direct Insert because --skip-direct-insert was requested"

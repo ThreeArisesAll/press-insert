@@ -1,5 +1,6 @@
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const projectRoot = resolve(import.meta.dirname, "..");
@@ -85,6 +86,10 @@ async function main() {
   const contentText = `E2E Windows insertion ${runId}`;
   const secondContentText = `E2E Windows second insertion ${runId}`;
   const clipboardSentinel = `E2E clipboard sentinel ${runId}`;
+  const fixtureDirectory = mkdtempSync(join(tmpdir(), "pressinsert-e2e-file-"));
+  const fileFixturePath = join(fixtureDirectory, `PressInsert E2E file ${runId}.txt`);
+  const targetStatePath = join(fixtureDirectory, "active-target-hwnd");
+  writeFileSync(fileFixturePath, `PressInsert E2E file payload ${runId}\n`, "utf8");
   let insertionTarget;
   let secondaryInsertionTarget;
   let app;
@@ -112,6 +117,7 @@ async function main() {
       insertionTargetScript,
       "-WindowTitle",
       secondaryTargetWindowTitle,
+      "-RejectFiles",
     ]);
 
     const targetWindowHandle = await waitFor("the independent WinForms target window", () => {
@@ -129,6 +135,7 @@ async function main() {
       ).trim();
       return value !== "0" ? value : "";
     });
+    writeFileSync(targetStatePath, targetWindowHandle, "utf8");
 
     app = launch(executablePath, [], {
       ...process.env,
@@ -136,6 +143,7 @@ async function main() {
       PRESSINSERT_SHOW_MAIN_ON_START: "1",
       PRESSINSERT_E2E_ENABLE_DIRECT_INSERT: "1",
       PRESSINSERT_E2E_TARGET_WINDOW_HANDLE: targetWindowHandle,
+      PRESSINSERT_E2E_TARGET_STATE_FILE: targetStatePath,
     });
 
     const result = run(
@@ -159,10 +167,17 @@ async function main() {
         contentText,
         "-SecondContentText",
         secondContentText,
+        "-FileFixturePath",
+        fileFixturePath,
+        "-TargetStatePath",
+        targetStatePath,
         "-ClipboardSentinel",
         clipboardSentinel,
       ],
       { capture: true },
+    );
+    await waitFor("the backend to report the unavailable file payload skip", () =>
+      app.output().includes("All parts were skipped due to unavailable file payloads"),
     );
     process.stdout.write(result);
   } catch (error) {
@@ -181,6 +196,7 @@ async function main() {
     await stopProcess(app);
     await stopProcess(insertionTarget);
     await stopProcess(secondaryInsertionTarget);
+    rmSync(fixtureDirectory, { recursive: true, force: true });
   }
 }
 

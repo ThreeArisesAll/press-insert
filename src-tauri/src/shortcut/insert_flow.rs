@@ -216,6 +216,7 @@ pub(crate) async fn prepare_main_window_insert(
     has_file_payload: bool,
     log_prefix: &str,
 ) -> Result<PreparedMainWindowInsert, String> {
+    super::refresh_desktop_e2e_target(state);
     let window_session = InsertWindowSession::begin(app_handle, state, log_prefix)?;
     let focus_restore_plan =
         build_focus_restore_plan(flow_kind, window_session.behavior_mode(), has_file_payload);

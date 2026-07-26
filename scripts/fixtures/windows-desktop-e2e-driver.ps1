@@ -12,6 +12,10 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$SecondContentText,
     [Parameter(Mandatory = $true)]
+    [string]$FileFixturePath,
+    [Parameter(Mandatory = $true)]
+    [string]$TargetStatePath,
+    [Parameter(Mandatory = $true)]
     [string]$ClipboardSentinel
 )
 
@@ -201,6 +205,11 @@ function Prepare-Target {
         [System.Windows.Automation.AutomationElement]$TextBox = $targetTextBox
     )
 
+    [System.IO.File]::WriteAllText(
+        $TargetStatePath,
+        $Root.Current.NativeWindowHandle.ToString([System.Globalization.CultureInfo]::InvariantCulture)
+    )
+    Start-Sleep -Milliseconds 150
     Set-ElementValue $TextBox ""
     [void][PressInsertE2EWin32]::SetForegroundWindow([IntPtr]$Root.Current.NativeWindowHandle)
     $TextBox.SetFocus()
@@ -263,6 +272,51 @@ function Assert-Insertion {
     } | Out-Null
     Wait-Until "$Description focus restoration to the independent WinForms target" {
         [PressInsertE2EWin32]::GetForegroundWindow() -eq [IntPtr]$Root.Current.NativeWindowHandle
+    } | Out-Null
+    Wait-Until "$Description original clipboard restoration" {
+        [System.Windows.Forms.Clipboard]::ContainsText() -and
+            [System.Windows.Forms.Clipboard]::GetText() -eq $ClipboardValue
+    } | Out-Null
+}
+
+function Get-NormalizedFilePath {
+    param([string]$FilePath)
+
+    $normalized = [System.IO.Path]::GetFullPath($FilePath)
+    if ($normalized.StartsWith("\\?\", [StringComparison]::Ordinal)) {
+        return $normalized.Substring(4)
+    }
+    return $normalized
+}
+
+function Assert-FileInsertion {
+    param(
+        [string]$Description,
+        [string]$ExpectedPath,
+        [string]$ClipboardValue,
+        [string]$LeadingText = "",
+        [string]$TrailingText = ""
+    )
+
+    $normalizedExpectedPath = Get-NormalizedFilePath $ExpectedPath
+    $fileMarkerPrefix = "$LeadingText" + "FILE:"
+    Wait-Until "$Description file-list insertion into the independent WinForms target" {
+        $actual = Get-ElementValue $targetTextBox
+        if (
+            -not $actual.StartsWith($fileMarkerPrefix, [StringComparison]::Ordinal) -or
+            -not $actual.EndsWith($TrailingText, [StringComparison]::Ordinal)
+        ) {
+            return $false
+        }
+        $pathLength = $actual.Length - $fileMarkerPrefix.Length - $TrailingText.Length
+        if ($pathLength -lt 1) {
+            return $false
+        }
+        $actualPath = $actual.Substring($fileMarkerPrefix.Length, $pathLength)
+        (Get-NormalizedFilePath $actualPath) -eq $normalizedExpectedPath
+    } | Out-Null
+    Wait-Until "$Description focus restoration to the independent WinForms target" {
+        [PressInsertE2EWin32]::GetForegroundWindow() -eq [IntPtr]$targetRoot.Current.NativeWindowHandle
     } | Out-Null
     Wait-Until "$Description original clipboard restoration" {
         [System.Windows.Forms.Clipboard]::ContainsText() -and
@@ -434,6 +488,66 @@ Wait-Until "the expected Quick Insert preview text" {
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 Assert-Insertion "Quick Insert Rapid Alias" $aliasExpectedText $quickClipboard
 
+$createFileContentButton = Wait-Until "the create-content button before the file write" {
+    Find-ElementByAutomationId $pressInsertRoot "desktop-e2e-create-content"
+}
+Invoke-Element $createFileContentButton
+$fileContentTab = Wait-Until "the file content tab" {
+    Find-ElementByAutomationId $pressInsertRoot "desktop-e2e-create-content-tab-file"
+}
+Invoke-Element $fileContentTab
+Start-Sleep -Milliseconds 300
+$filePathInput = Wait-Until "the E2E file path input" {
+    Find-ElementByAutomationId $pressInsertRoot "desktop-e2e-create-content-file-path"
+}
+Set-ElementValue $filePathInput $FileFixturePath
+$fileRapidAliasInput = Wait-Until "the file content Rapid Alias input" {
+    Find-ElementByAutomationId $pressInsertRoot "desktop-e2e-create-content-rapid-alias"
+}
+Set-ElementValue $fileRapidAliasInput "E2E-File"
+Start-Sleep -Milliseconds 300
+$fileCreateContentSubmit = Wait-Until "the file create-content submit button" {
+    Find-ElementByAutomationId $pressInsertRoot "desktop-e2e-create-content-submit"
+}
+Invoke-Element $fileCreateContentSubmit
+Start-Sleep -Milliseconds 300
+
+$fileClipboard = "$ClipboardSentinel File content"
+Prepare-Target
+[System.Windows.Forms.Clipboard]::SetText($fileClipboard)
+Activate-PressInsert
+[System.Windows.Forms.SendKeys]::SendWait("e2e-file")
+Start-Sleep -Milliseconds 300
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Assert-FileInsertion "Quick Insert file content" $FileFixturePath $fileClipboard
+
+$mixedFileClipboard = "$ClipboardSentinel Mixed text and file"
+Prepare-Target
+[System.Windows.Forms.Clipboard]::SetText($mixedFileClipboard)
+Activate-PressInsert
+[System.Windows.Forms.SendKeys]::SendWait("mixed-intro{+}e2e-file{+}OUTRO_2")
+Start-Sleep -Milliseconds 300
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Assert-FileInsertion "Quick Insert mixed text and file content" $FileFixturePath $mixedFileClipboard `
+    -LeadingText $ContentText -TrailingText $SecondContentText
+
+$primaryFileRejectionSnapshot = Get-ElementValue $targetTextBox
+$fileRejectionClipboard = "$ClipboardSentinel File rejected"
+Prepare-Target -Root $secondaryTargetRoot -TextBox $secondaryTargetTextBox
+[System.Windows.Forms.Clipboard]::SetText($fileRejectionClipboard)
+Activate-PressInsert
+[System.Windows.Forms.SendKeys]::SendWait("e2e-file")
+Start-Sleep -Milliseconds 300
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Wait-Until "the secondary target to observe and reject the CF_HDROP paste" {
+    $secondaryTargetRoot.Current.Name.EndsWith("[file rejected]", [StringComparison]::Ordinal)
+} | Out-Null
+Assert-Insertion "Quick Insert file rejected by target" "" $fileRejectionClipboard `
+    -Root $secondaryTargetRoot -TextBox $secondaryTargetTextBox
+if ((Get-ElementValue $targetTextBox) -ne $primaryFileRejectionSnapshot) {
+    throw "Target A changed while target B rejected the file paste"
+}
+
 $directInsertCases = @(
     @{ Prefix = "*-"; Expression = $secondRapidId; ExpectedText = $SecondContentText },
     @{ Prefix = "--"; Expression = "OUTRO_2"; ExpectedText = $SecondContentText },
@@ -449,6 +563,16 @@ foreach ($directInsertCase in $directInsertCases) {
     Assert-Insertion "Direct Insert $prefix" $directInsertCase.ExpectedText $directClipboard
 }
 
+Remove-Item -LiteralPath $FileFixturePath -Force
+$missingFileClipboard = "$ClipboardSentinel Missing file"
+Prepare-Target
+[System.Windows.Forms.Clipboard]::SetText($missingFileClipboard)
+Activate-PressInsert
+[System.Windows.Forms.SendKeys]::SendWait("e2e-file")
+Start-Sleep -Milliseconds 300
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Assert-Insertion "Quick Insert missing file skipped" "" $missingFileClipboard
+
 Write-Output "Windows desktop E2E passed:"
 Write-Output "- created a library and two aliased text contents through the real WebView2 window"
 Write-Output "- inserted an ordered Control-click selection with Enter"
@@ -457,5 +581,8 @@ Write-Output "- inserted the ordered selection through the content menu"
 Write-Output "- switched target focus from A to B and back to A without writing to the stale target"
 Write-Output "- inserted an ordered Shift+Down multi-selection with Enter"
 Write-Output "- previewed and inserted a case-insensitive mixed Rapid Alias expression"
+Write-Output "- inserted single and mixed text/file Quick expressions through the native CF_HDROP clipboard"
+Write-Output "- completed safely when the active target rejected a CF_HDROP paste"
+Write-Output "- skipped a content record whose referenced file was removed before insertion"
 Write-Output "- executed numeric, Rapid Alias, and mixed Direct Insert expressions through all three prefixes"
 Write-Output "- restored target focus and preserved the original text clipboard after every insertion"
