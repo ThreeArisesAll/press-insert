@@ -111,6 +111,25 @@ on setDomElementValue(targetWindow, targetId, targetValue)
   end tell
 end setDomElementValue
 
+on getFocusedDomElementCenter(targetProcess, targetId)
+  tell application "System Events"
+    repeat 100 times
+      set targetElement to value of attribute "AXFocusedUIElement" of targetProcess
+      try
+        if value of attribute "AXDOMIdentifier" of targetElement is targetId then
+          set targetPosition to value of attribute "AXPosition" of targetElement
+          set targetSize to value of attribute "AXSize" of targetElement
+          set centerX to (item 1 of targetPosition) + ((item 1 of targetSize) / 2)
+          set centerY to (item 2 of targetPosition) + ((item 2 of targetSize) / 2)
+          return (centerX as string) & "," & (centerY as string)
+        end if
+      end try
+      delay 0.1
+    end repeat
+  end tell
+  error "Timed out waiting for focused DOM accessibility identifier: " & targetId
+end getFocusedDomElementCenter
+
 on run argv
   set targetProcessName to item 1 of argv
   tell application "System Events"
@@ -134,20 +153,39 @@ end run
 `;
 
   try {
-    return run("/usr/bin/osascript", ["-", processName], { capture: true, input: script }).trim();
+    return run("/usr/bin/osascript", ["-", processName], { capture: true, input: script, timeout: 20_000 }).trim();
   } catch (error) {
     const detail = [error.stdout, error.stderr].filter(Boolean).join("\n").trim();
+    const timedOut = error.signal === "SIGTERM";
     throw new Error(
       [
-        "macOS Accessibility automation failed.",
-        "Grant Accessibility access to the terminal or Codex app running this command in",
-        "System Settings > Privacy & Security > Accessibility, then rerun the test.",
+        timedOut ? "macOS Accessibility automation timed out." : "macOS Accessibility automation failed.",
+        timedOut ?
+          "The WebView accessibility tree did not respond within 20 seconds."
+        : "Grant Accessibility access to the terminal or Codex app running this command in",
+        !timedOut && "System Settings > Privacy & Security > Accessibility, then rerun the test.",
         detail,
       ]
         .filter(Boolean)
         .join("\n"),
     );
   }
+}
+
+function getFocusedDomElementCenter(processName, targetId) {
+  const result = runAccessibilityScript(
+    processName,
+    `      return my getFocusedDomElementCenter(targetProcess, "${targetId}")`,
+  );
+  const [x, y] = result.split(",").map(Number);
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    throw new Error(`Invalid focused accessibility coordinates for ${targetId}: ${JSON.stringify(result)}`);
+  }
+  return { x, y };
+}
+
+function clickAt(keySender, position, options = []) {
+  run(keySender, ["--click", position.x.toString(), position.y.toString(), ...options], { capture: true });
 }
 
 function typeQuickInsertExpression(keySender, processName, expression) {
@@ -263,8 +301,8 @@ function launchApp(executablePath, insertionTargetProcessId) {
   return child;
 }
 
-function launchInsertionTarget(executablePath) {
-  return spawn(executablePath, [], { cwd: projectRoot, stdio: ["ignore", "pipe", "pipe"] });
+function launchInsertionTarget(executablePath, windowTitle) {
+  return spawn(executablePath, [windowTitle], { cwd: projectRoot, stdio: ["ignore", "pipe", "pipe"] });
 }
 
 async function stopApp(child) {
@@ -316,6 +354,7 @@ async function main() {
   let secondRapidId;
   let app;
   let insertionTarget;
+  let secondaryInsertionTarget;
 
   quitExistingE2eApp();
   await sleep(500);
@@ -325,7 +364,7 @@ async function main() {
     originalInputSource = run(inputSourceController, [], { capture: true }).trim();
     run(inputSourceController, ["--ascii"], { capture: true });
 
-    insertionTarget = launchInsertionTarget(insertionTargetExecutable);
+    insertionTarget = launchInsertionTarget(insertionTargetExecutable, "PressInsert E2E Target A");
     await waitFor("the native insertion target", () => {
       if (insertionTarget.exitCode !== null) {
         throw new Error(`Insertion target exited early with code ${insertionTarget.exitCode}`);
@@ -333,6 +372,15 @@ async function main() {
       prepareInsertionTarget(insertionTarget.pid);
       return true;
     });
+    secondaryInsertionTarget = launchInsertionTarget(insertionTargetExecutable, "PressInsert E2E Target B");
+    await waitFor("the secondary native insertion target", () => {
+      if (secondaryInsertionTarget.exitCode !== null) {
+        throw new Error(`Secondary insertion target exited early with code ${secondaryInsertionTarget.exitCode}`);
+      }
+      prepareInsertionTarget(secondaryInsertionTarget.pid);
+      return true;
+    });
+    prepareInsertionTarget(insertionTarget.pid);
 
     app = launchApp(executablePath, insertionTarget.pid);
     await waitFor("the E2E database", () => existsSync(databasePath));
@@ -424,25 +472,104 @@ async function main() {
       databasePath,
       `SELECT rapid_id FROM contents WHERE id = ${sqlString(secondContentId)};`,
     );
+    const secondContentCenter = getFocusedDomElementCenter(executableName, `desktop-e2e-content-${secondContentId}`);
+    run(keySender, ["--key", "119"], { capture: true });
+    const firstContentCenter = getFocusedDomElementCenter(executableName, `desktop-e2e-content-${firstContentId}`);
 
-    const verifyNativeInsertion = async (label, expectedText, invoke) => {
+    const verifyNativeInsertion = async (
+      label,
+      expectedText,
+      invoke,
+      targetProcessId = insertionTarget.pid,
+      untouchedTargetProcessIds = [],
+    ) => {
       const caseClipboardSentinel = `${clipboardSentinel} ${label}`;
-      prepareInsertionTarget(insertionTarget.pid);
+      const untouchedTargetSnapshots = untouchedTargetProcessIds.map((processId) => ({
+        processId,
+        text: readInsertionTargetText(processId),
+      }));
+      prepareInsertionTarget(targetProcessId);
       writeClipboardText(caseClipboardSentinel);
       await invoke();
       await waitFor(`${label} text insertion into the independent native target`, () => {
         assertAppRunning(app);
-        const actualText = readInsertionTargetText(insertionTarget.pid);
+        const actualText = readInsertionTargetText(targetProcessId);
         if (actualText !== expectedText) {
           throw new Error(`expected ${JSON.stringify(expectedText)}, received ${JSON.stringify(actualText)}`);
+        }
+        for (const snapshot of untouchedTargetSnapshots) {
+          const untouchedText = readInsertionTargetText(snapshot.processId);
+          if (untouchedText !== snapshot.text) {
+            throw new Error(
+              `unexpected write to target ${snapshot.processId}: expected ${JSON.stringify(snapshot.text)}, received ${JSON.stringify(untouchedText)}`,
+            );
+          }
         }
         return true;
       });
       await waitFor(`${label} focus restoration to the independent native target`, () =>
-        isInsertionTargetFrontmost(insertionTarget.pid),
+        isInsertionTargetFrontmost(targetProcessId),
       );
       await waitFor(`${label} original clipboard restoration`, () => readClipboardText() === caseClipboardSentinel);
     };
+
+    clickAt(keySender, secondContentCenter);
+    await sleep(250);
+    clickAt(keySender, firstContentCenter);
+    await sleep(250);
+    clickAt(keySender, secondContentCenter, ["--command"]);
+    await sleep(300);
+
+    const commandClickExpectedText = `${firstContent} ${secondContent}`;
+    await verifyNativeInsertion("ordered Command-click Enter", commandClickExpectedText, async () => {
+      await sleep(300);
+      pressEnter(keySender, executableName);
+    });
+
+    await verifyNativeInsertion("ordered selection middle-click", commandClickExpectedText, async () => {
+      runAccessibilityScript(
+        executableName,
+        `      set frontmost of targetProcess to true
+      delay 0.3`,
+      );
+      clickAt(keySender, firstContentCenter, ["--middle"]);
+      await sleep(300);
+    });
+
+    await verifyNativeInsertion("ordered selection content-menu insert", commandClickExpectedText, async () => {
+      runAccessibilityScript(
+        executableName,
+        `      set frontmost of targetProcess to true
+      delay 0.3`,
+      );
+      clickAt(keySender, firstContentCenter, ["--right"]);
+      await sleep(300);
+      const insertMenuItemCenter = getFocusedDomElementCenter(executableName, "desktop-e2e-content-menu-insert");
+      clickAt(keySender, insertMenuItemCenter);
+      await sleep(300);
+    });
+
+    await verifyNativeInsertion(
+      "target switch A to B",
+      commandClickExpectedText,
+      async () => {
+        await sleep(300);
+        pressEnter(keySender, executableName);
+      },
+      secondaryInsertionTarget.pid,
+      [insertionTarget.pid],
+    );
+
+    await verifyNativeInsertion(
+      "target switch B to A",
+      commandClickExpectedText,
+      async () => {
+        await sleep(300);
+        pressEnter(keySender, executableName);
+      },
+      insertionTarget.pid,
+      [secondaryInsertionTarget.pid],
+    );
 
     const orderedSelectionExpectedText = `${secondContent} ${firstContent}`;
     await verifyNativeInsertion("ordered multi-selection Enter", orderedSelectionExpectedText, async () => {
@@ -470,10 +597,23 @@ async function main() {
     });
 
     if (!skipDirectInsert) {
-      for (const prefix of ["*-", "--", "=-"]) {
-        await verifyNativeInsertion(`Direct Insert ${prefix} prefix`, secondContent, async () => {
-          typeDirectInsertExpression(keySender, insertionTarget.pid, `${prefix}${secondRapidId}`);
-        });
+      const directInsertCases = [
+        { prefix: "*-", expression: secondRapidId, expectedText: secondContent },
+        { prefix: "--", expression: "OUTRO_2", expectedText: secondContent },
+        { prefix: "=-", expression: aliasExpression, expectedText: aliasExpectedText },
+      ];
+      for (const directInsertCase of directInsertCases) {
+        await verifyNativeInsertion(
+          `Direct Insert ${directInsertCase.prefix} prefix`,
+          directInsertCase.expectedText,
+          async () => {
+            typeDirectInsertExpression(
+              keySender,
+              insertionTarget.pid,
+              `${directInsertCase.prefix}${directInsertCase.expression}`,
+            );
+          },
+        );
       }
     }
 
@@ -485,11 +625,15 @@ async function main() {
         `- created library "${libraryName}" and a text content through the native window`,
         "- restarted the real Tauri app and reselected the persisted library",
         "- created a second text content and verified both SQLite records",
+        "- inserted an ordered Command-click selection with Enter",
+        "- inserted the ordered selection through a native middle click",
+        "- inserted the ordered selection through the content menu",
+        "- switched target focus from A to B and back to A without writing to the stale target",
         "- inserted Quick Insert numeric and case-insensitive mixed Rapid Alias expressions",
         "- inserted an ordered Shift+Down multi-selection with Enter",
         skipDirectInsert ?
           "- skipped Direct Insert because --skip-direct-insert was requested"
-        : "- executed Direct Insert through the *-, --, and =- prefixes in the independent AppKit target",
+        : "- executed numeric, Rapid Alias, and mixed Direct Insert expressions through all three prefixes",
         "- restored target focus and preserved the original text clipboard after every insertion",
       ].join("\n"),
     );
@@ -499,6 +643,7 @@ async function main() {
   } finally {
     if (app) await stopApp(app);
     if (insertionTarget) await stopApp(insertionTarget);
+    if (secondaryInsertionTarget) await stopApp(secondaryInsertionTarget);
     if (originalInputSource) {
       try {
         run(inputSourceController, [originalInputSource], { capture: true });

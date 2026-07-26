@@ -36,6 +36,7 @@ import { resolveOrderedSelectionActionContentIds } from "../../utils/actionTarge
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { duplicateContents } from "../../utils/duplicateContents";
+import { isDesktopE2EMode } from "../../utils/desktopE2E";
 
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
 import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
@@ -102,6 +103,11 @@ export const ContentList: React.FC<ContentListProps> = ({
     [contents, contentSortMode, contentSortDirection],
   );
   const sortedContentIds = useMemo(() => sortedContents.map((content) => content.id), [sortedContents]);
+
+  useEffect(() => {
+    if (!isDesktopE2EMode() || selectedContentId === null) return;
+    document.getElementById(`desktop-e2e-content-${selectedContentId}`)?.focus({ preventScroll: true });
+  }, [selectedContentId, sortedContents]);
 
   const rowHeights = useMemo(() => sortedContents.map(getContentRowHeight), [sortedContents]);
 

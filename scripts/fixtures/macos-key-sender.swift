@@ -60,9 +60,80 @@ func postKey(_ keyCode: CGKeyCode, flags: CGEventFlags = []) {
     usleep(30_000)
 }
 
+func postMouseClick(
+    x: Double,
+    y: Double,
+    middleButton: Bool = false,
+    rightButton: Bool = false,
+    flags: CGEventFlags = []
+) {
+    let location = CGPoint(x: x, y: y)
+    let button: CGMouseButton = middleButton ? .center : (rightButton ? .right : .left)
+    let downType: CGEventType = middleButton ? .otherMouseDown : (rightButton ? .rightMouseDown : .leftMouseDown)
+    let upType: CGEventType = middleButton ? .otherMouseUp : (rightButton ? .rightMouseUp : .leftMouseUp)
+
+    guard
+        let move = CGEvent(
+            mouseEventSource: nil,
+            mouseType: .mouseMoved,
+            mouseCursorPosition: location,
+            mouseButton: button
+        ),
+        let mouseDown = CGEvent(
+            mouseEventSource: nil,
+            mouseType: downType,
+            mouseCursorPosition: location,
+            mouseButton: button
+        ),
+        let mouseUp = CGEvent(
+            mouseEventSource: nil,
+            mouseType: upType,
+            mouseCursorPosition: location,
+            mouseButton: button
+        )
+    else {
+        fputs("Unable to create mouse event\n", stderr)
+        exit(1)
+    }
+
+    mouseDown.flags = flags
+    mouseUp.flags = flags
+    mouseDown.setIntegerValueField(.mouseEventClickState, value: 1)
+    mouseUp.setIntegerValueField(.mouseEventClickState, value: 1)
+    move.post(tap: .cghidEventTap)
+    usleep(30_000)
+    mouseDown.post(tap: .cghidEventTap)
+    usleep(30_000)
+    mouseUp.post(tap: .cghidEventTap)
+    usleep(30_000)
+}
+
 guard CommandLine.arguments.count >= 2 else {
-    fputs("Usage: macos-key-sender <expression> [--enter] | --key <code> [--shift]\n", stderr)
+    fputs(
+        "Usage: macos-key-sender <expression> [--enter] | --key <code> [--shift] | --click <x> <y> [--command] [--middle] [--right]\n",
+        stderr
+    )
     exit(1)
+}
+
+if CommandLine.arguments[1] == "--click" {
+    guard
+        CommandLine.arguments.count >= 4,
+        let x = Double(CommandLine.arguments[2]),
+        let y = Double(CommandLine.arguments[3])
+    else {
+        fputs("Invalid mouse coordinates\n", stderr)
+        exit(1)
+    }
+    let options = CommandLine.arguments.dropFirst(4)
+    postMouseClick(
+        x: x,
+        y: y,
+        middleButton: options.contains("--middle"),
+        rightButton: options.contains("--right"),
+        flags: options.contains("--command") ? .maskCommand : []
+    )
+    exit(0)
 }
 
 if CommandLine.arguments[1] == "--key" {

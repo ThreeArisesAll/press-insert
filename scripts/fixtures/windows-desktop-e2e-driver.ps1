@@ -4,6 +4,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$TargetWindowTitle,
     [Parameter(Mandatory = $true)]
+    [string]$SecondaryTargetWindowTitle,
+    [Parameter(Mandatory = $true)]
     [string]$LibraryName,
     [Parameter(Mandatory = $true)]
     [string]$ContentText,
@@ -30,6 +32,15 @@ public static class PressInsertE2EWin32
 
     [DllImport("user32.dll")]
     public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    public static extern bool SetCursorPos(int x, int y);
+
+    [DllImport("user32.dll")]
+    public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extraInfo);
+
+    [DllImport("user32.dll")]
+    public static extern void keybd_event(byte virtualKey, byte scanCode, uint flags, UIntPtr extraInfo);
 }
 "@
 
@@ -69,9 +80,11 @@ function Get-PressInsertRoot {
 }
 
 function Get-TargetRoot {
+    param([string]$WindowTitle = $TargetWindowTitle)
+
     $condition = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::NameProperty,
-        $TargetWindowTitle
+        $WindowTitle
     )
     return [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
         [System.Windows.Automation.TreeScope]::Children,
@@ -183,9 +196,15 @@ function Get-ElementText {
 }
 
 function Prepare-Target {
-    Set-ElementValue $targetTextBox ""
-    [void][PressInsertE2EWin32]::SetForegroundWindow([IntPtr]$targetRoot.Current.NativeWindowHandle)
-    $targetTextBox.SetFocus()
+    param(
+        [System.Windows.Automation.AutomationElement]$Root = $targetRoot,
+        [System.Windows.Automation.AutomationElement]$TextBox = $targetTextBox
+    )
+
+    Set-ElementValue $TextBox ""
+    [void][PressInsertE2EWin32]::SetForegroundWindow([IntPtr]$Root.Current.NativeWindowHandle)
+    $TextBox.SetFocus()
+    Start-Sleep -Milliseconds 250
 }
 
 function Activate-PressInsert {
@@ -193,21 +212,57 @@ function Activate-PressInsert {
     [void][PressInsertE2EWin32]::ShowWindow($handle, 5)
     [void][PressInsertE2EWin32]::SetForegroundWindow($handle)
     $pressInsertRoot.SetFocus()
-    Start-Sleep -Milliseconds 100
+    Start-Sleep -Milliseconds 250
+}
+
+function Click-Element {
+    param(
+        [System.Windows.Automation.AutomationElement]$Element,
+        [switch]$Control,
+        [switch]$Middle,
+        [switch]$Right
+    )
+
+    $bounds = $Element.Current.BoundingRectangle
+    if ($bounds.Width -le 0 -or $bounds.Height -le 0) {
+        throw "Element '$($Element.Current.AutomationId)' has no clickable bounds"
+    }
+
+    $x = [int]($bounds.X + ($bounds.Width / 2))
+    $y = [int]($bounds.Y + ($bounds.Height / 2))
+    [void][PressInsertE2EWin32]::SetCursorPos($x, $y)
+    if ($Control) {
+        [PressInsertE2EWin32]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero)
+    }
+    try {
+        $down = if ($Middle) { 0x0020 } elseif ($Right) { 0x0008 } else { 0x0002 }
+        $up = if ($Middle) { 0x0040 } elseif ($Right) { 0x0010 } else { 0x0004 }
+        [PressInsertE2EWin32]::mouse_event($down, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 100
+        [PressInsertE2EWin32]::mouse_event($up, 0, 0, 0, [UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 250
+    }
+    finally {
+        if ($Control) {
+            [PressInsertE2EWin32]::keybd_event(0x11, 0, 0x0002, [UIntPtr]::Zero)
+        }
+    }
 }
 
 function Assert-Insertion {
     param(
         [string]$Description,
         [string]$ExpectedText,
-        [string]$ClipboardValue
+        [string]$ClipboardValue,
+        [System.Windows.Automation.AutomationElement]$Root = $targetRoot,
+        [System.Windows.Automation.AutomationElement]$TextBox = $targetTextBox
     )
 
     Wait-Until "$Description text insertion into the independent WinForms target" {
-        (Get-ElementValue $targetTextBox) -eq $ExpectedText
+        (Get-ElementValue $TextBox) -eq $ExpectedText
     } | Out-Null
     Wait-Until "$Description focus restoration to the independent WinForms target" {
-        [PressInsertE2EWin32]::GetForegroundWindow() -eq [IntPtr]$targetRoot.Current.NativeWindowHandle
+        [PressInsertE2EWin32]::GetForegroundWindow() -eq [IntPtr]$Root.Current.NativeWindowHandle
     } | Out-Null
     Wait-Until "$Description original clipboard restoration" {
         [System.Windows.Forms.Clipboard]::ContainsText() -and
@@ -218,6 +273,12 @@ function Assert-Insertion {
 $targetRoot = Wait-Until "the independent WinForms insertion target" { Get-TargetRoot }
 $targetTextBox = Wait-Until "the insertion target text box" {
     Find-ElementByAutomationId $targetRoot "desktop-e2e-insertion-target"
+}
+$secondaryTargetRoot = Wait-Until "the secondary independent WinForms insertion target" {
+    Get-TargetRoot $SecondaryTargetWindowTitle
+}
+$secondaryTargetTextBox = Wait-Until "the secondary insertion target text box" {
+    Find-ElementByAutomationId $secondaryTargetRoot "desktop-e2e-insertion-target"
 }
 $pressInsertRoot = Wait-Until "the PressInsert E2E window" { Get-PressInsertRoot }
 
@@ -291,6 +352,64 @@ $aliasExpectedText = "$ContentText $SecondContentText $SecondContentText"
 $selectionExpectedText = "$SecondContentText $ContentText"
 $selectionClipboard = "$ClipboardSentinel Ordered selection"
 
+Activate-PressInsert
+Click-Element $secondContentCard
+Click-Element $firstContentCard
+Click-Element $secondContentCard -Control
+
+$controlClickClipboard = "$ClipboardSentinel Control-click Enter"
+Prepare-Target
+[System.Windows.Forms.Clipboard]::SetText($controlClickClipboard)
+Activate-PressInsert
+Start-Sleep -Milliseconds 300
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Assert-Insertion "ordered Control-click Enter" "$ContentText $SecondContentText" $controlClickClipboard
+
+$middleClickClipboard = "$ClipboardSentinel Middle-click"
+Prepare-Target
+[System.Windows.Forms.Clipboard]::SetText($middleClickClipboard)
+Activate-PressInsert
+Start-Sleep -Milliseconds 300
+Click-Element $firstContentCard -Middle
+Assert-Insertion "ordered selection middle-click" "$ContentText $SecondContentText" $middleClickClipboard
+
+$contentMenuClipboard = "$ClipboardSentinel Content menu"
+Prepare-Target
+[System.Windows.Forms.Clipboard]::SetText($contentMenuClipboard)
+Activate-PressInsert
+Start-Sleep -Milliseconds 300
+Click-Element $firstContentCard -Right
+$insertMenuItem = Wait-Until "the content-menu Insert item" {
+    Find-ElementByAutomationId $pressInsertRoot "desktop-e2e-content-menu-insert"
+}
+Start-Sleep -Milliseconds 300
+Click-Element $insertMenuItem
+Assert-Insertion "ordered selection content-menu insert" "$ContentText $SecondContentText" $contentMenuClipboard
+
+$primarySnapshot = Get-ElementValue $targetTextBox
+$secondarySwitchClipboard = "$ClipboardSentinel Target B"
+Prepare-Target -Root $secondaryTargetRoot -TextBox $secondaryTargetTextBox
+[System.Windows.Forms.Clipboard]::SetText($secondarySwitchClipboard)
+Activate-PressInsert
+Start-Sleep -Milliseconds 300
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Assert-Insertion "target switch A to B" "$ContentText $SecondContentText" $secondarySwitchClipboard -Root $secondaryTargetRoot -TextBox $secondaryTargetTextBox
+if ((Get-ElementValue $targetTextBox) -ne $primarySnapshot) {
+    throw "Target A changed while inserting into target B"
+}
+
+$secondarySnapshot = Get-ElementValue $secondaryTargetTextBox
+$primarySwitchClipboard = "$ClipboardSentinel Target A"
+Prepare-Target -Root $targetRoot -TextBox $targetTextBox
+[System.Windows.Forms.Clipboard]::SetText($primarySwitchClipboard)
+Activate-PressInsert
+Start-Sleep -Milliseconds 300
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Assert-Insertion "target switch B to A" "$ContentText $SecondContentText" $primarySwitchClipboard
+if ((Get-ElementValue $secondaryTargetTextBox) -ne $secondarySnapshot) {
+    throw "Target B changed while inserting into target A"
+}
+
 Prepare-Target
 [System.Windows.Forms.Clipboard]::SetText($selectionClipboard)
 Activate-PressInsert
@@ -315,18 +434,28 @@ Wait-Until "the expected Quick Insert preview text" {
 [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 Assert-Insertion "Quick Insert Rapid Alias" $aliasExpectedText $quickClipboard
 
-foreach ($prefix in @("*-", "--", "=-")) {
+$directInsertCases = @(
+    @{ Prefix = "*-"; Expression = $secondRapidId; ExpectedText = $SecondContentText },
+    @{ Prefix = "--"; Expression = "OUTRO_2"; ExpectedText = $SecondContentText },
+    @{ Prefix = "=-"; Expression = $aliasExpression; ExpectedText = $aliasExpectedText }
+)
+foreach ($directInsertCase in $directInsertCases) {
+    $prefix = $directInsertCase.Prefix
     $directClipboard = "$ClipboardSentinel Direct Insert $prefix"
     Prepare-Target
     [System.Windows.Forms.Clipboard]::SetText($directClipboard)
     Start-Sleep -Milliseconds 150
-    [System.Windows.Forms.SendKeys]::SendWait("$prefix$secondRapidId{ENTER}")
-    Assert-Insertion "Direct Insert $prefix" $SecondContentText $directClipboard
+    [System.Windows.Forms.SendKeys]::SendWait("$prefix$($directInsertCase.Expression){ENTER}")
+    Assert-Insertion "Direct Insert $prefix" $directInsertCase.ExpectedText $directClipboard
 }
 
 Write-Output "Windows desktop E2E passed:"
 Write-Output "- created a library and two aliased text contents through the real WebView2 window"
+Write-Output "- inserted an ordered Control-click selection with Enter"
+Write-Output "- inserted the ordered selection through a native middle click"
+Write-Output "- inserted the ordered selection through the content menu"
+Write-Output "- switched target focus from A to B and back to A without writing to the stale target"
 Write-Output "- inserted an ordered Shift+Down multi-selection with Enter"
 Write-Output "- previewed and inserted a case-insensitive mixed Rapid Alias expression"
-Write-Output "- executed Direct Insert through the *-, --, and =- prefixes in the independent WinForms target"
+Write-Output "- executed numeric, Rapid Alias, and mixed Direct Insert expressions through all three prefixes"
 Write-Output "- restored target focus and preserved the original text clipboard after every insertion"

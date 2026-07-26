@@ -5,6 +5,7 @@ import { resolveAiMenuOptions, type AiActionsHandle } from "../AiActions";
 import { dropdownTransitionClass, useMountedTransition } from "../../hooks/useMountedTransition";
 import type { ContentItemActions } from "./types";
 import type { AiEngineConfig, Content, ContentId } from "../../types";
+import { isDesktopE2EMode } from "../../utils/desktopE2E";
 
 const CONTEXT_MENU_VIEWPORT_MARGIN_PX = 8;
 const CONTEXT_MENU_WIDTH_PX = 176;
@@ -331,6 +332,8 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
         <div className="overflow-y-auto scrollbar-hide">
           <button
             type="button"
+            id={isDesktopE2EMode() ? "desktop-e2e-content-menu-insert" : undefined}
+            autoFocus={isDesktopE2EMode()}
             className={contextMenuButtonClassName}
             onClick={(event) => handleContextMenuAction("insert", event)}
           >

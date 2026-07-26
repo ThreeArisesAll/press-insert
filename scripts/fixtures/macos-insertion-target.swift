@@ -1,5 +1,9 @@
 import AppKit
 
+let insertionTargetTitle = CommandLine.arguments.count > 1
+    ? CommandLine.arguments[1]
+    : "PressInsert E2E Insertion Target"
+
 final class InsertionTargetDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
 
@@ -47,7 +51,7 @@ final class InsertionTargetDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: false
         )
-        window.title = "PressInsert E2E Insertion Target"
+        window.title = insertionTargetTitle
         window.contentView = scrollView
         window.center()
         window.makeKeyAndOrderFront(nil)

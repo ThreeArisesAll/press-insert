@@ -13,20 +13,31 @@ DOM accessibility identifiers. The shared workflow:
 
 1. creates a custom library;
 2. creates two aliased text contents in that library;
-3. uses Shift+Down to form an ordered range selection and presses Enter;
-4. types numeric and case-insensitive mixed ID/Alias Rapid expressions into the PressInsert window;
-5. presses Enter and verifies insertion into an independent native text target;
-6. types `*-`, `--`, and `=-` Direct Insert expressions in that target and presses Enter;
-7. verifies that the native target received the exact Single Token or Multi Token text;
-8. verifies that focus returned to the target; and
-9. verifies that the original text clipboard was restored after every paste.
+3. uses Control/Command-click to build an ordered selection, then verifies Enter, middle-click, and content-menu
+   insertion;
+4. uses Shift+Down to form an ordered range selection and presses Enter;
+5. types numeric and case-insensitive mixed ID/Alias Rapid expressions into the PressInsert window;
+6. presses Enter and verifies insertion into an independent native text target;
+7. types numeric, case-insensitive Alias, and mixed Alias/ID Direct Insert expressions through the `*-`, `--`, and `=-`
+   prefixes in that target and presses Enter;
+8. verifies that the native target received the exact Single Token or Multi Token text;
+9. switches between independent native target windows A and B, then back to A, while asserting the inactive target is
+   not modified;
+10. verifies that focus returned to the most recently active target; and
+11. verifies that the original text clipboard was restored after every paste.
 
 The macOS test additionally restarts PressInsert, selects the persisted library, and verifies both writes in the
 isolated SQLite database. Its Quick Insert cases cover a numeric Single Token expression and a case-insensitive
 `mixed-intro + Rapid ID, OUTRO_2` expression containing both separators. The Windows parity path also asserts the exact
-accessible preview text for the mixed expression. These tests cover ordered selection, the React Quick Insert state
+accessible preview text for the mixed expression. The Direct Insert matrix uses a numeric token with `*-`, `OUTRO_2`
+with `--`, and the same mixed expression with `=-`. These tests cover ordered selection, the React Quick Insert state
 machine, the native Direct Insert keyboard listener, Tauri command bridge, Rust command/service path, native focus/paste
 APIs, and SQLite-backed content. They are not WebDriver or mock-runtime tests.
+
+The target-switch sequence deliberately runs A → B → A. Before each insertion it activates and clears only the intended
+target, snapshots the inactive target, waits for the foreground transition, and then asserts both the expected insertion
+and the untouched snapshot. This catches stale cached target handles rather than only checking that some window received
+text.
 
 ## macOS
 
@@ -76,9 +87,10 @@ While iterating on the driver without changing the application:
 npm run e2e:desktop:win -- --skip-build
 ```
 
-The Windows runner starts a dedicated WinForms text target and drives PressInsert through Windows UI Automation. The
-target HWND is supplied only to the isolated E2E process so the production focus-restore code has the same concrete
-window identity that a normal user-triggered window activation captures.
+The Windows runner starts two dedicated WinForms text targets and drives PressInsert through Windows UI Automation. The
+initial target HWND is supplied only to the isolated E2E process so the production focus-restore code has the same
+concrete window identity that a normal user-triggered window activation captures; subsequent A/B switches must be
+observed through the real foreground-window path.
 
 ## Isolation
 
@@ -103,12 +115,12 @@ automation controller is using Accessibility.
 - The macOS Quick Insert path is validated locally. The Direct Insert stage reached the real listener startup but needs
   the isolated E2E executable's Input Monitoring grant before it can be rerun to completion on this host. The Windows
   path must be run on a Windows host before it becomes a release gate.
-- The tests do not yet cover Control/Command-click selection ordering, middle-click insertion, content-menu insertion,
-  permission prompts, native file dialogs, system tray behavior, microphone permissions, StoreKit, or file/image
-  insertion.
+- The tests do not yet cover permission prompts, native file dialogs, system tray behavior, microphone permissions,
+  StoreKit, or file/image insertion. macOS locates virtualized content cards and the content-menu Insert action through
+  the focused accessibility element because recursively enumerating the updated WebView tree can block; the runner
+  terminates any stuck accessibility query after 20 seconds instead of hanging indefinitely.
 - Assertions focus on durable business effects rather than pixel layout. Stable accessibility identifiers are the test
   hooks, so layout and translation changes do not affect the workflow.
 
-The next useful workflow is Control/Command-click selection ordering followed by middle-click or content-menu insertion.
-File insertion should follow after the harness can assert platform clipboard file-list formats and target-specific
-acceptance separately.
+The next useful workflow is file insertion after the harness can assert platform clipboard file-list formats and
+target-specific acceptance separately.

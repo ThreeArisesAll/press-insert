@@ -86,6 +86,7 @@ async function main() {
   const secondContentText = `E2E Windows second insertion ${runId}`;
   const clipboardSentinel = `E2E clipboard sentinel ${runId}`;
   let insertionTarget;
+  let secondaryInsertionTarget;
   let app;
 
   rmSync(appDataDirectory, { recursive: true, force: true });
@@ -100,6 +101,17 @@ async function main() {
       insertionTargetScript,
       "-WindowTitle",
       targetWindowTitle,
+    ]);
+    const secondaryTargetWindowTitle = `PressInsert E2E Secondary Target ${runId}`;
+    secondaryInsertionTarget = launch("powershell.exe", [
+      "-NoProfile",
+      "-STA",
+      "-ExecutionPolicy",
+      "Bypass",
+      "-File",
+      insertionTargetScript,
+      "-WindowTitle",
+      secondaryTargetWindowTitle,
     ]);
 
     const targetWindowHandle = await waitFor("the independent WinForms target window", () => {
@@ -139,6 +151,8 @@ async function main() {
         app.pid.toString(),
         "-TargetWindowTitle",
         targetWindowTitle,
+        "-SecondaryTargetWindowTitle",
+        secondaryTargetWindowTitle,
         "-LibraryName",
         libraryName,
         "-ContentText",
@@ -166,6 +180,7 @@ async function main() {
   } finally {
     await stopProcess(app);
     await stopProcess(insertionTarget);
+    await stopProcess(secondaryInsertionTarget);
   }
 }
 

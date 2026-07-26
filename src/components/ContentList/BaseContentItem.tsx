@@ -55,6 +55,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   swapSourceContentIds,
 }) => {
   const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
+  const desktopE2EMode = isDesktopE2EMode();
 
   // ponytail: disables hover bg + click in non-manual sort during swap (see index.css).
   const swapClickDisabled = contentSortMode !== "manual" && swapSourceContentIds.length > 0;
@@ -111,7 +112,9 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
     <ContentItemTooltip enabled={shouldShowCardTooltip} content={contentItemTooltipContent}>
       <div
         ref={ref}
-        id={isDesktopE2EMode() ? `desktop-e2e-content-${content.id}` : undefined}
+        id={desktopE2EMode ? `desktop-e2e-content-${content.id}` : undefined}
+        role={desktopE2EMode ? "button" : undefined}
+        tabIndex={desktopE2EMode ? -1 : undefined}
         style={style}
         className={finalContainerClassName}
         data-content-id={content.id}
