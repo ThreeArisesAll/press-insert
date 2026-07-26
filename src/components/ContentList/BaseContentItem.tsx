@@ -111,6 +111,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
     <ContentItemTooltip enabled={shouldShowCardTooltip} content={contentItemTooltipContent}>
       <div
         ref={ref}
+        id={isDesktopE2EMode() ? `desktop-e2e-content-${content.id}` : undefined}
         style={style}
         className={finalContainerClassName}
         data-content-id={content.id}
@@ -119,20 +120,6 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         data-swap-disabled={swapClickDisabled}
         {...restContainerProps}
       >
-        {isDesktopE2EMode() && (
-          <button
-            id={`desktop-e2e-insert-content-${content.id}`}
-            type="button"
-            className="sr-only"
-            aria-label="Insert content for desktop E2E"
-            onClick={(event) => {
-              event.stopPropagation();
-              void actions.onInsert(content.id);
-            }}
-          >
-            Insert content
-          </button>
-        )}
         <BaseContentItemBody
           content={content}
           isSelected={isSelected}

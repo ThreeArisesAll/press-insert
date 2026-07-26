@@ -302,6 +302,7 @@ export function CreateContentModal(): React.JSX.Element {
         <div className="w-full">{contentFields}</div>
 
         <RapidAliasInput
+          id="desktop-e2e-create-content-rapid-alias"
           value={rapidAlias}
           onChange={setRapidAlias}
           label={t("rapidAlias.label")}

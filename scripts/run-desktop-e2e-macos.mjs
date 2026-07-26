@@ -9,7 +9,10 @@ const e2eConfigPath = join(projectRoot, "src-tauri", "tauri.e2e.conf.json");
 const bundleDirectory = join(projectRoot, "src-tauri", "target", "debug", "bundle", "macos");
 const appDataDirectory = join(homedir(), "Library", "Application Support", bundleIdentifier);
 const insertionTargetSource = join(projectRoot, "scripts", "fixtures", "macos-insertion-target.swift");
+const inputSourceControllerSource = join(projectRoot, "scripts", "fixtures", "macos-input-source.swift");
+const keySenderSource = join(projectRoot, "scripts", "fixtures", "macos-key-sender.swift");
 const skipBuild = process.argv.includes("--skip-build");
+const skipDirectInsert = process.argv.includes("--skip-direct-insert");
 
 function run(command, args, options = {}) {
   return execFileSync(command, args, {
@@ -101,6 +104,9 @@ end pressDomElement
 on setDomElementValue(targetWindow, targetId, targetValue)
   set targetElement to my findDomElement(targetWindow, targetId)
   tell application "System Events"
+    try
+      set value of attribute "AXFocused" of targetElement to true
+    end try
     set value of attribute "AXValue" of targetElement to targetValue
   end tell
 end setDomElementValue
@@ -128,7 +134,7 @@ end run
 `;
 
   try {
-    run("/usr/bin/osascript", ["-", processName], { capture: true, input: script });
+    return run("/usr/bin/osascript", ["-", processName], { capture: true, input: script }).trim();
   } catch (error) {
     const detail = [error.stdout, error.stderr].filter(Boolean).join("\n").trim();
     throw new Error(
@@ -144,9 +150,35 @@ end run
   }
 }
 
+function typeQuickInsertExpression(keySender, processName, expression) {
+  runAccessibilityScript(
+    processName,
+    `      set frontmost of targetProcess to true
+      delay 0.2`,
+  );
+  run(keySender, [expression], { capture: true });
+}
+
+function pressEnter(keySender, processName) {
+  runAccessibilityScript(processName, `      set frontmost of targetProcess to true`);
+  run(keySender, ["", "--enter"], { capture: true });
+}
+
 function buildInsertionTarget(directory) {
   const executablePath = join(directory, "PressInsertInsertionTarget");
   run("xcrun", ["swiftc", insertionTargetSource, "-framework", "AppKit", "-o", executablePath]);
+  return executablePath;
+}
+
+function buildInputSourceController(directory) {
+  const executablePath = join(directory, "PressInsertInputSource");
+  run("xcrun", ["swiftc", inputSourceControllerSource, "-framework", "Carbon", "-o", executablePath]);
+  return executablePath;
+}
+
+function buildKeySender(directory) {
+  const executablePath = join(directory, "PressInsertKeySender");
+  run("xcrun", ["swiftc", keySenderSource, "-framework", "ApplicationServices", "-o", executablePath]);
   return executablePath;
 }
 
@@ -188,6 +220,16 @@ function isInsertionTargetFrontmost(processId) {
   return runInsertionTargetScript(processId, `    return frontmost of targetProcess`) === "true";
 }
 
+function typeDirectInsertExpression(keySender, processId, expression) {
+  runInsertionTargetScript(
+    processId,
+    `    set frontmost of targetProcess to true
+    set value of attribute "AXFocused" of targetTextArea to true
+    delay 0.2`,
+  );
+  run(keySender, [expression, "--enter"], { capture: true });
+}
+
 function writeClipboardText(text) {
   run("/usr/bin/pbcopy", [], { capture: true, input: text });
 }
@@ -204,6 +246,7 @@ function launchApp(executablePath, insertionTargetProcessId) {
       PRESSINSERT_DESKTOP_E2E: "1",
       PRESSINSERT_SHOW_MAIN_ON_START: "1",
       PRESSINSERT_SKIP_ACCESSIBILITY_PROMPT: "1",
+      ...(skipDirectInsert ? {} : { PRESSINSERT_E2E_ENABLE_DIRECT_INSERT: "1" }),
       PRESSINSERT_E2E_TARGET_PID: insertionTargetProcessId.toString(),
     },
     stdio: ["ignore", "pipe", "pipe"],
@@ -258,11 +301,19 @@ async function main() {
   const libraryName = `E2E Library ${runId}`;
   const firstContent = `E2E first content ${runId}`;
   const secondContent = `E2E persisted content ${runId}`;
+  const firstAlias = "MiXeD-Intro";
+  const secondAlias = "OutRo_2";
   const clipboardSentinel = `E2E clipboard sentinel ${runId}`;
   const insertionTargetDirectory = mkdtempSync(join(tmpdir(), "pressinsert-e2e-target-"));
   const insertionTargetExecutable = buildInsertionTarget(insertionTargetDirectory);
+  const inputSourceController = buildInputSourceController(insertionTargetDirectory);
+  const keySender = buildKeySender(insertionTargetDirectory);
+  let originalInputSource;
   let libraryId;
+  let firstContentId;
+  let firstRapidId;
   let secondContentId;
+  let secondRapidId;
   let app;
   let insertionTarget;
 
@@ -271,6 +322,9 @@ async function main() {
   rmSync(appDataDirectory, { recursive: true, force: true });
 
   try {
+    originalInputSource = run(inputSourceController, [], { capture: true }).trim();
+    run(inputSourceController, ["--ascii"], { capture: true });
+
     insertionTarget = launchInsertionTarget(insertionTargetExecutable);
     await waitFor("the native insertion target", () => {
       if (insertionTarget.exitCode !== null) {
@@ -302,6 +356,7 @@ async function main() {
       executableName,
       `      my pressDomElement(targetWindow, "desktop-e2e-create-content")
       my setDomElementValue(targetWindow, "desktop-e2e-create-content-text", "${firstContent}")
+      my setDomElementValue(targetWindow, "desktop-e2e-create-content-rapid-alias", "${firstAlias}")
       my pressDomElement(targetWindow, "desktop-e2e-create-content-submit")`,
     );
 
@@ -314,6 +369,16 @@ async function main() {
       );
       return count === "1";
     });
+    firstContentId = queryScalar(
+      databasePath,
+      `SELECT id FROM contents WHERE library_id = ${sqlString(libraryId)} AND text_value = ${sqlString(firstContent)};`,
+    );
+    firstRapidId = queryScalar(
+      databasePath,
+      `SELECT rapid_id FROM contents WHERE library_id = ${sqlString(libraryId)} AND text_value = ${sqlString(
+        firstContent,
+      )};`,
+    );
 
     await stopApp(app);
     queryScalar(
@@ -332,6 +397,7 @@ async function main() {
       `      my pressDomElement(targetWindow, "desktop-e2e-library-${libraryId}")
       my pressDomElement(targetWindow, "desktop-e2e-create-content")
       my setDomElementValue(targetWindow, "desktop-e2e-create-content-text", "${secondContent}")
+      my setDomElementValue(targetWindow, "desktop-e2e-create-content-rapid-alias", "${secondAlias}")
       my pressDomElement(targetWindow, "desktop-e2e-create-content-submit")`,
     );
 
@@ -348,22 +414,68 @@ async function main() {
       databasePath,
       `SELECT id FROM contents WHERE library_id = ${sqlString(libraryId)} AND text_value = ${sqlString(secondContent)};`,
     );
-
-    prepareInsertionTarget(insertionTarget.pid);
-    writeClipboardText(clipboardSentinel);
-    runAccessibilityScript(
-      executableName,
-      `      my pressDomElement(targetWindow, "desktop-e2e-insert-content-${secondContentId}")`,
+    const persistedAliases = queryScalar(
+      databasePath,
+      `SELECT rapid_alias FROM contents WHERE id IN (${sqlString(firstContentId)}, ${sqlString(
+        secondContentId,
+      )}) ORDER BY id;`,
+    );
+    secondRapidId = queryScalar(
+      databasePath,
+      `SELECT rapid_id FROM contents WHERE id = ${sqlString(secondContentId)};`,
     );
 
-    await waitFor("text insertion into the independent native target", () => {
-      assertAppRunning(app);
-      return readInsertionTargetText(insertionTarget.pid) === secondContent;
+    const verifyNativeInsertion = async (label, expectedText, invoke) => {
+      const caseClipboardSentinel = `${clipboardSentinel} ${label}`;
+      prepareInsertionTarget(insertionTarget.pid);
+      writeClipboardText(caseClipboardSentinel);
+      await invoke();
+      await waitFor(`${label} text insertion into the independent native target`, () => {
+        assertAppRunning(app);
+        const actualText = readInsertionTargetText(insertionTarget.pid);
+        if (actualText !== expectedText) {
+          throw new Error(`expected ${JSON.stringify(expectedText)}, received ${JSON.stringify(actualText)}`);
+        }
+        return true;
+      });
+      await waitFor(`${label} focus restoration to the independent native target`, () =>
+        isInsertionTargetFrontmost(insertionTarget.pid),
+      );
+      await waitFor(`${label} original clipboard restoration`, () => readClipboardText() === caseClipboardSentinel);
+    };
+
+    const orderedSelectionExpectedText = `${secondContent} ${firstContent}`;
+    await verifyNativeInsertion("ordered multi-selection Enter", orderedSelectionExpectedText, async () => {
+      runAccessibilityScript(executableName, `      set frontmost of targetProcess to true`);
+      run(keySender, ["--key", "125", "--shift"], { capture: true });
+      await sleep(200);
+      pressEnter(keySender, executableName);
     });
-    await waitFor("focus restoration to the independent native target", () =>
-      isInsertionTargetFrontmost(insertionTarget.pid),
-    );
-    await waitFor("the original clipboard text to be restored", () => readClipboardText() === clipboardSentinel);
+
+    await verifyNativeInsertion("Quick Insert single token", secondContent, async () => {
+      typeQuickInsertExpression(keySender, executableName, secondRapidId);
+      await sleep(300);
+      pressEnter(keySender, executableName);
+    });
+
+    const aliasExpression = `mixed-intro+${secondRapidId},OUTRO_2`;
+    const aliasExpectedText = `${firstContent} ${secondContent} ${secondContent}`;
+    await verifyNativeInsertion("Quick Insert mixed Rapid Alias expression", aliasExpectedText, async () => {
+      if (persistedAliases !== `${firstAlias}\n${secondAlias}`) {
+        throw new Error(`Rapid Alias persistence mismatch: ${JSON.stringify(persistedAliases)}`);
+      }
+      typeQuickInsertExpression(keySender, executableName, aliasExpression);
+      await sleep(300);
+      pressEnter(keySender, executableName);
+    });
+
+    if (!skipDirectInsert) {
+      for (const prefix of ["*-", "--", "=-"]) {
+        await verifyNativeInsertion(`Direct Insert ${prefix} prefix`, secondContent, async () => {
+          typeDirectInsertExpression(keySender, insertionTarget.pid, `${prefix}${secondRapidId}`);
+        });
+      }
+    }
 
     assertAppRunning(app);
     console.log(
@@ -373,13 +485,27 @@ async function main() {
         `- created library "${libraryName}" and a text content through the native window`,
         "- restarted the real Tauri app and reselected the persisted library",
         "- created a second text content and verified both SQLite records",
-        "- inserted through the native paste pipeline into an independent AppKit text window",
-        "- restored focus to that target and preserved the original text clipboard",
+        "- inserted Quick Insert numeric and case-insensitive mixed Rapid Alias expressions",
+        "- inserted an ordered Shift+Down multi-selection with Enter",
+        skipDirectInsert ?
+          "- skipped Direct Insert because --skip-direct-insert was requested"
+        : "- executed Direct Insert through the *-, --, and =- prefixes in the independent AppKit target",
+        "- restored target focus and preserved the original text clipboard after every insertion",
       ].join("\n"),
     );
+  } catch (error) {
+    const appOutput = app?.output().trim();
+    throw new Error([error.message, appOutput && `PressInsert output:\n${appOutput}`].filter(Boolean).join("\n"));
   } finally {
     if (app) await stopApp(app);
     if (insertionTarget) await stopApp(insertionTarget);
+    if (originalInputSource) {
+      try {
+        run(inputSourceController, [originalInputSource], { capture: true });
+      } catch (error) {
+        console.error(`Failed to restore keyboard input source ${originalInputSource}: ${error.message}`);
+      }
+    }
     rmSync(insertionTargetDirectory, { recursive: true, force: true });
   }
 }

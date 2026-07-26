@@ -83,6 +83,7 @@ async function main() {
   const targetWindowTitle = `PressInsert E2E Insertion Target ${runId}`;
   const libraryName = `E2E Library ${runId}`;
   const contentText = `E2E Windows insertion ${runId}`;
+  const secondContentText = `E2E Windows second insertion ${runId}`;
   const clipboardSentinel = `E2E clipboard sentinel ${runId}`;
   let insertionTarget;
   let app;
@@ -121,6 +122,7 @@ async function main() {
       ...process.env,
       PRESSINSERT_DESKTOP_E2E: "1",
       PRESSINSERT_SHOW_MAIN_ON_START: "1",
+      PRESSINSERT_E2E_ENABLE_DIRECT_INSERT: "1",
       PRESSINSERT_E2E_TARGET_WINDOW_HANDLE: targetWindowHandle,
     });
 
@@ -141,6 +143,8 @@ async function main() {
         libraryName,
         "-ContentText",
         contentText,
+        "-SecondContentText",
+        secondContentText,
         "-ClipboardSentinel",
         clipboardSentinel,
       ],

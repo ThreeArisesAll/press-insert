@@ -408,7 +408,18 @@ fn main() {
             if desktop_e2e_mode {
                 clipboard::init_clipboard_manager(app.handle());
                 perf_monitor.checkpoint(Checkpoint::ClipboardInit);
-                log::info!("[startup] Desktop E2E mode: background input systems are disabled");
+                if std::env::var("PRESSINSERT_E2E_ENABLE_DIRECT_INSERT")
+                    .ok()
+                    .as_deref()
+                    == Some("1")
+                {
+                    pi_trigger::init_pi_trigger_listener(app.handle());
+                    log::info!(
+                        "[startup] Desktop E2E mode: Direct Insert listener enabled; other background input systems are disabled"
+                    );
+                } else {
+                    log::info!("[startup] Desktop E2E mode: background input systems are disabled");
+                }
             } else {
                 init_clipboard(app, &perf_monitor);
                 register_global_shortcut(app);

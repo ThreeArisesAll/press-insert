@@ -224,6 +224,8 @@ export function InputIndicator({
                   )}
                 </div>
               : <pre
+                  id="desktop-e2e-quick-insert-preview"
+                  aria-label={multiPreviewText}
                   ref={previewRef}
                   className="scrollbar-hide max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-sans text-xs text-foreground-variant"
                 >
