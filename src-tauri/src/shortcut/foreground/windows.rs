@@ -1,8 +1,14 @@
 //! Windows foreground-window tracking (Win32 HWND).
 #![cfg(windows)]
 
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::{mpsc, OnceLock};
+use std::thread;
+use std::time::Duration;
+
 use crate::insert_session::ForegroundWindowInfo;
 use crate::shortcut::types::FocusAnchorRect;
+use tauri::{AppHandle, Manager};
 use windows::Win32::Foundation::HWND;
 
 fn parse_window_handle_to_hwnd(
@@ -261,21 +267,17 @@ pub fn restore_focus_to_target_application(
     }
 }
 
-pub(crate) fn has_target_application_focus(
-    state: &crate::insert_session::ShortcutGlobalState,
-) -> bool {
+pub(crate) fn has_target_application_focus(target_application: &ForegroundWindowInfo) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
-    let target_application = match state.target_application.lock() {
-        Ok(guard) => guard.clone(),
-        Err(e) => {
-            tracing::error!(error = %e, "Failed to lock target_application");
-            return false;
-        }
-    };
+    if crate::shortcut::foreground::validate_insert_target(Some(target_application)).is_err() {
+        return false;
+    }
+
     let Some(previous_handle) = target_application
-        .and_then(|window| window.window_handle)
-        .and_then(|window_handle| parse_window_handle_to_hwnd(&window_handle).ok())
+        .window_handle
+        .as_deref()
+        .and_then(|window_handle| parse_window_handle_to_hwnd(window_handle).ok())
     else {
         return false;
     };
@@ -283,10 +285,146 @@ pub(crate) fn has_target_application_focus(
     unsafe { GetForegroundWindow() == previous_handle }
 }
 
-pub(crate) fn is_focus_confirmation_supported(
-    state: &crate::insert_session::ShortcutGlobalState,
-) -> bool {
-    crate::insert_session::target_application_has_strong_target(state).unwrap_or(false)
+static TARGET_TRACKER_APP: OnceLock<AppHandle> = OnceLock::new();
+static TARGET_TRACKER_THREAD_ID: AtomicU32 = AtomicU32::new(0);
+static TARGET_TRACKER_SHUTDOWN_REQUESTED: AtomicBool = AtomicBool::new(false);
+
+unsafe extern "system" fn target_application_win_event_proc(
+    _hook: windows::Win32::UI::Accessibility::HWINEVENTHOOK,
+    event: u32,
+    hwnd: HWND,
+    _object_id: i32,
+    _child_id: i32,
+    _event_thread: u32,
+    _event_time: u32,
+) {
+    use windows::Win32::UI::WindowsAndMessaging::EVENT_SYSTEM_FOREGROUND;
+
+    if event != EVENT_SYSTEM_FOREGROUND || hwnd.is_invalid() {
+        return;
+    }
+
+    let Some(app_handle) = TARGET_TRACKER_APP.get() else {
+        return;
+    };
+    let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() else {
+        tracing::error!("Target application tracker cannot access ShortcutGlobalState");
+        return;
+    };
+
+    let observed = get_window_info_for_hwnd(hwnd);
+    if let Err(error) = super::update_target_application_from_observed(
+        state.inner(),
+        observed,
+        "[target_application_tracker]",
+    ) {
+        tracing::error!(
+            error = %error,
+            "Target application tracker failed to record foreground application"
+        );
+    }
+}
+
+fn run_target_application_tracker(startup_sender: mpsc::SyncSender<Result<(), String>>) {
+    use windows::Win32::System::Threading::GetCurrentThreadId;
+    use windows::Win32::UI::Accessibility::{SetWinEventHook, UnhookWinEvent};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        DispatchMessageW, GetMessageW, TranslateMessage, EVENT_SYSTEM_FOREGROUND, MSG,
+        WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS,
+    };
+
+    TARGET_TRACKER_THREAD_ID.store(unsafe { GetCurrentThreadId() }, Ordering::SeqCst);
+    TARGET_TRACKER_SHUTDOWN_REQUESTED.store(false, Ordering::SeqCst);
+
+    let hook = unsafe {
+        SetWinEventHook(
+            EVENT_SYSTEM_FOREGROUND,
+            EVENT_SYSTEM_FOREGROUND,
+            None,
+            Some(target_application_win_event_proc),
+            0,
+            0,
+            WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS,
+        )
+    };
+
+    if hook.is_invalid() {
+        TARGET_TRACKER_THREAD_ID.store(0, Ordering::SeqCst);
+        let error = format!(
+            "SetWinEventHook(EVENT_SYSTEM_FOREGROUND) failed: {}",
+            windows::core::Error::from_win32()
+        );
+        let _ = startup_sender.send(Err(error));
+        return;
+    }
+
+    let _ = startup_sender.send(Ok(()));
+    tracing::info!("Target application foreground tracker started");
+
+    let mut message = MSG::default();
+    loop {
+        let result = unsafe { GetMessageW(&mut message, None, 0, 0) };
+        if result.0 == -1 {
+            tracing::error!("Target application tracker message loop failed");
+            break;
+        }
+        if result.0 == 0 {
+            break;
+        }
+        unsafe {
+            let _ = TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+    }
+
+    unsafe {
+        let _ = UnhookWinEvent(hook);
+    }
+    TARGET_TRACKER_THREAD_ID.store(0, Ordering::SeqCst);
+    TARGET_TRACKER_SHUTDOWN_REQUESTED.store(false, Ordering::SeqCst);
+    tracing::info!("Target application foreground tracker stopped");
+}
+
+pub(crate) fn start_target_application_tracker(app_handle: &AppHandle) -> Result<(), String> {
+    if TARGET_TRACKER_APP.get().is_some() {
+        return Ok(());
+    }
+
+    TARGET_TRACKER_APP
+        .set(app_handle.clone())
+        .map_err(|_| "Target application tracker was already initialized".to_string())?;
+
+    let (startup_sender, startup_receiver) = mpsc::sync_channel(1);
+    thread::Builder::new()
+        .name("pi-target-application-tracker".to_string())
+        .spawn(move || run_target_application_tracker(startup_sender))
+        .map_err(|error| format!("Failed to spawn target application tracker: {error}"))?;
+
+    startup_receiver
+        .recv_timeout(Duration::from_secs(1))
+        .map_err(|error| format!("Target application tracker startup timed out: {error}"))?
+}
+
+pub(crate) fn stop_target_application_tracker() {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_QUIT};
+
+    if TARGET_TRACKER_SHUTDOWN_REQUESTED.swap(true, Ordering::SeqCst) {
+        return;
+    }
+
+    let thread_id = TARGET_TRACKER_THREAD_ID.load(Ordering::SeqCst);
+    if thread_id == 0 {
+        return;
+    }
+
+    if let Err(error) = unsafe { PostThreadMessageW(thread_id, WM_QUIT, WPARAM(0), LPARAM(0)) } {
+        tracing::error!(
+            thread_id,
+            error = %error,
+            "Failed to stop target application foreground tracker"
+        );
+    }
 }
 
 pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {

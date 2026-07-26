@@ -101,6 +101,8 @@ impl ShortcutGlobalState {
         );
 
         let prev_snapshot = self.target_application_snapshot();
+        let target_application =
+            crate::shortcut::foreground::validate_insert_target(prev_snapshot.as_ref())?;
         let _session_guard = begin_main_window_insert_guard(self, &prev_snapshot)?;
 
         let content = crate::services::get_content(app_handle, content_id)?;
@@ -139,6 +141,7 @@ impl ShortcutGlobalState {
         let prepared_insert = prepare_main_window_insert(
             app_handle,
             self,
+            target_application,
             InsertFlowKind::SingleToken,
             is_file_content,
             "[coordinator]",
@@ -152,10 +155,9 @@ impl ShortcutGlobalState {
         let paste_error = execute_insert_sequence(
             &sequence_parts,
             app_handle,
-            self,
+            Some(target_application),
             "[coordinator]",
             "insert part",
-            prepared_insert.focus_confirm_supported,
             "", // no separator for single insert
             "", // no sentence-end for single insert
         )

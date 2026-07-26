@@ -52,12 +52,6 @@ pub struct InsertTargetIdentity {
     pub strength: InsertTargetStrength,
 }
 
-impl InsertTargetIdentity {
-    pub(crate) fn is_strong(&self) -> bool {
-        matches!(self.strength, InsertTargetStrength::Strong)
-    }
-}
-
 pub(crate) fn trim_non_empty(value: Option<&str>) -> Option<String> {
     value
         .map(str::trim)
@@ -267,18 +261,4 @@ pub(crate) fn foreground_matches_target_application(
     trim_non_empty(current_window.window_handle.as_deref())
         .map(|current_window_handle| current_window_handle == expected_window_handle)
         .unwrap_or(false)
-}
-
-pub(crate) fn target_application_has_strong_target(
-    state: &ShortcutGlobalState,
-) -> Result<bool, String> {
-    let guard = state
-        .target_application
-        .lock()
-        .context("Failed to lock target application")?;
-    Ok(guard
-        .as_ref()
-        .and_then(derive_focus_target)
-        .map(|target| target.is_strong())
-        .unwrap_or(false))
 }

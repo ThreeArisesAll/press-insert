@@ -1,9 +1,9 @@
 #[cfg(windows)]
 use super::clipboard_ops::copy_file_path_to_file_list_clipboard_windows;
 use super::clipboard_ops::is_clipboard_ready_for_insert_part;
-use super::foreground::update_target_application_from_observed;
 #[cfg(not(windows))]
-use super::foreground::{has_target_application_focus, is_focus_confirmation_supported};
+use super::foreground::has_target_application_focus;
+use super::foreground::update_target_application_from_observed;
 use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
     build_insert_capability_diagnostics, detect_skippable_file_payload_error,
@@ -17,8 +17,8 @@ use crate::insert_session::{
     begin_insert_session_atomic, build_macos_application_handle, build_macos_focus_handle,
     clear_insert_session, derive_focus_target, end_main_window_input_flow,
     foreground_matches_target_application, lock_active_session, set_main_window_visibility,
-    target_application_has_strong_target, ForegroundWindowInfo, InsertSessionGuard,
-    InsertSessionOwner, InsertTargetIdentity, InsertTargetStrength, ShortcutGlobalState,
+    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, InsertTargetIdentity,
+    InsertTargetStrength, ShortcutGlobalState,
 };
 use crate::insert_types::DirectInsertListenerStatus;
 use std::collections::HashMap;
@@ -470,7 +470,6 @@ fn derive_focus_target_marks_process_only_identity_as_weak() {
     let target = derive_focus_target(&window).expect("process-only identity should exist");
     assert_eq!(target.key, "process:12345");
     assert_eq!(target.strength, InsertTargetStrength::Weak);
-    assert!(!target.is_strong());
 }
 
 #[test]
@@ -484,26 +483,6 @@ fn derive_focus_target_rejects_blank_values() {
     };
 
     assert_eq!(derive_focus_target(&window), None);
-}
-
-#[test]
-fn target_application_requires_strong_target_for_focus_confirmation() {
-    let state = ShortcutGlobalState::new();
-    *state
-        .target_application
-        .lock()
-        .expect("lock should succeed") = Some(ForegroundWindowInfo {
-        window_title: Some("macOS Application".to_string()),
-        process_name: Some("12345".to_string()),
-        window_handle: None,
-        focus_handle: None,
-        window_id: None,
-    });
-
-    assert!(
-        !target_application_has_strong_target(&state).unwrap_or(false),
-        "process-only targets must not be treated as focus-confirmable"
-    );
 }
 
 #[test]
@@ -864,7 +843,6 @@ fn insert_session_preserves_weak_target_metadata() {
         .expect("target metadata should be stored");
     assert_eq!(target.key, "process:12345");
     assert_eq!(target.strength, InsertTargetStrength::Weak);
-    assert!(!target.is_strong());
 }
 
 #[test]
@@ -949,14 +927,16 @@ fn activate_main_window_input_flow_rolls_back_when_window_activation_fails() {
 #[cfg(not(windows))]
 #[test]
 fn non_windows_focus_checks_require_target_application_handle() {
-    let state = ShortcutGlobalState::new();
+    let target_application = ForegroundWindowInfo {
+        window_title: None,
+        process_name: None,
+        window_handle: None,
+        focus_handle: None,
+        window_id: None,
+    };
     assert!(
-        !has_target_application_focus(&state),
+        !has_target_application_focus(&target_application),
         "non-windows focus check must not pass without a previous target handle"
-    );
-    assert!(
-        !is_focus_confirmation_supported(&state),
-        "focus confirmation should not be supported without a previous target handle"
     );
 }
 
@@ -975,13 +955,12 @@ fn non_windows_focus_checks_reject_blank_target_application_handle() {
         window_id: None,
     });
 
+    let target_application = state
+        .target_application_snapshot()
+        .expect("target application should exist");
     assert!(
-        !has_target_application_focus(&state),
+        !has_target_application_focus(&target_application),
         "blank handle must never be treated as focused"
-    );
-    assert!(
-        !is_focus_confirmation_supported(&state),
-        "blank handle must never enable focus confirmation"
     );
 }
 

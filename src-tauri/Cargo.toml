@@ -91,6 +91,8 @@ windows = { version = "0.61", features = [
     "Win32_UI_Input_KeyboardAndMouse",
     # Window management and message handling
     "Win32_UI_WindowsAndMessaging",
+    # Foreground-window activation event tracking
+    "Win32_UI_Accessibility",
     # Threading and process control
     "Win32_System_Threading",
     # Memory management for HGLOBAL/IStream

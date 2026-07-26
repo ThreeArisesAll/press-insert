@@ -4,7 +4,7 @@
 //! SQLite database, and drive [`pi_lib::pi_trigger::execute_trigger_job`]
 //! directly. They verify that the backend emits the correct IPC events for the
 //! full direct-insert lifecycle: missing content, template cancellation, and
-//! successful insertion.
+//! fail-closed target validation.
 //!
 //! # Parallelism note
 //!
@@ -101,10 +101,17 @@ fn missing_rapid_id_emits_direct_insert_cleared() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(999)], 5, None, |count| {
-        assert_eq!(count, 5);
-        Ok(())
-    });
+    let result = execute_trigger_job(
+        &app_handle,
+        &[RapidToken::Id(999)],
+        5,
+        None,
+        None,
+        |count| {
+            assert_eq!(count, 5);
+            Ok(())
+        },
+    );
 
     assert!(result.is_err());
     assert_eq!(*cleared_count.lock().unwrap(), 1);
@@ -130,7 +137,7 @@ fn non_silent_lookup_error_does_not_emit_direct_insert_cleared() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[], 3, None, |_count| Ok(()));
+    let result = execute_trigger_job(&app_handle, &[], 3, None, None, |_count| Ok(()));
 
     assert!(result.is_err());
     assert_eq!(*cleared_count.lock().unwrap(), 0);
@@ -161,7 +168,7 @@ fn template_phase1_returns_ok_and_stores_pending_job() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(42)], 5, None, |count| {
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(42)], 5, None, None, |count| {
         assert_eq!(count, 5);
         Ok(())
     });
@@ -191,7 +198,7 @@ fn template_phase1_returns_ok_and_stores_pending_job() {
 }
 
 #[test]
-fn successful_text_insert_emits_insert_success() {
+fn text_insert_without_target_fails_closed() {
     // Guards clipboard, focus, and paste simulation — see SYSTEM_RESOURCE_LOCK.
     let _system_guard = SYSTEM_RESOURCE_LOCK.lock().unwrap();
 
@@ -207,13 +214,23 @@ fn successful_text_insert_emits_insert_success() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(7)], 2, None, |count| {
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(7)], 2, None, None, |count| {
         assert_eq!(count, 2);
         Ok(())
     });
 
-    assert!(result.is_ok());
-    assert_eq!(*success_count.lock().unwrap(), 1);
+    let error = result.expect_err("insert without a target application must fail");
+    assert!(
+        error
+            .to_string()
+            .contains("Target application is unavailable"),
+        "error should explain that no safe target is available"
+    );
+    assert_eq!(
+        *success_count.lock().unwrap(),
+        0,
+        "failed insert must not emit success"
+    );
 
     app.unlisten(handler);
 }
@@ -247,7 +264,14 @@ fn template_resolved_executes_phase2_insert() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(55)], 4, None, |_count| Ok(()));
+    let result = execute_trigger_job(
+        &app_handle,
+        &[RapidToken::Id(55)],
+        4,
+        None,
+        None,
+        |_count| Ok(()),
+    );
 
     assert!(result.is_ok(), "Phase 1 should succeed");
 
@@ -313,7 +337,14 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(77)], 4, None, |_count| Ok(()));
+    let result = execute_trigger_job(
+        &app_handle,
+        &[RapidToken::Id(77)],
+        4,
+        None,
+        None,
+        |_count| Ok(()),
+    );
     assert!(result.is_ok());
 
     let id = {

@@ -183,21 +183,19 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
     // or restores to a stale target (when target_application holds a value left
     // by a prior main-window insert), causing backspace to land in the wrong
     // window if focus drifts between validate_focus and restore_focus_and_backspace.
-    {
-        let hwnd = HWND(foreground_hwnd as *mut _);
-        let target_application = crate::shortcut::foreground::get_window_info_for_hwnd(hwnd);
-        if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-            match state.target_application.lock() {
-                Ok(mut guard) => {
-                    tracing::debug!(
-                        window = ?target_application,
-                        "Setting target_application for focus restoration"
-                    );
-                    *guard = Some(target_application);
-                }
-                Err(e) => {
-                    tracing::error!(error = %e, "Failed to lock target_application, paste may restore focus to a stale target");
-                }
+    let hwnd = HWND(foreground_hwnd as *mut _);
+    let target_application = crate::shortcut::foreground::get_window_info_for_hwnd(hwnd);
+    if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
+        match state.target_application.lock() {
+            Ok(mut guard) => {
+                tracing::debug!(
+                    window = ?target_application,
+                    "Setting target_application for focus restoration"
+                );
+                *guard = Some(target_application.clone());
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "Failed to lock target_application, paste may restore focus to a stale target");
             }
         }
     }
@@ -211,6 +209,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
             "focus",
             InsertTargetStrength::Strong,
         ),
+        Some(target_application),
         simulate_backspace,
     )
 }

@@ -7,7 +7,7 @@
 //! * [`commands`] — Tauri command handlers that register shortcuts and orchestrate
 //!   the copy-and-paste workflow.
 //! * [`foreground`] — platform-specific foreground-window tracking and focus
-//!   restoration (Win32 HWND / macOS AXObserver).
+//!   restoration (Win32 events / macOS workspace notifications).
 //! * [`insert_flow`] — sequence planner (batching text, skipping unavailable media)
 //!   and the top-level [`execute_insert_sequence`] orchestrator.
 //! * [`paste`] — platform-specific keystroke simulation (Ctrl+V / Ctrl+Shift+V /
@@ -27,6 +27,33 @@ pub use clipboard_ops::ClipboardMonitoringPauseGuard;
 pub use commands::*;
 pub use foreground::{get_foreground_window_info_internal, restore_focus_to_target_application};
 pub use insert_flow::execute_insert_sequence;
+
+/// Start native foreground-application tracking.
+///
+/// The tracker records the most recently activated external application while
+/// deliberately ignoring PressInsert itself. This gives main-window actions
+/// (middle click, context-menu Insert, Enter, and Rapid expressions) a target
+/// even though PressInsert is already foreground when their handlers run.
+#[cfg(any(windows, target_os = "macos"))]
+pub fn init_target_application_tracker(app_handle: &tauri::AppHandle) {
+    if let Err(error) = foreground::start_target_application_tracker(app_handle) {
+        tracing::error!(
+            error = %error,
+            "Failed to start target application foreground tracker"
+        );
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn init_target_application_tracker(_app_handle: &tauri::AppHandle) {}
+
+#[cfg(any(windows, target_os = "macos"))]
+pub fn shutdown_target_application_tracker() {
+    foreground::stop_target_application_tracker();
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn shutdown_target_application_tracker() {}
 
 /// Capture the current foreground window into `target_application`.
 ///

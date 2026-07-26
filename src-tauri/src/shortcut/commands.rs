@@ -323,15 +323,22 @@ pub async fn multi_token_perform_insert(
         "multi_token_perform_insert runtime context"
     );
 
-    // Read target_application for terminal detection and session guard.
-    //
-    // target_application is reliable: it was captured when the PressInsert
-    // window was shown (show_insert_window / show_main_window / init_window_state)
-    // and is NOT overwritten by prepare_main_window_insert's re-capture (which
-    // only fires when target_application is None). This means the target
-    // represents the user's intent — the app they were in when they opened
-    // PressInsert.
+    // Freeze the most recently activated external application for terminal
+    // detection, session ownership, focus restoration, and every paste part.
+    // The native foreground tracker ignores PressInsert activations, so this
+    // remains the user's destination even though a card/menu/key handler runs
+    // while the main window is foreground.
     let target_application_snapshot = state.target_application_snapshot();
+    let target_application =
+        crate::shortcut::foreground::validate_insert_target(target_application_snapshot.as_ref())
+            .map_err(|error| {
+            tracing::warn!(
+                context = "[multi_token_perform_insert]",
+                error = %error,
+                "Insert stage failed"
+            );
+            error
+        })?;
     let target_is_terminal = target_application_snapshot
         .as_ref()
         .and_then(|w| w.window_handle.as_deref())
@@ -366,6 +373,7 @@ pub async fn multi_token_perform_insert(
     let prepared_insert = prepare_main_window_insert(
         &app_handle,
         &state,
+        target_application,
         InsertFlowKind::MultiToken,
         has_file_part,
         "[multi_token_perform_insert]",
@@ -391,10 +399,9 @@ pub async fn multi_token_perform_insert(
     let paste_error = execute_insert_sequence(
         &sequence_parts,
         &app_handle,
-        &state,
+        Some(target_application),
         "[multi_token_perform_insert]",
         "multi token part",
-        prepared_insert.focus_confirm_supported,
         "",
         "",
     )

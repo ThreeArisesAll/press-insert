@@ -2,10 +2,13 @@
 #![cfg(target_os = "macos")]
 
 use std::os::raw::c_void;
+use std::sync::OnceLock;
 
+use block::ConcreteBlock;
 use cocoa::base::{id, nil, BOOL, YES};
 use cocoa::foundation::{NSAutoreleasePool, NSString};
 use objc::{class, msg_send, sel, sel_impl};
+use tauri::{AppHandle, Manager};
 
 use crate::insert_session::ForegroundWindowInfo;
 use crate::macos_cg::CFRelease;
@@ -533,11 +536,10 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
                 .clone()
                 .or_else(|| snapshot.localized_name.clone())
                 .or_else(|| snapshot.bundle_identifier.clone()),
-            process_name: snapshot
-                .bundle_identifier
-                .clone()
-                .or_else(|| snapshot.localized_name.clone())
-                .or_else(|| Some(format!("PID: {}", snapshot.process_id))),
+            // Keep the process ID in a platform-neutral format so common
+            // ownership checks can distinguish PressInsert from an external
+            // window whose mutable title happens to contain "PressInsert".
+            process_name: Some(format!("PID: {}", snapshot.process_id)),
             window_handle,
             focus_handle,
             window_id: snapshot.window_id,
@@ -553,36 +555,82 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
     }
 }
 
-pub(crate) fn has_target_application_focus(
-    state: &crate::insert_session::ShortcutGlobalState,
-) -> bool {
-    let target_application = match state.target_application.lock() {
-        Ok(guard) => guard.clone(),
-        Err(e) => {
-            tracing::error!(error = %e, "Failed to lock target_application");
-            return false;
-        }
-    };
-    let Some(target_application) = target_application else {
-        return false;
-    };
-
-    let current = get_foreground_window_info_internal();
-    crate::insert_session::foreground_matches_target_application(&target_application, &current)
-}
-
-pub(crate) fn is_focus_confirmation_supported(
-    state: &crate::insert_session::ShortcutGlobalState,
-) -> bool {
-    let previous_has_handle =
-        crate::insert_session::target_application_has_strong_target(state).unwrap_or(false);
-    if !previous_has_handle {
+pub(crate) fn has_target_application_focus(target_application: &ForegroundWindowInfo) -> bool {
+    if crate::shortcut::foreground::validate_insert_target(Some(target_application)).is_err() {
         return false;
     }
 
-    crate::insert_session::derive_focus_target(&get_foreground_window_info_internal())
-        .map(|target| target.is_strong())
-        .unwrap_or(false)
+    let current = get_foreground_window_info_internal();
+    crate::insert_session::foreground_matches_target_application(target_application, &current)
+}
+
+static TARGET_APPLICATION_TRACKER_STARTED: OnceLock<()> = OnceLock::new();
+
+pub(crate) fn start_target_application_tracker(app_handle: &AppHandle) -> Result<(), String> {
+    if TARGET_APPLICATION_TRACKER_STARTED.get().is_some() {
+        return Ok(());
+    }
+
+    unsafe {
+        let workspace: id = msg_send![class!(NSWorkspace), sharedWorkspace];
+        if workspace == nil {
+            return Err("NSWorkspace.sharedWorkspace returned nil".to_string());
+        }
+
+        let notification_center: id = msg_send![workspace, notificationCenter];
+        if notification_center == nil {
+            return Err("NSWorkspace notificationCenter returned nil".to_string());
+        }
+
+        let notification_name =
+            NSString::alloc(nil).init_str("NSWorkspaceDidActivateApplicationNotification");
+        let tracker_app = app_handle.clone();
+        let block = ConcreteBlock::new(move |_notification: id| {
+            let observed = get_foreground_window_info_internal();
+            let Some(state) = tracker_app.try_state::<crate::insert_session::ShortcutGlobalState>()
+            else {
+                tracing::error!("Target application tracker cannot access ShortcutGlobalState");
+                return;
+            };
+
+            if let Err(error) = super::update_target_application_from_observed(
+                state.inner(),
+                observed,
+                "[target_application_tracker]",
+            ) {
+                tracing::error!(
+                    error = %error,
+                    "Target application tracker failed to record foreground application"
+                );
+            }
+        })
+        .copy();
+
+        let observer: id = msg_send![
+            notification_center,
+            addObserverForName: notification_name
+            object: nil
+            queue: nil
+            usingBlock: block
+        ];
+        let _: () = msg_send![notification_name, release];
+
+        if observer == nil {
+            return Err(
+                "Failed to observe NSWorkspace application activation notifications".to_string(),
+            );
+        }
+    }
+
+    let _ = TARGET_APPLICATION_TRACKER_STARTED.set(());
+    tracing::info!("Target application foreground tracker started");
+    Ok(())
+}
+
+pub(crate) fn stop_target_application_tracker() {
+    // NSWorkspace's notification center owns the observer and its block for
+    // the process lifetime. Tauri exits the process immediately after cleanup,
+    // so no explicit deregistration is required.
 }
 
 pub(crate) fn is_foreground_terminal_app(terminal_bundle_ids: &[&str]) -> bool {

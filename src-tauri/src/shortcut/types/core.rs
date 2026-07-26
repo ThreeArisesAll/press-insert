@@ -21,7 +21,6 @@ pub const FILE_CLIPBOARD_READY_TIMEOUT_MS: u64 = 420;
 pub const FILE_CLIPBOARD_POLL_INTERVAL_MS: u64 = 40;
 pub const FILE_FOCUS_CONFIRM_TIMEOUT_MS: u64 = 1250;
 pub const FILE_FOCUS_POLL_INTERVAL_MS: u64 = 60;
-pub const FILE_FOCUS_UNCONFIRMABLE_WAIT_MS: u64 = 320;
 pub const FILE_FOCUS_STABILITY_TIMEOUT_MS: u64 = 260;
 pub const FILE_POST_PASTE_RESTORE_DELAY_MS: u64 = 120;
 
@@ -29,7 +28,6 @@ pub const TEXT_CLIPBOARD_READY_TIMEOUT_MS: u64 = 120;
 pub const TEXT_CLIPBOARD_POLL_INTERVAL_MS: u64 = 20;
 pub const TEXT_FOCUS_CONFIRM_TIMEOUT_MS: u64 = 520;
 pub const TEXT_FOCUS_POLL_INTERVAL_MS: u64 = 35;
-pub const TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS: u64 = 110;
 pub const TEXT_FOCUS_STABILITY_TIMEOUT_MS: u64 = 0;
 pub const TEXT_POST_PASTE_RESTORE_DELAY_MS: u64 = 60;
 
@@ -93,7 +91,6 @@ pub struct InsertFlowThresholds {
     pub clipboard_poll_interval_ms: u64,
     pub focus_confirm_timeout_ms: u64,
     pub focus_poll_interval_ms: u64,
-    pub focus_unconfirmable_wait_ms: u64,
     pub file_focus_stability_timeout_ms: u64,
     pub post_paste_restore_delay_ms: u64,
 }
@@ -117,7 +114,6 @@ pub fn get_insert_flow_thresholds(is_file_content: bool) -> InsertFlowThresholds
             clipboard_poll_interval_ms: FILE_CLIPBOARD_POLL_INTERVAL_MS,
             focus_confirm_timeout_ms: FILE_FOCUS_CONFIRM_TIMEOUT_MS,
             focus_poll_interval_ms: FILE_FOCUS_POLL_INTERVAL_MS,
-            focus_unconfirmable_wait_ms: FILE_FOCUS_UNCONFIRMABLE_WAIT_MS,
             file_focus_stability_timeout_ms: FILE_FOCUS_STABILITY_TIMEOUT_MS,
             post_paste_restore_delay_ms: FILE_POST_PASTE_RESTORE_DELAY_MS,
         }
@@ -127,7 +123,6 @@ pub fn get_insert_flow_thresholds(is_file_content: bool) -> InsertFlowThresholds
             clipboard_poll_interval_ms: TEXT_CLIPBOARD_POLL_INTERVAL_MS,
             focus_confirm_timeout_ms: TEXT_FOCUS_CONFIRM_TIMEOUT_MS,
             focus_poll_interval_ms: TEXT_FOCUS_POLL_INTERVAL_MS,
-            focus_unconfirmable_wait_ms: TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS,
             file_focus_stability_timeout_ms: TEXT_FOCUS_STABILITY_TIMEOUT_MS,
             post_paste_restore_delay_ms: TEXT_POST_PASTE_RESTORE_DELAY_MS,
         }
@@ -212,7 +207,6 @@ mod tests {
         assert!(t.clipboard_poll_interval_ms > 0);
         assert!(t.focus_confirm_timeout_ms > 0);
         assert!(t.focus_poll_interval_ms > 0);
-        assert!(t.focus_unconfirmable_wait_ms > 0);
         assert!(t.post_paste_restore_delay_ms > 0);
     }
 
@@ -222,7 +216,6 @@ mod tests {
         let file = get_insert_flow_thresholds(true);
         assert!(file.clipboard_ready_timeout_ms > text.clipboard_ready_timeout_ms);
         assert!(file.focus_confirm_timeout_ms > text.focus_confirm_timeout_ms);
-        assert!(file.focus_unconfirmable_wait_ms > text.focus_unconfirmable_wait_ms);
         assert!(file.post_paste_restore_delay_ms > text.post_paste_restore_delay_ms);
     }
 

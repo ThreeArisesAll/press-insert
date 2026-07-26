@@ -20,8 +20,8 @@ use crate::shortcut::clipboard_ops::{
     copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
 };
 use crate::shortcut::foreground::{
-    ensure_focus_on_target_application, has_target_application_focus,
-    is_focus_confirmation_supported,
+    ensure_focus_on_target_application, has_target_application_focus, validate_insert_target,
+    TARGET_APPLICATION_FOCUS_FAILED_MESSAGE,
 };
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
@@ -35,6 +35,9 @@ use tauri::{AppHandle, Manager, Runtime};
 /// Typed error from `execute_insert_sequence`.
 #[derive(Debug)]
 pub enum InsertSequenceError {
+    /// No restorable external application was captured for this insert.
+    /// No clipboard write or paste attempt has occurred.
+    TargetUnavailable(String),
     /// Paste simulation API call failed (`simulate_paste_for_app` returned
     /// `Err`). Content IS in clipboard — the copy succeeded but the paste
     /// keystroke could not be sent.
@@ -51,9 +54,10 @@ pub enum InsertSequenceError {
 impl std::fmt::Display for InsertSequenceError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::PasteSimulation(msg) | Self::FocusDriftAbort(msg) | Self::ClipboardCopy(msg) => {
-                f.write_str(msg)
-            }
+            Self::TargetUnavailable(msg)
+            | Self::PasteSimulation(msg)
+            | Self::FocusDriftAbort(msg)
+            | Self::ClipboardCopy(msg) => f.write_str(msg),
         }
     }
 }
@@ -149,13 +153,49 @@ impl InsertWindowSession {
         )
         .await;
     }
+
+    fn restore_after_abort(&self, state: &ShortcutGlobalState, log_prefix: &str) {
+        if matches!(
+            self.behavior_mode,
+            crate::window::WindowBehaviorMode::AlwaysOnTop
+        ) {
+            if let Err(error) = self.window.set_always_on_top(true) {
+                tracing::error!(
+                    context = log_prefix,
+                    error = %error,
+                    "Failed to restore always-on-top after aborted insert"
+                );
+            }
+        }
+
+        let _ = self.window.unminimize();
+        if let Err(error) = self.window.show() {
+            tracing::error!(
+                context = log_prefix,
+                error = %error,
+                "Failed to show main window after aborted insert"
+            );
+        }
+        if let Err(error) = self.window.set_focus() {
+            tracing::error!(
+                context = log_prefix,
+                error = %error,
+                "Failed to focus main window after aborted insert"
+            );
+        }
+        if let Err(error) = set_main_window_visibility(state, true) {
+            tracing::error!(
+                context = log_prefix,
+                error = %error,
+                "Failed to restore main window visibility state after aborted insert"
+            );
+        }
+    }
 }
 
-/// Result of [`prepare_main_window_insert`]: holds the window session and
-/// focus-confirmation status.
+/// Result of [`prepare_main_window_insert`]: holds the window session.
 pub(crate) struct PreparedMainWindowInsert {
     pub window_session: InsertWindowSession,
-    pub focus_confirm_supported: bool,
 }
 
 /// Activate the main-window insert flow.
@@ -207,21 +247,22 @@ pub(crate) fn begin_main_window_insert_guard<'a>(
 /// Full preparation for a main-window insert: hide/minimize the window, then
 /// prepare focus on the previous application window.
 ///
-/// Returns a [`PreparedMainWindowInsert`] containing the window session and
-/// focus-confirmation status.
+/// Returns a [`PreparedMainWindowInsert`] containing the window session.
 pub(crate) async fn prepare_main_window_insert(
     app_handle: &AppHandle,
     state: &ShortcutGlobalState,
+    target_application: &ForegroundWindowInfo,
     flow_kind: InsertFlowKind,
     has_file_payload: bool,
     log_prefix: &str,
 ) -> Result<PreparedMainWindowInsert, String> {
+    validate_insert_target(Some(target_application))?;
     let window_session = InsertWindowSession::begin(app_handle, state, log_prefix)?;
     let focus_restore_plan =
         build_focus_restore_plan(flow_kind, window_session.behavior_mode(), has_file_payload);
     let focus_restore_started_at = std::time::Instant::now();
-    let focus_confirm_supported = prepare_focus_for_insert(
-        state,
+    let focus_result = prepare_focus_for_insert(
+        target_application,
         log_prefix,
         focus_restore_plan,
         get_insert_flow_thresholds(has_file_payload),
@@ -229,11 +270,12 @@ pub(crate) async fn prepare_main_window_insert(
     )
     .await;
     log_stage_timing(log_prefix, "focus_restore", focus_restore_started_at);
+    if let Err(error) = focus_result {
+        window_session.restore_after_abort(state, log_prefix);
+        return Err(error);
+    }
 
-    Ok(PreparedMainWindowInsert {
-        window_session,
-        focus_confirm_supported,
-    })
+    Ok(PreparedMainWindowInsert { window_session })
 }
 
 async fn restore_post_insert_window_if_needed(
@@ -341,14 +383,14 @@ pub(crate) fn log_stage_timing(log_prefix: &str, stage_name: &str, started_at: s
 }
 
 async fn ensure_focus_on_target_application_with_retry(
-    state: &ShortcutGlobalState,
+    target_application: &ForegroundWindowInfo,
     log_prefix: &str,
     focus_timeout_ms: u64,
     poll_interval_ms: u64,
     allow_alt_tab_fallback: bool,
 ) -> bool {
     if focus_timeout_ms == 0 {
-        return has_target_application_focus(state);
+        return has_target_application_focus(target_application);
     }
 
     let started_at = std::time::Instant::now();
@@ -358,7 +400,7 @@ async fn ensure_focus_on_target_application_with_retry(
     let mut alt_tab_attempted = false;
 
     while started_at.elapsed() < timeout {
-        if has_target_application_focus(state) {
+        if has_target_application_focus(target_application) {
             if attempt > 1 {
                 tracing::debug!(
                     context = log_prefix,
@@ -372,7 +414,13 @@ async fn ensure_focus_on_target_application_with_retry(
         attempt += 1;
 
         if attempt > 2 {
-            ensure_focus_on_target_application(state, log_prefix);
+            if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+                tracing::warn!(
+                    context = log_prefix,
+                    error = %error,
+                    "Target application focus restore attempt failed"
+                );
+            }
         }
 
         let elapsed_ms = started_at.elapsed().as_millis() as u64;
@@ -394,7 +442,7 @@ async fn ensure_focus_on_target_application_with_retry(
         tokio::time::sleep(std::cmp::min(poll, remaining)).await;
     }
 
-    if !has_target_application_focus(state) {
+    if !has_target_application_focus(target_application) {
         tracing::warn!(
             context = log_prefix,
             "Target application focus not confirmed before paste"
@@ -405,80 +453,25 @@ async fn ensure_focus_on_target_application_with_retry(
     true
 }
 
-async fn ensure_focus_ready_for_insert(
-    state: &ShortcutGlobalState,
-    log_prefix: &str,
-    thresholds: InsertFlowThresholds,
-    allow_alt_tab_fallback: bool,
-) -> (bool, bool) {
-    let focus_confirm_supported = is_focus_confirmation_supported(state);
-    let focus_ready = if focus_confirm_supported {
-        ensure_focus_on_target_application_with_retry(
-            state,
-            log_prefix,
-            thresholds.focus_confirm_timeout_ms,
-            thresholds.focus_poll_interval_ms,
-            allow_alt_tab_fallback,
-        )
-        .await
-    } else {
-        tracing::warn!(
-            context = log_prefix,
-            "Focus confirmation unsupported, using fallback wait"
-        );
-        tokio::time::sleep(tokio::time::Duration::from_millis(
-            thresholds.focus_unconfirmable_wait_ms,
-        ))
-        .await;
-        true
-    };
-
-    if !focus_ready {
-        tracing::warn!(
-            context = log_prefix,
-            "Focus not confirmed before paste, proceeding as best effort"
-        );
-    }
-
-    (focus_confirm_supported, focus_ready)
-}
-
 async fn prepare_focus_for_insert(
-    state: &ShortcutGlobalState,
+    target_application: &ForegroundWindowInfo,
     log_prefix: &str,
     plan: FocusRestorePlan,
     thresholds: InsertFlowThresholds,
     allow_alt_tab_fallback: bool,
-) -> bool {
+) -> Result<(), String> {
     if plan.transition_wait_ms > 0 {
         tokio::time::sleep(tokio::time::Duration::from_millis(plan.transition_wait_ms)).await;
     }
 
-    // Re-capture target_application after the window has been hidden/minimized.
-    //
-    // The window was just hidden by `apply_pre_insert_window_transition`.
-    // The OS has now switched focus to the previously active application —
-    // the app the user was actually in when they triggered the insert.
-    //
-    // This is critical for AlwaysOnTop mode: after the first insert, the
-    // PressInsert window is re-shown without stealing focus ("focus stays on
-    // target app"). If the user then switches to a different app and triggers
-    // another insert from the still-visible window (middle-click, context menu,
-    // Enter, or typing a rapid ID), the stored target_application still points
-    // to the first app. Re-capturing here picks up the correct target because
-    // hiding the window causes the OS to reveal the user's actual current app.
-    //
-    // `update_target_application_from_observed` (called internally by
-    // `capture_target_application`) skips the update if the observed foreground
-    // is PressInsert itself, so this is safe even if the window hasn't fully
-    // hidden yet.
-    #[cfg(any(windows, target_os = "macos"))]
-    {
-        crate::shortcut::capture_target_application(state, log_prefix);
-    }
-
     if plan.restore_focus_after_transition {
-        ensure_focus_on_target_application(state, log_prefix);
+        if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+            tracing::warn!(
+                context = log_prefix,
+                error = %error,
+                "Initial target application focus restore failed"
+            );
+        }
     }
 
     if plan.post_restore_wait_ms > 0 {
@@ -489,17 +482,34 @@ async fn prepare_focus_for_insert(
     }
 
     if plan.restore_focus_for_file_payload {
-        ensure_focus_on_target_application(state, log_prefix);
+        if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+            tracing::warn!(
+                context = log_prefix,
+                error = %error,
+                "File insert target application focus restore failed"
+            );
+        }
     }
 
-    let (focus_confirm_supported, focus_ready) =
-        ensure_focus_ready_for_insert(state, log_prefix, thresholds, allow_alt_tab_fallback).await;
+    let focus_ready = ensure_focus_on_target_application_with_retry(
+        target_application,
+        log_prefix,
+        thresholds.focus_confirm_timeout_ms,
+        thresholds.focus_poll_interval_ms,
+        allow_alt_tab_fallback,
+    )
+    .await;
 
-    let effective_focus_confirmed = focus_confirm_supported && focus_ready;
+    if !focus_ready {
+        tracing::warn!(
+            context = log_prefix,
+            "Target application focus could not be confirmed; aborting insert"
+        );
+        return Err(TARGET_APPLICATION_FOCUS_FAILED_MESSAGE.to_string());
+    }
 
     maybe_wait_for_focus_stability_for_part(
-        state,
-        effective_focus_confirmed,
+        target_application,
         plan.restore_focus_for_file_payload,
         thresholds,
         &format!("{} Focus stability wait timed out, continuing", log_prefix),
@@ -507,18 +517,17 @@ async fn prepare_focus_for_insert(
     )
     .await;
 
-    effective_focus_confirmed
+    Ok(())
 }
 
 async fn maybe_wait_for_focus_stability_for_part(
-    state: &ShortcutGlobalState,
-    focus_confirm_supported: bool,
+    target_application: &ForegroundWindowInfo,
     is_file_part: bool,
     thresholds: InsertFlowThresholds,
     timeout_log: &str,
     stage_log_prefix: Option<&str>,
 ) {
-    if !(is_file_part && focus_confirm_supported) {
+    if !is_file_part {
         return;
     }
 
@@ -537,7 +546,7 @@ async fn maybe_wait_for_focus_stability_for_part(
             let mut consecutive_hits = 0usize;
 
             while started_at.elapsed() < timeout {
-                if has_target_application_focus(state) {
+                if has_target_application_focus(target_application) {
                     consecutive_hits += 1;
                     if consecutive_hits >= 2 {
                         break;
@@ -570,35 +579,25 @@ async fn maybe_wait_for_focus_stability_for_part(
 ///
 /// # Focus stability contract
 ///
-/// The caller **must** ensure that `state.target_application` is populated with
-/// the intended paste target before invoking this function. Each paste step
-/// performs a per-part focus check via [`has_target_application_focus`]; if focus
-/// has drifted away from the target (e.g. the user Alt-Tabbed during the
-/// inter-part delay), [`ensure_focus_on_target_application`] is called to restore
-/// it.
-///
-/// The per-part check behavior depends on `focus_confirm_supported`:
-/// - **`true`** (the platform can reliably identify the foreground window):
-///   If focus cannot be restored after a bounded retry, the paste is **aborted**
-///   to prevent content from being injected into the wrong window.
-/// - **`false`** (the platform cannot derive a strong window identity): The
-///   paste **proceeds optimistically** after a best-effort restore attempt,
-///   because `has_target_application_focus` may return false due to identity
-///   limitations rather than an actual focus mismatch. On macOS, the paste
-///   mechanism (CGEvent Cmd+V) targets the frontmost application regardless.
+/// `target_application` is an immutable snapshot captured before this insert
+/// begins. Each paste step checks that exact target; if focus drifts during a
+/// multi-part insert and cannot be restored, the paste is aborted.
 ///
 /// Returns `None` on success, or `Some(error_message)` if a clipboard or paste
 /// operation fails.
 pub async fn execute_insert_sequence<R: Runtime>(
     sequence_parts: &[InsertPart],
     app_handle: &AppHandle<R>,
-    state: &ShortcutGlobalState,
+    target_application: Option<&ForegroundWindowInfo>,
     log_prefix: &str,
     error_part_label: &str,
-    focus_confirm_supported: bool,
     separator: &str,
     sentence_end: &str,
 ) -> Option<InsertSequenceError> {
+    let target_application = match validate_insert_target(target_application) {
+        Ok(target_application) => target_application,
+        Err(error) => return Some(InsertSequenceError::TargetUnavailable(error)),
+    };
     let steps = plan_insert_sequence(sequence_parts, separator, sentence_end);
     let mut pasted_parts = 0usize;
     let mut skipped_parts = 0usize;
@@ -618,11 +617,10 @@ pub async fn execute_insert_sequence<R: Runtime>(
                 if let Err(error) = paste_sequence_part(
                     part,
                     app_handle,
-                    state,
+                    target_application,
                     log_prefix,
                     error_part_label,
                     *part_index,
-                    focus_confirm_supported,
                 )
                 .await
                 {
@@ -635,6 +633,9 @@ pub async fn execute_insert_sequence<R: Runtime>(
                             error, pasted_parts, total_parts
                         );
                         match error {
+                            InsertSequenceError::TargetUnavailable(_) => {
+                                InsertSequenceError::TargetUnavailable(msg)
+                            }
                             InsertSequenceError::PasteSimulation(_) => {
                                 InsertSequenceError::PasteSimulation(msg)
                             }
@@ -699,12 +700,12 @@ pub async fn execute_insert_sequence<R: Runtime>(
 /// implementation used a single fixed 50ms sleep which was too short for
 /// macOS, where activation can take 100–200ms.
 async fn poll_focus_confirmation(
-    state: &ShortcutGlobalState,
+    target_application: &ForegroundWindowInfo,
     timeout_ms: u64,
     poll_interval_ms: u64,
 ) -> bool {
     if timeout_ms == 0 {
-        return has_target_application_focus(state);
+        return has_target_application_focus(target_application);
     }
 
     let started_at = std::time::Instant::now();
@@ -712,7 +713,7 @@ async fn poll_focus_confirmation(
     let poll = std::time::Duration::from_millis(poll_interval_ms.max(10));
 
     loop {
-        if has_target_application_focus(state) {
+        if has_target_application_focus(target_application) {
             return true;
         }
 
@@ -723,17 +724,16 @@ async fn poll_focus_confirmation(
         tokio::time::sleep(std::cmp::min(poll, remaining)).await;
     }
 
-    has_target_application_focus(state)
+    has_target_application_focus(target_application)
 }
 
 async fn paste_sequence_part<R: Runtime>(
     part: &InsertPart,
     _app_handle: &AppHandle<R>,
-    state: &ShortcutGlobalState,
+    target_application: &ForegroundWindowInfo,
     log_prefix: &str,
     error_part_label: &str,
     part_index: usize,
-    focus_confirm_supported: bool,
 ) -> Result<(), InsertSequenceError> {
     let part_is_file = part.is_file();
     let part_thresholds = get_insert_flow_thresholds(part_is_file);
@@ -762,8 +762,7 @@ async fn paste_sequence_part<R: Runtime>(
     }
 
     maybe_wait_for_focus_stability_for_part(
-        state,
-        focus_confirm_supported,
+        target_application,
         part_is_file,
         part_thresholds,
         &format!(
@@ -777,79 +776,51 @@ async fn paste_sequence_part<R: Runtime>(
     // Per-part focus verification: before pasting each part, verify focus is
     // still on the target application. If not, attempt to restore it.
     //
-    // **When `focus_confirm_supported` is true**: the preparation phase was
-    // able to confirm focus, so we can reliably detect drift and abort if
-    // restoration fails — preventing content leakage into the wrong window.
-    //
-    // **When `focus_confirm_supported` is false**: the preparation phase could
-    // NOT confirm focus and proceeded optimistically (see
-    // `ensure_focus_ready_for_insert`). The per-part check must respect that
-    // decision — attempt a best-effort restore but do NOT abort, because:
-    //
-    // 1. `has_target_application_focus` may return false simply because the
-    //    platform can't derive a strong identity for the current foreground
-    //    (the same reason `is_focus_confirmation_supported` returned false),
-    //    not because the target app isn't frontmost.
-    // 2. On macOS, the paste mechanism (CGEvent Cmd+V) targets the frontmost
-    //    application — if we can't confirm identity, the paste still goes to
-    //    whatever is frontmost, which is usually correct.
-    // 3. Aborting leaves content stranded in the clipboard with no way to
-    //    complete the multi-part sequence, which is worse than a misdirected
-    //    paste (the user can undo).
-    //
-    // This aligns with the documented design intent in `execute_insert_sequence`:
-    // "On macOS, the paste proceeds optimistically after a restore attempt
-    // because the paste mechanism targets the frontmost application."
+    // A main-window or Direct Insert target must carry a strong native
+    // identity. If focus cannot be confirmed after restoring that exact
+    // snapshot, abort rather than sending paste to whichever app happens to
+    // be foreground.
     #[cfg(any(target_os = "macos", windows))]
     {
-        let focus_on_target = has_target_application_focus(state);
+        let focus_on_target = has_target_application_focus(target_application);
         if !focus_on_target {
             tracing::warn!(
                 context = log_prefix,
                 part_index = part_index,
-                focus_confirm_supported,
                 "focus not on target application before paste, restoring"
             );
-            ensure_focus_on_target_application(state, log_prefix);
+            if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+                tracing::warn!(
+                    context = log_prefix,
+                    part_index,
+                    error = %error,
+                    "Target application focus restore failed before paste"
+                );
+            }
 
-            if focus_confirm_supported {
-                // Focus confirmation is supported — poll to verify the
-                // restore took effect. Abort only if we can positively
-                // confirm the target app is NOT frontmost after a bounded
-                // retry. macOS `activateWithOptions:` is asynchronous, so the
-                // poll gives it time to complete.
-                let restored = poll_focus_confirmation(
-                    state,
-                    PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
-                    PER_PART_FOCUS_RESTORE_POLL_MS,
-                )
-                .await;
+            // macOS application activation is asynchronous, so poll for the
+            // exact immutable target before sending the paste shortcut.
+            let restored = poll_focus_confirmation(
+                target_application,
+                PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
+                PER_PART_FOCUS_RESTORE_POLL_MS,
+            )
+            .await;
 
-                if !restored {
-                    tracing::warn!(
-                        context = log_prefix,
-                        part_index = part_index,
-                        "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
-                    );
-                    return Err(InsertSequenceError::FocusDriftAbort(
-                        format_insert_sequence_part_error(
-                            "paste",
-                            error_part_label,
-                            part_index,
-                            "Focus changed during multi-part insert; aborted to prevent pasting into the wrong window",
-                        ),
-                    ));
-                }
-            } else {
-                // Focus confirmation is NOT supported — the preparation phase
-                // already decided to proceed optimistically. Attempt a
-                // best-effort restore (already done above) and continue
-                // without aborting. A brief sleep gives the activation
-                // request time to take effect.
-                tokio::time::sleep(tokio::time::Duration::from_millis(
-                    PER_PART_FOCUS_RESTORE_POLL_MS,
-                ))
-                .await;
+            if !restored {
+                tracing::warn!(
+                    context = log_prefix,
+                    part_index = part_index,
+                    "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
+                );
+                return Err(InsertSequenceError::FocusDriftAbort(
+                    format_insert_sequence_part_error(
+                        "paste",
+                        error_part_label,
+                        part_index,
+                        "Focus changed during multi-part insert; aborted to prevent pasting into the wrong window",
+                    ),
+                ));
             }
         }
     }

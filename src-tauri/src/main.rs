@@ -48,6 +48,7 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
     if let Err(error) = window::persist_main_window_geometry(app_handle) {
         tracing::error!(context = context, error = %error, "Failed to persist main window geometry");
     }
+    shortcut::shutdown_target_application_tracker();
     pi_trigger::shutdown_pi_trigger_listener();
     trackpad_gesture::shutdown_trackpad_gesture_listener();
 }
@@ -376,6 +377,7 @@ fn main() {
             bootstrap_database(app, &perf_monitor)?;
             init_windows(app, &coordinator, is_autostart_launch, &perf_monitor)?;
             request_system_permissions();
+            shortcut::init_target_application_tracker(app.handle());
             init_tray(app, &coordinator)?;
             init_clipboard(app, &perf_monitor);
             register_global_shortcut(app);

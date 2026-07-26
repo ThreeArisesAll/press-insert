@@ -519,12 +519,9 @@ use crate::pi_trigger::template::PendingTemplateJobStore;
 fn restore_focus_and_backspace_calls_backspace_when_no_target_application() {
     // When there is no recorded target_application, the function should
     // proceed directly to simulate_backspace without any focus checks.
-    use crate::insert_session::ShortcutGlobalState;
-
-    let state = ShortcutGlobalState::new();
     let backspace_count = RefCell::new(Vec::new());
 
-    let result = super::restore_focus_and_backspace(&state, 7, &|count| {
+    let result = super::restore_focus_and_backspace(None, 7, &|count| {
         backspace_count.borrow_mut().push(count);
         Ok(())
     });
@@ -545,19 +542,18 @@ fn restore_focus_and_backspace_skips_backspace_when_target_app_unreachable() {
     // will fail, the osascript fallback will run (Cmd+Tab side-effect is
     // acceptable for this test), but the post-restoration focus check will
     // fail because no real app matches the handle.
-    use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
+    use crate::insert_session::ForegroundWindowInfo;
 
-    let state = ShortcutGlobalState::new();
-    *state.target_application.lock().unwrap() = Some(ForegroundWindowInfo {
+    let target_application = ForegroundWindowInfo {
         window_title: None,
         process_name: None,
         window_handle: Some("bundle:com.pressinsert.nonexistent.test.app".to_string()),
         focus_handle: None,
         window_id: None,
-    });
+    };
 
     let backspace_called = RefCell::new(false);
-    let result = super::restore_focus_and_backspace(&state, 5, &|_count| {
+    let result = super::restore_focus_and_backspace(Some(&target_application), 5, &|_count| {
         *backspace_called.borrow_mut() = true;
         Ok(())
     });

@@ -47,8 +47,9 @@ pub struct PendingTemplateJob {
     pub target: Option<InsertTargetIdentity>,
     /// Snapshot of the foreground window at trigger time.
     ///
-    /// Phase 2 writes this into `shortcut_state.target_application` before paste
-    /// so `execute_insert_sequence` restores focus to the correct window.
+    /// Phase 2 passes this immutable snapshot directly to
+    /// `execute_insert_sequence` so shared foreground tracking cannot redirect
+    /// the in-flight paste.
     pub target_application: Option<ForegroundWindowInfo>,
     /// Lookup results from Phase 1 (contents + multi-token separator).
     pub lookup_context: DirectInsertLookupContext,
@@ -179,20 +180,14 @@ fn lookup_direct_insert_context<R: Runtime>(
 // failure path so a cancelled/timed-out trigger does not leave its token
 // behind in the user's input field.
 fn restore_focus_and_backspace<B>(
-    shortcut_state: &ShortcutGlobalState,
+    target_application: Option<&ForegroundWindowInfo>,
     token_length: usize,
     simulate_backspace: &B,
 ) -> Result<(), String>
 where
     B: Fn(usize) -> Result<(), String>,
 {
-    let prev_window = shortcut_state
-        .target_application
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
-
-    if let Some(prev_window) = prev_window {
+    if let Some(prev_window) = target_application {
         if let Some(handle) = &prev_window.window_handle {
             const PLATFORM: &str = if cfg!(target_os = "macos") {
                 "macOS"
@@ -200,7 +195,7 @@ where
                 "Windows"
             };
 
-            if !crate::shortcut::foreground::has_target_application_focus(shortcut_state) {
+            if !crate::shortcut::foreground::has_target_application_focus(prev_window) {
                 tracing::warn!(handle = %handle, "{PLATFORM}: focus not on target before backspace, restoring");
                 match crate::shortcut::restore_focus_to_target_application(
                     handle,
@@ -208,9 +203,7 @@ where
                 ) {
                     Ok(()) => {
                         thread::sleep(Duration::from_millis(50));
-                        if !crate::shortcut::foreground::has_target_application_focus(
-                            shortcut_state,
-                        ) {
+                        if !crate::shortcut::foreground::has_target_application_focus(prev_window) {
                             tracing::error!(
                                 handle = %handle,
                                 "{PLATFORM}: focus still not on target after restore, \
@@ -244,6 +237,7 @@ pub fn execute_trigger_job<R, B>(
     tokens: &[RapidToken],
     token_length: usize,
     target: Option<InsertTargetIdentity>,
+    target_application: Option<ForegroundWindowInfo>,
     simulate_backspace: B,
 ) -> Result<(), DirectInsertError>
 where
@@ -299,13 +293,13 @@ where
         // ── Fast path: no template variables → execute synchronously ──
         return execute_trigger_job_sync(
             app_handle,
-            shortcut_state.inner(),
             tokens,
             &lookup_context,
             token_length,
             &simulate_backspace,
             _session_guard,
             &target,
+            target_application.as_ref(),
         );
     }
 
@@ -319,9 +313,11 @@ where
     // Phase 2 assumes the token was already cleaned and will not clean it up.
     // Aborting before the emit avoids a race where the frontend opens a dialog
     // for a job that will never exist.
-    if let Err(clear_error) =
-        restore_focus_and_backspace(shortcut_state.inner(), token_length, &simulate_backspace)
-    {
+    if let Err(clear_error) = restore_focus_and_backspace(
+        target_application.as_ref(),
+        token_length,
+        &simulate_backspace,
+    ) {
         // restore_focus_and_backspace returns focus-restoration failures
         // ("Focus restoration failed, trigger prefix may remain"), not
         // focus-drift or paste-simulation errors.
@@ -335,7 +331,7 @@ where
     let pending_job = PendingTemplateJob {
         tokens: tokens.to_vec(),
         target: target.clone(),
-        target_application: shortcut_state.target_application_snapshot(),
+        target_application,
         lookup_context,
         request_id: request_id.clone(),
         variables: variables.clone(),
@@ -371,7 +367,7 @@ where
 /// map to `DirectInsertError::Other` (notification shown).
 fn execute_paste_and_emit<R: Runtime>(
     app_handle: &AppHandle<R>,
-    shortcut_state: &ShortcutGlobalState,
+    target_application: Option<&ForegroundWindowInfo>,
     sequence_parts: &[InsertPart],
     separator: &str,
     sentence_end: &str,
@@ -382,18 +378,19 @@ fn execute_paste_and_emit<R: Runtime>(
     let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
         sequence_parts,
         app_handle,
-        shortcut_state,
+        target_application,
         "[pi_trigger]",
         "insert part",
-        // ponytail: direct insert never uses focus_confirm_supported —
-        // paste_sequence_part's per-part check is sufficient.
-        false,
         separator,
         sentence_end,
     ));
 
     if let Some(error) = paste_error {
         match error {
+            crate::shortcut::insert_flow::InsertSequenceError::TargetUnavailable(msg) => {
+                tracing::warn!(error = %msg, "[pi_trigger] {} target unavailable", phase_label);
+                return Err(DirectInsertError::Other(msg));
+            }
             crate::shortcut::insert_flow::InsertSequenceError::FocusDriftAbort(msg) => {
                 tracing::warn!(error = %msg, "[pi_trigger] {} focus drift abort, content is in clipboard", phase_label);
                 return Err(DirectInsertError::FocusDrift);
@@ -446,13 +443,13 @@ fn check_windows_focus_drift<R: Runtime>(
 /// backspace token, paste, emit success.
 fn execute_trigger_job_sync<R, B>(
     app_handle: &AppHandle<R>,
-    shortcut_state: &ShortcutGlobalState,
     tokens: &[RapidToken],
     lookup_context: &DirectInsertLookupContext,
     token_length: usize,
     simulate_backspace: &B,
     _session_guard: InsertSessionGuard<'_>,
     #[cfg_attr(not(windows), allow(unused_variables))] target: &Option<InsertTargetIdentity>,
+    target_application: Option<&ForegroundWindowInfo>,
 ) -> Result<(), DirectInsertError>
 where
     R: Runtime,
@@ -477,7 +474,9 @@ where
     let mut _clipboard_guard =
         crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
 
-    if let Err(e) = restore_focus_and_backspace(shortcut_state, token_length, simulate_backspace) {
+    if let Err(e) =
+        restore_focus_and_backspace(target_application, token_length, simulate_backspace)
+    {
         _clipboard_guard.restore_clipboard();
         // restore_focus_and_backspace returns focus-restoration failures,
         // not focus-drift or paste-simulation errors.
@@ -504,7 +503,7 @@ where
 
     execute_paste_and_emit(
         app_handle,
-        shortcut_state,
+        target_application,
         &sequence_parts,
         &lookup_context.separator,
         &lookup_context.sentence_end,
@@ -632,32 +631,9 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
         }
     }
 
-    // Restore target_application from the per-job snapshot before paste.
-    //
-    // `execute_insert_sequence` calls `ensure_focus_on_target_application`,
-    // which reads `shortcut_state.target_application`. Between Phase 1 and
-    // Phase 2, another insert flow may have overwritten it. Use the
-    // immutable snapshot captured at trigger time.
-    //
-    // If the lock fails (poisoned mutex), abort the paste rather than
-    // proceeding with stale `target_application` data — the paste could land
-    // in the wrong window.
-    match shortcut_state.target_application.lock() {
-        Ok(mut guard) => {
-            *guard = pending_job.target_application.clone();
-        }
-        Err(e) => {
-            _clipboard_guard.restore_clipboard();
-            tracing::error!(error = %e, "[pi_trigger] Phase 2: target_application lock poisoned, aborting paste");
-            return Err(DirectInsertError::Other(
-                "Failed to restore target application state: lock poisoned".to_string(),
-            ));
-        }
-    }
-
     execute_paste_and_emit(
         app_handle,
-        shortcut_state.inner(),
+        pending_job.target_application.as_ref(),
         &sequence_parts,
         &pending_job.lookup_context.separator,
         &pending_job.lookup_context.sentence_end,

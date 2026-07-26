@@ -8,12 +8,11 @@
 use pi_lib::shortcut::types::{
     get_insert_flow_thresholds, FILE_CLIPBOARD_POLL_INTERVAL_MS, FILE_CLIPBOARD_READY_TIMEOUT_MS,
     FILE_FOCUS_CONFIRM_TIMEOUT_MS, FILE_FOCUS_POLL_INTERVAL_MS, FILE_FOCUS_STABILITY_TIMEOUT_MS,
-    FILE_FOCUS_UNCONFIRMABLE_WAIT_MS, FILE_POST_PASTE_RESTORE_DELAY_MS, INTER_PART_FILE_DELAY_MS,
-    INTER_PART_TEXT_DELAY_MS, MULTI_TOKEN_AOT_HIDE_WAIT_MS, MULTI_TOKEN_FOCUS_STABILIZE_WAIT_MS,
+    FILE_POST_PASTE_RESTORE_DELAY_MS, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
+    MULTI_TOKEN_AOT_HIDE_WAIT_MS, MULTI_TOKEN_FOCUS_STABILIZE_WAIT_MS,
     MULTI_TOKEN_TRANSITION_WAIT_MS, TEXT_CLIPBOARD_POLL_INTERVAL_MS,
     TEXT_CLIPBOARD_READY_TIMEOUT_MS, TEXT_FOCUS_CONFIRM_TIMEOUT_MS, TEXT_FOCUS_POLL_INTERVAL_MS,
-    TEXT_FOCUS_STABILITY_TIMEOUT_MS, TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS,
-    TEXT_POST_PASTE_RESTORE_DELAY_MS,
+    TEXT_FOCUS_STABILITY_TIMEOUT_MS, TEXT_POST_PASTE_RESTORE_DELAY_MS,
 };
 
 // ---------------------------------------------------------------------------
@@ -109,22 +108,8 @@ fn focus_poll_intervals_under_80ms() {
 }
 
 // ---------------------------------------------------------------------------
-// Fallback waits — these are invisible delays; keep them tight
+// Focus stability waits
 // ---------------------------------------------------------------------------
-
-#[test]
-fn unconfirmable_waits_under_400ms() {
-    assert!(
-        TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS <= 200,
-        "TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS ({}) too high",
-        TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS,
-    );
-    assert!(
-        FILE_FOCUS_UNCONFIRMABLE_WAIT_MS <= 400,
-        "FILE_FOCUS_UNCONFIRMABLE_WAIT_MS ({}) too high",
-        FILE_FOCUS_UNCONFIRMABLE_WAIT_MS,
-    );
-}
 
 #[test]
 fn focus_stability_timeout_under_350ms() {
@@ -214,10 +199,6 @@ fn thresholds_struct_matches_text_constants() {
     assert_eq!(t.focus_confirm_timeout_ms, TEXT_FOCUS_CONFIRM_TIMEOUT_MS);
     assert_eq!(t.focus_poll_interval_ms, TEXT_FOCUS_POLL_INTERVAL_MS);
     assert_eq!(
-        t.focus_unconfirmable_wait_ms,
-        TEXT_FOCUS_UNCONFIRMABLE_WAIT_MS
-    );
-    assert_eq!(
         t.file_focus_stability_timeout_ms,
         TEXT_FOCUS_STABILITY_TIMEOUT_MS
     );
@@ -241,10 +222,6 @@ fn thresholds_struct_matches_file_constants() {
     );
     assert_eq!(t.focus_confirm_timeout_ms, FILE_FOCUS_CONFIRM_TIMEOUT_MS);
     assert_eq!(t.focus_poll_interval_ms, FILE_FOCUS_POLL_INTERVAL_MS);
-    assert_eq!(
-        t.focus_unconfirmable_wait_ms,
-        FILE_FOCUS_UNCONFIRMABLE_WAIT_MS
-    );
     assert_eq!(
         t.file_focus_stability_timeout_ms,
         FILE_FOCUS_STABILITY_TIMEOUT_MS

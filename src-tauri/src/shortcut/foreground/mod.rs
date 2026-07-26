@@ -4,8 +4,7 @@
 //! frontmost window *before* an insert so focus can be returned to it
 //! afterwards. Platform backends:
 //! * Windows — `GetForegroundWindow` / `GetWindowThreadProcessId` / HWND.
-//! * macOS — `CGWindowList` / `NSWorkspace` / AXObserver for focus-change
-//!   callbacks.
+//! * macOS — `CGWindowList` / `NSWorkspace` activation notifications.
 
 // Module declarations — each platform module is only compiled on its target.
 #[cfg(target_os = "macos")]
@@ -22,15 +21,14 @@ use crate::ErrorContext;
 // ---------------------------------------------------------------------------
 
 pub(crate) fn is_foreground_window_owned_by_app(foreground_info: &ForegroundWindowInfo) -> bool {
-    #[cfg(windows)]
-    {
-        if let Some(process_name) = &foreground_info.process_name {
-            if let Some(pid_str) = process_name.strip_prefix("PID: ") {
-                if let Ok(pid) = pid_str.trim().parse::<u32>() {
-                    if pid == std::process::id() {
-                        return true;
-                    }
-                }
+    if let Some(process_name) = &foreground_info.process_name {
+        if let Some(pid_str) = process_name.strip_prefix("PID: ") {
+            if let Ok(pid) = pid_str.trim().parse::<u32>() {
+                // A captured PID is authoritative. Do not fall back to the
+                // mutable window title when the PID belongs to another app:
+                // an external document can legitimately contain
+                // "PressInsert" in its title.
+                return pid == std::process::id();
             }
         }
     }
@@ -42,65 +40,125 @@ pub(crate) fn is_foreground_window_owned_by_app(foreground_info: &ForegroundWind
     false
 }
 
+pub(crate) const TARGET_APPLICATION_UNAVAILABLE_MESSAGE: &str =
+    "Target application is unavailable. Focus the destination application, then return to PressInsert and try again.";
+pub(crate) const TARGET_APPLICATION_FOCUS_FAILED_MESSAGE: &str =
+    "Could not focus the target application. Insert was cancelled to avoid pasting into the wrong app.";
+
+pub(crate) fn validate_insert_target(
+    target_application: Option<&ForegroundWindowInfo>,
+) -> Result<&ForegroundWindowInfo, String> {
+    let target_application =
+        target_application.ok_or_else(|| TARGET_APPLICATION_UNAVAILABLE_MESSAGE.to_string())?;
+    let has_restorable_handle = target_application
+        .window_handle
+        .as_deref()
+        .map(str::trim)
+        .map(|handle| !handle.is_empty())
+        .unwrap_or(false);
+
+    if is_foreground_window_owned_by_app(target_application) || !has_restorable_handle {
+        return Err(TARGET_APPLICATION_UNAVAILABLE_MESSAGE.to_string());
+    }
+
+    Ok(target_application)
+}
+
 pub(crate) fn update_target_application_from_observed(
     state: &ShortcutGlobalState,
     observed: ForegroundWindowInfo,
     log_prefix: &str,
 ) -> Result<ForegroundWindowInfo, String> {
+    let direct_insert_active = state
+        .active_insert_session
+        .lock()
+        .context("Failed to lock insert session")?
+        .as_ref()
+        .map(|session| session.owner == crate::insert_session::InsertSessionOwner::DirectInsert)
+        .unwrap_or(false);
     let mut target_application_guard = state
         .target_application
         .lock()
         .context("Failed to lock target application")?;
 
-    if is_foreground_window_owned_by_app(&observed) {
+    if direct_insert_active {
         if let Some(existing) = target_application_guard.clone() {
-            tracing::debug!(context = log_prefix, title = ?existing.window_title, "Observed app window as foreground, preserving previous target");
+            tracing::debug!(
+                context = log_prefix,
+                title = ?existing.window_title,
+                "Direct Insert is active, preserving its trigger-time target"
+            );
             return Ok(existing);
         }
 
-        // The foreground IS the app's own window, but there is no prior
-        // target_application to preserve. The app window is never a valid paste
-        // destination — storing it would cause `ensure_focus_on_target_application`
-        // to "restore" focus to ourselves, pasting into our own window.
-        //
-        // Return the observed info so the caller can still derive a session
-        // target (used for conflict resolution, not focus restoration), but
-        // leave target_application unset so the insert flow knows focus
-        // restoration is unavailable.
         tracing::warn!(
             context = log_prefix,
-            "Observed app window as foreground with no prior target_application; \
-             focus restoration will be unavailable for this insert"
+            "Direct Insert is active without a trigger-time target; foreground update ignored"
+        );
+        return Ok(observed);
+    }
+
+    let observed_is_app = is_foreground_window_owned_by_app(&observed);
+    let observed_has_restorable_target = observed
+        .window_handle
+        .as_deref()
+        .map(str::trim)
+        .map(|handle| !handle.is_empty())
+        .unwrap_or(false);
+
+    if observed_is_app || !observed_has_restorable_target {
+        if let Some(existing) = target_application_guard.clone() {
+            tracing::debug!(
+                context = log_prefix,
+                title = ?existing.window_title,
+                observed_is_app,
+                observed_has_restorable_target,
+                "Foreground observation is not a valid external target, preserving previous target"
+            );
+            return Ok(existing);
+        }
+
+        // App-owned or incomplete observations are never valid paste
+        // destinations. Return the observation for diagnostic callers, but
+        // leave target_application unset so insertion fails closed.
+        tracing::warn!(
+            context = log_prefix,
+            observed_is_app,
+            observed_has_restorable_target,
+            "No valid external target application is available"
         );
         return Ok(observed);
     }
 
     *target_application_guard = Some(observed.clone());
+    tracing::debug!(
+        context = log_prefix,
+        title = ?observed.window_title,
+        handle = ?observed.window_handle,
+        "Updated target application from external foreground activation"
+    );
     Ok(observed)
 }
 
-pub(crate) fn ensure_focus_on_target_application(state: &ShortcutGlobalState, log_prefix: &str) {
-    let lock_result = state
-        .target_application
-        .lock()
-        .context("Failed to lock target_application");
+pub(crate) fn ensure_focus_on_target_application(
+    target_application: &ForegroundWindowInfo,
+    log_prefix: &str,
+) -> Result<(), String> {
+    let target_application = validate_insert_target(Some(target_application))?;
+    let handle = target_application
+        .window_handle
+        .as_deref()
+        .map(str::trim)
+        .filter(|handle| !handle.is_empty())
+        .ok_or_else(|| TARGET_APPLICATION_UNAVAILABLE_MESSAGE.to_string())?;
 
-    let Ok(target_application) = lock_result else {
-        tracing::error!(
-            context = log_prefix,
-            error = %lock_result.err().unwrap_or_default(),
-            "Cannot restore focus: target_application lock failed"
-        );
-        return;
-    };
-
-    let target_application = target_application.clone();
-    if let Some(prev_win) = target_application {
-        if let Some(handle) = &prev_win.window_handle {
-            tracing::debug!(context = log_prefix, handle = %handle, focus = ?prev_win.focus_handle, "Ensuring focus on target application");
-            let _ = restore_focus_to_target_application(handle, prev_win.focus_handle.as_deref());
-        }
-    }
+    tracing::debug!(
+        context = log_prefix,
+        handle,
+        focus = ?target_application.focus_handle,
+        "Ensuring focus on target application"
+    );
+    restore_focus_to_target_application(handle, target_application.focus_handle.as_deref())
 }
 
 // ---------------------------------------------------------------------------
@@ -114,7 +172,8 @@ pub use windows::restore_focus_to_target_application;
 #[cfg(windows)]
 pub(crate) use windows::{
     get_focus_anchor_rect_from_handle, get_monitor_work_area_from_handle, get_window_info_for_hwnd,
-    has_target_application_focus, is_focus_confirmation_supported,
+    has_target_application_focus, start_target_application_tracker,
+    stop_target_application_tracker,
 };
 
 #[cfg(target_os = "macos")]
@@ -125,7 +184,8 @@ pub use macos::restore_focus_to_target_application;
 pub(crate) use macos::{
     capture_frontmost_window_id, get_focus_anchor_rect_from_handle,
     get_monitor_work_area_from_handle, has_target_application_focus,
-    is_focus_confirmation_supported, macos_front_window_title_for_pid,
+    macos_front_window_title_for_pid, start_target_application_tracker,
+    stop_target_application_tracker,
 };
 
 // ---------------------------------------------------------------------------
@@ -226,7 +286,9 @@ pub(crate) fn is_terminal_target(target_key: Option<&str>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::insert_session::ShortcutGlobalState;
+    use crate::insert_session::{
+        begin_insert_session_atomic, clear_insert_session, InsertSessionOwner, ShortcutGlobalState,
+    };
 
     // -------------------------------------------------------------------
     // is_foreground_window_owned_by_app
@@ -274,6 +336,26 @@ mod tests {
         assert!(
             !is_foreground_window_owned_by_app(&info),
             "external window should not be detected as app-owned"
+        );
+    }
+
+    #[test]
+    fn external_pid_is_authoritative_even_when_title_mentions_pressinsert() {
+        let external_pid = if std::process::id() == u32::MAX {
+            u32::MAX - 1
+        } else {
+            std::process::id() + 1
+        };
+        let info = ForegroundWindowInfo {
+            window_title: Some("PressInsert integration notes".to_string()),
+            process_name: Some(format!("PID: {external_pid}")),
+            window_handle: Some("external-handle".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+        assert!(
+            !is_foreground_window_owned_by_app(&info),
+            "a different captured PID must not be overridden by title text"
         );
     }
 
@@ -389,7 +471,7 @@ mod tests {
     }
 
     #[test]
-    fn update_overwrites_when_no_existing_and_observed_is_app_window() {
+    fn update_leaves_target_empty_when_observed_is_app_window() {
         let state = ShortcutGlobalState::new();
         let app_window = ForegroundWindowInfo {
             window_title: Some("PressInsert".to_string()),
@@ -403,7 +485,174 @@ mod tests {
             .expect("update should succeed");
         assert_eq!(
             result.window_title, app_window.window_title,
-            "app window should be stored when no target application exists"
+            "caller should still receive the observation for diagnostics"
+        );
+        assert!(
+            state.target_application_snapshot().is_none(),
+            "the app's own window must never become a paste target"
+        );
+    }
+
+    #[test]
+    fn update_tracks_latest_external_application_across_app_activation() {
+        let state = ShortcutGlobalState::new();
+        let first_external = ForegroundWindowInfo {
+            window_title: Some("First editor".to_string()),
+            process_name: Some("example.first".to_string()),
+            window_handle: Some("bundle:example.first".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+        let app_window = ForegroundWindowInfo {
+            window_title: Some("PressInsert".to_string()),
+            process_name: Some(format!("PID: {}", std::process::id())),
+            window_handle: Some("bundle:com.press-insert.desktop".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+        let second_external = ForegroundWindowInfo {
+            window_title: Some("Second editor".to_string()),
+            process_name: Some("example.second".to_string()),
+            window_handle: Some("bundle:example.second".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+
+        update_target_application_from_observed(&state, first_external, "[test]")
+            .expect("first external activation should be recorded");
+        update_target_application_from_observed(&state, app_window, "[test]")
+            .expect("app activation should preserve the external target");
+        update_target_application_from_observed(&state, second_external.clone(), "[test]")
+            .expect("later external activation should replace the target");
+
+        assert_eq!(
+            state
+                .target_application_snapshot()
+                .and_then(|target| target.window_handle),
+            second_external.window_handle
+        );
+    }
+
+    #[test]
+    fn update_preserves_valid_target_when_observation_has_no_native_handle() {
+        let state = ShortcutGlobalState::new();
+        let external = ForegroundWindowInfo {
+            window_title: Some("Editor".to_string()),
+            process_name: Some("example.editor".to_string()),
+            window_handle: Some("bundle:example.editor".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+        let incomplete = ForegroundWindowInfo {
+            window_title: Some("Transient foreground".to_string()),
+            process_name: None,
+            window_handle: None,
+            focus_handle: None,
+            window_id: None,
+        };
+
+        update_target_application_from_observed(&state, external.clone(), "[test]")
+            .expect("valid target should be recorded");
+        update_target_application_from_observed(&state, incomplete, "[test]")
+            .expect("incomplete observation should be handled");
+
+        assert_eq!(
+            state
+                .target_application_snapshot()
+                .and_then(|target| target.window_handle),
+            external.window_handle
+        );
+    }
+
+    #[test]
+    fn update_does_not_redirect_active_direct_insert_target() {
+        let state = ShortcutGlobalState::new();
+        let trigger_target = ForegroundWindowInfo {
+            window_title: Some("Trigger editor".to_string()),
+            process_name: Some("example.trigger".to_string()),
+            window_handle: Some("bundle:example.trigger".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+        let later_external = ForegroundWindowInfo {
+            window_title: Some("Later editor".to_string()),
+            process_name: Some("example.later".to_string()),
+            window_handle: Some("bundle:example.later".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+        state.set_target_application(Some(trigger_target.clone()));
+        begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert, None)
+            .expect("Direct Insert session should begin");
+
+        update_target_application_from_observed(&state, later_external.clone(), "[test]")
+            .expect("foreground update should be handled");
+        assert_eq!(
+            state
+                .target_application_snapshot()
+                .and_then(|target| target.window_handle),
+            trigger_target.window_handle,
+            "active Direct Insert must keep its trigger-time target"
+        );
+
+        clear_insert_session(&state, InsertSessionOwner::DirectInsert)
+            .expect("Direct Insert session should clear");
+        update_target_application_from_observed(&state, later_external.clone(), "[test]")
+            .expect("later external target should be recorded after Direct Insert");
+        assert_eq!(
+            state
+                .target_application_snapshot()
+                .and_then(|target| target.window_handle),
+            later_external.window_handle
+        );
+    }
+
+    #[test]
+    fn validate_insert_target_rejects_missing_weak_and_app_owned_targets() {
+        let weak = ForegroundWindowInfo {
+            window_title: Some("Editor".to_string()),
+            process_name: Some("editor".to_string()),
+            window_handle: None,
+            focus_handle: Some("focus-only-handle".to_string()),
+            window_id: None,
+        };
+        let app_owned = ForegroundWindowInfo {
+            window_title: Some("PressInsert".to_string()),
+            process_name: Some(format!("PID: {}", std::process::id())),
+            window_handle: Some("bundle:com.press-insert.desktop".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+
+        assert_eq!(
+            validate_insert_target(None).unwrap_err(),
+            TARGET_APPLICATION_UNAVAILABLE_MESSAGE
+        );
+        assert_eq!(
+            validate_insert_target(Some(&weak)).unwrap_err(),
+            TARGET_APPLICATION_UNAVAILABLE_MESSAGE
+        );
+        assert_eq!(
+            validate_insert_target(Some(&app_owned)).unwrap_err(),
+            TARGET_APPLICATION_UNAVAILABLE_MESSAGE
+        );
+    }
+
+    #[test]
+    fn validate_insert_target_accepts_external_native_handle() {
+        let external = ForegroundWindowInfo {
+            window_title: Some("Editor".to_string()),
+            process_name: Some("example.editor".to_string()),
+            window_handle: Some("bundle:example.editor".to_string()),
+            focus_handle: None,
+            window_id: None,
+        };
+
+        assert_eq!(
+            validate_insert_target(Some(&external))
+                .expect("strong external target should be accepted")
+                .window_handle,
+            external.window_handle
         );
     }
 
