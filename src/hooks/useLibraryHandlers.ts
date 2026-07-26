@@ -59,6 +59,7 @@ export function useLibraryHandlers({
       console.error("Failed to rename library:", error);
       const message = errorMessage(error);
       useNotificationStore.getState().enqueue({ message: `Failed to rename library: ${message}`, type: "error" });
+      throw error;
     }
   }, []);
 
@@ -71,6 +72,7 @@ export function useLibraryHandlers({
       console.error("Failed to delete library:", error);
       const message = errorMessage(error);
       useNotificationStore.getState().enqueue({ message: `Failed to delete library: ${message}`, type: "error" });
+      throw error;
     }
   }, []);
 
@@ -90,11 +92,11 @@ export function useLibraryHandlers({
     void transferContentsToLibrary(sharedSwapContentIds, asLibraryId(targetLibraryId)).then((result) => {
       if (result.ok) {
         useContentUiStore.getState().clearTransferState();
+        playSound("/sounds/success-3.mp3");
       } else {
         useContentUiStore.getState().setTransferState({ isLoading: false, errorMessage: result.message });
       }
       useContentUiStore.getState().clearSharedSwapContentIds();
-      playSound("/sounds/success-3.mp3");
     });
   }, []);
 

@@ -126,7 +126,7 @@ describe("useLibraryHandlers", () => {
       const { result } = await renderHandlers();
       await act(async () => {
         // @ts-expect-error strictNullChecks — branded type mismatch in test
-        await result.current.handleRenameLibrary(1, "Fail");
+        await expect(result.current.handleRenameLibrary(1, "Fail")).rejects.toThrow("rename failed");
       });
       expect(useNotificationStore.getState().notifications).toEqual(
         expect.arrayContaining([
@@ -165,7 +165,7 @@ describe("useLibraryHandlers", () => {
       const { result } = await renderHandlers();
       await act(async () => {
         // @ts-expect-error strictNullChecks — branded type mismatch in test
-        await result.current.handleDeleteLibrary(99);
+        await expect(result.current.handleDeleteLibrary(99)).rejects.toThrow("delete failed");
       });
       expect(useNotificationStore.getState().notifications).toEqual(
         expect.arrayContaining([
@@ -235,6 +235,21 @@ describe("useLibraryHandlers", () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
       expect(mockTransferContentsToLibrary).not.toHaveBeenCalled();
+    });
+
+    it("does not play a success sound when the transfer fails", async () => {
+      mockTransferContentsToLibrary.mockResolvedValue({ ok: false, reason: "api-error", message: "move failed" });
+      useContentUiStore.setState({ sharedSwapContentIds: [asContentId(1)], sharedSwapSourceLibraryId: asLibraryId(3) });
+      const { result } = await renderHandlers();
+
+      act(() => {
+        result.current.handleTransferToLibrary("5");
+      });
+
+      await waitFor(() =>
+        expect(useContentUiStore.getState().transferState).toEqual({ isLoading: false, errorMessage: "move failed" }),
+      );
+      expect(mockPlaySound).not.toHaveBeenCalled();
     });
   });
 

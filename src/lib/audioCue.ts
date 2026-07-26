@@ -46,10 +46,6 @@ function stopVoices(): void {
   activeVoices = [];
 }
 
-export function stopAudioCue(): void {
-  stopVoices();
-}
-
 function scheduleCueVoices(ctx: AudioContext): void {
   stopVoices();
 
@@ -85,8 +81,12 @@ function scheduleCueVoices(ctx: AudioContext): void {
 export function playRecordStartCue(): void {
   const ctx = getContext();
   if (!ctx) return;
-  // ponytail: Tauri webview runs under a user-gesture context (global hotkey or
-  // settings preview click), so AudioContext is never suspended here — the
-  // suspended-state handling + deferred-cue machinery is unnecessary.
+  if (ctx.state === "suspended") {
+    void ctx
+      .resume()
+      .then(() => scheduleCueVoices(ctx))
+      .catch(() => {});
+    return;
+  }
   scheduleCueVoices(ctx);
 }

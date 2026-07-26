@@ -1,12 +1,14 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use crate::asr::RawTranscript;
 use crate::coordinator_state::{SessionId, SessionPhase};
 use crate::recorder::Recorder;
 use crate::types::CapsuleState;
-use tauri::Manager;
+use tauri::{Emitter, Manager, Runtime};
 
 use super::{emit_capsule, ActiveAsr, Inner, COORDINATOR_GLOBAL_TIMEOUT_SECS};
+
+const RECORDING_START_CUE_DELAY_MS: u64 = 300;
 
 pub(crate) struct SessionResource<T> {
     pub(super) session_id: SessionId,
@@ -221,6 +223,28 @@ pub(super) async fn acquire_recording_mute(inner: &Arc<Inner>, owner: &'static s
     }
 }
 
+fn emit_recording_start_cue<R: Runtime>(app: &tauri::AppHandle<R>) -> bool {
+    app.emit_to("main", crate::events::RECORDING_AUDIO_CUE_REQUESTED, ())
+        .is_ok()
+}
+
+/// Play the start cue before system output is muted and microphone capture
+/// begins. The synthesized cue ends at 265 ms; the remaining margin allows the
+/// WebView event loop to receive and schedule it.
+pub(super) async fn play_recording_start_cue(inner: &Arc<Inner>) {
+    if !inner.stores.prefs.get().audio_cue_on_record {
+        return;
+    }
+    let emitted = inner
+        .app
+        .lock()
+        .clone()
+        .is_some_and(|app| emit_recording_start_cue(&app));
+    if emitted {
+        tokio::time::sleep(Duration::from_millis(RECORDING_START_CUE_DELAY_MS)).await;
+    }
+}
+
 /// Release the recording-mute guard. The Drop impl on `AudioMuteGuard` shells
 /// out to `osascript` / `wpctl` again, so when holders reaches 0 we hand the
 /// drop off to a blocking task to keep the tokio worker free. Audit 3.2.4.
@@ -307,7 +331,15 @@ mod tests {
     // issue #609 F-05: add unit tests for zero-coverage pure functions. take_session_resource is the
     // session_id guard core — only takes resource when id matches, avoiding stale session's resources
     // being incorrectly reused.
+    #[cfg(feature = "tauri-test")]
+    use super::emit_recording_start_cue;
     use super::{take_session_resource, SessionResource};
+    #[cfg(feature = "tauri-test")]
+    use crate::events::RECORDING_AUDIO_CUE_REQUESTED;
+    #[cfg(feature = "tauri-test")]
+    use std::sync::{Arc, Mutex};
+    #[cfg(feature = "tauri-test")]
+    use tauri::{Listener, Manager, WebviewUrl, WebviewWindowBuilder};
     use uuid::Uuid;
 
     fn sid(n: u128) -> Uuid {
@@ -337,5 +369,22 @@ mod tests {
     fn take_session_resource_empty_slot_returns_none() {
         let mut slot: Option<SessionResource<&str>> = None;
         assert_eq!(take_session_resource(&mut slot, sid(1)), None);
+    }
+
+    #[cfg(feature = "tauri-test")]
+    #[test]
+    fn recording_start_cue_targets_main_webview() {
+        let app = tauri::test::mock_app();
+        let main = WebviewWindowBuilder::new(app.app_handle(), "main", WebviewUrl::default())
+            .build()
+            .unwrap();
+        let received = Arc::new(Mutex::new(0));
+        let received_for_listener = Arc::clone(&received);
+        main.listen(RECORDING_AUDIO_CUE_REQUESTED, move |_| {
+            *received_for_listener.lock().unwrap() += 1;
+        });
+
+        assert!(emit_recording_start_cue(app.app_handle()));
+        assert_eq!(*received.lock().unwrap(), 1);
     }
 }

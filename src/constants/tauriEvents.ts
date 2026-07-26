@@ -24,4 +24,5 @@ export const EVENT_PREFS_CHANGED = "prefs:changed";
 export const EVENT_CREDENTIALS_CHANGED = "credentials:changed";
 export const EVENT_MICROPHONE_DEVICES_CHANGED = "microphone:devices-changed";
 export const EVENT_MICROPHONE_LEVEL = "microphone:level";
+export const EVENT_RECORDING_AUDIO_CUE_REQUESTED = "recording://audio-cue-requested";
 export const EVENT_VOCAB_UPDATED = "vocab:updated";

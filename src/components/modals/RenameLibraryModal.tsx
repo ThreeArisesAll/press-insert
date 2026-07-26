@@ -8,7 +8,7 @@ import { playSound } from "../../utils/sound";
 export interface RenameLibraryModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onRenameLibrary: (libraryId: string, newName: string) => void;
+  onRenameLibrary: (libraryId: string, newName: string) => void | Promise<void>;
   libraryId: string;
   libraryName: string;
 }
@@ -22,20 +22,27 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
 }) => {
   const { t } = useI18n();
   const [newName, setNewName] = useState(libraryName);
+  const [isRenaming, setIsRenaming] = useState(false);
   const { markSuccess, successRef } = useModalSuccess();
 
   useEffect(() => {
     setNewName(libraryName);
+    setIsRenaming(false);
   }, [libraryName, isOpen]);
 
-  const isSaveDisabled = !newName.trim() || newName === libraryName;
+  const isSaveDisabled = isRenaming || !newName.trim() || newName === libraryName;
 
-  // ponytail: no isSaveDisabled guard — both callers (button disabled, shortcut disabled) already gate on it.
-  const handleConfirm = () => {
-    onRenameLibrary(libraryId, newName.trim());
-    playSound("/sounds/success-3.mp3");
-    markSuccess();
-    onClose();
+  const handleConfirm = async () => {
+    if (isSaveDisabled) return;
+    setIsRenaming(true);
+    try {
+      await onRenameLibrary(libraryId, newName.trim());
+      playSound("/sounds/success-3.mp3");
+      markSuccess();
+      onClose();
+    } catch {
+      setIsRenaming(false);
+    }
   };
 
   return (
@@ -43,7 +50,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       successRef={successRef}
-      onConfirmShortcut={handleConfirm}
+      onConfirmShortcut={() => void handleConfirm()}
       isConfirmShortcutDisabled={isSaveDisabled}
       title={t("renameLibrary.title")}
     >
@@ -73,7 +80,7 @@ export const RenameLibraryModal: React.FC<RenameLibraryModalProps> = ({
           variant="secondary"
           className={MODAL_FOOTER_BUTTON_CLASS}
           type="button"
-          onClick={handleConfirm}
+          onClick={() => void handleConfirm()}
           disabled={isSaveDisabled}
         >
           {t("renameLibrary.save")}

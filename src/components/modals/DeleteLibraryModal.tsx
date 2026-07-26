@@ -7,7 +7,7 @@ import { playSound } from "../../utils/sound";
 export interface DeleteLibraryModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onDeleteLibrary: (libraryId: string) => void;
+  onDeleteLibrary: (libraryId: string) => void | Promise<void>;
   libraryId: string;
   libraryName: string;
   isClipboardHistory?: boolean;
@@ -25,10 +25,12 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
 }) => {
   const { t } = useI18n();
   const [confirmName, setConfirmName] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
   const { markSuccess, successRef } = useModalSuccess();
 
   useEffect(() => {
     setConfirmName("");
+    setIsDeleting(false);
   }, [isOpen]);
 
   if (isClipboardHistory) {
@@ -54,23 +56,29 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
 
   // ponytail: handleDelete/canDelete placed after clipboard-history early return —
   // unreachable in that path, no need to compute them there.
-  const handleDelete = () => {
-    if (confirmName === libraryName) {
-      onDeleteLibrary(libraryId);
+  const handleDelete = async () => {
+    if (confirmName === libraryName && !isDeleting) {
+      setIsDeleting(true);
+      try {
+        await onDeleteLibrary(libraryId);
+      } catch {
+        setIsDeleting(false);
+        return;
+      }
       playSound("/sounds/success-3.mp3");
       markSuccess();
       onClose();
     }
   };
 
-  const canDelete = confirmName === libraryName;
+  const canDelete = confirmName === libraryName && !isDeleting;
 
   return (
     <ModalTemplate
       isOpen={isOpen}
       onClose={onClose}
       successRef={successRef}
-      onConfirmShortcut={handleDelete}
+      onConfirmShortcut={() => void handleDelete()}
       isConfirmShortcutDisabled={!canDelete}
       title={<span className="text-destructive">{t("deleteLibrary.title")}</span>}
       footer={
@@ -81,7 +89,7 @@ export const DeleteLibraryModal: React.FC<DeleteLibraryModalProps> = ({
           <ModalButton
             variant="destructive"
             className={MODAL_FOOTER_BUTTON_CLASS}
-            onClick={handleDelete}
+            onClick={() => void handleDelete()}
             disabled={!canDelete}
           >
             {t("deleteLibrary.confirm")}

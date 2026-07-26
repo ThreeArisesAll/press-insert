@@ -3,6 +3,7 @@ import App from "./App";
 import InsertWindow from "./components/InsertWindow";
 import TemplateVariablesWindow from "./components/TemplateVariablesWindow";
 import { Capsule } from "./components/Capsule";
+import { AudioCueListener } from "./components/AudioCue";
 import { QaPanel } from "./pages/QaPanel";
 import { I18nProvider } from "./i18n";
 import "@fontsource-variable/outfit";
@@ -125,6 +126,7 @@ function resolveWindowComponent() {
       }
       return (
         <HotkeySettingsProvider>
+          <AudioCueListener />
           <InsertWindow>
             <App />
           </InsertWindow>

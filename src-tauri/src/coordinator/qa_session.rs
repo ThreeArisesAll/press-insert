@@ -1,4 +1,4 @@
-use super::resources::{finalize_asr, AsrFinalizeError};
+use super::resources::{finalize_asr, play_recording_start_cue, AsrFinalizeError};
 use super::*;
 
 fn emit_qa_state(inner: &Arc<Inner>, payload: serde_json::Value) {
@@ -160,6 +160,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     let microphone_device_name = selected_microphone_device_name(inner);
     stop_microphone_preview_monitor(inner, "QA recorder");
+    play_recording_start_cue(inner).await;
     acquire_recording_mute(inner, "qa").await;
     match Recorder::start(microphone_device_name, consumer, level_handler, None) {
         Ok((rec, runtime_errors, archive_active)) => {

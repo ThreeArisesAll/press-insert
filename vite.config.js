@@ -4,6 +4,10 @@ import react from "@vitejs/plugin-react";
 const host = process.env.TAURI_DEV_HOST;
 
 function getManualChunk(id) {
+  if (/\/src\/i18n\/(?:en|ja|ko|zh-CN|zh-TW)\.ts$/.test(id)) {
+    return "app-locales";
+  }
+
   if (!id.includes("node_modules")) {
     return undefined;
   }

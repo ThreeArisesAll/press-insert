@@ -80,6 +80,10 @@ pub const MICROPHONE_DEVICES_CHANGED: &str = "microphone:devices-changed";
 /// Live microphone input level for the settings preview meter.
 /// Source: `commands/misc.rs`
 pub const MICROPHONE_LEVEL: &str = "microphone:level";
+/// Requests the main WebView to play the recording-start cue before system
+/// output is muted and microphone capture begins.
+/// Source: `coordinator/resources.rs`
+pub const RECORDING_AUDIO_CUE_REQUESTED: &str = "recording://audio-cue-requested";
 /// Vocabulary hotword hit count updated after a dictation session.
 /// Source: `coordinator/dictation_end.rs`
 pub const VOCAB_UPDATED: &str = "vocab:updated";

@@ -267,6 +267,7 @@ pub(crate) async fn start_recorder_for_starting(
 
     let microphone_device_name = selected_microphone_device_name(inner);
     stop_microphone_preview_monitor(inner, "dictation recorder");
+    play_recording_start_cue(inner).await;
     acquire_recording_mute(inner, "dictation").await;
     let audio_archive_path = if inner.stores.prefs.get().record_audio_for_debug {
         let prefs = inner.stores.prefs.get();
