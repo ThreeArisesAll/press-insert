@@ -17,6 +17,14 @@ Before implementing:
 
 **Minimum code that solves the problem. Nothing speculative.**
 
+Before adding code, stop at the first option that satisfies the requirement:
+
+1. Do not build it if the requirement does not need it.
+2. Reuse the existing helper, utility, or established project pattern.
+3. Prefer the standard library or a native platform capability.
+4. Use an already-installed dependency.
+5. Only then add the smallest correct implementation.
+
 - No features beyond what was asked.
 - No abstractions for single-use code.
 - No "flexibility" or "configurability" that wasn't requested.
@@ -31,6 +39,7 @@ Ask yourself: "Would a senior engineer say this is overcomplicated?" If yes, sim
 
 When editing existing code:
 
+- For bug fixes, trace the root cause and check sibling callers before patching a single symptom.
 - Don't "improve" adjacent code, comments, or formatting.
 - Don't refactor things that aren't broken.
 - Match existing style, even if you'd do it differently.
@@ -222,7 +231,7 @@ fix(template): preserve whitespace in variable values and improve dialog positio
 ## 开发注意事项
 
 - `src/main.jsx` 当前仍是桌面前端入口，除非有明确原因，不要改成其他入口形式
-- `pretauri:build*` 脚本会自动执行补丁版本号递增，不要把它当作普通本地校验命令随便运行
+- `pretauri:build*` 脚本只执行版本同步、i18n 和 API 分层检查，不会修改版本；版本递增只能显式执行 `version:bump:*`
 - 版本号需要在以下文件间保持同步：
   - `package.json`
   - `src-tauri/Cargo.toml`
