@@ -23,6 +23,7 @@ import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
 import { useNotificationStore } from "../../store";
+import { isDesktopE2EMode } from "../../utils/desktopE2E";
 
 type ContentType = Content["content_type"];
 
@@ -234,28 +235,39 @@ export function CreateContentModal(): React.JSX.Element {
     );
   } else {
     contentFields = (
-      <MediaContentField
-        key="file"
-        inputRef={fileInputRef}
-        accept="*"
-        onFileChange={handleFileSelect}
-        hasPreview={Boolean(filePreviewUrl)}
-        renderPreviewTrigger={() => (
-          <MediaPreviewTrigger
-            filePath={filePath}
-            src={filePreviewUrl}
-            onOpenPreview={() => openPreview(filePreviewUrl, filePath)}
-            ariaLabel={t("createContent.clickToPreviewFile")}
-            imgAlt={t("createContent.filePreview")}
-            onMediaError={() => setFilePreviewUrl("")}
+      <>
+        <MediaContentField
+          key="file"
+          inputRef={fileInputRef}
+          accept="*"
+          onFileChange={handleFileSelect}
+          hasPreview={Boolean(filePreviewUrl)}
+          renderPreviewTrigger={() => (
+            <MediaPreviewTrigger
+              filePath={filePath}
+              src={filePreviewUrl}
+              onOpenPreview={() => openPreview(filePreviewUrl, filePath)}
+              ariaLabel={t("createContent.clickToPreviewFile")}
+              imgAlt={t("createContent.filePreview")}
+              onMediaError={() => setFilePreviewUrl("")}
+            />
+          )}
+          onOpenFilePicker={handleDesktopFilePicker}
+          uploadLabel={t("createContent.uploadFile")}
+          noteValue={noteText}
+          onNoteChange={setNoteText}
+          error={fileTypeError}
+        />
+        {isDesktopE2EMode() && (
+          <input
+            id="desktop-e2e-create-content-file-path"
+            type="text"
+            value={tauriFilePath}
+            onChange={(event) => media.selectFileFromPath(event.target.value)}
+            aria-label="Desktop E2E file path"
           />
         )}
-        onOpenFilePicker={handleDesktopFilePicker}
-        uploadLabel={t("createContent.uploadFile")}
-        noteValue={noteText}
-        onNoteChange={setNoteText}
-        error={fileTypeError}
-      />
+      </>
     );
   }
 
@@ -275,6 +287,7 @@ export function CreateContentModal(): React.JSX.Element {
               {t("createContent.cancel")}
             </ModalButton>
             <ModalButton
+              id="desktop-e2e-create-content-submit"
               variant="secondary"
               className={MODAL_FOOTER_BUTTON_CLASS}
               onClick={handleSubmit}
@@ -289,6 +302,7 @@ export function CreateContentModal(): React.JSX.Element {
           {TAB_ORDER.map((type) => (
             <button
               key={type}
+              id={isDesktopE2EMode() ? `desktop-e2e-create-content-tab-${type}` : undefined}
               type="button"
               onClick={() => setContentType(type)}
               className={`flex items-center justify-center p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-xs font-semibold ${contentType === type ? "bg-secondary" : "bg-surface hover:bg-primary"}`}
@@ -301,6 +315,7 @@ export function CreateContentModal(): React.JSX.Element {
         <div className="w-full">{contentFields}</div>
 
         <RapidAliasInput
+          id="desktop-e2e-create-content-rapid-alias"
           value={rapidAlias}
           onChange={setRapidAlias}
           label={t("rapidAlias.label")}

@@ -590,6 +590,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
           {onCreateLibrary && (
             <Tooltip content={createNewTooltipContent} placement="bottom">
               <button
+                id="desktop-e2e-create-library"
                 type="button"
                 aria-label={t("libraryManagementBar.createNew")}
                 onClick={onCreateLibrary}

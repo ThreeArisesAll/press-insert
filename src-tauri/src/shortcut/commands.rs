@@ -25,6 +25,7 @@ use crate::shortcut::types::{
     get_insert_flow_thresholds, prepare_multi_token_insert_parts, CopyPasteResult,
     FocusAnchorContext, InsertFlowKind, InsertPartInput,
 };
+use crate::shortcut::ClipboardMonitoringPauseGuard;
 use crate::ErrorContext;
 use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -323,6 +324,8 @@ pub async fn multi_token_perform_insert(
         "multi_token_perform_insert runtime context"
     );
 
+    crate::shortcut::refresh_desktop_e2e_target(&state);
+
     // Freeze the most recently activated external application for terminal
     // detection, session ownership, focus restoration, and every paste part.
     // The native foreground tracker ignores PressInsert activations, so this
@@ -396,6 +399,8 @@ pub async fn multi_token_perform_insert(
     // here would cause plan_insert_sequence to apply them a second time,
     // duplicating the sentence-end suffix. Pass empty strings so the planner
     // only batches/skips parts without re-joining or re-suffixing.
+    let mut clipboard_monitor_guard =
+        ClipboardMonitoringPauseGuard::pause(&app_handle, "[multi_token_perform_insert]");
     let paste_error = execute_insert_sequence(
         &sequence_parts,
         &app_handle,
@@ -421,6 +426,12 @@ pub async fn multi_token_perform_insert(
             "[multi_token_perform_insert]",
         )
         .await;
+
+    if paste_error.is_none() {
+        clipboard_monitor_guard
+            .restore_clipboard_after_paste(thresholds.post_paste_restore_delay_ms)
+            .await;
+    }
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",

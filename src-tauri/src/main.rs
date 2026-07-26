@@ -21,6 +21,11 @@ use tauri::Manager;
 #[cfg(any(target_os = "macos", windows))]
 use tauri_plugin_autostart::MacosLauncher;
 
+const DESKTOP_E2E_INITIALIZATION_SCRIPT: &str = r#"
+localStorage.setItem("press-insert-desktop-e2e", "true");
+localStorage.setItem("press-insert-user-guide-hide-on-startup", "true");
+"#;
+
 fn has_autostart_flag(args: &[String]) -> bool {
     args.iter()
         .any(|arg| arg == constants::startup::AUTOSTART_ARG)
@@ -29,6 +34,10 @@ fn has_autostart_flag(args: &[String]) -> bool {
 fn has_startup_self_check_flag(args: &[String]) -> bool {
     args.iter()
         .any(|arg| arg == constants::startup::SELF_CHECK_ARGS)
+}
+
+fn is_desktop_e2e_mode(value: Option<&str>) -> bool {
+    value == Some("1")
 }
 
 fn maybe_run_startup_self_check(args: &[String]) -> bool {
@@ -188,7 +197,17 @@ fn init_windows(
 /// Request macOS Accessibility permission (prompted on first launch). No-op on
 /// other platforms.
 #[cfg(target_os = "macos")]
+fn should_skip_accessibility_prompt(value: Option<&str>) -> bool {
+    value == Some("1")
+}
+
+#[cfg(target_os = "macos")]
 fn request_system_permissions() {
+    let skip_prompt = std::env::var("PRESSINSERT_SKIP_ACCESSIBILITY_PROMPT").ok();
+    if should_skip_accessibility_prompt(skip_prompt.as_deref()) {
+        log::info!("[startup] Accessibility prompt skipped by environment");
+        return;
+    }
     let status = pi_lib::permissions::request_accessibility();
     log::info!("[startup] Accessibility status = {:?}", status);
 }
@@ -294,6 +313,8 @@ fn main() {
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
     let log_performance = std::env::var("PI_PERF_LOG").is_ok();
+    let desktop_e2e_mode =
+        is_desktop_e2e_mode(std::env::var("PRESSINSERT_DESKTOP_E2E").ok().as_deref());
     let launch_args: Vec<String> = std::env::args().collect();
     if cfg!(debug_assertions) && maybe_run_startup_self_check(&launch_args) {
         return;
@@ -353,6 +374,10 @@ fn main() {
         ));
     }
 
+    if desktop_e2e_mode {
+        builder = builder.append_invoke_initialization_script(DESKTOP_E2E_INITIALIZATION_SCRIPT);
+    }
+
     builder = builder
         .register_uri_scheme_protocol(media_protocol::SCHEME, media_protocol::handle_request);
 
@@ -376,12 +401,32 @@ fn main() {
             coordinator.bind_app(app.handle().clone());
             bootstrap_database(app, &perf_monitor)?;
             init_windows(app, &coordinator, is_autostart_launch, &perf_monitor)?;
+            if desktop_e2e_mode {
+                shortcut::configure_desktop_e2e_target(app.handle());
+            }
             request_system_permissions();
             shortcut::init_target_application_tracker(app.handle());
             init_tray(app, &coordinator)?;
-            init_clipboard(app, &perf_monitor);
-            register_global_shortcut(app);
-            init_background_listeners(app, &coordinator);
+            if desktop_e2e_mode {
+                clipboard::init_clipboard_manager(app.handle());
+                perf_monitor.checkpoint(Checkpoint::ClipboardInit);
+                if std::env::var("PRESSINSERT_E2E_ENABLE_DIRECT_INSERT")
+                    .ok()
+                    .as_deref()
+                    == Some("1")
+                {
+                    pi_trigger::init_pi_trigger_listener(app.handle());
+                    log::info!(
+                        "[startup] Desktop E2E mode: Direct Insert listener enabled; other background input systems are disabled"
+                    );
+                } else {
+                    log::info!("[startup] Desktop E2E mode: background input systems are disabled");
+                }
+            } else {
+                init_clipboard(app, &perf_monitor);
+                register_global_shortcut(app);
+                init_background_listeners(app, &coordinator);
+            }
 
             // ── Post-init ──────────────────────────────────────────────────
             maybe_show_main_on_start(app);
@@ -566,12 +611,14 @@ fn main() {
             std::process::exit(1);
         });
 
-    app.run(|app_handle, event| match event {
+    app.run(move |app_handle, event| match event {
         tauri::RunEvent::Ready => {
-            let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
-            coordinator.start_qa_hotkey_listener();
-            coordinator.start_combo_hotkey_listener();
-            coordinator.start_translation_hotkey_listener();
+            if !desktop_e2e_mode {
+                let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
+                coordinator.start_qa_hotkey_listener();
+                coordinator.start_combo_hotkey_listener();
+                coordinator.start_translation_hotkey_listener();
+            }
         }
         tauri::RunEvent::ExitRequested { .. } => {
             window::set_quitting(app_handle);
@@ -586,6 +633,7 @@ fn main() {
             coordinator.stop_translation_hotkey_listener();
             cleanup_on_exit(app_handle, "Exit", "during exit");
         }
+        #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen {
             has_visible_windows,
             ..
@@ -608,7 +656,12 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{has_autostart_flag, has_startup_self_check_flag, maybe_run_startup_self_check};
+    #[cfg(target_os = "macos")]
+    use super::should_skip_accessibility_prompt;
+    use super::{
+        has_autostart_flag, has_startup_self_check_flag, is_desktop_e2e_mode,
+        maybe_run_startup_self_check,
+    };
     use crate::constants;
 
     #[test]
@@ -629,6 +682,21 @@ mod tests {
             "--AUTOSTART".to_string(),
         ];
         assert!(!has_autostart_flag(&args));
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn skips_accessibility_prompt_only_for_explicit_opt_out() {
+        assert!(should_skip_accessibility_prompt(Some("1")));
+        assert!(!should_skip_accessibility_prompt(Some("true")));
+        assert!(!should_skip_accessibility_prompt(None));
+    }
+
+    #[test]
+    fn enables_desktop_e2e_mode_only_for_explicit_opt_in() {
+        assert!(is_desktop_e2e_mode(Some("1")));
+        assert!(!is_desktop_e2e_mode(Some("true")));
+        assert!(!is_desktop_e2e_mode(None));
     }
 
     #[test]

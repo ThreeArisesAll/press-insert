@@ -95,11 +95,12 @@ impl ShortcutGlobalState {
     ) -> Result<CopyPasteResult, String> {
         let op_started_at = std::time::Instant::now();
 
-        let _clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(
+        let mut clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(
             app_handle,
             "[coordinator::execute_single_insert]",
         );
 
+        crate::shortcut::refresh_desktop_e2e_target(self);
         let prev_snapshot = self.target_application_snapshot();
         let target_application =
             crate::shortcut::foreground::validate_insert_target(prev_snapshot.as_ref())?;
@@ -175,6 +176,12 @@ impl ShortcutGlobalState {
                 "[coordinator]",
             )
             .await;
+
+        if paste_error.is_none() {
+            clipboard_monitor_guard
+                .restore_clipboard_after_paste(thresholds.post_paste_restore_delay_ms)
+                .await;
+        }
 
         // ── Result ────────────────────────────────────────────────────
         log_stage_timing("[coordinator]", "total", op_started_at);

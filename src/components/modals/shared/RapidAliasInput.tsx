@@ -5,10 +5,17 @@ import { validateRapidAlias } from "../../../utils/rapidAliasValidation";
 import { TagsInput } from "./TagsInput";
 import { blurOnEnterKeydown } from "./blurOnEnter";
 
-type RapidAliasInputProps = { value: string; onChange: (value: string) => void; label: string; placeholder: string };
+type RapidAliasInputProps = {
+  id?: string;
+  value: string;
+  onChange: (value: string) => void;
+  label: string;
+  placeholder: string;
+};
 
 // ponytail: memo skips validateRapidAlias regex when typing in unrelated textareas
 export const RapidAliasInput = memo(function RapidAliasInput({
+  id,
   value,
   onChange,
   label,
@@ -27,6 +34,7 @@ export const RapidAliasInput = memo(function RapidAliasInput({
 
   return (
     <TagsInput
+      id={id}
       value={value}
       onChange={onChange}
       label={label}

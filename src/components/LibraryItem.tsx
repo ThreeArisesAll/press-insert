@@ -75,6 +75,7 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
 
   return (
     <div
+      id={`desktop-e2e-library-${id}`}
       data-library-item={id}
       className={baseClasses.join(" ")}
       style={style}

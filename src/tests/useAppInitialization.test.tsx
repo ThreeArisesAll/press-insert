@@ -13,6 +13,7 @@ vi.mock("../utils/tauriEnvironment", () => ({ checkTauriInternals: () => true })
 describe("useAppInitialization", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     mockStartClipboardMonitoring.mockResolvedValue(undefined);
     mockRefreshLicenseLifecycle.mockResolvedValue(undefined);
     useLicenseStore.setState({ license: null });
@@ -24,6 +25,18 @@ describe("useAppInitialization", () => {
     await waitFor(() => {
       expect(mockStartClipboardMonitoring).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it("does not start clipboard monitoring in desktop E2E mode", async () => {
+    localStorage.setItem("press-insert-desktop-e2e", "true");
+
+    renderHook(() => useAppInitialization());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(mockStartClipboardMonitoring).not.toHaveBeenCalled();
   });
 
   it("calls refreshLicenseLifecycle from useLicenseStore on first mount", async () => {

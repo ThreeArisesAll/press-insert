@@ -2,6 +2,7 @@ import React, { memo } from "react";
 import { useI18n } from "../../../i18n";
 
 type TagsInputProps = {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   label: string;
@@ -19,6 +20,7 @@ const BASE_CLASS =
 // ponytail: memo prevents 3 sibling TagsInput instances from re-rendering on every keystroke in the text textarea
 // ponytail: <textarea> instead of <input> — avoids O(n) single-line-model value management on large text
 export const TagsInput = memo(function TagsInput({
+  id,
   value,
   onChange,
   label,
@@ -47,6 +49,7 @@ export const TagsInput = memo(function TagsInput({
         : null}
       </div>
       <textarea
+        id={id}
         value={value}
         onChange={handleChange}
         onKeyDown={onKeyDown}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { checkAccessibilityPermission, checkMicrophonePermission } from "../api";
 import type { PermissionStatus } from "../lib/types";
 import { checkTauriInternals } from "../utils/tauriEnvironment";
+import { isDesktopE2EMode } from "../utils/desktopE2E";
 
 const PERMISSION_POLL_MS = 3000;
 
@@ -21,7 +22,7 @@ export function useOnboarding() {
   }, []);
 
   useEffect(() => {
-    if (!checkTauriInternals()) {
+    if (isDesktopE2EMode() || !checkTauriInternals()) {
       setShowOnboarding(false);
       return;
     }
