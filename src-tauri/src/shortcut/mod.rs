@@ -28,6 +28,57 @@ pub use commands::*;
 pub use foreground::{get_foreground_window_info_internal, restore_focus_to_target_application};
 pub use insert_flow::execute_insert_sequence;
 
+/// Seed the isolated desktop E2E process with its dedicated native paste
+/// target. Production startup never calls this without explicit E2E mode.
+#[doc(hidden)]
+#[cfg(target_os = "macos")]
+pub fn configure_desktop_e2e_target<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use tauri::Manager;
+
+    let Some(process_id) = std::env::var("PRESSINSERT_E2E_TARGET_PID")
+        .ok()
+        .and_then(|value| value.parse::<i32>().ok())
+        .filter(|process_id| *process_id > 0)
+    else {
+        return;
+    };
+
+    app.state::<crate::insert_session::ShortcutGlobalState>()
+        .set_target_application(Some(crate::insert_session::ForegroundWindowInfo {
+            window_title: Some("PressInsert E2E Insertion Target".to_string()),
+            process_name: Some(format!("PID: {process_id}")),
+            window_handle: Some(format!("pid:{process_id}")),
+            focus_handle: None,
+            window_id: None,
+        }));
+}
+
+/// Seed the isolated desktop E2E process with its dedicated native paste
+/// target. Production startup never calls this without explicit E2E mode.
+#[doc(hidden)]
+#[cfg(windows)]
+pub fn configure_desktop_e2e_target<R: tauri::Runtime>(app: &tauri::AppHandle<R>) {
+    use tauri::Manager;
+
+    let Some(window_handle) = std::env::var("PRESSINSERT_E2E_TARGET_WINDOW_HANDLE")
+        .ok()
+        .and_then(|value| value.parse::<isize>().ok())
+        .filter(|window_handle| *window_handle != 0)
+    else {
+        return;
+    };
+
+    let target = foreground::get_window_info_for_hwnd(windows::Win32::Foundation::HWND(
+        window_handle as *mut core::ffi::c_void,
+    ));
+    app.state::<crate::insert_session::ShortcutGlobalState>()
+        .set_target_application(Some(target));
+}
+
+#[doc(hidden)]
+#[cfg(not(any(windows, target_os = "macos")))]
+pub fn configure_desktop_e2e_target<R: tauri::Runtime>(_app: &tauri::AppHandle<R>) {}
+
 /// Capture the current foreground window into `target_application`.
 ///
 /// Public entry point for window-show paths that bypass `show_insert_window`

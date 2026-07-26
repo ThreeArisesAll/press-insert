@@ -16,6 +16,7 @@ vi.mock("../utils/tauriEnvironment", () => ({ checkTauriInternals: () => mockIsT
 describe("useOnboarding", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     mockIsTauriEnvironment.mockReturnValue(true);
   });
 
@@ -96,6 +97,19 @@ describe("useOnboarding", () => {
 
   it("skips permission checks in non-Tauri environments", async () => {
     mockIsTauriEnvironment.mockReturnValue(false);
+
+    const { result } = renderHook(() => useOnboarding());
+
+    await waitFor(() => {
+      expect(result.current.showOnboarding).toBe(false);
+    });
+
+    expect(mockCheckAccessibility).not.toHaveBeenCalled();
+    expect(mockCheckMicrophone).not.toHaveBeenCalled();
+  });
+
+  it("skips permission checks in desktop E2E mode", async () => {
+    localStorage.setItem("press-insert-desktop-e2e", "true");
 
     const { result } = renderHook(() => useOnboarding());
 

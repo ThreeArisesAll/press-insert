@@ -97,6 +97,7 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 **剪贴板操作**
 
 - 插入前通过 `ClipboardMonitoringPauseGuard`（RAII）暂停剪贴板监听，避免插入内容被误捕获为剪贴板历史；操作完成后自动恢复监听
+- 文本粘贴成功后等待目标应用消费粘贴事件，再恢复插入前的文本剪贴板内容
 - 暂停时保存原始剪贴板文本内容，若插入失败可恢复原内容（仅文本格式，不回环图片 / 文件列表等二进制格式）
 - 剪贴板就绪轮询：写入后轮询确认内容已就绪，文本和文件使用不同的超时 / 轮询参数
 - Windows 平台写入文件列表（`CF_HDROP`）时会清除残留的文本格式（`CF_UNICODETEXT`），防止格式冲突
@@ -208,6 +209,17 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 ---
 
 ## 可观测性与可维护性
+
+### 自动化测试
+
+- 前端业务逻辑：`npm run test:run`
+- Rust 后端：`cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test`
+- macOS 桌面 E2E：`npm run e2e:desktop:mac`
+  - 构建并驱动独立 Bundle ID 的真实 Tauri 应用，覆盖持久化读取及向独立 AppKit 文本窗口插入
+  - 首次运行前需在 macOS「隐私与安全性 → 辅助功能」中授权执行命令的终端或 Codex
+- Windows 桌面 E2E：`npm run e2e:desktop:win`
+  - 通过 Windows UI Automation 驱动真实 WebView2 窗口，并向独立 WinForms 文本窗口执行原生插入
+- 两个平台都会验证目标焦点恢复和原文本剪贴板恢复；详细设置、隔离边界和当前限制见 [`docs/testing/desktop-e2e.md`](docs/testing/desktop-e2e.md)
 
 ### 结构化日志
 

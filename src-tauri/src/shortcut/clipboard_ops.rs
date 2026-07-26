@@ -173,8 +173,8 @@ pub struct ClipboardMonitoringPauseGuard<R: Runtime> {
     log_prefix: String,
     app_handle: AppHandle<R>,
     /// Text content of the clipboard before the insert operation, saved so it
-    /// can be restored if the paste fails and the user needs to manually paste
-    /// or if the operation should be rolled back.
+    /// can be restored after the target consumes a successful paste or when
+    /// an operation must be rolled back.
     saved_clipboard_text: Option<String>,
 }
 
@@ -183,8 +183,8 @@ impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
         use tauri::Manager;
         let mut resume_needed = false;
 
-        // Save the current clipboard text content so it can be restored if
-        // the insert operation fails.  Only text is saved — file/image
+        // Save the current clipboard text content so it can be restored after
+        // a successful paste or an applicable rollback. Only text is saved — file/image
         // clipboard formats are more complex to round-trip and the common
         // case for insert operations is text.
         let saved_clipboard_text = arboard::Clipboard::new()
@@ -220,8 +220,7 @@ impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
 
     /// Restore the clipboard to its state before `pause()` was called.
     ///
-    /// Call this on insert failure paths to give the user back their original
-    /// clipboard content.  Only text content is restored; binary formats
+    /// Give the user back their original text clipboard. Binary formats
     /// (images, file lists) are not round-tripped.
     pub fn restore_clipboard(&mut self) {
         if let Some(text) = &self.saved_clipboard_text {
@@ -240,6 +239,13 @@ impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
                 }
             }
         }
+    }
+
+    /// Restore the original text clipboard after the target application has
+    /// consumed the synthetic paste event.
+    pub async fn restore_clipboard_after_paste(&mut self, delay_ms: u64) {
+        tokio::time::sleep(tokio::time::Duration::from_millis(delay_ms)).await;
+        self.restore_clipboard();
     }
 }
 

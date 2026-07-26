@@ -117,6 +117,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
               {t("createLibrary.cancel")}
             </ModalButton>
             <ModalButton
+              id="desktop-e2e-create-library-submit"
               variant="secondary"
               className={MODAL_FOOTER_BUTTON_CLASS}
               type="button"

@@ -81,6 +81,7 @@ export const TextareaWithExpandButton = memo(
     return (
       <div className="relative flex flex-col mb-4">
         <textarea
+          id={source === "create" ? "desktop-e2e-create-content-text" : undefined}
           rows={7}
           ref={textareaRef}
           value={value}

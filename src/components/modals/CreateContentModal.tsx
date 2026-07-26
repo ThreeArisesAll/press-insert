@@ -275,6 +275,7 @@ export function CreateContentModal(): React.JSX.Element {
               {t("createContent.cancel")}
             </ModalButton>
             <ModalButton
+              id="desktop-e2e-create-content-submit"
               variant="secondary"
               className={MODAL_FOOTER_BUTTON_CLASS}
               onClick={handleSubmit}

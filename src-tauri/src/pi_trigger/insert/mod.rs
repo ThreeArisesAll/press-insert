@@ -410,6 +410,12 @@ fn execute_paste_and_emit<R: Runtime>(
         }
     }
 
+    let restore_delay_ms = crate::shortcut::types::get_insert_flow_thresholds(
+        sequence_parts.iter().any(InsertPart::is_file),
+    )
+    .post_paste_restore_delay_ms;
+    thread::sleep(Duration::from_millis(restore_delay_ms));
+    clipboard_guard.restore_clipboard();
     emit_insert_success_event(app_handle);
     Ok(())
 }

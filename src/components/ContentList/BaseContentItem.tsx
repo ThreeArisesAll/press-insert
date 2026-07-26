@@ -16,6 +16,7 @@ import { Content } from "../../types";
 import { contentTypeRegistry } from "../../utils/contentTypeRegistry";
 import { smartTruncate } from "../../utils/textTruncation";
 import { CONTENT_ITEM_TOOLTIP_MAX_LENGTH, CONTENT_ITEM_TOOLTIP_MAX_LINES } from "./constants";
+import { isDesktopE2EMode } from "../../utils/desktopE2E";
 
 const getDefaultContainerClassName = (isSelected: boolean, contentType: Content["content_type"]): string => {
   const base = "relative flex items-center rounded-l-xl rounded-r-none perfect-flat";
@@ -118,6 +119,20 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         data-swap-disabled={swapClickDisabled}
         {...restContainerProps}
       >
+        {isDesktopE2EMode() && (
+          <button
+            id={`desktop-e2e-insert-content-${content.id}`}
+            type="button"
+            className="sr-only"
+            aria-label="Insert content for desktop E2E"
+            onClick={(event) => {
+              event.stopPropagation();
+              void actions.onInsert(content.id);
+            }}
+          >
+            Insert content
+          </button>
+        )}
         <BaseContentItemBody
           content={content}
           isSelected={isSelected}

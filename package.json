@@ -35,6 +35,8 @@
     "test:ui": "vitest --ui",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "e2e:desktop:mac": "node scripts/run-desktop-e2e-macos.mjs",
+    "e2e:desktop:win": "node scripts/run-desktop-e2e-windows.mjs",
     "platform:compare": "node scripts/platform-compare.js",
     "platform:diff": "node scripts/platform-compare.js diff",
     "platform:report": "node scripts/platform-compare.js progress",
