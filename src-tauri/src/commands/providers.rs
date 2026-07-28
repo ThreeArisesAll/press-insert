@@ -268,33 +268,8 @@ pub(crate) fn asr_transcriptions_url(base_url: &str) -> Result<String, String> {
 }
 
 fn encode_wav_16k_mono_silence(duration_ms: u32) -> Vec<u8> {
-    let sample_rate: u32 = 16_000;
-    let num_channels: u16 = 1;
-    let bits_per_sample: u16 = 16;
-    let bytes_per_sample = (bits_per_sample / 8) as usize;
-    let samples = (sample_rate as usize * duration_ms as usize) / 1000;
-    let pcm_len = samples * bytes_per_sample;
-    let data_size = pcm_len as u32;
-    let byte_rate = sample_rate * num_channels as u32 * bits_per_sample as u32 / 8;
-    let block_align = num_channels * bits_per_sample / 8;
-    let chunk_size = 36 + data_size;
-
-    let mut wav = Vec::with_capacity(44 + pcm_len);
-    wav.extend_from_slice(b"RIFF");
-    wav.extend_from_slice(&chunk_size.to_le_bytes());
-    wav.extend_from_slice(b"WAVE");
-    wav.extend_from_slice(b"fmt ");
-    wav.extend_from_slice(&16u32.to_le_bytes());
-    wav.extend_from_slice(&1u16.to_le_bytes());
-    wav.extend_from_slice(&num_channels.to_le_bytes());
-    wav.extend_from_slice(&sample_rate.to_le_bytes());
-    wav.extend_from_slice(&byte_rate.to_le_bytes());
-    wav.extend_from_slice(&block_align.to_le_bytes());
-    wav.extend_from_slice(&bits_per_sample.to_le_bytes());
-    wav.extend_from_slice(b"data");
-    wav.extend_from_slice(&data_size.to_le_bytes());
-    wav.resize(44 + pcm_len, 0);
-    wav
+    let sample_count = (16_000usize * duration_ms as usize) / 1_000;
+    crate::asr::wav::encode_wav_16k_mono(&vec![0; sample_count])
 }
 
 pub(crate) async fn fetch_provider_models(config: &ProviderConfig) -> Result<Vec<String>, String> {

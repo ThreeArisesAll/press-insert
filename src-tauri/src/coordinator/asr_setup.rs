@@ -52,7 +52,7 @@ pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
     }
 }
 
-pub(crate) enum QaAsrStart {
+pub(crate) enum AsrStart {
     Volcengine {
         asr: Arc<VolcengineStreamingASR>,
         bridge: Arc<DeferredAsrBridge>,
@@ -67,61 +67,68 @@ pub(crate) enum QaAsrStart {
     },
 }
 
-impl QaAsrStart {
+impl AsrStart {
     pub(crate) fn active_asr(&self) -> ActiveAsr {
         match self {
-            QaAsrStart::Volcengine { asr, .. } => ActiveAsr::Volcengine(Arc::clone(asr)),
-            QaAsrStart::Bailian { asr, .. } => ActiveAsr::Bailian(Arc::clone(asr)),
-            QaAsrStart::Ready { active, .. } => active.clone(),
+            AsrStart::Volcengine { asr, .. } => ActiveAsr::Volcengine(Arc::clone(asr)),
+            AsrStart::Bailian { asr, .. } => ActiveAsr::Bailian(Arc::clone(asr)),
+            AsrStart::Ready { active, .. } => active.clone(),
         }
     }
 
     pub(crate) fn recorder_consumer(&self) -> Arc<dyn crate::recorder::AudioConsumer> {
         match self {
-            QaAsrStart::Volcengine { bridge, .. } => Arc::clone(bridge) as _,
-            QaAsrStart::Bailian { bridge, .. } => Arc::clone(bridge) as _,
-            QaAsrStart::Ready { consumer, .. } => Arc::clone(consumer),
+            AsrStart::Volcengine { bridge, .. } => Arc::clone(bridge) as _,
+            AsrStart::Bailian { bridge, .. } => Arc::clone(bridge) as _,
+            AsrStart::Ready { consumer, .. } => Arc::clone(consumer),
         }
     }
 
-    pub(crate) async fn open_streaming_session(&self) -> Result<(), String> {
+    pub(crate) async fn open_streaming_session(&self, log_prefix: &str) -> Result<(), String> {
         match self {
-            QaAsrStart::Volcengine { asr, bridge } => {
-                asr.open_session().await.map_err(|e| e.to_string())?;
-                let target: Arc<dyn crate::recorder::AudioConsumer> = Arc::clone(asr) as _;
-                let flushed = bridge.attach(target);
-                log::info!("[coord] QA ASR connected; flushed {flushed} deferred audio bytes");
-                Ok(())
-            }
-            QaAsrStart::Bailian { asr, bridge } => {
+            AsrStart::Volcengine { asr, bridge } => {
                 asr.open_session().await.map_err(|e| e.to_string())?;
                 let target: Arc<dyn crate::recorder::AudioConsumer> = Arc::clone(asr) as _;
                 let flushed = bridge.attach(target);
                 log::info!(
-                    "[coord] QA Bailian ASR connected; flushed {flushed} deferred audio bytes"
+                    "[coord] {log_prefix}ASR connected; flushed {flushed} deferred audio bytes"
                 );
                 Ok(())
             }
-            QaAsrStart::Ready { .. } => Ok(()),
+            AsrStart::Bailian { asr, bridge } => {
+                asr.open_session().await.map_err(|e| e.to_string())?;
+                let target: Arc<dyn crate::recorder::AudioConsumer> = Arc::clone(asr) as _;
+                let flushed = bridge.attach(target);
+                log::info!(
+                    "[coord] {log_prefix}Bailian ASR connected; flushed {flushed} deferred audio bytes"
+                );
+                Ok(())
+            }
+            AsrStart::Ready { .. } => Ok(()),
+        }
+    }
+
+    pub(crate) fn streaming_label(&self) -> Option<&'static str> {
+        match self {
+            AsrStart::Bailian { .. } => Some("Bailian"),
+            AsrStart::Volcengine { .. } => Some("ASR"),
+            AsrStart::Ready { .. } => None,
         }
     }
 }
 
-pub(crate) async fn build_qa_asr_start(
-    inner: &Arc<Inner>,
-    active_asr: &str,
-) -> Result<QaAsrStart, String> {
+pub(crate) fn build_asr_start(inner: &Arc<Inner>, active_asr: &str) -> AsrStart {
     match active_asr_provider_kind(active_asr) {
-        ActiveAsrProviderKind::Bailian => Ok(QaAsrStart::Bailian {
+        ActiveAsrProviderKind::Bailian => AsrStart::Bailian {
             asr: Arc::new(BailianRealtimeASR::new(read_bailian_credentials())),
             bridge: Arc::new(DeferredAsrBridge::new()),
-        }),
+        },
         ActiveAsrProviderKind::Mimo => {
             let (api_key, base_url, model) = read_mimo_credentials();
             let mimo = Arc::new(MimoBatchASR::new(api_key, base_url, model));
             let active = ActiveAsr::Mimo(Arc::clone(&mimo));
             let consumer: Arc<dyn crate::recorder::AudioConsumer> = mimo;
-            Ok(QaAsrStart::Ready { active, consumer })
+            AsrStart::Ready { active, consumer }
         }
         ActiveAsrProviderKind::WhisperCompatible => {
             let (api_key, base_url, model) = read_whisper_credentials();
@@ -140,15 +147,15 @@ pub(crate) async fn build_qa_asr_start(
             );
             let active = ActiveAsr::Whisper(Arc::clone(&whisper));
             let consumer: Arc<dyn crate::recorder::AudioConsumer> = whisper;
-            Ok(QaAsrStart::Ready { active, consumer })
+            AsrStart::Ready { active, consumer }
         }
-        ActiveAsrProviderKind::Volcengine => Ok(QaAsrStart::Volcengine {
+        ActiveAsrProviderKind::Volcengine => AsrStart::Volcengine {
             asr: Arc::new(VolcengineStreamingASR::new(
                 read_volc_credentials(),
                 enabled_hotwords(inner),
             )),
             bridge: Arc::new(DeferredAsrBridge::new()),
-        }),
+        },
     }
 }
 

@@ -569,16 +569,6 @@ impl Coordinator {
         log::info!("[coord] shortcut recording active={active}");
     }
 
-    pub async fn handle_window_hotkey_event(
-        &self,
-        event_type: String,
-        key: String,
-        code: String,
-        repeat: bool,
-    ) -> Result<(), String> {
-        handle_window_hotkey_event(&self.inner, event_type, key, code, repeat).await
-    }
-
     #[cfg(any(debug_assertions, test))]
     pub async fn inject_hotkey_click_for_dev(&self) -> Result<(), String> {
         log::info!("[coord] dev hotkey injection started");
@@ -586,54 +576,6 @@ impl Coordinator {
         handle_released(&self.inner).await;
         cancel_session(&self.inner);
         Ok(())
-    }
-
-    pub async fn repolish(&self, raw_text: String, mode: PolishMode) -> Result<String, String> {
-        let hotwords = enabled_phrases(&self.inner);
-        let prefs = self.inner.stores.prefs.get();
-        let pack = self
-            .inner
-            .stores
-            .style_packs
-            .get_or_default_active(&prefs.active_style_pack_id)
-            .map_err(|e| e.to_string())?;
-        let style_system_prompt = pack.prompt.clone();
-        let working_languages = prefs.working_languages;
-        let language_variants = prefs.language_variants;
-        let llm_thinking_enabled = prefs.llm_thinking_enabled;
-        let effective_mode = pack.base_mode;
-        log::info!(
-            "[style-pack] repolish dispatch active_pack={} kind={:?} effective_mode={:?} legacy_mode={:?} raw_chars={} prompt_chars={} hotwords={} thinking={}",
-            pack.id,
-            pack.kind,
-            effective_mode,
-            mode,
-            raw_text.chars().count(),
-            style_system_prompt.chars().count(),
-            hotwords.len(),
-            llm_thinking_enabled
-        );
-        if effective_mode == PolishMode::Raw && !raw_style_pack_uses_llm(&pack) {
-            log::info!(
-                "[style-pack] repolish bypass llm active_pack={} reason=default_builtin_raw",
-                pack.id
-            );
-            return Ok(raw_text);
-        }
-        let front_app = capture_frontmost_app();
-        polish_text(
-            &raw_text,
-            effective_mode,
-            &hotwords,
-            &style_system_prompt,
-            &working_languages,
-            &language_variants,
-            llm_thinking_enabled,
-            front_app.as_deref(),
-            &[],
-        )
-        .await
-        .map_err(|e| e.to_string())
     }
 
     pub fn preview_style_pack_runtime(

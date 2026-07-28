@@ -516,11 +516,8 @@ fn main() {
             pressinsert_commands::credentials::set_active_asr_provider,
             pressinsert_commands::credentials::set_active_llm_provider,
             // — dictation —
-            pressinsert_commands::dictation::start_dictation,
             pressinsert_commands::dictation::stop_dictation,
             pressinsert_commands::dictation::cancel_dictation,
-            pressinsert_commands::dictation::handle_window_hotkey_event,
-            pressinsert_commands::dictation::repolish,
             // — dictionary —
             pressinsert_commands::dictionary::list_vocab,
             pressinsert_commands::dictionary::add_vocab,

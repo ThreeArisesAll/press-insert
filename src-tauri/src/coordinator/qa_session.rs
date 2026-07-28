@@ -116,14 +116,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Err(message);
     }
 
-    let qa_asr = match build_qa_asr_start(inner, &active_asr).await {
-        Ok(qa_asr) => qa_asr,
-        Err(message) => {
-            log::error!("[coord] QA active ASR init failed: {message}");
-            finish_qa_with_error(inner, format!("ASR initialization failed: {message}"));
-            return Err(message);
-        }
-    };
+    let qa_asr = build_asr_start(inner, &active_asr);
     let consumer = qa_asr.recorder_consumer();
     *inner.qa.qa_asr.lock() = Some(qa_asr.active_asr());
 
@@ -180,7 +173,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
-    if let Err(e) = qa_asr.open_streaming_session().await {
+    if let Err(e) = qa_asr.open_streaming_session("QA ").await {
         log::error!("[coord] QA: open ASR session failed: {e}");
         stop_qa_recorder(inner);
         cancel_qa_asr(inner);

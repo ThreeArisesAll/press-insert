@@ -1,16 +1,7 @@
-export interface CueTone {
-  freq: number;
-  startMs: number;
-  durationMs: number;
-  peakGain: number;
-}
-
-export function recordStartCueTones(): CueTone[] {
-  return [
-    { freq: 880, startMs: 0, durationMs: 130, peakGain: 0.5 },
-    { freq: 1108.73, startMs: 95, durationMs: 170, peakGain: 0.55 },
-  ];
-}
+const RECORD_START_CUE_TONES = [
+  { freq: 880, startMs: 0, durationMs: 130, peakGain: 0.5 },
+  { freq: 1108.73, startMs: 95, durationMs: 170, peakGain: 0.55 },
+];
 
 let sharedCtx: AudioContext | null = null;
 interface ActiveVoice {
@@ -50,7 +41,7 @@ function scheduleCueVoices(ctx: AudioContext): void {
   stopVoices();
 
   const base = ctx.currentTime + 0.01;
-  for (const tone of recordStartCueTones()) {
+  for (const tone of RECORD_START_CUE_TONES) {
     try {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();

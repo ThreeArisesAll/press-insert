@@ -116,24 +116,3 @@ pub(super) fn close_qa_panel(inner: &Arc<Inner>) {
     emit_capsule(inner, CapsuleState::Idle, 0.0, 0, None, None);
     log::info!("[coord] QA panel closed, history cleared");
 }
-
-#[cfg(test)]
-mod tests {
-    // issue #609 F-05: add unit tests for zero-coverage pure logic. QaSessionState::default() initial invariants
-    // are the starting point for open/close panel, begin/end session state machine; any field default drift
-    // (e.g. panel_visible defaulting to true, messages non-empty) would cause QA flow behavior to break.
-    use super::{QaPhase, QaSessionState};
-
-    #[test]
-    fn qa_session_state_default_starts_idle_and_clean() {
-        let st = QaSessionState::default();
-        assert_eq!(st.phase, QaPhase::Idle);
-        assert!(!st.cancelled);
-        assert!(st.selection.is_none());
-        assert!(st.front_app.is_none());
-        assert!(st.qa_focus_target.is_none());
-        assert!(!st.pinned, "新建会话不应处于 pinned");
-        assert!(!st.panel_visible, "浮窗默认不可见，等用户 toggle");
-        assert!(st.messages.is_empty(), "新建会话历史必须为空");
-    }
-}

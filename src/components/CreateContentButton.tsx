@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Tooltip } from "./Tooltip";
 import { Plus } from "./Icon";
 import { useI18n } from "../i18n";
-import { invokeOrMock, isTauri } from "../api";
+import { cancelDictation, isTauri, stopDictation } from "../api";
+import { useTauriEventListener } from "../hooks/useTauriEventListener";
 import type { CapsulePayload, CapsuleState } from "../lib/types";
 import { Pill } from "./capsule/CapsulePill";
 
@@ -41,28 +42,18 @@ export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisi
   const [showPill, setShowPill] = useState(false);
   const [scaleY, setScaleY] = useState(1);
 
-  useEffect(() => {
-    if (!isTauri) return;
-    let unlisten: (() => void) | undefined;
-    let cancelled = false;
-    (async () => {
-      const { listen } = await import("@tauri-apps/api/event");
-      const handle = await listen<CapsulePayload>("capsule:state", (event) => {
-        const p = event.payload;
-        setCapsuleState(p.state);
-        setLevel(p.level ?? 0);
-        setMessage(p.message ?? undefined);
-        if (p.insertedChars != null) setInsertedChars(p.insertedChars);
-        setOperating(p.operating === true);
-      });
-      if (cancelled) handle();
-      else unlisten = handle;
-    })();
-    return () => {
-      cancelled = true;
-      if (unlisten) unlisten();
-    };
-  }, []);
+  useTauriEventListener<CapsulePayload>(
+    "capsule:state",
+    (event) => {
+      const p = event.payload;
+      setCapsuleState(p.state);
+      setLevel(p.level ?? 0);
+      setMessage(p.message ?? undefined);
+      if (p.insertedChars != null) setInsertedChars(p.insertedChars);
+      setOperating(p.operating === true);
+    },
+    { enabled: isTauri },
+  );
 
   useEffect(() => {
     const onFocus = () => setIsMainWindowFocused(true);
@@ -98,10 +89,10 @@ export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisi
   }
 
   const onCancel = () => {
-    void invokeOrMock<void>("cancel_dictation", undefined, () => undefined);
+    void cancelDictation();
   };
   const onConfirm = () => {
-    void invokeOrMock<void>("stop_dictation", undefined, () => undefined);
+    void stopDictation();
   };
 
   return (
