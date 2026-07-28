@@ -125,7 +125,7 @@ export { exportCustomLibrariesToFile, detectImportJsonFormat, importCustomLibrar
 export { getSettings, getDefaultStyleSystemPrompts, setSettings } from "./preferences";
 
 // ── Dictation ──
-export { startDictation, stopDictation, cancelDictation, handleWindowHotkeyEvent, repolish } from "./dictation";
+export { stopDictation, cancelDictation } from "./dictation";
 
 // ── Style packs ──
 export {

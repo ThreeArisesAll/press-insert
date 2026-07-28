@@ -29,7 +29,7 @@ fn handle_streaming_open_session<E: std::fmt::Display>(
     inner: &Arc<Inner>,
     session_id: SessionId,
     open_result: Result<(), E>,
-    cancel: impl Fn(),
+    cancel: impl FnOnce(),
     label: &str,
 ) -> Result<bool, String> {
     if let Err(e) = open_result {
@@ -135,91 +135,30 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Err(message);
     }
 
-    if is_bailian_provider(&active_asr) {
-        let asr = Arc::new(BailianRealtimeASR::new(read_bailian_credentials()));
-        let bridge = Arc::new(DeferredAsrBridge::new());
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = bridge.clone();
-        store_asr_for_session(
-            inner,
-            current_session_id,
-            ActiveAsr::Bailian(Arc::clone(&asr)),
-        );
-        start_recorder_for_starting(inner, current_session_id, &active_asr, consumer).await?;
+    let asr_start = build_asr_start(inner, &active_asr);
+    store_asr_for_session(inner, current_session_id, asr_start.active_asr());
+    start_recorder_for_starting(
+        inner,
+        current_session_id,
+        &active_asr,
+        asr_start.recorder_consumer(),
+    )
+    .await?;
 
+    if let Some(label) = asr_start.streaming_label() {
+        let open_result = asr_start.open_streaming_session("").await;
+        let asr_to_cancel = asr_start.active_asr();
         if !handle_streaming_open_session(
             inner,
             current_session_id,
-            asr.open_session().await,
-            || asr.cancel(),
-            "Bailian",
+            open_result,
+            move || cancel_active_asr(asr_to_cancel),
+            label,
         )? {
             return Ok(());
         }
-        let target: Arc<dyn crate::recorder::AudioConsumer> = asr;
-        let flushed_bytes = bridge.attach(target);
-        log::info!("[coord] Bailian ASR connected; flushed {flushed_bytes} deferred audio bytes");
-        finish_starting_session(inner, current_session_id).await;
-    } else if is_mimo_provider(&active_asr) {
-        let (api_key, base_url, model) = read_mimo_credentials();
-        let mimo = Arc::new(MimoBatchASR::new(api_key, base_url, model));
-        store_asr_for_session(
-            inner,
-            current_session_id,
-            ActiveAsr::Mimo(Arc::clone(&mimo)),
-        );
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = mimo;
-        start_recorder_and_enter_listening(inner, current_session_id, &active_asr, consumer)
-            .await?;
-    } else if is_whisper_compatible_provider(&active_asr) {
-        let (api_key, base_url, model) = read_whisper_credentials();
-        let whisper_prompt =
-            crate::asr::whisper::build_prompt_from_phrases(&enabled_phrases(inner));
-        let whisper = Arc::new(
-            WhisperBatchASR::new(
-                api_key,
-                base_url,
-                model,
-                whisper_prompt,
-                batch_asr_chunk_limit_ms(&active_asr),
-                whisper_supports_verbose_json(&active_asr),
-            )
-            .with_request_format(whisper_request_format(&active_asr)),
-        );
-        store_asr_for_session(
-            inner,
-            current_session_id,
-            ActiveAsr::Whisper(Arc::clone(&whisper)),
-        );
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = whisper;
-        start_recorder_and_enter_listening(inner, current_session_id, &active_asr, consumer)
-            .await?;
-    } else {
-        let hotwords = enabled_hotwords(inner);
-        let creds = read_volc_credentials();
-        let asr = Arc::new(VolcengineStreamingASR::new(creds, hotwords));
-        let bridge = Arc::new(DeferredAsrBridge::new());
-        let consumer: Arc<dyn crate::recorder::AudioConsumer> = bridge.clone();
-        store_asr_for_session(
-            inner,
-            current_session_id,
-            ActiveAsr::Volcengine(Arc::clone(&asr)),
-        );
-        start_recorder_for_starting(inner, current_session_id, &active_asr, consumer).await?;
-
-        if !handle_streaming_open_session(
-            inner,
-            current_session_id,
-            asr.open_session().await,
-            || asr.cancel(),
-            "ASR",
-        )? {
-            return Ok(());
-        }
-        let target: Arc<dyn crate::recorder::AudioConsumer> = asr;
-        let flushed_bytes = bridge.attach(target);
-        log::info!("[coord] ASR connected; flushed {flushed_bytes} deferred audio bytes");
-        finish_starting_session(inner, current_session_id).await;
     }
+    finish_starting_session(inner, current_session_id).await;
 
     Ok(())
 }
@@ -365,17 +304,6 @@ pub(crate) fn abort_recording_with_error(inner: &Arc<Inner>, message: String) {
         None,
     );
     schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
-}
-
-pub(crate) async fn start_recorder_and_enter_listening(
-    inner: &Arc<Inner>,
-    session_id: SessionId,
-    active_asr: &str,
-    consumer: Arc<dyn crate::recorder::AudioConsumer>,
-) -> Result<(), String> {
-    start_recorder_for_starting(inner, session_id, active_asr, consumer).await?;
-    finish_starting_session(inner, session_id).await;
-    Ok(())
 }
 
 pub(crate) async fn finish_starting_session(inner: &Arc<Inner>, session_id: SessionId) {

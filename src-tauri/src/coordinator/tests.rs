@@ -142,39 +142,6 @@ async fn begin_session_ignores_non_idle_phase() {
 }
 
 #[test]
-fn window_key_matcher_mirrors_windows_trigger_aliases() {
-    let cases = [
-        (HotkeyTrigger::RightControl, "Control", "ControlRight"),
-        (HotkeyTrigger::LeftControl, "Control", "ControlLeft"),
-        (HotkeyTrigger::RightOption, "Alt", "AltRight"),
-        (HotkeyTrigger::RightAlt, "AltGraph", "AltRight"),
-        (HotkeyTrigger::RightCommand, "Meta", "MetaRight"),
-        (HotkeyTrigger::LeftCommand, "Meta", "MetaLeft"),
-        (HotkeyTrigger::LeftOption, "Alt", "AltLeft"),
-        // Mirrors Windows trigger_to_vk_code aliases.
-        (HotkeyTrigger::Fn, "Control", "ControlRight"),
-    ];
-    for (trigger, key, code) in cases {
-        assert!(
-            window_key_matches_trigger(trigger, key, code),
-            "{trigger:?} should match {key}/{code}"
-        );
-    }
-
-    assert!(!window_key_matches_trigger(
-        HotkeyTrigger::RightControl,
-        "Control",
-        "ControlLeft"
-    ));
-    assert!(!window_key_matches_trigger(
-        HotkeyTrigger::LeftOption,
-        "Alt",
-        "AltRight"
-    ));
-    assert!(!window_key_matches_trigger(HotkeyTrigger::Fn, "Fn", "Fn"));
-}
-
-#[test]
 fn verbose_json_enabled_only_for_whisper_family() {
     // verbose_json + hallucination filtering only enabled for providers that return full Whisper metrics.
     assert!(whisper_supports_verbose_json("whisper"));
@@ -653,14 +620,6 @@ fn enabling_shortcut_recording_clears_dictation_hold_latch() {
         .hotkeys
         .hotkey_trigger_held
         .load(Ordering::SeqCst));
-}
-
-#[test]
-fn window_hotkey_fallback_is_disabled_when_no_explicit_fallback_is_advertised() {
-    assert_eq!(
-        window_hotkey_fallback_enabled(),
-        crate::types::HotkeyCapability::current().explicit_fallback_available
-    );
 }
 
 #[test]

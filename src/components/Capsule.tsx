@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { detectOS } from "../lib/detectOS";
 import { getCapsuleHostMetrics, getCapsulePillMetrics } from "../lib/capsuleLayout";
-import { invokeOrMock, isTauri } from "../api";
+import { cancelDictation, isTauri, stopDictation } from "../api";
+import { useTauriEventListener } from "../hooks/useTauriEventListener";
 import { useThemeSync } from "../store";
 import type { CapsulePayload, CapsuleState } from "../lib/types";
 import { Pill } from "./capsule/CapsulePill";
@@ -27,33 +28,23 @@ export function Capsule() {
   const [lastVisibleState, setLastVisibleState] = useState<CapsuleState>(INITIAL_VISIBLE_STATE);
   const hostMetrics = getCapsuleHostMetrics(os, translation);
 
-  useEffect(() => {
-    if (!isTauri) return;
-    let unlisten: (() => void) | undefined;
-    let cancelled = false;
-    (async () => {
-      const { listen } = await import("@tauri-apps/api/event");
-      const handle = await listen<CapsulePayload>("capsule:state", (event) => {
-        const p = event.payload;
-        if (!capsuleStateFirstLogged) {
-          capsuleStateFirstLogged = true;
-          console.info("[capsule] first capsule:state received in webview, state=", p.state);
-        }
-        setState(p.state);
-        setLevel(p.level ?? 0);
-        setMessage(p.message ?? undefined);
-        if (p.insertedChars != null) setInsertedChars(p.insertedChars);
-        setTranslation(p.translation === true);
-        setOperating(p.operating === true);
-      });
-      if (cancelled) handle();
-      else unlisten = handle;
-    })();
-    return () => {
-      cancelled = true;
-      if (unlisten) unlisten();
-    };
-  }, []);
+  useTauriEventListener<CapsulePayload>(
+    "capsule:state",
+    (event) => {
+      const p = event.payload;
+      if (!capsuleStateFirstLogged) {
+        capsuleStateFirstLogged = true;
+        console.info("[capsule] first capsule:state received in webview, state=", p.state);
+      }
+      setState(p.state);
+      setLevel(p.level ?? 0);
+      setMessage(p.message ?? undefined);
+      if (p.insertedChars != null) setInsertedChars(p.insertedChars);
+      setTranslation(p.translation === true);
+      setOperating(p.operating === true);
+    },
+    { enabled: isTauri },
+  );
 
   useEffect(() => {
     if (state !== "idle") {
@@ -71,11 +62,11 @@ export function Capsule() {
   }, [state]);
 
   const onCancel = () => {
-    void invokeOrMock<void>("cancel_dictation", undefined, () => undefined);
+    void cancelDictation();
   };
 
   const onConfirm = () => {
-    void invokeOrMock<void>("stop_dictation", undefined, () => undefined);
+    void stopDictation();
   };
 
   if (state === "idle" && !leaving) {

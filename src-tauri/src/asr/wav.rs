@@ -2,33 +2,31 @@
 
 /// Encode 16 kHz / mono / 16-bit little-endian PCM samples as a RIFF WAV file.
 pub fn encode_wav_16k_mono(samples: &[i16]) -> Vec<u8> {
-    let sample_rate: u32 = 16_000;
-    let num_channels: u16 = 1;
-    let bits_per_sample: u16 = 16;
-    let bytes_per_sample = bits_per_sample as u32 / 8;
-    let byte_rate = sample_rate * num_channels as u32 * bytes_per_sample;
-    let block_align = num_channels * (bits_per_sample / 8);
-    let data_size = samples.len() as u32 * bytes_per_sample;
-    let chunk_size = 36 + data_size;
-
+    let data_size = samples.len() as u32 * 2;
     let mut wav = Vec::with_capacity(44 + data_size as usize);
-    wav.extend_from_slice(b"RIFF");
-    wav.extend_from_slice(&chunk_size.to_le_bytes());
-    wav.extend_from_slice(b"WAVE");
-    wav.extend_from_slice(b"fmt ");
-    wav.extend_from_slice(&16u32.to_le_bytes());
-    wav.extend_from_slice(&1u16.to_le_bytes());
-    wav.extend_from_slice(&num_channels.to_le_bytes());
-    wav.extend_from_slice(&sample_rate.to_le_bytes());
-    wav.extend_from_slice(&byte_rate.to_le_bytes());
-    wav.extend_from_slice(&block_align.to_le_bytes());
-    wav.extend_from_slice(&bits_per_sample.to_le_bytes());
-    wav.extend_from_slice(b"data");
-    wav.extend_from_slice(&data_size.to_le_bytes());
+    wav.extend_from_slice(&wav_header_16k_mono(data_size));
     for sample in samples {
         wav.extend_from_slice(&sample.to_le_bytes());
     }
     wav
+}
+
+pub(crate) fn wav_header_16k_mono(data_size: u32) -> [u8; 44] {
+    let mut header = [0; 44];
+    header[0..4].copy_from_slice(b"RIFF");
+    header[4..8].copy_from_slice(&data_size.saturating_add(36).to_le_bytes());
+    header[8..12].copy_from_slice(b"WAVE");
+    header[12..16].copy_from_slice(b"fmt ");
+    header[16..20].copy_from_slice(&16u32.to_le_bytes());
+    header[20..22].copy_from_slice(&1u16.to_le_bytes());
+    header[22..24].copy_from_slice(&1u16.to_le_bytes());
+    header[24..28].copy_from_slice(&16_000u32.to_le_bytes());
+    header[28..32].copy_from_slice(&32_000u32.to_le_bytes());
+    header[32..34].copy_from_slice(&2u16.to_le_bytes());
+    header[34..36].copy_from_slice(&16u16.to_le_bytes());
+    header[36..40].copy_from_slice(b"data");
+    header[40..44].copy_from_slice(&data_size.to_le_bytes());
+    header
 }
 
 #[cfg(test)]

@@ -549,7 +549,7 @@ impl WavArchiver {
         }
         let mut file = std::fs::File::create(path)?;
         use std::io::Write;
-        file.write_all(&build_wav_header(0))?;
+        file.write_all(&crate::asr::wav::wav_header_16k_mono(0))?;
         Ok(Self {
             file,
             bytes_written: 0,
@@ -569,31 +569,12 @@ impl WavArchiver {
 impl Drop for WavArchiver {
     fn drop(&mut self) {
         use std::io::{Seek, SeekFrom, Write};
-        let header = build_wav_header(self.bytes_written);
+        let header = crate::asr::wav::wav_header_16k_mono(self.bytes_written);
         if self.file.seek(SeekFrom::Start(0)).is_ok() {
             let _ = self.file.write_all(&header);
             let _ = self.file.sync_all();
         }
     }
-}
-
-fn build_wav_header(data_size: u32) -> [u8; 44] {
-    let total_size = data_size.saturating_add(36);
-    let mut h = [0u8; 44];
-    h[0..4].copy_from_slice(b"RIFF");
-    h[4..8].copy_from_slice(&total_size.to_le_bytes());
-    h[8..12].copy_from_slice(b"WAVE");
-    h[12..16].copy_from_slice(b"fmt ");
-    h[16..20].copy_from_slice(&16u32.to_le_bytes());
-    h[20..22].copy_from_slice(&1u16.to_le_bytes());
-    h[22..24].copy_from_slice(&1u16.to_le_bytes());
-    h[24..28].copy_from_slice(&(TARGET_SAMPLE_RATE).to_le_bytes());
-    h[28..32].copy_from_slice(&(TARGET_SAMPLE_RATE * 2).to_le_bytes());
-    h[32..34].copy_from_slice(&2u16.to_le_bytes());
-    h[34..36].copy_from_slice(&16u16.to_le_bytes());
-    h[36..40].copy_from_slice(b"data");
-    h[40..44].copy_from_slice(&data_size.to_le_bytes());
-    h
 }
 
 #[cfg(test)]
