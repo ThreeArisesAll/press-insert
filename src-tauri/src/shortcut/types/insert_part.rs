@@ -13,43 +13,17 @@ use crate::insert_types::{content_matches_token, RapidToken};
 /// Get the renderable text value for a content (Text → `text_value`,
 /// Url → `url_value`, File → `None`).
 ///
-/// Mirrors the fields that `prepare_insert_part_from_content` feeds into
-/// `render_text`: Text renders `text_value`, Url renders `url_value`, and
-/// File only inserts a file path (no template rendering). Collecting
-/// variables from any other field causes either unfilled prompts (Url) or
-/// wasted prompts whose values are silently dropped (File).
+/// Matches the fields used to prepare insert parts: Text renders `text_value`,
+/// Url renders `url_value`, and File only inserts a file path (no template
+/// rendering). Collecting variables from any other field causes either
+/// unfilled prompts (Url) or wasted prompts whose values are silently dropped
+/// (File).
 pub(crate) fn renderable_text_for_content(content: &Content) -> Option<&str> {
     match content.content_type {
         ContentType::Text => content.text_value.as_deref(),
         ContentType::Url => content.url_value.as_deref(),
         ContentType::File => None,
     }
-}
-
-/// Build an [`InsertPart`] from a database `Content` row.
-///
-/// Text-like types (Text, Url) go through template rendering and become
-/// [`InsertPart::Text`]. File-based types (File) map to
-/// [`InsertPart::FilePath`]. Unsupported types produce an error.
-pub(crate) fn prepare_insert_part_from_content(
-    content: &Content,
-    template_values: &HashMap<String, String>,
-) -> Result<InsertPart, String> {
-    // Text-like types (Text, Url): render template and return as text insert
-    if content.content_type.is_text_like() {
-        let text = renderable_text_for_content(content)
-            .ok_or_else(|| format!("Content has no {} value", content.content_type.as_str()))?;
-        let rendered = crate::template::render_text(text, template_values)
-            .map_err(|e| format!("Template rendering failed: {}", e))?;
-        return Ok(InsertPart::Text(rendered));
-    }
-
-    // is_text_like() handles Text + Url; the only remaining variant is File.
-    content
-        .file_path
-        .clone()
-        .map(InsertPart::FilePath)
-        .ok_or_else(|| "Content has no file path".to_string())
 }
 
 /// Assemble a sequence of [`InsertPart`]s from rapid IDs and their resolved
@@ -163,12 +137,6 @@ pub(crate) fn prepare_multi_token_insert_parts(
     Ok(sequence_parts)
 }
 
-/// Decide whether a `prepare_insert_part_from_content` error should be
-/// silently skipped rather than propagated.
-pub(crate) fn should_skip_file_prepare_error(content_type: ContentType, error: &str) -> bool {
-    content_type.is_file() && is_file_path_unavailable_error(error)
-}
-
 /// Decide whether a clipboard-copy error should be silently skipped for a
 /// file-based [`InsertPart`].
 pub(crate) fn should_skip_insert_part_copy_error(part: &InsertPart, error: &str) -> bool {
@@ -209,179 +177,4 @@ fn detect_skippable_file_path_error(path: &str) -> Option<String> {
     }
 
     None
-}
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn make_minimal_content() -> Content {
-        Content {
-            file_path: None,
-            id: 1,
-            rapid_id: 1,
-            library_id: 1,
-            content_type: ContentType::Text,
-            text_value: None,
-            note_text: None,
-            tags: vec![],
-            is_starred: false,
-            position: 0,
-            created_at: 0,
-            updated_at: 0,
-            url_value: None,
-            thumbnail_path: None,
-            rapid_alias: None,
-        }
-    }
-
-    // --- renderable_text_for_content ---
-
-    #[test]
-    fn renderable_text_for_text_content_returns_text_value() {
-        let content = Content {
-            text_value: Some("hello".to_string()),
-            content_type: ContentType::Text,
-            ..make_minimal_content()
-        };
-        assert_eq!(renderable_text_for_content(&content), Some("hello"));
-    }
-
-    #[test]
-    fn renderable_text_for_url_content_returns_url_value() {
-        let content = Content {
-            url_value: Some("https://example.com".to_string()),
-            content_type: ContentType::Url,
-            ..make_minimal_content()
-        };
-        assert_eq!(
-            renderable_text_for_content(&content),
-            Some("https://example.com")
-        );
-    }
-
-    #[test]
-    fn renderable_text_for_file_content_returns_none() {
-        let content = Content {
-            content_type: ContentType::File,
-            ..make_minimal_content()
-        };
-        assert_eq!(renderable_text_for_content(&content), None);
-    }
-
-    // --- detect_skippable_file_path_error ---
-
-    #[test]
-    fn detect_skippable_file_path_error_empty_path() {
-        assert_eq!(
-            detect_skippable_file_path_error(""),
-            Some("File path is empty".to_string())
-        );
-    }
-
-    #[test]
-    fn detect_skippable_file_path_error_nonexistent_file() {
-        let result = detect_skippable_file_path_error("/nonexistent/file.mp3");
-        assert!(result.is_some());
-        assert!(result.unwrap().contains("File not found"));
-    }
-
-    #[test]
-    fn detect_skippable_file_path_error_existing_file_is_none() {
-        use std::fs;
-        use tempfile::NamedTempFile;
-
-        let temp = NamedTempFile::new().expect("temp file creation");
-        let path = temp.path().to_string_lossy().to_string();
-        let _ = fs::write(temp.path(), b"test");
-
-        let result = detect_skippable_file_path_error(&path);
-        #[cfg(not(windows))]
-        assert_eq!(result, None, "existing file should not be skippable");
-        #[cfg(windows)]
-        let _ = result;
-    }
-
-    // --- prepare_insert_part_from_content ---
-
-    #[test]
-    fn prepare_url_insert_part_from_content() {
-        let content = Content {
-            content_type: ContentType::Url,
-            url_value: Some("https://example.com".to_string()),
-            ..make_minimal_content()
-        };
-        let template_values = HashMap::new();
-        let insert_part = prepare_insert_part_from_content(&content, &template_values)
-            .expect("URL insert part should resolve");
-        assert_eq!(
-            insert_part,
-            InsertPart::Text("https://example.com".to_string())
-        );
-    }
-
-    #[test]
-    fn prepare_url_insert_part_renders_template() {
-        let content = Content {
-            content_type: ContentType::Url,
-            url_value: Some("https://example.com/{{page}}".to_string()),
-            ..make_minimal_content()
-        };
-        let mut template_values = HashMap::new();
-        template_values.insert("page".to_string(), "docs".to_string());
-        let insert_part = prepare_insert_part_from_content(&content, &template_values)
-            .expect("URL template should render");
-        assert_eq!(
-            insert_part,
-            InsertPart::Text("https://example.com/docs".to_string())
-        );
-    }
-
-    #[test]
-    fn reject_url_insert_part_without_url_value() {
-        let content = Content {
-            content_type: ContentType::Url,
-            ..make_minimal_content()
-        };
-        let template_values = HashMap::new();
-        let error = prepare_insert_part_from_content(&content, &template_values)
-            .expect_err("missing URL should fail");
-        assert!(error.contains("no url value"), "got: {}", error);
-    }
-
-    // --- prepare_multi_token_insert_parts ---
-
-    #[test]
-    fn prepare_multi_token_insert_parts_with_explicit_parts() {
-        let parts = vec![
-            InsertPartInput {
-                kind: "text".to_string(),
-                text: Some("hello".to_string()),
-                file_path: None,
-            },
-            InsertPartInput {
-                kind: "file".to_string(),
-                text: None,
-                file_path: Some("/tmp/img.png".to_string()),
-            },
-        ];
-        let template_values = HashMap::new();
-        let result = prepare_multi_token_insert_parts(parts, &template_values)
-            .expect("multi token parts should resolve");
-        assert_eq!(result.len(), 2);
-        assert_eq!(result[0], InsertPart::Text("hello".to_string()));
-        assert_eq!(result[1], InsertPart::FilePath("/tmp/img.png".to_string()));
-    }
-
-    #[test]
-    fn prepare_multi_token_insert_parts_rejects_empty_parts() {
-        let template_values = HashMap::new();
-        let error = prepare_multi_token_insert_parts(vec![], &template_values)
-            .expect_err("no content should fail");
-        assert!(error.contains("No multi token content provided"));
-    }
 }

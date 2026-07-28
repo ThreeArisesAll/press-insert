@@ -1,7 +1,4 @@
 use super::{collect_direct_insert_template_variables, DirectInsertError};
-use crate::insert_session::{
-    derive_insert_target_identity, InsertTargetIdentity, InsertTargetStrength,
-};
 use crate::insert_types::{InsertPart, RapidToken};
 use crate::shortcut::types::prepare_insert_parts_from_contents;
 use std::cell::RefCell;
@@ -445,32 +442,6 @@ fn collect_direct_insert_template_variables_ignores_file_text_value() {
 }
 
 #[test]
-fn derive_direct_insert_target_rejects_blank_tokens() {
-    assert_eq!(
-        derive_insert_target_identity(Some("   "), "focus", InsertTargetStrength::Strong),
-        None
-    );
-    assert_eq!(
-        derive_insert_target_identity(None, "focus", InsertTargetStrength::Strong),
-        None
-    );
-}
-
-#[test]
-fn derive_direct_insert_target_preserves_strong_strength() {
-    let target =
-        derive_insert_target_identity(Some("0x123"), "focus", InsertTargetStrength::Strong)
-            .expect("target should exist");
-    assert_eq!(
-        target,
-        InsertTargetIdentity {
-            key: "focus:0x123".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }
-    );
-}
-
-#[test]
 fn pending_template_job_store_insert_remove_cancel() {
     use crate::pi_trigger::template::PendingTemplateJobStore;
 
@@ -478,10 +449,6 @@ fn pending_template_job_store_insert_remove_cancel() {
 
     let job = super::PendingTemplateJob {
         tokens: vec![RapidToken::Id(42)],
-        target: Some(InsertTargetIdentity {
-            key: "focus:test".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
         target_application: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {
@@ -549,7 +516,6 @@ fn restore_focus_and_backspace_skips_backspace_when_target_app_unreachable() {
         process_name: None,
         window_handle: Some("bundle:com.pressinsert.nonexistent.test.app".to_string()),
         focus_handle: None,
-        window_id: None,
     };
 
     let backspace_called = RefCell::new(false);
@@ -578,10 +544,9 @@ fn restore_focus_and_backspace_skips_backspace_when_target_app_unreachable() {
 fn peek_pending_requests_returns_all_jobs_without_removing() {
     let store = PendingTemplateJobStore::new();
 
-    // Insert two jobs with different variables.
+    // Insert one job with template variables.
     let job1 = super::PendingTemplateJob {
         tokens: vec![RapidToken::Id(1)],
-        target: None,
         target_application: None,
         capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
         lookup_context: super::DirectInsertLookupContext {

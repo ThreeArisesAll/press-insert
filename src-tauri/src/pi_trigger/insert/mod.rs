@@ -13,8 +13,7 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager, Runtime};
 
 use crate::insert_session::{
-    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, InsertTargetIdentity,
-    ShortcutGlobalState,
+    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
 };
 
 use super::emit_direct_insert_cleared_event;
@@ -43,8 +42,6 @@ pub struct DirectInsertLookupContext {
 #[derive(Debug)]
 pub struct PendingTemplateJob {
     pub tokens: Vec<RapidToken>,
-    /// Snapshot of the focus target at trigger time, for Phase 2 re-validation.
-    pub target: Option<InsertTargetIdentity>,
     /// Snapshot of the foreground window at trigger time.
     ///
     /// Phase 2 passes this immutable snapshot directly to
@@ -236,7 +233,6 @@ pub fn execute_trigger_job<R, B>(
     app_handle: &AppHandle<R>,
     tokens: &[RapidToken],
     token_length: usize,
-    target: Option<InsertTargetIdentity>,
     target_application: Option<ForegroundWindowInfo>,
     simulate_backspace: B,
 ) -> Result<(), DirectInsertError>
@@ -252,12 +248,9 @@ where
     // Async: moved into PendingTemplateJob, drops on consume/evict/cancel.
     let _capture_guard = crate::pi_trigger::InputCaptureSuspendGuard::new();
 
-    let _session_guard = InsertSessionGuard::new(
-        shortcut_state.inner(),
-        InsertSessionOwner::DirectInsert,
-        target.clone(),
-    )
-    .map_err(DirectInsertError::Other)?;
+    let _session_guard =
+        InsertSessionGuard::new(shortcut_state.inner(), InsertSessionOwner::DirectInsert)
+            .map_err(DirectInsertError::Other)?;
 
     // NOTE: `begin_clipboard_prepare()` is intentionally NOT called here.
     // The shared lookup/validation/variable-collection steps below do not
@@ -298,7 +291,6 @@ where
             token_length,
             &simulate_backspace,
             _session_guard,
-            &target,
             target_application.as_ref(),
         );
     }
@@ -330,7 +322,6 @@ where
 
     let pending_job = PendingTemplateJob {
         tokens: tokens.to_vec(),
-        target: target.clone(),
         target_application,
         lookup_context,
         request_id: request_id.clone(),
@@ -422,24 +413,24 @@ fn execute_paste_and_emit<R: Runtime>(
 /// clipboard if the foreground window has changed.
 #[cfg(windows)]
 fn check_windows_focus_drift<R: Runtime>(
-    target: &InsertTargetIdentity,
+    target_application: &ForegroundWindowInfo,
     clipboard_guard: &mut crate::shortcut::ClipboardMonitoringPauseGuard<R>,
     label: &str,
 ) -> Result<(), DirectInsertError> {
-    if let Some(hwnd_str) = target.key.strip_prefix("focus:") {
-        if let Ok(expected_hwnd) = hwnd_str.parse::<isize>() {
-            if !crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
-                clipboard_guard.restore_clipboard();
-                tracing::warn!(
-                    target = %target.key,
-                    "[pi_trigger] {}: aborting — focus drifted",
-                    label
-                );
-                return Err(DirectInsertError::FocusDrift);
+    if let Some(handle) = target_application.window_handle.as_deref() {
+        if let Ok(expected_hwnd) = isize::from_str_radix(handle.trim_start_matches("0x"), 16) {
+            if crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
+                return Ok(());
             }
         }
     }
-    Ok(())
+    clipboard_guard.restore_clipboard();
+    tracing::warn!(
+        target = ?target_application.window_handle,
+        "[pi_trigger] {}: aborting — focus drifted",
+        label
+    );
+    Err(DirectInsertError::FocusDrift)
 }
 
 /// Synchronous insert path for triggers without template variables.
@@ -454,7 +445,6 @@ fn execute_trigger_job_sync<R, B>(
     token_length: usize,
     simulate_backspace: &B,
     _session_guard: InsertSessionGuard<'_>,
-    #[cfg_attr(not(windows), allow(unused_variables))] target: &Option<InsertTargetIdentity>,
     target_application: Option<&ForegroundWindowInfo>,
 ) -> Result<(), DirectInsertError>
 where
@@ -490,9 +480,7 @@ where
     }
 
     // Fail-closed on Windows sync path: verify the foreground window still
-    // matches the trigger-time target. target.key is always "focus:<isize>"
-    // (from derive_insert_target_identity with focus prefix), so strip_prefix
-    // succeed — the only reachable abort path is FocusDrift.
+    // matches the trigger-time target.
     //
     // This check is an early-out optimization: it fails fast before the paste
     // attempt and restores the clipboard guard, avoiding a wasted paste cycle.
@@ -502,8 +490,8 @@ where
     // entirely when focus is already wrong.
     #[cfg(windows)]
     {
-        if let Some(target) = target {
-            check_windows_focus_drift(target, &mut _clipboard_guard, "sync path")?;
+        if let Some(target_application) = target_application {
+            check_windows_focus_drift(target_application, &mut _clipboard_guard, "sync path")?;
         }
     }
 
@@ -537,30 +525,13 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // ── Re-acquire session lock ──
     // The session was released at the end of Phase 1. Another insert may have
     // acquired it in the meantime. If so, we must abort.
-    let _session_guard = match InsertSessionGuard::new(
-        shortcut_state.inner(),
-        InsertSessionOwner::DirectInsert,
-        pending_job.target.clone(),
-    ) {
-        Ok(guard) => guard,
-        Err(e) => {
-            return Err(DirectInsertError::Other(e));
-        }
-    };
-
-    // ── Re-validate focus ──
-    // The user may have switched windows during template input. The
-    // InsertSessionGuard already checked the target identity.
-    //
-    // On macOS, re-validate using the per-job `target` stored in
-    // `PendingTemplateJob`. This is preferable to reading from
-    // `target_application` (a shared mutable state that may have been overwritten
-    // by a concurrent insert flow during the Phase 1 → Phase 2 gap).
-    //
-    // The target key may contain a window-level focus_handle
-    // (`focus:bundle:com.example#wid:<u32>`) when the window ID was resolved
-    // at trigger time, or an app-level window_handle
-    // (`focus:bundle:com.example`) as a fallback.
+    let _session_guard =
+        match InsertSessionGuard::new(shortcut_state.inner(), InsertSessionOwner::DirectInsert) {
+            Ok(guard) => guard,
+            Err(e) => {
+                return Err(DirectInsertError::Other(e));
+            }
+        };
 
     // ── Build parts ──
     // Determine if the paste target is a terminal so that template variable
@@ -573,9 +544,10 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     // to sanitize terminal input could allow command injection.
     #[cfg(target_os = "macos")]
     let target_is_terminal = pending_job
-        .target
+        .target_application
         .as_ref()
-        .map(|t| crate::shortcut::foreground::is_terminal_target(Some(&t.key)))
+        .and_then(|target| target.window_handle.as_deref())
+        .map(|handle| crate::shortcut::foreground::is_terminal_target(Some(handle)))
         .unwrap_or(true);
     // Windows window handles (HWND) don't carry the executable name, so
     // is_terminal_target always returns false. Use is_foreground_terminal_app
@@ -599,9 +571,8 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     let mut _clipboard_guard =
         crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
 
-    // Re-verify focus immediately before paste. The user may have switched
-    // windows during the time between the initial focus validation above and
-    // the actual paste (building parts, pausing clipboard monitor, etc.).
+    // Verify the immutable trigger-time target immediately before paste. The
+    // user may have switched windows while entering template values.
     //
     // This check is an early-out optimization: it fails fast and restores
     // the clipboard guard before any paste attempt. `paste_sequence_part`'s
@@ -626,14 +597,12 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
 
     // Windows: verify the foreground window still matches the trigger-time
     // target. Mirrors the sync path's pre-paste FocusDrift check (see
-    // `execute_trigger_job_sync`). The per-job `target` key is always
-    // `focus:<isize>` (from `derive_insert_target_identity` with focus prefix),
-    // and parse always succeed — the only reachable abort path is
-    // FocusDrift when the user Alt-Tabs during the template dialog.
+    // `execute_trigger_job_sync`). FocusDrift is returned when the user
+    // Alt-Tabs during the template dialog.
     #[cfg(windows)]
     {
-        if let Some(ref target) = pending_job.target {
-            check_windows_focus_drift(target, &mut _clipboard_guard, "Phase 2")?;
+        if let Some(ref target_application) = pending_job.target_application {
+            check_windows_focus_drift(target_application, &mut _clipboard_guard, "Phase 2")?;
         }
     }
 

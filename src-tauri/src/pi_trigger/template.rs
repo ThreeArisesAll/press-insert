@@ -25,7 +25,6 @@
 //! webview cannot enumerate or guess a valid `request_id` to forge an IPC
 //! `resolve` call.
 
-use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -48,7 +47,7 @@ pub(crate) const PENDING_TEMPLATE_JOB_TTL: Duration = Duration::from_secs(300);
 /// (triggered by `resolve_pi_direct_insert_template_values`) removes and
 /// consumes it.
 pub struct PendingTemplateJobStore {
-    jobs: Mutex<HashMap<String, PendingTemplateJob>>,
+    job: Mutex<Option<PendingTemplateJob>>,
     ttl: Duration,
 }
 
@@ -60,7 +59,7 @@ impl PendingTemplateJobStore {
     /// Create a store with a custom TTL (for testing).
     pub(crate) fn with_ttl(ttl: Duration) -> Self {
         Self {
-            jobs: Mutex::new(HashMap::new()),
+            job: Mutex::new(None),
             ttl,
         }
     }
@@ -70,15 +69,11 @@ impl PendingTemplateJobStore {
     /// A new trigger terminates any pending job — the old job's
     /// `capture_guard` drops, automatically resuming keyboard capture.
     pub fn insert(&self, job: PendingTemplateJob) {
-        let mut jobs = self.jobs.lock().unwrap_or_else(|e| e.into_inner());
-        if !jobs.is_empty() {
-            tracing::info!(
-                count = jobs.len(),
-                "Evicting stale pending template jobs on new trigger"
-            );
-            jobs.clear();
+        let mut pending = self.job.lock().unwrap_or_else(|e| e.into_inner());
+        if pending.is_some() {
+            tracing::info!("Evicting stale pending template job on new trigger");
         }
-        jobs.insert(job.request_id.clone(), job);
+        *pending = Some(job);
     }
 
     /// Remove and return a pending job by `request_id`.
@@ -86,13 +81,17 @@ impl PendingTemplateJobStore {
     /// Returns `None` if the job doesn't exist or has expired (TTL-based
     /// lazy eviction runs before the lookup).
     pub fn remove(&self, request_id: &str) -> Result<Option<PendingTemplateJob>, String> {
-        let mut jobs = self
-            .jobs
+        let mut pending = self
+            .job
             .lock()
             .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
 
-        evict_expired(&mut jobs, self.ttl);
-        Ok(jobs.remove(request_id))
+        evict_expired(&mut pending, self.ttl);
+        if pending.as_ref().map(|job| job.request_id.as_str()) == Some(request_id) {
+            Ok(pending.take())
+        } else {
+            Ok(None)
+        }
     }
 
     /// Return all pending requests **without removing them** from the store.
@@ -105,14 +104,14 @@ impl PendingTemplateJobStore {
     ///
     /// Expired jobs are evicted before returning.
     pub fn peek_pending_requests(&self) -> Result<Vec<DirectInsertTemplateValuesRequest>, String> {
-        let mut jobs = self
-            .jobs
+        let mut pending = self
+            .job
             .lock()
             .map_err(|e| format!("Failed to lock pending template jobs: {}", e))?;
 
-        evict_expired(&mut jobs, self.ttl);
-        Ok(jobs
-            .values()
+        evict_expired(&mut pending, self.ttl);
+        Ok(pending
+            .iter()
             .map(|job| DirectInsertTemplateValuesRequest {
                 request_id: job.request_id.clone(),
                 variables: job.variables.clone(),
@@ -126,12 +125,13 @@ impl PendingTemplateJobStore {
 /// Dropping an evicted job triggers `InputCaptureSuspendGuard::drop`,
 /// decrementing the capture suspend count and resuming capture when the
 /// count reaches zero.
-fn evict_expired(jobs: &mut HashMap<String, PendingTemplateJob>, ttl: Duration) {
-    let before = jobs.len();
-    jobs.retain(|_, job| job.created_at.elapsed() < ttl);
-    let evicted = before - jobs.len();
-    if evicted > 0 {
-        tracing::info!(evicted, "Evicted expired pending template jobs");
+fn evict_expired(pending: &mut Option<PendingTemplateJob>, ttl: Duration) {
+    if pending
+        .as_ref()
+        .is_some_and(|job| job.created_at.elapsed() >= ttl)
+    {
+        *pending = None;
+        tracing::info!("Evicted expired pending template job");
     }
 }
 
@@ -178,7 +178,6 @@ mod tests {
     fn make_test_job(request_id: &str) -> PendingTemplateJob {
         PendingTemplateJob {
             tokens: vec![],
-            target: None,
             target_application: None,
             lookup_context: DirectInsertLookupContext {
                 contents: vec![],

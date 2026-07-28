@@ -542,7 +542,6 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
             process_name: Some(format!("PID: {}", snapshot.process_id)),
             window_handle,
             focus_handle,
-            window_id: snapshot.window_id,
         }
     } else {
         ForegroundWindowInfo {
@@ -550,7 +549,6 @@ pub fn get_foreground_window_info_internal() -> ForegroundWindowInfo {
             process_name: None,
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         }
     }
 }

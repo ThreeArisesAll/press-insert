@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { Content } from "../../types";
 import { executeOrderedContentInsert, resolveOrderedSelectionMiddleClickInsert } from "../../utils/insertExecution";
-import { playSound } from "../../utils/sound";
 
 export interface UseMiddleClickInsertInput {
   scope: "content-list" | "search-results";
@@ -42,10 +41,7 @@ export function useMiddleClickInsert(input: UseMiddleClickInsertInput): UseMiddl
           (selectedId) => contentById.get(selectedId) ?? null,
         );
 
-        const result = await executeOrderedContentInsert(orderedContents.length > 0 ? orderedContents : [content]);
-        if (result?.success) {
-          playSound("/sounds/success-2.mp3");
-        }
+        await executeOrderedContentInsert(orderedContents.length > 0 ? orderedContents : [content]);
       } catch (error) {
         console.error(`[${scope}] Middle click insert failed:`, error);
       }

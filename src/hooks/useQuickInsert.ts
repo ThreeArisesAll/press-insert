@@ -106,10 +106,7 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
     setInputBuffer("");
 
     try {
-      const result = await executeOrderedContentInsert(orderedContents);
-      if (result?.success) {
-        playSound("/sounds/success-2.mp3");
-      }
+      await executeOrderedContentInsert(orderedContents);
     } catch (err) {
       console.error("[useQuickInsert] Failed to insert content:", err);
       callbacksRef.current?.onInsertError?.(err);

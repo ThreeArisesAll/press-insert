@@ -31,7 +31,6 @@ import {
 } from "../../api";
 import { sortContentsForDisplay, resolveSwapSourceStarred } from "../../utils/contentReorder";
 import { executeOrderedContentInsert } from "../../utils/insertExecution";
-import { playSound } from "../../utils/sound";
 import { resolveOrderedSelectionActionContentIds } from "../../utils/actionTargets";
 import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
@@ -275,10 +274,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       const orderedContents = targetContentIds.map((id) => contentByIdRef.current.get(id) ?? null);
 
       try {
-        const result = await executeOrderedContentInsert(orderedContents);
-        if (result?.success) {
-          playSound("/sounds/success-2.mp3");
-        }
+        await executeOrderedContentInsert(orderedContents);
       } catch (error) {
         console.error("[ContentList] Context menu insert failed:", error);
       }

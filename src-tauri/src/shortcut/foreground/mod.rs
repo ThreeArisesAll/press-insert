@@ -74,8 +74,8 @@ pub(crate) fn update_target_application_from_observed(
         .lock()
         .context("Failed to lock insert session")?
         .as_ref()
-        .map(|session| session.owner == crate::insert_session::InsertSessionOwner::DirectInsert)
-        .unwrap_or(false);
+        .copied()
+        == Some(crate::insert_session::InsertSessionOwner::DirectInsert);
     let mut target_application_guard = state
         .target_application
         .lock()
@@ -252,7 +252,7 @@ pub(crate) fn is_terminal_target(target_key: Option<&str>) -> bool {
     };
 
     // Strip "focus:" prefix if present (target key format used by
-    // PendingTemplateJob and InsertTargetIdentity).
+    // PendingTemplateJob).
     let handle = key.strip_prefix("focus:").unwrap_or(key);
 
     #[cfg(target_os = "macos")]
@@ -301,7 +301,6 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
         assert!(
             is_foreground_window_owned_by_app(&info),
@@ -316,7 +315,6 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
         assert!(
             is_foreground_window_owned_by_app(&info),
@@ -331,7 +329,6 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
         assert!(
             !is_foreground_window_owned_by_app(&info),
@@ -351,7 +348,6 @@ mod tests {
             process_name: Some(format!("PID: {external_pid}")),
             window_handle: Some("external-handle".to_string()),
             focus_handle: None,
-            window_id: None,
         };
         assert!(
             !is_foreground_window_owned_by_app(&info),
@@ -366,7 +362,6 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
         assert!(
             !is_foreground_window_owned_by_app(&info),
@@ -396,7 +391,6 @@ mod tests {
             process_name: Some("com.test.app".to_string()),
             window_handle: Some("bundle:com.test.app".to_string()),
             focus_handle: None,
-            window_id: None,
         };
         *state
             .target_application
@@ -426,7 +420,6 @@ mod tests {
             process_name: Some("com.apple.Safari".to_string()),
             window_handle: Some("bundle:com.apple.Safari".to_string()),
             focus_handle: None,
-            window_id: None,
         };
 
         let result = update_target_application_from_observed(&state, external.clone(), "[test]")
@@ -449,14 +442,12 @@ mod tests {
             process_name: Some("com.apple.Safari".to_string()),
             window_handle: Some("bundle:com.apple.Safari".to_string()),
             focus_handle: None,
-            window_id: None,
         };
         let app_window = ForegroundWindowInfo {
             window_title: Some("PressInsert".to_string()),
             process_name: None,
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
 
         update_target_application_from_observed(&state, external.clone(), "[test]")
@@ -478,7 +469,6 @@ mod tests {
             process_name: None,
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
 
         let result = update_target_application_from_observed(&state, app_window.clone(), "[test]")
@@ -501,21 +491,18 @@ mod tests {
             process_name: Some("example.first".to_string()),
             window_handle: Some("bundle:example.first".to_string()),
             focus_handle: None,
-            window_id: None,
         };
         let app_window = ForegroundWindowInfo {
             window_title: Some("PressInsert".to_string()),
             process_name: Some(format!("PID: {}", std::process::id())),
             window_handle: Some("bundle:com.press-insert.desktop".to_string()),
             focus_handle: None,
-            window_id: None,
         };
         let second_external = ForegroundWindowInfo {
             window_title: Some("Second editor".to_string()),
             process_name: Some("example.second".to_string()),
             window_handle: Some("bundle:example.second".to_string()),
             focus_handle: None,
-            window_id: None,
         };
 
         update_target_application_from_observed(&state, first_external, "[test]")
@@ -541,14 +528,12 @@ mod tests {
             process_name: Some("example.editor".to_string()),
             window_handle: Some("bundle:example.editor".to_string()),
             focus_handle: None,
-            window_id: None,
         };
         let incomplete = ForegroundWindowInfo {
             window_title: Some("Transient foreground".to_string()),
             process_name: None,
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
 
         update_target_application_from_observed(&state, external.clone(), "[test]")
@@ -572,17 +557,15 @@ mod tests {
             process_name: Some("example.trigger".to_string()),
             window_handle: Some("bundle:example.trigger".to_string()),
             focus_handle: None,
-            window_id: None,
         };
         let later_external = ForegroundWindowInfo {
             window_title: Some("Later editor".to_string()),
             process_name: Some("example.later".to_string()),
             window_handle: Some("bundle:example.later".to_string()),
             focus_handle: None,
-            window_id: None,
         };
         state.set_target_application(Some(trigger_target.clone()));
-        begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert, None)
+        begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
             .expect("Direct Insert session should begin");
 
         update_target_application_from_observed(&state, later_external.clone(), "[test]")
@@ -614,14 +597,12 @@ mod tests {
             process_name: Some("editor".to_string()),
             window_handle: None,
             focus_handle: Some("focus-only-handle".to_string()),
-            window_id: None,
         };
         let app_owned = ForegroundWindowInfo {
             window_title: Some("PressInsert".to_string()),
             process_name: Some(format!("PID: {}", std::process::id())),
             window_handle: Some("bundle:com.press-insert.desktop".to_string()),
             focus_handle: None,
-            window_id: None,
         };
 
         assert_eq!(
@@ -645,7 +626,6 @@ mod tests {
             process_name: Some("example.editor".to_string()),
             window_handle: Some("bundle:example.editor".to_string()),
             focus_handle: None,
-            window_id: None,
         };
 
         assert_eq!(

@@ -96,7 +96,7 @@ describe("useQuickInsertKeyHandler", () => {
     mockInvoke.mockRejectedValue(new Error("Paste simulation failed"));
     const onError = vi.fn();
 
-    renderHook(() => useQuickInsertKeyHandler({ onError }));
+    renderHook(() => useQuickInsertKeyHandler(onError));
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 

@@ -9,14 +9,6 @@ export interface ContentPositionUpdateItem {
   position: number;
 }
 
-export interface ForegroundWindowInfo {
-  window_title: string | null;
-  process_name: string | null;
-  window_handle: string | null;
-  focus_handle: string | null;
-  window_id: number | null;
-}
-
 export interface FocusAnchorRect {
   x: number;
   y: number;

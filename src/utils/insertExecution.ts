@@ -5,6 +5,7 @@ import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder, isFileContent } from "./contentType";
 import { joinMultiTokenTextParts } from "./multiTokenInsertText";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues, resolveTemplateValuesForText } from "./templateInsert";
+import { playSound } from "./sound";
 
 export interface OrderedContentInsertPayload {
   text: string;
@@ -136,7 +137,11 @@ export async function executeOrderedContentInsert(
   }
 
   const payload = buildOrderedContentInsertPayload(orderedContents);
-  return executeOrderedInsertPayload(payload);
+  const result = await executeOrderedInsertPayload(payload);
+  if (result?.success) {
+    playSound("/sounds/success-2.mp3");
+  }
+  return result;
 }
 
 export function resolveOrderedSelectionMiddleClickInsert(

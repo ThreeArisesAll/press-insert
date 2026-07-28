@@ -141,25 +141,6 @@ export type WindowBehavior = "normal" | "minimize" | "always-on-top";
 export type InputMode = "normal" | "locate";
 
 /**
- * Foreground window info
- */
-export interface ForegroundWindowInfo {
-  window_title: string | null;
-  process_name: string | null;
-  window_handle: string | null;
-  focus_handle: string | null;
-  window_id: number | null;
-}
-
-/**
- * Copy paste result
- */
-export interface CopyPasteResult {
-  success: boolean;
-  message: string;
-}
-
-/**
  * Quick insert state
  */
 export type QuickInsertState = "hidden" | "showing" | "visible" | "hiding";

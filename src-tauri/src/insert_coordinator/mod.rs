@@ -1,33 +1,16 @@
 //! Insert flow coordinator — session and window state for the insert pipeline.
 
-#[cfg(test)]
-mod tests;
-
 use std::sync::Mutex;
 
-use crate::insert_session::{
-    clear_insert_session, ForegroundWindowInfo, InsertSession, InsertSessionOwner,
-};
-use crate::shortcut::clipboard_ops::ClipboardMonitoringPauseGuard;
-use crate::shortcut::insert_flow::{
-    begin_main_window_insert_guard, execute_insert_sequence, log_stage_timing,
-    prepare_main_window_insert,
-};
-use crate::shortcut::types::{
-    get_insert_flow_thresholds, prepare_insert_part_from_content, should_skip_file_prepare_error,
-    CopyPasteResult, InsertFlowKind,
-};
-use tauri::AppHandle;
+use crate::insert_session::{clear_insert_session, ForegroundWindowInfo, InsertSessionOwner};
 
 /// Global state for the insert pipeline — session, window, and previous-window
 /// tracking. Registered as a Tauri managed state.
 pub struct ShortcutGlobalState {
     /// Active insert session (if any).
-    pub(crate) active_insert_session: Mutex<Option<InsertSession>>,
+    pub(crate) active_insert_session: Mutex<Option<InsertSessionOwner>>,
     /// Previously focused window (paste target).
     pub(crate) target_application: Mutex<Option<ForegroundWindowInfo>>,
-    /// Whether the main window is currently visible.
-    pub(crate) is_window_visible: Mutex<bool>,
 }
 
 impl ShortcutGlobalState {
@@ -35,7 +18,6 @@ impl ShortcutGlobalState {
         Self {
             active_insert_session: Mutex::new(None),
             target_application: Mutex::new(None),
-            is_window_visible: Mutex::new(false),
         }
     }
 
@@ -59,139 +41,5 @@ impl ShortcutGlobalState {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone()
-    }
-
-    // ── Insert flow orchestration ─────────────────────────────────────
-
-    /// Execute the full single-content insert pipeline.
-    ///
-    /// Orchestrates: session check → clipboard write → clipboard wait →
-    /// focus prepare → paste simulation → window restore.
-    pub(crate) async fn execute_single_insert(
-        &self,
-        app_handle: &AppHandle,
-        content_id: i64,
-        template_values: Option<std::collections::HashMap<String, String>>,
-    ) -> Result<CopyPasteResult, String> {
-        tracing::debug!(
-            context = "[coordinator]",
-            stage = "clipboard_prepare",
-            "Insert phase"
-        );
-
-        self.execute_single_insert_inner(app_handle, content_id, template_values)
-            .await
-            .map_err(|e| {
-                tracing::warn!(context = "[coordinator]", error = %e, "Insert failed");
-                e
-            })
-    }
-
-    async fn execute_single_insert_inner(
-        &self,
-        app_handle: &AppHandle,
-        content_id: i64,
-        template_values: Option<std::collections::HashMap<String, String>>,
-    ) -> Result<CopyPasteResult, String> {
-        let op_started_at = std::time::Instant::now();
-
-        let mut clipboard_monitor_guard = ClipboardMonitoringPauseGuard::pause(
-            app_handle,
-            "[coordinator::execute_single_insert]",
-        );
-
-        crate::shortcut::refresh_desktop_e2e_target(self);
-        let prev_snapshot = self.target_application_snapshot();
-        let target_application =
-            crate::shortcut::foreground::validate_insert_target(prev_snapshot.as_ref())?;
-        let _session_guard = begin_main_window_insert_guard(self, &prev_snapshot)?;
-
-        let content = crate::services::get_content(app_handle, content_id)?;
-        let template_values = template_values.unwrap_or_default();
-
-        let target_is_terminal = prev_snapshot
-            .as_ref()
-            .and_then(|w| w.window_handle.as_deref())
-            .map(|h| crate::shortcut::foreground::is_terminal_target(Some(h)))
-            .unwrap_or(false);
-        let sanitized_values =
-            crate::template::sanitize_template_values(&template_values, target_is_terminal);
-
-        let insert_part = match prepare_insert_part_from_content(&content, &sanitized_values) {
-            Ok(part) => part,
-            Err(error) => {
-                if should_skip_file_prepare_error(content.content_type, &error) {
-                    return Ok(CopyPasteResult {
-                        success: true,
-                        message: "Content inserted successfully".to_string(),
-                    });
-                }
-                return Err(error);
-            }
-        };
-
-        let is_file_content = insert_part.is_file();
-        let thresholds = get_insert_flow_thresholds(is_file_content);
-
-        // ── Focus prepare ─────────────────────────────────────────────
-        tracing::debug!(
-            context = "[coordinator]",
-            stage = "focus_prepare",
-            "Insert phase"
-        );
-        let prepared_insert = prepare_main_window_insert(
-            app_handle,
-            self,
-            target_application,
-            InsertFlowKind::SingleToken,
-            is_file_content,
-            "[coordinator]",
-        )
-        .await?;
-
-        // ── Paste via execute_insert_sequence ──────────────────────────
-        tracing::debug!(context = "[coordinator]", stage = "paste", "Insert phase");
-        let paste_dispatch_started_at = std::time::Instant::now();
-        let sequence_parts = vec![insert_part];
-        let paste_error = execute_insert_sequence(
-            &sequence_parts,
-            app_handle,
-            Some(target_application),
-            "[coordinator]",
-            "insert part",
-            "", // no separator for single insert
-            "", // no sentence-end for single insert
-        )
-        .await;
-        log_stage_timing("[coordinator]", "paste_dispatch", paste_dispatch_started_at);
-
-        // ── Restore ───────────────────────────────────────────────────
-        tracing::debug!(context = "[coordinator]", stage = "restore", "Insert phase");
-        prepared_insert
-            .window_session
-            .restore_if_needed(
-                app_handle,
-                self,
-                thresholds.post_paste_restore_delay_ms,
-                "[coordinator]",
-            )
-            .await;
-
-        if paste_error.is_none() {
-            clipboard_monitor_guard
-                .restore_clipboard_after_paste(thresholds.post_paste_restore_delay_ms)
-                .await;
-        }
-
-        // ── Result ────────────────────────────────────────────────────
-        log_stage_timing("[coordinator]", "total", op_started_at);
-
-        match paste_error {
-            None => Ok(CopyPasteResult {
-                success: true,
-                message: "Content inserted successfully".to_string(),
-            }),
-            Some(e) => Err(format!("{}", e)),
-        }
     }
 }

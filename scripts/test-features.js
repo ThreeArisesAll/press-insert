@@ -73,19 +73,8 @@ async function testPressInsertFeatures() {
     console.error("  ❌ Error:", e);
   }
 
-  // Test 4: Window control
-  console.log("\n[Test 4: Window Control]");
-  try {
-    // Get foreground window info
-    const windowInfo = await invoke("get_foreground_window_info_cmd");
-    console.log("  ✅ Window info API available");
-    console.log("  Foreground window:", windowInfo.window_title || "None");
-  } catch (e) {
-    console.error("  ❌ Error:", e);
-  }
-
-  // Test 5: Event listening
-  console.log("\n[Test 5: Insert Key Event Listening]");
+  // Test 4: Event listening
+  console.log("\n[Test 4: Insert Key Event Listening]");
   try {
     const internals = window.__TAURI_INTERNALS__;
     const eventId = await internals.invoke("plugin:event|listen", {

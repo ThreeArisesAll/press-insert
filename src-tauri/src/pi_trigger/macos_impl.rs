@@ -16,7 +16,6 @@ use super::parsing::{
     reset_buffer_if_idle as shared_reset_buffer_if_idle,
     touch_last_input as shared_touch_last_input,
 };
-use super::types::DirectInsertListenerStatus;
 use crate::insert_types::RapidToken;
 use rdev::{grab, simulate, Event, EventType, Key};
 use std::panic::{self, AssertUnwindSafe};
@@ -73,39 +72,12 @@ struct PiTriggerRuntime {
 /// OnceLock needed: rdev callbacks run on CoreGraphics CFRunLoop (static lifetime required)
 struct MacosPiTriggerState {
     runtime: PiTriggerRuntime,
-    listener_status: Mutex<DirectInsertListenerStatus>,
 }
 
 static PI_TRIGGER_STATE: OnceLock<MacosPiTriggerState> = OnceLock::new();
 
 /// AppHandle used by the grab callback to emit Insert/Ctrl+Alt+I shortcut events.
 static SHORTCUT_HANDLE: OnceLock<AppHandle> = OnceLock::new();
-
-fn update_listener_status(ready: bool, mode: &str, detail: Option<String>) {
-    if let Some(state) = PI_TRIGGER_STATE.get() {
-        if let Ok(mut status) = state.listener_status.lock() {
-            *status = DirectInsertListenerStatus {
-                ready,
-                mode: mode.to_string(),
-                detail,
-            };
-        }
-    }
-}
-// ponytail: Simple mutex lock-and-set pattern; retained for clarity
-
-pub(super) fn listener_status() -> DirectInsertListenerStatus {
-    PI_TRIGGER_STATE
-        .get()
-        .and_then(|state| state.listener_status.lock().ok())
-        .map(|status| status.clone())
-        .unwrap_or_else(|| DirectInsertListenerStatus {
-            ready: false,
-            mode: "unknown".into(),
-            detail: Some("Direct Insert listener status is temporarily unavailable.".into()),
-        })
-}
-// ponytail: Chain is clear and efficient; using unwrap_or_else for lazy fallback
 
 pub(super) fn init(app_handle: &AppHandle) {
     if PI_TRIGGER_STATE.get().is_some() {
@@ -127,11 +99,6 @@ pub(super) fn init(app_handle: &AppHandle) {
                 last_foreground_pid: Mutex::new(None),
                 shutdown_requested: AtomicBool::new(false),
             },
-            listener_status: Mutex::new(DirectInsertListenerStatus {
-                ready: false,
-                mode: "starting".to_string(),
-                detail: Some("Direct Insert listener is still starting.".to_string()),
-            }),
         })
         .is_err()
     {
@@ -148,11 +115,6 @@ pub(super) fn init(app_handle: &AppHandle) {
 }
 
 fn listener_loop() {
-    update_listener_status(
-        true,
-        "grab",
-        Some("Direct Insert listener is using global keyboard grab mode.".to_string()),
-    );
     let grab_result = grab(|event| {
         // SAFETY: The rdev::grab callback runs inside a CoreGraphics CFRunLoop C
         // stack frame. If this callback panics, the Rust panic unwinder will attempt
@@ -175,11 +137,6 @@ fn listener_loop() {
     });
 
     if let Err(error) = grab_result {
-        update_listener_status(
-            false,
-            "grab-failed",
-            Some(format!("Global keyboard grab failed: {:?}", error)),
-        );
         tracing::error!(error = ?error, "Global keyboard grab unavailable; Direct Insert is disabled");
     }
 }
@@ -345,18 +302,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         focus_snapshot.window_id,
     );
 
-    // Derive the InsertTargetIdentity for focus validation (Phase 2
-    // re-validation and InsertSessionGuard target comparison).
-    let focus_target = {
-        let handle = focus_handle.as_deref().or(window_handle.as_deref());
-        crate::insert_session::derive_insert_target_identity(
-            handle,
-            "focus",
-            crate::insert_session::InsertTargetStrength::Strong,
-        )
-    };
-
-    tracing::debug!(tokens = ?tokens, token_length = token_length, focus_target = ?focus_target, window_title = ?resolved_window_title, "Processing trigger job");
+    tracing::debug!(tokens = ?tokens, token_length = token_length, window_title = ?resolved_window_title, "Processing trigger job");
 
     // Set target_application in ShortcutGlobalState from the same handles.
     // The Direct Insert job snapshots this record before paste so later
@@ -373,7 +319,6 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         process_name: Some(format!("PID: {}", focus_snapshot.process_id)),
         window_handle: window_handle.clone(),
         focus_handle: focus_handle.clone(),
-        window_id: focus_snapshot.window_id,
     };
     if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
         match state.target_application.lock() {
@@ -391,7 +336,6 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         app_handle,
         &tokens,
         token_length,
-        focus_target.clone(),
         Some(target_application),
         simulate_backspace,
     )
@@ -703,7 +647,7 @@ fn foreground_process_id() -> Option<i32> {
 /// This runs inside the rdev::grab callback on a CoreGraphics CFRunLoop thread,
 /// so we use the same panic-safety pattern as `is_current_process_foreground_macos`.
 /// The snapshot captures bundle_identifier + process_id, which is sufficient to
-/// build a Strong InsertTarget later on the worker thread.
+/// build the immutable foreground-window snapshot on the worker thread.
 fn capture_focus_snapshot() -> Option<FocusSnapshot> {
     use cocoa::base::{id, nil};
     use cocoa::foundation::NSAutoreleasePool;

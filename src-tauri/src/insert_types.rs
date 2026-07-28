@@ -1,8 +1,8 @@
 //! Shared insert-related types used by both `shortcut` and `pi_trigger`.
 //!
 //! This module exists to break the bidirectional type coupling between
-//! `shortcut` (which owns `InsertPart`, `InsertPartInput`, `InsertFlowKind`)
-//! and `pi_trigger` (which owns `DirectInsertListenerStatus`).
+//! `shortcut` (which owns `InsertPart` and `InsertPartInput`)
+//! and `pi_trigger`.
 
 use serde::{Deserialize, Serialize};
 
@@ -24,20 +24,6 @@ impl InsertPart {
     pub fn is_file(&self) -> bool {
         matches!(self, InsertPart::FilePath(_))
     }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum InsertFlowKind {
-    SingleToken,
-    MultiToken,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DirectInsertListenerStatus {
-    pub ready: bool,
-    pub mode: String,
-    pub detail: Option<String>,
 }
 
 /// A Rapid expression token: either a numeric Rapid ID or a text Rapid Alias.

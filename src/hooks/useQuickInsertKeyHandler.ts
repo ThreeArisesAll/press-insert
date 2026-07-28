@@ -1,23 +1,13 @@
 import { useCallback } from "react";
 import { useContentDataStore, useInputModeStore } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
-import type { CopyPasteResult } from "../api";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { shouldIgnoreKeyboardTarget } from "../utils/keyboardTarget";
 import { useGlobalKeydown } from "./useGlobalKeydown";
-import { playSound } from "../utils/sound";
 
 const QUICK_INSERT_BLOCKED_TAGS = ["INPUT", "TEXTAREA", "SELECT", "BUTTON", "A"];
 
-export interface UseQuickInsertKeyHandlerOptions {
-  onInserted?: (result: CopyPasteResult) => void;
-  onError?: (error: unknown) => void;
-  enabled?: boolean;
-}
-
-export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOptions = {}): void {
-  const { onInserted, onError, enabled = true } = options;
-
+export function useQuickInsertKeyHandler(onError?: (error: unknown) => void): void {
   const handleKeyDown = useCallback(
     (event: KeyboardEvent): void => {
       const currentInputMode = useInputModeStore.getState().inputMode;
@@ -49,23 +39,13 @@ export function useQuickInsertKeyHandler(options: UseQuickInsertKeyHandlerOption
         orderedSelectedContents.length > 0 ?
           orderedSelectedContents
         : [useContentDataStore.getState().contents.find((c) => c.id === currentSelectedContentId)];
-      void executeOrderedContentInsert(contentsToInsert)
-        .then((result) => {
-          if (!result) return;
-          if (result.success) {
-            playSound("/sounds/success-2.mp3");
-          }
-          onInserted?.(result);
-        })
-        .catch((error: unknown) => {
-          console.error("[useQuickInsertKeyHandler] Quick insert failed:", error);
-          onError?.(error);
-        });
+      void executeOrderedContentInsert(contentsToInsert).catch((error: unknown) => {
+        console.error("[useQuickInsertKeyHandler] Quick insert failed:", error);
+        onError?.(error);
+      });
     },
-    [onInserted, onError],
+    [onError],
   );
 
-  useGlobalKeydown(handleKeyDown, { enabled, priority: 50 });
+  useGlobalKeydown(handleKeyDown, { priority: 50 });
 }
-
-export default useQuickInsertKeyHandler;

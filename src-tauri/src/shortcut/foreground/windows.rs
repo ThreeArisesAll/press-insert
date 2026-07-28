@@ -144,7 +144,6 @@ pub(crate) fn get_window_info_for_hwnd(hwnd: HWND) -> ForegroundWindowInfo {
                 process_name: None,
                 window_handle: None,
                 focus_handle: None,
-                window_id: None,
             };
         }
 
@@ -166,9 +165,6 @@ pub(crate) fn get_window_info_for_hwnd(hwnd: HWND) -> ForegroundWindowInfo {
             process_name: Some(format!("PID: {}", process_id)),
             window_handle: Some(format!("{:p}", hwnd.0)),
             focus_handle,
-            // Windows uses HWND (in window_handle) for stable window identity;
-            // window_id is macOS-specific (kCGWindowNumber).
-            window_id: None,
         }
     }
 }
@@ -485,7 +481,6 @@ mod tests {
             process_name: Some(format!("PID: {}", std::process::id())),
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
         assert!(
             crate::shortcut::foreground::is_foreground_window_owned_by_app(&info),
@@ -509,7 +504,6 @@ mod tests {
             process_name: Some("PID: 99999999".to_string()),
             window_handle: None,
             focus_handle: None,
-            window_id: None,
         };
         assert!(
             !crate::shortcut::foreground::is_foreground_window_owned_by_app(&info),

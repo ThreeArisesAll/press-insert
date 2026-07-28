@@ -7,7 +7,6 @@ export {
 
 export { useQuickInsertWindow } from "./useQuickInsertWindow";
 export type { UseQuickInsertWindowReturn } from "./useQuickInsertWindow";
-export type { ForegroundWindowInfo } from "../api";
 export { registerGlobalShortcut, unregisterGlobalShortcut } from "../api";
 export type { CopyPasteResult } from "../api";
 

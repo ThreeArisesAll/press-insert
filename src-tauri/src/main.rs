@@ -503,9 +503,7 @@ fn main() {
             shortcut::unregister_insert_shortcut,
             shortcut::show_insert_window,
             shortcut::hide_insert_window,
-            shortcut::get_foreground_window_info_cmd,
             shortcut::get_insert_target_focus_anchor_context,
-            shortcut::copy_and_paste_content,
             shortcut::multi_token_perform_insert,
             // — commands defined directly in the `commands` module root —
             pressinsert_commands::get_supported_language_variants,

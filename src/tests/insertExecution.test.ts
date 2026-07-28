@@ -12,6 +12,7 @@ import {
 
 const mockMultiTokenPerformInsertSequence = vi.fn();
 const mockResolveTemplateValuesForText = vi.fn();
+const mockPlaySound = vi.fn();
 
 vi.mock("../api", () => ({
   multiTokenPerformInsertSequence: (...args: unknown[]) => mockMultiTokenPerformInsertSequence(...args),
@@ -21,6 +22,8 @@ vi.mock("../utils/templateInsert", () => ({
   EMPTY_TEMPLATE_VALUES: {},
   resolveTemplateValuesForText: (...args: unknown[]) => mockResolveTemplateValuesForText(...args),
 }));
+
+vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
 
 describe("insertExecution", () => {
   beforeEach(() => {
@@ -80,6 +83,8 @@ describe("insertExecution", () => {
 
     expect(mockResolveTemplateValuesForText).toHaveBeenCalledWith("Solo");
     expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], {});
+    expect(mockPlaySound).toHaveBeenCalledOnce();
+    expect(mockPlaySound).toHaveBeenCalledWith("/sounds/success-2.mp3");
   });
 
   it("executes multi-select insert through multi-token sequence with one template resolution", async () => {
@@ -113,6 +118,7 @@ describe("insertExecution", () => {
 
     expect(result).toBeNull();
     expect(mockMultiTokenPerformInsertSequence).not.toHaveBeenCalled();
+    expect(mockPlaySound).not.toHaveBeenCalled();
   });
 
   it("rejects when paste simulation fails for multi-item execution", async () => {

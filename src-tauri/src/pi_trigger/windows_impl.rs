@@ -15,8 +15,6 @@ use super::parsing::{
     append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
     reset_buffer_if_idle, touch_last_input,
 };
-use super::types::DirectInsertListenerStatus;
-use crate::insert_session::{derive_insert_target_identity, InsertTargetStrength};
 use crate::insert_types::RapidToken;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{self, Sender};
@@ -87,17 +85,6 @@ fn allow_injected_direct_insert() -> bool {
     };
     let value = value.trim();
     value.eq_ignore_ascii_case("true") || value == "1"
-}
-
-pub(super) fn listener_status() -> DirectInsertListenerStatus {
-    DirectInsertListenerStatus {
-        ready: WINDOWS_PI_STATE.get().is_some(),
-        mode: "native-hook".to_string(),
-        detail: Some(
-            "Windows uses the native low-level keyboard hook for Direct Insert triggers."
-                .to_string(),
-        ),
-    }
 }
 
 pub(super) fn shutdown() {
@@ -204,11 +191,6 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         app_handle,
         &tokens,
         token_length,
-        derive_insert_target_identity(
-            Some(&foreground_hwnd.to_string()),
-            "focus",
-            InsertTargetStrength::Strong,
-        ),
         Some(target_application),
         simulate_backspace,
     )

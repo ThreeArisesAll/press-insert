@@ -6,21 +6,16 @@ use super::foreground::has_target_application_focus;
 use super::foreground::update_target_application_from_observed;
 use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
-    build_insert_capability_diagnostics, detect_skippable_file_payload_error,
-    format_insert_sequence_part_error, is_file_path_unavailable_error,
-    prepare_insert_part_from_content, prepare_insert_part_from_multi_token_input,
-    prepare_multi_token_insert_parts, should_skip_file_prepare_error,
-    should_skip_insert_part_copy_error, InsertPart, InsertPartInput, PasteHotkeyMode,
+    detect_skippable_file_payload_error, format_insert_sequence_part_error,
+    is_file_path_unavailable_error, prepare_insert_part_from_multi_token_input,
+    should_skip_insert_part_copy_error, InsertPart, InsertPartInput,
 };
-use crate::database::{Content, ContentType};
 use crate::insert_session::{
     begin_insert_session_atomic, build_macos_application_handle, build_macos_focus_handle,
-    clear_insert_session, derive_focus_target, end_main_window_input_flow,
-    foreground_matches_target_application, lock_active_session, set_main_window_visibility,
-    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, InsertTargetIdentity,
-    InsertTargetStrength, ShortcutGlobalState,
+    clear_insert_session, end_main_window_input_flow, foreground_matches_target_application,
+    lock_active_session, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
+    ShortcutGlobalState,
 };
-use crate::insert_types::DirectInsertListenerStatus;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
@@ -54,57 +49,11 @@ fn retry_clipboard_result<T>(
     Err(last_error)
 }
 
-fn make_content(
-    content_type: ContentType,
-    text_value: Option<&str>,
-    file_path: Option<&str>,
-) -> Content {
-    Content {
-        file_path: file_path.map(|v| v.to_string()),
-        id: 1,
-        rapid_id: 1,
-        library_id: 1,
-        content_type,
-        text_value: text_value.map(|v| v.to_string()),
-        note_text: None,
-        tags: vec![],
-        is_starred: false,
-        position: 0,
-        created_at: 0,
-        updated_at: 0,
-        url_value: None,
-        thumbnail_path: None,
-        rapid_alias: None,
-    }
-}
-
 fn make_template_values(entries: &[(&str, &str)]) -> HashMap<String, String> {
     entries
         .iter()
         .map(|(key, value)| ((*key).to_string(), (*value).to_string()))
         .collect()
-}
-
-#[test]
-fn prepare_text_insert_part_from_content() {
-    let content = make_content(ContentType::Text, Some("hello"), None);
-    let template_values = HashMap::new();
-
-    let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("text insert part should resolve");
-
-    assert_eq!(insert_part, InsertPart::Text("hello".to_string()));
-}
-
-#[test]
-fn prepare_text_insert_part_from_content_renders_template_variables() {
-    let content = make_content(ContentType::Text, Some("hello {{name}}"), None);
-    let template_values = make_template_values(&[("name", "world")]);
-
-    let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("text insert part should render template values");
-
-    assert_eq!(insert_part, InsertPart::Text("hello world".to_string()));
 }
 
 #[test]
@@ -123,49 +72,6 @@ fn skipped_file_precheck_matches_unavailable_payload_contract() {
         detect_skippable_file_payload_error(&InsertPart::FilePath("".to_string())),
         Some("File path is empty".to_string())
     );
-}
-
-#[test]
-fn prepare_text_insert_part_from_content_keeps_empty_rendered_text() {
-    let content = make_content(ContentType::Text, Some(""), None);
-    let template_values = HashMap::new();
-
-    let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("empty text is still a valid single insert payload");
-
-    assert_eq!(insert_part, InsertPart::Text(String::new()));
-}
-
-#[test]
-fn prepare_file_insert_part_from_content() {
-    let content = make_content(ContentType::File, None, Some("C:\\tmp\\image.png"));
-    let template_values = HashMap::new();
-
-    let insert_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("file insert part should resolve");
-
-    assert_eq!(
-        insert_part,
-        InsertPart::FilePath("C:\\tmp\\image.png".to_string())
-    );
-}
-
-#[test]
-fn reject_text_insert_part_without_text_value() {
-    let content = make_content(ContentType::Text, None, None);
-    let template_values = HashMap::new();
-    let error = prepare_insert_part_from_content(&content, &template_values)
-        .expect_err("missing text should fail");
-    assert!(error.contains("no text value"));
-}
-
-#[test]
-fn reject_file_insert_part_without_path() {
-    let content = make_content(ContentType::File, None, None);
-    let template_values = HashMap::new();
-    let error = prepare_insert_part_from_content(&content, &template_values)
-        .expect_err("missing file path should fail");
-    assert!(error.contains("no file path"));
 }
 
 #[test]
@@ -320,49 +226,8 @@ fn text_copy_failure_stays_non_skippable() {
 }
 
 #[test]
-fn file_prepare_failures_are_skippable_for_single_insert() {
-    assert!(should_skip_file_prepare_error(
-        ContentType::File,
-        "Content has no file path"
-    ));
-    assert!(should_skip_file_prepare_error(
-        ContentType::File,
-        "file not found: /tmp/missing.mp4"
-    ));
-    assert!(should_skip_file_prepare_error(
-        ContentType::File,
-        "path is empty"
-    ));
-    assert!(!should_skip_file_prepare_error(
-        ContentType::Text,
-        "Content has no text value"
-    ));
-}
-
-#[test]
-fn prepare_multi_token_insert_parts_matches_single_insert_text_normalization() {
-    let content = make_content(ContentType::Text, Some("hello {{name}}"), None);
-    let template_values = make_template_values(&[("name", "world")]);
-
-    let single_part = prepare_insert_part_from_content(&content, &template_values)
-        .expect("single insert text should resolve");
-    let multi_token_parts = prepare_multi_token_insert_parts(
-        vec![InsertPartInput {
-            kind: "text".to_string(),
-            text: Some("hello {{name}}".to_string()),
-            file_path: None,
-        }],
-        &template_values,
-    )
-    .expect("multi token insert text should resolve");
-
-    assert_eq!(multi_token_parts, vec![single_part]);
-}
-
-#[test]
 fn file_list_clipboard_readiness_rejects_text_only_clipboard() {
     let _clipboard_guard = clipboard_test_lock();
-    let content = make_content(ContentType::File, None, Some("C:\\tmp\\placeholder.png"));
     let mut clipboard = match arboard::Clipboard::new() {
         Ok(clipboard) => clipboard,
         Err(_) => return,
@@ -376,11 +241,7 @@ fn file_list_clipboard_readiness_rejects_text_only_clipboard() {
         return;
     }
 
-    let template_values = HashMap::new();
-    let part = match prepare_insert_part_from_content(&content, &template_values) {
-        Ok(part) => part,
-        Err(_) => return,
-    };
+    let part = InsertPart::FilePath("C:\\tmp\\placeholder.png".to_string());
 
     for _ in 0..12 {
         if !is_clipboard_ready_for_insert_part(&part) {
@@ -400,14 +261,12 @@ fn keep_existing_target_application_when_observed_foreground_is_app_window() {
         process_name: Some("PID: 999999".to_string()),
         window_handle: Some("0x123".to_string()),
         focus_handle: Some("0xabc".to_string()),
-        window_id: None,
     };
     let app_window = ForegroundWindowInfo {
         window_title: Some("PressInsert".to_string()),
         process_name: Some(format!("PID: {}", std::process::id())),
         window_handle: Some("0x456".to_string()),
         focus_handle: Some("0xdef".to_string()),
-        window_id: None,
     };
 
     let first = update_target_application_from_observed(&state, external_window.clone(), "[test]")
@@ -417,72 +276,6 @@ fn keep_existing_target_application_when_observed_foreground_is_app_window() {
     let second = update_target_application_from_observed(&state, app_window, "[test]")
         .expect("update_target_application_from_observed should succeed");
     assert_eq!(second.window_handle, external_window.window_handle);
-}
-
-#[test]
-fn derive_focus_target_prefers_focus_handle() {
-    let window = ForegroundWindowInfo {
-        window_title: Some("Editor".to_string()),
-        process_name: Some("PID: 42".to_string()),
-        window_handle: Some("0x111".to_string()),
-        focus_handle: Some("0x222".to_string()),
-        window_id: None,
-    };
-
-    assert_eq!(
-        derive_focus_target(&window),
-        Some(InsertTargetIdentity {
-            key: "focus:0x222".to_string(),
-            strength: InsertTargetStrength::Strong,
-        })
-    );
-}
-
-#[test]
-fn derive_focus_target_falls_back_to_strong_window_handle() {
-    let window = ForegroundWindowInfo {
-        window_title: Some("Editor".to_string()),
-        process_name: Some("PID: 42".to_string()),
-        window_handle: Some("0x111".to_string()),
-        focus_handle: Some("   ".to_string()),
-        window_id: None,
-    };
-
-    assert_eq!(
-        derive_focus_target(&window),
-        Some(InsertTargetIdentity {
-            key: "window:0x111".to_string(),
-            strength: InsertTargetStrength::Strong,
-        })
-    );
-}
-
-#[test]
-fn derive_focus_target_marks_process_only_identity_as_weak() {
-    let window = ForegroundWindowInfo {
-        window_title: Some("macOS Application".to_string()),
-        process_name: Some("12345".to_string()),
-        window_handle: None,
-        focus_handle: None,
-        window_id: None,
-    };
-
-    let target = derive_focus_target(&window).expect("process-only identity should exist");
-    assert_eq!(target.key, "process:12345");
-    assert_eq!(target.strength, InsertTargetStrength::Weak);
-}
-
-#[test]
-fn derive_focus_target_rejects_blank_values() {
-    let window = ForegroundWindowInfo {
-        window_title: Some("Unsupported Session".to_string()),
-        process_name: Some("   ".to_string()),
-        window_handle: Some("   ".to_string()),
-        focus_handle: Some("   ".to_string()),
-        window_id: None,
-    };
-
-    assert_eq!(derive_focus_target(&window), None);
 }
 
 #[test]
@@ -517,86 +310,18 @@ fn macos_focus_handle_requires_app_handle_and_window_id() {
 }
 
 #[test]
-fn insert_capability_diagnostics_report_macos_application_scope_when_window_confirmation_missing() {
-    let diagnostics = build_insert_capability_diagnostics(
-        "macos",
-        "application",
-        false,
-        DirectInsertListenerStatus {
-            ready: false,
-            mode: "unavailable".to_string(),
-            detail: Some("Passive listener failed to start.".to_string()),
-        },
-        PasteHotkeyMode::Standard,
-    );
-
-    assert_eq!(diagnostics.confirmation_scope, "application");
-    assert!(!diagnostics.window_confirmation_available);
-    assert!(!diagnostics.direct_insert_listener_ready);
-    assert!(diagnostics
-        .summary
-        .contains("frontmost application, but not a focused window title"));
-}
-
-#[test]
-fn insert_capability_diagnostics_report_macos_window_scope_when_available() {
-    let diagnostics = build_insert_capability_diagnostics(
-        "macos",
-        "window",
-        true,
-        DirectInsertListenerStatus {
-            ready: true,
-            mode: "grab".to_string(),
-            detail: Some("Global keyboard grab is active.".to_string()),
-        },
-        PasteHotkeyMode::Standard,
-    );
-
-    assert_eq!(diagnostics.confirmation_scope, "window");
-    assert!(diagnostics.window_confirmation_available);
-    assert!(diagnostics.direct_insert_listener_ready);
-    assert!(diagnostics
-        .details
-        .iter()
-        .any(|detail: &String| detail.contains("window title enrichment is available")));
-}
-
-#[test]
-fn insert_capability_diagnostics_report_unsupported_platform_as_limited() {
-    let diagnostics = build_insert_capability_diagnostics(
-        "unsupported",
-        "limited",
-        false,
-        DirectInsertListenerStatus {
-            ready: true,
-            mode: "listen".to_string(),
-            detail: Some("Passive listener is active.".to_string()),
-        },
-        PasteHotkeyMode::Standard,
-    );
-
-    assert_eq!(diagnostics.confirmation_scope, "limited");
-    assert!(diagnostics.summary.contains("unsupported"));
-    assert!(diagnostics
-        .summary
-        .contains("limited insertion-confirmation mode"));
-}
-
-#[test]
 fn foreground_matching_prefers_focus_handle_when_available() {
     let target_application = ForegroundWindowInfo {
         window_title: Some("Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: Some("bundle:com.apple.TextEdit#wid:42".to_string()),
-        window_id: Some(42),
     };
     let current_window = ForegroundWindowInfo {
         window_title: Some("Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: Some("bundle:com.apple.TextEdit#wid:42".to_string()),
-        window_id: Some(42),
     };
 
     assert!(foreground_matches_target_application(
@@ -612,14 +337,12 @@ fn foreground_matching_falls_back_to_window_handle() {
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: Some("   ".to_string()),
-        window_id: None,
     };
     let current_window = ForegroundWindowInfo {
         window_title: Some("Another Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: None,
-        window_id: None,
     };
 
     assert!(foreground_matches_target_application(
@@ -638,14 +361,12 @@ fn foreground_matching_falls_back_to_app_when_window_differs() {
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: Some("bundle:com.apple.TextEdit#wid:42".to_string()),
-        window_id: Some(42),
     };
     let current_window = ForegroundWindowInfo {
         window_title: Some("Other Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: Some("bundle:com.apple.TextEdit#wid:99".to_string()),
-        window_id: Some(99),
     };
 
     assert!(foreground_matches_target_application(
@@ -662,14 +383,12 @@ fn foreground_matching_rejects_different_app() {
         process_name: Some("com.apple.TextEdit".to_string()),
         window_handle: Some("bundle:com.apple.TextEdit".to_string()),
         focus_handle: Some("bundle:com.apple.TextEdit#wid:42".to_string()),
-        window_id: Some(42),
     };
     let current_window = ForegroundWindowInfo {
         window_title: Some("Page".to_string()),
         process_name: Some("com.apple.Safari".to_string()),
         window_handle: Some("bundle:com.apple.Safari".to_string()),
         focus_handle: Some("bundle:com.apple.Safari#wid:77".to_string()),
-        window_id: Some(77),
     };
 
     assert!(!foreground_matches_target_application(
@@ -681,46 +400,21 @@ fn foreground_matching_rejects_different_app() {
 #[test]
 fn direct_insert_session_blocks_main_window_owner() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(
-        &state,
-        InsertSessionOwner::DirectInsert,
-        Some(InsertTargetIdentity {
-            key: "window:0x123".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-    )
-    .expect("begin_insert_session_atomic should succeed");
+    begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
+        .expect("begin_insert_session_atomic should succeed");
 
-    let error = begin_insert_session_atomic(&state, InsertSessionOwner::MainWindow, None)
+    let error = begin_insert_session_atomic(&state, InsertSessionOwner::MainWindow)
         .expect_err("main window flow should be blocked by direct insert");
     assert!(error.contains("Direct Insert is active"));
 }
 
 #[test]
 fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
-    // Symmetric session-lock: DirectInsert cannot force-end an active
-    // MainWindow session.  It receives the same conflict error that
-    // MainWindow gets when DirectInsert is active.
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(
-        &state,
-        InsertSessionOwner::MainWindow,
-        Some(InsertTargetIdentity {
-            key: "window:0xmain".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-    )
-    .expect("begin_insert_session_atomic should succeed");
-    set_main_window_visibility(&state, true).expect("visibility update should succeed");
+    begin_insert_session_atomic(&state, InsertSessionOwner::MainWindow)
+        .expect("begin_insert_session_atomic should succeed");
 
-    let guard_result = InsertSessionGuard::new(
-        &state,
-        InsertSessionOwner::DirectInsert,
-        Some(InsertTargetIdentity {
-            key: "window:0xdirect".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-    );
+    let guard_result = InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert);
 
     let error = match guard_result {
         Ok(_) => panic!("direct insert should be blocked by main window session"),
@@ -732,75 +426,33 @@ fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
         "error should mention main window conflict, got: {error}"
     );
 
-    // MainWindow session should remain unchanged.
     let guard = lock_active_session(&state).expect("lock_active_session should succeed");
     let active_session = guard.as_ref().expect("session should exist");
-    assert_eq!(active_session.owner, InsertSessionOwner::MainWindow);
-    assert!(
-        *state
-            .is_window_visible
-            .lock()
-            .expect("visibility lock should succeed"),
-        "window visibility should remain unchanged"
-    );
+    assert_eq!(*active_session, InsertSessionOwner::MainWindow);
 }
 
 #[test]
 fn activate_main_window_input_flow_is_blocked_by_direct_insert_session() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(
-        &state,
-        InsertSessionOwner::DirectInsert,
-        Some(InsertTargetIdentity {
-            key: "window:0xdirect".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-    )
-    .expect("begin_insert_session_atomic should succeed");
+    begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
+        .expect("begin_insert_session_atomic should succeed");
 
-    let error = activate_main_window_input_flow(
-        &state,
-        Some(InsertTargetIdentity {
-            key: "window:0xmain".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-        || Ok(()),
-    )
-    .expect_err("main window flow should be blocked while direct insert is active");
+    let error = activate_main_window_input_flow(&state, || Ok(()))
+        .expect_err("main window flow should be blocked while direct insert is active");
 
     assert!(error.contains("Direct Insert is active"));
     let guard = lock_active_session(&state).expect("lock_active_session should succeed");
     let session = guard
         .as_ref()
         .expect("direct insert session should remain active");
-    assert_eq!(
-        session.target.clone(),
-        Some(InsertTargetIdentity {
-            key: "window:0xdirect".to_string(),
-            strength: InsertTargetStrength::Strong,
-        })
-    );
-    assert!(!*state
-        .is_window_visible
-        .lock()
-        .expect("visibility lock should succeed"));
+    assert_eq!(*session, InsertSessionOwner::DirectInsert);
 }
 
 #[test]
 fn late_main_window_cleanup_does_not_clear_direct_insert_session() {
-    // When a DirectInsert session is active, a late call to
-    // end_main_window_input_flow (which clears the MainWindow owner only)
-    // should not affect the DirectInsert session.
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(
-        &state,
-        InsertSessionOwner::DirectInsert,
-        Some(InsertTargetIdentity {
-            key: "window:0xdirect".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-    )
-    .expect("begin_insert_session_atomic should succeed");
+    begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
+        .expect("begin_insert_session_atomic should succeed");
 
     end_main_window_input_flow(&state).expect("late main window cleanup should complete safely");
 
@@ -808,55 +460,14 @@ fn late_main_window_cleanup_does_not_clear_direct_insert_session() {
     let active_session = guard
         .as_ref()
         .expect("direct insert session should remain active");
-    assert_eq!(active_session.owner, InsertSessionOwner::DirectInsert);
-    assert_eq!(
-        active_session.target.clone(),
-        Some(InsertTargetIdentity {
-            key: "window:0xdirect".to_string(),
-            strength: InsertTargetStrength::Strong,
-        })
-    );
-    assert!(!*state
-        .is_window_visible
-        .lock()
-        .expect("visibility lock should succeed"));
-}
-
-#[test]
-fn insert_session_preserves_weak_target_metadata() {
-    let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(
-        &state,
-        InsertSessionOwner::DirectInsert,
-        Some(InsertTargetIdentity {
-            key: "process:12345".to_string(),
-            strength: InsertTargetStrength::Weak,
-        }),
-    )
-    .expect("begin_insert_session_atomic should succeed");
-
-    let guard = lock_active_session(&state).expect("lock_active_session should succeed");
-    let session = guard.as_ref().expect("session should exist");
-    let target = session
-        .target
-        .clone()
-        .expect("target metadata should be stored");
-    assert_eq!(target.key, "process:12345");
-    assert_eq!(target.strength, InsertTargetStrength::Weak);
+    assert_eq!(*active_session, InsertSessionOwner::DirectInsert);
 }
 
 #[test]
 fn clear_insert_session_only_removes_matching_owner() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(
-        &state,
-        InsertSessionOwner::DirectInsert,
-        Some(InsertTargetIdentity {
-            key: "window:0x123".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-    )
-    .expect("begin_insert_session_atomic should succeed");
+    begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
+        .expect("begin_insert_session_atomic should succeed");
 
     clear_insert_session(&state, InsertSessionOwner::MainWindow)
         .expect("clear_insert_session should succeed");
@@ -864,7 +475,7 @@ fn clear_insert_session_only_removes_matching_owner() {
         lock_active_session(&state)
             .expect("lock_active_session should succeed")
             .as_ref()
-            .map(|session| session.owner),
+            .copied(),
         Some(InsertSessionOwner::DirectInsert)
     );
 
@@ -876,52 +487,29 @@ fn clear_insert_session_only_removes_matching_owner() {
 }
 
 #[test]
-fn end_main_window_input_flow_clears_session_and_visibility() {
+fn end_main_window_input_flow_clears_session() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(
-        &state,
-        InsertSessionOwner::MainWindow,
-        Some(InsertTargetIdentity {
-            key: "window:0x123".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-    )
-    .expect("begin_insert_session_atomic should succeed");
-    set_main_window_visibility(&state, true).expect("visibility update should succeed");
+    begin_insert_session_atomic(&state, InsertSessionOwner::MainWindow)
+        .expect("begin_insert_session_atomic should succeed");
 
     end_main_window_input_flow(&state).expect("main window flow cleanup should succeed");
 
     assert!(lock_active_session(&state)
         .expect("lock_active_session should succeed")
         .is_none());
-    assert!(!*state
-        .is_window_visible
-        .lock()
-        .expect("visibility lock should succeed"));
 }
 
 #[test]
 fn activate_main_window_input_flow_rolls_back_when_window_activation_fails() {
     let state = ShortcutGlobalState::new();
 
-    let error = activate_main_window_input_flow(
-        &state,
-        Some(InsertTargetIdentity {
-            key: "window:0x123".to_string(),
-            strength: InsertTargetStrength::Strong,
-        }),
-        || Err("boom".to_string()),
-    )
-    .expect_err("window activation failure should bubble up");
+    let error = activate_main_window_input_flow(&state, || Err("boom".to_string()))
+        .expect_err("window activation failure should bubble up");
 
     assert_eq!(error, "boom");
     assert!(lock_active_session(&state)
         .expect("lock_active_session should succeed")
         .is_none());
-    assert!(!*state
-        .is_window_visible
-        .lock()
-        .expect("visibility lock should succeed"));
 }
 
 #[cfg(not(windows))]
@@ -932,7 +520,6 @@ fn non_windows_focus_checks_require_target_application_handle() {
         process_name: None,
         window_handle: None,
         focus_handle: None,
-        window_id: None,
     };
     assert!(
         !has_target_application_focus(&target_application),
@@ -952,7 +539,6 @@ fn non_windows_focus_checks_reject_blank_target_application_handle() {
         process_name: Some("PID: 1".to_string()),
         window_handle: Some("   ".to_string()),
         focus_handle: None,
-        window_id: None,
     });
 
     let target_application = state

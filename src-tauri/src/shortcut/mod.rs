@@ -94,7 +94,6 @@ pub fn refresh_desktop_e2e_target(state: &crate::insert_session::ShortcutGlobalS
         process_name: Some(format!("PID: {process_id}")),
         window_handle: Some(format!("bundle:{bundle_identifier}")),
         focus_handle: None,
-        window_id: None,
     }));
 }
 
@@ -140,7 +139,6 @@ pub fn configure_desktop_e2e_target<R: tauri::Runtime>(app: &tauri::AppHandle<R>
             process_name: Some(format!("PID: {process_id}")),
             window_handle: Some(format!("pid:{process_id}")),
             focus_handle: None,
-            window_id: None,
         }));
 }
 

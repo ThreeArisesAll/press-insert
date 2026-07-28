@@ -1,4 +1,3 @@
-import { asContentId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   // Clipboard
@@ -14,9 +13,7 @@ import {
   unregisterGlobalShortcut,
   showInsertWindow,
   hideInsertWindow,
-  getForegroundWindowInfo,
   getInsertTargetFocusAnchorContext,
-  copyAndPasteContent,
   // Multi Token Insert
   multiTokenPerformInsertSequence,
   // Template
@@ -155,19 +152,12 @@ describe("tauri API shortcut and insert operations", () => {
     expect(result).toBe(true);
   });
 
-  it("showInsertWindow returns foreground window info", async () => {
-    const info = {
-      window_title: "Notepad",
-      process_name: "notepad.exe",
-      window_handle: "0xABC",
-      focus_handle: "0xDEF",
-    };
-    mockInvoke.mockResolvedValueOnce(info);
+  it("showInsertWindow shows the insert window", async () => {
+    mockInvoke.mockResolvedValueOnce(undefined);
 
-    const result = await showInsertWindow();
+    await showInsertWindow();
 
     expect(mockInvoke).toHaveBeenCalledWith("show_insert_window");
-    expect(result.process_name).toBe("notepad.exe");
   });
 
   it("hideInsertWindow hides the window", async () => {
@@ -179,66 +169,12 @@ describe("tauri API shortcut and insert operations", () => {
     expect(result).toBe(true);
   });
 
-  it("getForegroundWindowInfo returns current foreground info", async () => {
-    mockInvoke.mockResolvedValueOnce({
-      window_title: "Code",
-      process_name: "code.exe",
-      window_handle: null,
-      focus_handle: null,
-    });
-
-    const result = await getForegroundWindowInfo();
-
-    expect(mockInvoke).toHaveBeenCalledWith("get_foreground_window_info_cmd");
-    expect(result.window_title).toBe("Code");
-  });
-
   it("getInsertTargetFocusAnchorContext returns null when no context", async () => {
     mockInvoke.mockResolvedValueOnce(null);
 
     const result = await getInsertTargetFocusAnchorContext();
 
     expect(result).toBeNull();
-  });
-
-  describe("copyAndPasteContent", () => {
-    it("calls without templateValues when none provided", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted" });
-
-      const result = await copyAndPasteContent(42);
-
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", { contentId: asContentId(42) });
-      expect(result.success).toBe(true);
-    });
-
-    it("passes templateValues when provided", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted with values" });
-
-      await copyAndPasteContent(42, { name: "Alice", date: "2024-01-01" });
-
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", {
-        contentId: asContentId(42),
-        templateValues: { name: "Alice", date: "2024-01-01" },
-      });
-    });
-
-    it("passes empty templateValues through (Rust unwrap_or_default handles it)", async () => {
-      mockInvoke.mockResolvedValueOnce({ success: true, message: "Pasted" });
-
-      await copyAndPasteContent(42, {});
-
-      // ponytail: no FE branch on emptiness — Rust unwrap_or_default makes Some({}) == None
-      expect(mockInvoke).toHaveBeenCalledWith("copy_and_paste_content", {
-        contentId: asContentId(42),
-        templateValues: {},
-      });
-    });
-
-    it("throws on failure", async () => {
-      mockInvoke.mockRejectedValueOnce(new Error("Paste failed"));
-
-      await expect(copyAndPasteContent(1)).rejects.toThrow("Paste failed");
-    });
   });
 });
 

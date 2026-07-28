@@ -10,7 +10,6 @@ import * as api from "../api";
 // Type-only imports to verify re-exports compile correctly
 import type {
   ContentPositionUpdateItem,
-  ForegroundWindowInfo,
   FocusAnchorRect,
   FocusAnchorContext,
   CopyPasteResult,
@@ -67,9 +66,7 @@ describe("api/index.ts re-export completeness", () => {
     expect(typeof api.unregisterGlobalShortcut).toBe("function");
     expect(typeof api.showInsertWindow).toBe("function");
     expect(typeof api.hideInsertWindow).toBe("function");
-    expect(typeof api.getForegroundWindowInfo).toBe("function");
     expect(typeof api.getInsertTargetFocusAnchorContext).toBe("function");
-    expect(typeof api.copyAndPasteContent).toBe("function");
     expect(typeof api.multiTokenPerformInsertSequence).toBe("function");
   });
 

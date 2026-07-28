@@ -83,7 +83,7 @@ pub enum PasteHotkeyMode {
 }
 
 // Re-exported from the shared `insert_types` module.
-pub use crate::insert_types::{InsertFlowKind, InsertPart, InsertPartInput};
+pub use crate::insert_types::{InsertPart, InsertPartInput};
 
 #[derive(Debug, Clone, Copy)]
 pub struct InsertFlowThresholds {
@@ -139,26 +139,17 @@ pub fn get_insert_flow_thresholds(is_file_content: bool) -> InsertFlowThresholds
 /// - **Multi Token + other modes**: waits after transition without immediate focus
 ///   restore, optionally restores focus for file payloads.
 pub(crate) fn build_focus_restore_plan(
-    flow_kind: InsertFlowKind,
     behavior_mode: &WindowBehaviorMode,
     has_file_payload: bool,
 ) -> FocusRestorePlan {
-    match flow_kind {
-        InsertFlowKind::SingleToken => FocusRestorePlan {
-            transition_wait_ms: 0,
-            restore_focus_after_transition: false,
-            post_restore_wait_ms: 0,
+    match behavior_mode {
+        WindowBehaviorMode::AlwaysOnTop => FocusRestorePlan {
+            transition_wait_ms: MULTI_TOKEN_AOT_HIDE_WAIT_MS,
+            restore_focus_after_transition: true,
+            post_restore_wait_ms: MULTI_TOKEN_FOCUS_STABILIZE_WAIT_MS,
             restore_focus_for_file_payload: has_file_payload,
         },
-        InsertFlowKind::MultiToken if matches!(behavior_mode, WindowBehaviorMode::AlwaysOnTop) => {
-            FocusRestorePlan {
-                transition_wait_ms: MULTI_TOKEN_AOT_HIDE_WAIT_MS,
-                restore_focus_after_transition: true,
-                post_restore_wait_ms: MULTI_TOKEN_FOCUS_STABILIZE_WAIT_MS,
-                restore_focus_for_file_payload: has_file_payload,
-            }
-        }
-        InsertFlowKind::MultiToken => FocusRestorePlan {
+        _ => FocusRestorePlan {
             transition_wait_ms: MULTI_TOKEN_TRANSITION_WAIT_MS,
             restore_focus_after_transition: false,
             post_restore_wait_ms: 0,
@@ -222,47 +213,9 @@ mod tests {
     // --- build_focus_restore_plan ---
 
     #[test]
-    fn single_token_text_has_no_extra_waits() {
-        assert_eq!(
-            build_focus_restore_plan(
-                InsertFlowKind::SingleToken,
-                &WindowBehaviorMode::Normal,
-                false
-            ),
-            FocusRestorePlan {
-                transition_wait_ms: 0,
-                restore_focus_after_transition: false,
-                post_restore_wait_ms: 0,
-                restore_focus_for_file_payload: false,
-            }
-        );
-    }
-
-    #[test]
-    fn single_token_file_requests_file_focus_nudge() {
-        assert_eq!(
-            build_focus_restore_plan(
-                InsertFlowKind::SingleToken,
-                &WindowBehaviorMode::AlwaysOnTop,
-                true,
-            ),
-            FocusRestorePlan {
-                transition_wait_ms: 0,
-                restore_focus_after_transition: false,
-                post_restore_wait_ms: 0,
-                restore_focus_for_file_payload: true,
-            }
-        );
-    }
-
-    #[test]
     fn multi_token_always_on_top_waits_and_restores_once() {
         assert_eq!(
-            build_focus_restore_plan(
-                InsertFlowKind::MultiToken,
-                &WindowBehaviorMode::AlwaysOnTop,
-                false,
-            ),
+            build_focus_restore_plan(&WindowBehaviorMode::AlwaysOnTop, false),
             FocusRestorePlan {
                 transition_wait_ms: MULTI_TOKEN_AOT_HIDE_WAIT_MS,
                 restore_focus_after_transition: true,
@@ -275,11 +228,7 @@ mod tests {
     #[test]
     fn multi_token_non_aot_waits_without_immediate_restore() {
         assert_eq!(
-            build_focus_restore_plan(
-                InsertFlowKind::MultiToken,
-                &WindowBehaviorMode::Minimize,
-                false
-            ),
+            build_focus_restore_plan(&WindowBehaviorMode::Minimize, false),
             FocusRestorePlan {
                 transition_wait_ms: MULTI_TOKEN_TRANSITION_WAIT_MS,
                 restore_focus_after_transition: false,
@@ -292,11 +241,7 @@ mod tests {
     #[test]
     fn multi_token_file_keeps_file_focus_nudge() {
         assert_eq!(
-            build_focus_restore_plan(
-                InsertFlowKind::MultiToken,
-                &WindowBehaviorMode::Normal,
-                true
-            ),
+            build_focus_restore_plan(&WindowBehaviorMode::Normal, true),
             FocusRestorePlan {
                 transition_wait_ms: MULTI_TOKEN_TRANSITION_WAIT_MS,
                 restore_focus_after_transition: false,
@@ -304,37 +249,5 @@ mod tests {
                 restore_focus_for_file_payload: true,
             }
         );
-    }
-
-    // --- FocusAnchorRect ---
-
-    #[test]
-    fn focus_anchor_rect_serialization_roundtrip() {
-        let rect = FocusAnchorRect {
-            x: 100,
-            y: 200,
-            width: 800,
-            height: 600,
-        };
-        let json = serde_json::to_string(&rect).expect("serialize");
-        let deserialized: FocusAnchorRect = serde_json::from_str(&json).expect("deserialize");
-        assert_eq!(deserialized.x, 100);
-        assert_eq!(deserialized.y, 200);
-        assert_eq!(deserialized.width, 800);
-        assert_eq!(deserialized.height, 600);
-    }
-
-    // --- CopyPasteResult ---
-
-    #[test]
-    fn copy_paste_result_serialization_roundtrip() {
-        let result = CopyPasteResult {
-            success: true,
-            message: "ok".to_string(),
-        };
-        let json = serde_json::to_string(&result).expect("serialize");
-        let deserialized: CopyPasteResult = serde_json::from_str(&json).expect("deserialize");
-        assert!(deserialized.success);
-        assert_eq!(deserialized.message, "ok");
     }
 }

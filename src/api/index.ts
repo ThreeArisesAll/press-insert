@@ -16,7 +16,6 @@ export type { PressInsertErrorKind, StructuredError } from "../utils/errors";
 // ── Types (insert/content shapes) ──
 export type {
   ContentPositionUpdateItem,
-  ForegroundWindowInfo,
   FocusAnchorRect,
   FocusAnchorContext,
   CopyPasteResult,
@@ -70,9 +69,7 @@ export {
   unregisterGlobalShortcut,
   showInsertWindow,
   hideInsertWindow,
-  getForegroundWindowInfo,
   getInsertTargetFocusAnchorContext,
-  copyAndPasteContent,
   multiTokenPerformInsertSequence,
 } from "./insert";
 

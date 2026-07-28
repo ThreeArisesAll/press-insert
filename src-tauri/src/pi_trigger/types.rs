@@ -10,18 +10,12 @@
 //!   on a silent-clear failure (Content ID not found, template cancel). Used by
 //!   the frontend to play a cancel sound without showing a notification.
 //!
-//! [`DirectInsertListenerStatus`] is the public status payload returned by
-//! [`get_direct_insert_listener_status`](super::get_direct_insert_listener_status).
-
 pub const MULTI_TOKEN_SEPARATOR_SETTING_KEY: &str = "pi_multi_token_separator";
 pub const MULTI_TOKEN_SEPARATOR_DEFAULT: &str = " ";
 pub const MULTI_TOKEN_SENTENCE_END_SETTING_KEY: &str = "pi_multi_token_sentence_end";
 pub const MULTI_TOKEN_SENTENCE_END_DEFAULT: &str = "";
 pub const TRIGGER_PREFIXES: &[&str] = &["*-", "--", "=-"];
 pub const PI_TRIGGER_MAX_BUFFER_LEN: usize = 128;
-
-// Re-exported from the shared `insert_types` module.
-pub use crate::insert_types::DirectInsertListenerStatus;
 
 #[derive(Debug, Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

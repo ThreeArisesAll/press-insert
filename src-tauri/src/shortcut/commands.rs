@@ -5,25 +5,22 @@
 //!   global Insert key hotkey.
 //! * [`show_insert_window`] / [`hide_insert_window`] — control the quick-insert
 //!   popup.
-//! * [`copy_and_paste_content`] — copy content to clipboard, paste into the
-//!   foreground app, and restore focus (single-token insert flow).
 //! * [`multi_token_perform_insert`] — orchestrate the multi-part multi-token insert flow
 //!   (write clipboard parts → simulate paste → restore focus).
 
 use crate::error::PressInsertError;
 use crate::insert_session::{
-    derive_focus_target, end_main_window_input_flow, ForegroundWindowInfo, ShortcutGlobalState,
+    end_main_window_input_flow, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::foreground::{
     get_foreground_window_info_internal, update_target_application_from_observed,
 };
 use crate::shortcut::insert_flow::{
-    activate_main_window_input_flow, begin_main_window_insert_guard, execute_insert_sequence,
-    prepare_main_window_insert,
+    activate_main_window_input_flow, execute_insert_sequence, prepare_main_window_insert,
 };
 use crate::shortcut::types::{
     get_insert_flow_thresholds, prepare_multi_token_insert_parts, CopyPasteResult,
-    FocusAnchorContext, InsertFlowKind, InsertPartInput,
+    FocusAnchorContext, InsertPartInput,
 };
 use crate::shortcut::ClipboardMonitoringPauseGuard;
 use crate::ErrorContext;
@@ -121,7 +118,7 @@ pub async fn unregister_insert_shortcut(app_handle: AppHandle) -> Result<bool, P
 pub async fn show_insert_window(
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
-) -> Result<ForegroundWindowInfo, PressInsertError> {
+) -> Result<(), PressInsertError> {
     tracing::info!("Starting show_insert_window operation");
     let observed_foreground = get_foreground_window_info_internal();
     let foreground_info = update_target_application_from_observed(
@@ -149,28 +146,21 @@ pub async fn show_insert_window(
         is_always_on_top
     };
 
-    activate_main_window_input_flow(
-        &state,
-        derive_focus_target(&foreground_info),
-        || -> Result<(), String> {
-            crate::window::restore_main_window_for_interaction(
-                &app_handle,
-                "[show_insert_window]",
-            )?;
+    activate_main_window_input_flow(&state, || -> Result<(), String> {
+        crate::window::restore_main_window_for_interaction(&app_handle, "[show_insert_window]")?;
 
-            if should_always_on_top {
-                window
-                    .set_always_on_top(true)
-                    .context("Failed to set always on top")?;
-            }
+        if should_always_on_top {
+            window
+                .set_always_on_top(true)
+                .context("Failed to set always on top")?;
+        }
 
-            Ok(())
-        },
-    )?;
+        Ok(())
+    })?;
 
     tracing::info!("Window shown successfully");
 
-    Ok(foreground_info)
+    Ok(())
 }
 
 /// Hide the insert window according to the current behavior mode (minimize/hide/always-on-top).
@@ -220,12 +210,6 @@ pub async fn hide_insert_window(
     end_main_window_input_flow(&state)?;
 
     Ok(true)
-}
-
-/// Get information about the current foreground window (title, handle, focus).
-#[tauri::command]
-pub async fn get_foreground_window_info_cmd() -> Result<ForegroundWindowInfo, PressInsertError> {
-    Ok(get_foreground_window_info_internal())
 }
 
 /// Get the focus anchor context (rect + monitor work area) from the target application.
@@ -282,23 +266,6 @@ pub async fn get_insert_target_focus_anchor_context(
         let _ = target_application;
         Ok(None)
     }
-}
-
-/// Copy content to clipboard and simulate a paste into the previous foreground window.
-///
-/// Delegates to [`ShortcutGlobalState::execute_single_insert`] for the full pipeline:
-/// clipboard write, focus restore, paste simulation, and post-paste window restore.
-#[tauri::command]
-pub async fn copy_and_paste_content(
-    app_handle: AppHandle,
-    content_id: i64,
-    state: State<'_, ShortcutGlobalState>,
-    template_values: Option<HashMap<String, String>>,
-) -> Result<CopyPasteResult, PressInsertError> {
-    tracing::info!(content_id = content_id, "Starting copy_and_paste operation");
-    Ok(state
-        .execute_single_insert(&app_handle, content_id, template_values)
-        .await?)
 }
 
 /// Perform a full multi token insert: write multiple parts to clipboard and paste them sequentially.
@@ -359,11 +326,8 @@ pub async fn multi_token_perform_insert(
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
     let thresholds = get_insert_flow_thresholds(has_file_part);
 
-    let _session_guard = begin_main_window_insert_guard(
-        &state,
-        &target_application_snapshot,
-    )
-    .map_err(|e| {
+    let _session_guard =
+        InsertSessionGuard::new(&state, InsertSessionOwner::MainWindow).map_err(|e| {
         tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
         e
     })?;
@@ -373,11 +337,9 @@ pub async fn multi_token_perform_insert(
         stage = "focus_prepare",
         "Insert phase"
     );
-    let prepared_insert = prepare_main_window_insert(
+    let window_session = prepare_main_window_insert(
         &app_handle,
-        &state,
         target_application,
-        InsertFlowKind::MultiToken,
         has_file_part,
         "[multi_token_perform_insert]",
     )
@@ -417,11 +379,9 @@ pub async fn multi_token_perform_insert(
         stage = "restore",
         "Insert phase"
     );
-    prepared_insert
-        .window_session
+    window_session
         .restore_if_needed(
             &app_handle,
-            &state,
             thresholds.post_paste_restore_delay_ms,
             "[multi_token_perform_insert]",
         )

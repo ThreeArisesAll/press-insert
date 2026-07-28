@@ -12,9 +12,8 @@
 
 use super::insert_step::{plan_insert_sequence, InsertStep};
 use crate::insert_session::{
-    begin_insert_session_atomic, derive_focus_target, end_main_window_input_flow,
-    set_main_window_visibility, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
-    ShortcutGlobalState,
+    begin_insert_session_atomic, end_main_window_input_flow, ForegroundWindowInfo,
+    InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::clipboard_ops::{
     copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
@@ -26,7 +25,7 @@ use crate::shortcut::foreground::{
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
     build_focus_restore_plan, format_insert_sequence_part_error, get_insert_flow_thresholds,
-    FocusRestorePlan, InsertFlowKind, InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS,
+    FocusRestorePlan, InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS,
     INTER_PART_TEXT_DELAY_MS, PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
 };
 use crate::ErrorContext;
@@ -69,12 +68,10 @@ impl std::fmt::Display for InsertSequenceError {
 /// Transition the main window out of the way before an insert operation.
 ///
 /// Disables always-on-top, then hides or minimizes the window depending on
-/// the current [`WindowBehaviorMode`]. Also marks the window as invisible in
-/// the global state via [`set_main_window_visibility`].
+/// the current [`WindowBehaviorMode`].
 pub(crate) fn apply_pre_insert_window_transition(
     window: &tauri::WebviewWindow,
     behavior_mode: &crate::window::WindowBehaviorMode,
-    state: &ShortcutGlobalState,
     log_prefix: &str,
 ) -> Result<(), String> {
     if let Err(e) = window.set_always_on_top(false) {
@@ -100,7 +97,7 @@ pub(crate) fn apply_pre_insert_window_transition(
         }
     }
 
-    set_main_window_visibility(state, false)
+    Ok(())
 }
 
 /// RAII wrapper around the window transition performed at the start of an insert.
@@ -115,15 +112,11 @@ pub(crate) struct InsertWindowSession {
 }
 
 impl InsertWindowSession {
-    pub(crate) fn begin(
-        app_handle: &AppHandle,
-        state: &ShortcutGlobalState,
-        log_prefix: &str,
-    ) -> Result<Self, String> {
+    pub(crate) fn begin(app_handle: &AppHandle, log_prefix: &str) -> Result<Self, String> {
         let (behavior_mode, window) = resolve_insert_window_context(app_handle, log_prefix)?;
         let window_action_started_at = std::time::Instant::now();
 
-        apply_pre_insert_window_transition(&window, &behavior_mode, state, log_prefix)?;
+        apply_pre_insert_window_transition(&window, &behavior_mode, log_prefix)?;
         log_stage_timing(log_prefix, "window_action", window_action_started_at);
 
         Ok(Self {
@@ -139,7 +132,6 @@ impl InsertWindowSession {
     pub(crate) async fn restore_if_needed(
         &self,
         app_handle: &AppHandle,
-        state: &ShortcutGlobalState,
         post_paste_restore_delay_ms: u64,
         log_prefix: &str,
     ) {
@@ -147,14 +139,13 @@ impl InsertWindowSession {
             app_handle,
             &self.window,
             &self.behavior_mode,
-            state,
             post_paste_restore_delay_ms,
             log_prefix,
         )
         .await;
     }
 
-    fn restore_after_abort(&self, state: &ShortcutGlobalState, log_prefix: &str) {
+    fn restore_after_abort(&self, log_prefix: &str) {
         if matches!(
             self.behavior_mode,
             crate::window::WindowBehaviorMode::AlwaysOnTop
@@ -183,45 +174,25 @@ impl InsertWindowSession {
                 "Failed to focus main window after aborted insert"
             );
         }
-        if let Err(error) = set_main_window_visibility(state, true) {
-            tracing::error!(
-                context = log_prefix,
-                error = %error,
-                "Failed to restore main window visibility state after aborted insert"
-            );
-        }
     }
-}
-
-/// Result of [`prepare_main_window_insert`]: holds the window session.
-pub(crate) struct PreparedMainWindowInsert {
-    pub window_session: InsertWindowSession,
 }
 
 /// Activate the main-window insert flow.
 ///
 /// Ensures an insert session is available, begins the session, calls
-/// `activate_window`, and marks the window as visible. If either the window
-/// activation or visibility update fails, the insert session is rolled back.
+/// `activate_window`, and rolls back the insert session if activation fails.
 pub(crate) fn activate_main_window_input_flow<F>(
     state: &ShortcutGlobalState,
-    target: Option<crate::insert_session::InsertTargetIdentity>,
     activate_window: F,
 ) -> Result<(), String>
 where
     F: FnOnce() -> Result<(), String>,
 {
-    // ponytail: atomic check-and-set closes the TOCTOU window that
-    // ensure_insert_session_available + begin_insert_session left open
-    // (see begin_insert_session_atomic doc). Same conflict error messages.
-    begin_insert_session_atomic(state, InsertSessionOwner::MainWindow, target)?;
+    // Atomic check-and-set closes the TOCTOU window left by a separate
+    // availability check and session write.
+    begin_insert_session_atomic(state, InsertSessionOwner::MainWindow)?;
 
     if let Err(error) = activate_window() {
-        let _ = end_main_window_input_flow(state);
-        return Err(error);
-    }
-
-    if let Err(error) = set_main_window_visibility(state, true) {
         let _ = end_main_window_input_flow(state);
         return Err(error);
     }
@@ -229,37 +200,20 @@ where
     Ok(())
 }
 
-/// Create an [`InsertSessionGuard`] for the main-window insert flow.
-///
-/// Derives the focus target from the target application info (if any) and
-/// delegates to [`InsertSessionGuard::new`].
-pub(crate) fn begin_main_window_insert_guard<'a>(
-    state: &'a ShortcutGlobalState,
-    target_application: &Option<ForegroundWindowInfo>,
-) -> Result<InsertSessionGuard<'a>, String> {
-    InsertSessionGuard::new(
-        state,
-        InsertSessionOwner::MainWindow,
-        target_application.as_ref().and_then(derive_focus_target),
-    )
-}
-
 /// Full preparation for a main-window insert: hide/minimize the window, then
 /// prepare focus on the previous application window.
 ///
-/// Returns a [`PreparedMainWindowInsert`] containing the window session.
+/// Returns the window session needed for post-insert restoration.
 pub(crate) async fn prepare_main_window_insert(
     app_handle: &AppHandle,
-    state: &ShortcutGlobalState,
     target_application: &ForegroundWindowInfo,
-    flow_kind: InsertFlowKind,
     has_file_payload: bool,
     log_prefix: &str,
-) -> Result<PreparedMainWindowInsert, String> {
+) -> Result<InsertWindowSession, String> {
     validate_insert_target(Some(target_application))?;
-    let window_session = InsertWindowSession::begin(app_handle, state, log_prefix)?;
+    let window_session = InsertWindowSession::begin(app_handle, log_prefix)?;
     let focus_restore_plan =
-        build_focus_restore_plan(flow_kind, window_session.behavior_mode(), has_file_payload);
+        build_focus_restore_plan(window_session.behavior_mode(), has_file_payload);
     let focus_restore_started_at = std::time::Instant::now();
     let focus_result = prepare_focus_for_insert(
         target_application,
@@ -271,18 +225,17 @@ pub(crate) async fn prepare_main_window_insert(
     .await;
     log_stage_timing(log_prefix, "focus_restore", focus_restore_started_at);
     if let Err(error) = focus_result {
-        window_session.restore_after_abort(state, log_prefix);
+        window_session.restore_after_abort(log_prefix);
         return Err(error);
     }
 
-    Ok(PreparedMainWindowInsert { window_session })
+    Ok(window_session)
 }
 
 async fn restore_post_insert_window_if_needed(
     _app_handle: &AppHandle,
     window: &tauri::WebviewWindow,
     behavior_mode: &crate::window::WindowBehaviorMode,
-    state: &ShortcutGlobalState,
     post_paste_restore_delay_ms: u64,
     log_prefix: &str,
 ) {
@@ -337,14 +290,6 @@ async fn restore_post_insert_window_if_needed(
         if let Err(e) = window.set_always_on_top(true) {
             tracing::error!(context = log_prefix, error = %e, "Failed to set always-on-top during post-paste restore");
         }
-    }
-
-    if let Ok(mut guard) = state
-        .is_window_visible
-        .lock()
-        .context("Failed to lock is_window_visible")
-    {
-        *guard = true;
     }
 
     tracing::info!(

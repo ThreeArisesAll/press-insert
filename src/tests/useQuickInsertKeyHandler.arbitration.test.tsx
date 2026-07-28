@@ -80,16 +80,6 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 
-  it("is disabled when enabled option is false", async () => {
-    renderHook(() => useQuickInsertKeyHandler({ enabled: false }));
-
-    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-
-    await Promise.resolve();
-
-    expect(mockInvoke).not.toHaveBeenCalled();
-  });
-
   it("ignores Enter when focused target is textarea", async () => {
     renderHook(() => useQuickInsertKeyHandler());
 
@@ -198,24 +188,11 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     });
   });
 
-  it("forwards successful insert result to onInserted callback", async () => {
-    mockInvoke.mockResolvedValue({ success: true, message: "ok" });
-
-    const onInserted = vi.fn();
-    renderHook(() => useQuickInsertKeyHandler({ onInserted }));
-
-    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
-
-    await waitFor(() => {
-      expect(onInserted).toHaveBeenCalledWith({ success: true, message: "ok" });
-    });
-  });
-
   it("forwards insert error to onError callback", async () => {
     mockInvoke.mockRejectedValue(new Error("Paste simulation failed"));
 
     const onError = vi.fn();
-    renderHook(() => useQuickInsertKeyHandler({ onError }));
+    renderHook(() => useQuickInsertKeyHandler(onError));
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 
@@ -228,7 +205,7 @@ describe("useQuickInsertKeyHandler keyboard arbitration", () => {
     mockInvoke.mockRejectedValue(new Error("Clipboard access denied"));
 
     const onError = vi.fn();
-    renderHook(() => useQuickInsertKeyHandler({ onError }));
+    renderHook(() => useQuickInsertKeyHandler(onError));
 
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
 

@@ -39,8 +39,6 @@ use types::{
     ResolveDirectInsertTemplateValuesInput,
 };
 
-pub use types::DirectInsertListenerStatus;
-
 pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
     tracing::warn!(message = %error, "lookup_failed");
     if error.should_suppress_notification() {
@@ -303,16 +301,4 @@ pub fn shutdown_pi_trigger_listener() {
 
     #[cfg(target_os = "macos")]
     macos_impl::shutdown();
-}
-
-pub fn get_direct_insert_listener_status() -> DirectInsertListenerStatus {
-    #[cfg(windows)]
-    {
-        return windows_impl::listener_status();
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        return macos_impl::listener_status();
-    }
 }

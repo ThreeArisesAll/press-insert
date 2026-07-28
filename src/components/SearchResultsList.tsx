@@ -13,7 +13,6 @@ import { duplicateContents } from "../utils/duplicateContents";
 import { TEXT_ROW_HEIGHT, getContentRowHeight } from "./ContentList/constants";
 import { ScrollEdgeIndicators } from "./ScrollEdgeIndicators";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
-import { playSound } from "../utils/sound";
 import { resolveOrderedSelectionActionContentIds } from "../utils/actionTargets";
 import { updateContentsPositions } from "../api";
 import { useContentSortMode, useContentDataStore, useModalStore, useInputModeStore } from "../store";
@@ -170,10 +169,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
         const orderedContents = resolveTargetIds(contentId, contentIds).map((id) => contentById.get(id) ?? null);
 
         try {
-          const result = await executeOrderedContentInsert(orderedContents);
-          if (result?.success) {
-            playSound("/sounds/success-2.mp3");
-          }
+          await executeOrderedContentInsert(orderedContents);
         } catch (error) {
           console.error("[SearchResultsList] Context menu insert failed:", error);
         }

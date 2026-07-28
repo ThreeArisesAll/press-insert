@@ -41,11 +41,9 @@ export function ShortcutLayer({
     onMoveLibraryRight,
   });
 
-  useQuickInsertKeyHandler({
-    onError: (error) => {
-      const message = errorMessage(error);
-      enqueueNotification({ message: message || "Failed to insert content.", type: "error" });
-    },
+  useQuickInsertKeyHandler((error) => {
+    const message = errorMessage(error);
+    enqueueNotification({ message: message || "Failed to insert content.", type: "error" });
   });
 
   return <>{children}</>;
