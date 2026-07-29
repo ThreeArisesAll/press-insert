@@ -635,8 +635,7 @@ export const en: typeof zhCN = {
       volcengineAppKeyLabel: "APP ID",
       volcengineAccessKeyLabel: "Access Token",
       volcengineResourceIdLabel: "Resource ID",
-      volcengineMappingNote:
-        "Secret Key is not required right now. Resource ID defaults to volc.seedasr.sauc.duration.",
+      volcengineMappingNote: "Secret Key is not required right now. Resource ID defaults to volc.bigasr.sauc.duration.",
       fillDefault: "Fill Default Value",
       readFailed: "Read failed",
       apiKeyLabel: "API Key",

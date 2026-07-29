@@ -58,7 +58,7 @@ export const LLM_PRESETS = [
 
 type LlmPresetId = (typeof LLM_PRESETS)[number]["id"];
 
-const ASR_DEFAULT_RESOURCE_ID = "volc.seedasr.sauc.duration";
+const ASR_DEFAULT_RESOURCE_ID = "volc.bigasr.sauc.duration";
 
 export const ASR_PRESETS = [
   { id: "volcengine", nameKey: "asrVolcengine", baseUrl: "", model: "" },
