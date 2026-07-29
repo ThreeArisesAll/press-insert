@@ -121,6 +121,10 @@ impl VolcengineStreamingASR {
     }
 
     pub async fn open_session(self: &Arc<Self>) -> Result<(), VolcengineASRError> {
+        self.open_session_at(ENDPOINT).await
+    }
+
+    async fn open_session_at(self: &Arc<Self>, endpoint: &str) -> Result<(), VolcengineASRError> {
         if self.credentials.app_id.is_empty()
             || self.credentials.access_token.is_empty()
             || self.credentials.resource_id.is_empty()
@@ -129,7 +133,7 @@ impl VolcengineStreamingASR {
         }
 
         let connect_id = Uuid::new_v4().to_string();
-        let mut request = ENDPOINT
+        let mut request = endpoint
             .into_client_request()
             .map_err(|e| VolcengineASRError::ConnectionFailed(e.to_string()))?;
         let headers = request.headers_mut();
@@ -683,6 +687,10 @@ fn hotword_context(entries: &[DictionaryHotword]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::TcpListener;
+    use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
+    use tokio_tungstenite::{accept_hdr_async, tungstenite::Message};
 
     #[test]
     fn hotword_context_dedupes_case_insensitively_and_caps() {
@@ -762,5 +770,115 @@ mod tests {
             result,
             Err(VolcengineASRError::FinalResultTimeout)
         ));
+    }
+
+    #[tokio::test]
+    #[allow(clippy::result_large_err)]
+    async fn websocket_contract_sends_headers_and_ordered_frames_then_reads_final_result() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("ws://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut websocket =
+                accept_hdr_async(stream, |request: &Request, response: Response| {
+                    assert_eq!(request.headers()["x-api-app-key"], "contract-app");
+                    assert_eq!(request.headers()["x-api-access-key"], "contract-token");
+                    assert_eq!(request.headers()["x-api-resource-id"], "contract-resource");
+                    let connect_id = request.headers()["x-api-connect-id"].to_str().unwrap();
+                    assert!(Uuid::parse_str(connect_id).is_ok());
+                    Ok(response)
+                })
+                .await
+                .unwrap();
+
+            let first = websocket.next().await.unwrap().unwrap().into_data();
+            let first = frame::parse(&first).expect("first request frame");
+            assert_eq!(first.message_type, Some(MessageType::FullClientRequest));
+            assert_eq!(first.flags, Flags::PositiveSequence as u8);
+            assert_eq!(first.sequence, Some(1));
+            let request: Value = serde_json::from_slice(&first.payload).unwrap();
+            assert_eq!(request["audio"]["format"], "pcm");
+            assert_eq!(request["audio"]["rate"], 16_000);
+            assert_eq!(request["request"]["model_name"], "bigmodel");
+
+            let audio = websocket.next().await.unwrap().unwrap().into_data();
+            let audio = frame::parse(&audio).expect("audio frame");
+            assert_eq!(audio.message_type, Some(MessageType::AudioOnlyRequest));
+            assert_eq!(audio.flags, Flags::PositiveSequence as u8);
+            assert_eq!(audio.sequence, Some(2));
+            assert_eq!(audio.payload, vec![7; TARGET_AUDIO_CHUNK_BYTES]);
+
+            let final_frame = websocket.next().await.unwrap().unwrap().into_data();
+            let final_frame = frame::parse(&final_frame).expect("final audio frame");
+            assert_eq!(
+                final_frame.message_type,
+                Some(MessageType::AudioOnlyRequest)
+            );
+            assert_eq!(final_frame.flags, Flags::NegativeSequence as u8);
+            assert_eq!(final_frame.sequence, Some(-3));
+            assert!(final_frame.payload.is_empty());
+
+            let payload = serde_json::to_vec(&json!({
+                "result": {
+                    "text": "contract transcript"
+                }
+            }))
+            .unwrap();
+            let response = frame::build(
+                MessageType::FullServerResponse,
+                Flags::NegativeSequence,
+                Serialization::Json,
+                &payload,
+                Some(-1),
+            );
+            websocket.send(Message::Binary(response)).await.unwrap();
+        });
+
+        let asr = Arc::new(VolcengineStreamingASR::new(
+            VolcengineCredentials {
+                app_id: "contract-app".into(),
+                access_token: "contract-token".into(),
+                resource_id: "contract-resource".into(),
+            },
+            Vec::new(),
+        ));
+        asr.open_session_at(&endpoint).await.unwrap();
+        asr.consume_pcm_chunk(&vec![7; TARGET_AUDIO_CHUNK_BYTES]);
+        asr.send_last_frame().await.unwrap();
+        let transcript = asr.await_final_result().await.unwrap();
+
+        assert_eq!(transcript.text, "contract transcript");
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn websocket_contract_classifies_forbidden_handshake_as_rejected_credentials() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("ws://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let mut request = [0u8; 2048];
+            let bytes_read = stream.read(&mut request).await.unwrap();
+            assert!(String::from_utf8_lossy(&request[..bytes_read]).contains("x-api-app-key"));
+            stream
+                .write_all(
+                    b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                )
+                .await
+                .unwrap();
+        });
+
+        let asr = Arc::new(VolcengineStreamingASR::new(
+            VolcengineCredentials {
+                app_id: "contract-app".into(),
+                access_token: "bad-token".into(),
+                resource_id: "contract-resource".into(),
+            },
+            Vec::new(),
+        ));
+        let result = asr.open_session_at(&endpoint).await;
+
+        assert!(matches!(result, Err(VolcengineASRError::AuthRejected(403))));
+        server.await.unwrap();
     }
 }

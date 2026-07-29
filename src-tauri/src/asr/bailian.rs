@@ -635,6 +635,9 @@ async fn close_writer(writer: &SharedWriter) -> Result<(), BailianASRError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::net::TcpListener;
+    use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
+    use tokio_tungstenite::{accept_hdr_async, tungstenite::Message};
 
     // ---- helpers ----
 
@@ -931,5 +934,118 @@ mod tests {
         assert_eq!(chunks[0].len(), TARGET_AUDIO_CHUNK_BYTES);
         assert_eq!(chunks[1].len(), TARGET_AUDIO_CHUNK_BYTES);
         assert_eq!(buffer.len(), 17);
+    }
+
+    #[tokio::test]
+    #[allow(clippy::result_large_err)]
+    async fn websocket_contract_sends_task_audio_and_finish_then_reads_final_result() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("ws://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut websocket =
+                accept_hdr_async(stream, |request: &Request, response: Response| {
+                    assert_eq!(request.headers()["authorization"], "bearer sk-contract");
+                    Ok(response)
+                })
+                .await
+                .unwrap();
+
+            let run_task = websocket
+                .next()
+                .await
+                .unwrap()
+                .unwrap()
+                .into_text()
+                .unwrap();
+            let run_task: Value = serde_json::from_str(&run_task).unwrap();
+            assert_eq!(run_task["header"]["action"], "run-task");
+            assert_eq!(run_task["payload"]["model"], "contract-model");
+            assert_eq!(
+                run_task["payload"]["parameters"]["vocabulary_id"],
+                "contract-vocabulary"
+            );
+            let task_id = run_task["header"]["task_id"].as_str().unwrap().to_string();
+            assert_eq!(task_id.len(), 32);
+
+            websocket
+                .send(Message::Text(
+                    json!({
+                        "header": {
+                            "event": "task-started",
+                            "task_id": task_id
+                        },
+                        "payload": {}
+                    })
+                    .to_string(),
+                ))
+                .await
+                .unwrap();
+
+            let audio = websocket.next().await.unwrap().unwrap().into_data();
+            assert_eq!(audio, vec![9; TARGET_AUDIO_CHUNK_BYTES]);
+
+            let finish_task = websocket
+                .next()
+                .await
+                .unwrap()
+                .unwrap()
+                .into_text()
+                .unwrap();
+            let finish_task: Value = serde_json::from_str(&finish_task).unwrap();
+            assert_eq!(finish_task["header"]["action"], "finish-task");
+            assert_eq!(finish_task["header"]["task_id"], task_id);
+
+            websocket
+                .send(Message::Text(
+                    json!({
+                        "header": {
+                            "event": "result-generated",
+                            "task_id": task_id
+                        },
+                        "payload": {
+                            "output": {
+                                "sentence": {
+                                    "sentence_id": 1,
+                                    "text": "契约转写",
+                                    "sentence_end": true,
+                                    "end_time": 100
+                                }
+                            }
+                        }
+                    })
+                    .to_string(),
+                ))
+                .await
+                .unwrap();
+            websocket
+                .send(Message::Text(
+                    json!({
+                        "header": {
+                            "event": "task-finished",
+                            "task_id": task_id
+                        },
+                        "payload": {}
+                    })
+                    .to_string(),
+                ))
+                .await
+                .unwrap();
+        });
+
+        let asr = Arc::new(BailianRealtimeASR::new(BailianCredentials {
+            api_key: "sk-contract".into(),
+            endpoint,
+            model: "contract-model".into(),
+            vocabulary_id: Some("contract-vocabulary".into()),
+        }));
+        asr.open_session().await.unwrap();
+        asr.consume_pcm_chunk(&vec![9; TARGET_AUDIO_CHUNK_BYTES]);
+        asr.send_last_frame().await.unwrap();
+        let transcript = asr.await_final_result().await.unwrap();
+
+        assert_eq!(transcript.text, "契约转写");
+        assert_eq!(transcript.duration_ms, 100);
+        server.await.unwrap();
     }
 }
