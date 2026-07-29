@@ -43,21 +43,44 @@ let keyCodes: [Character: CGKeyCode] = [
     "=": 24,
 ]
 
-func postKey(_ keyCode: CGKeyCode, flags: CGEventFlags = []) {
+func postKeyEvent(_ keyCode: CGKeyCode, keyDown: Bool, flags: CGEventFlags = []) {
     guard
-        let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: true),
-        let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: false)
+        let event = CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: keyDown)
     else {
         fputs("Unable to create keyboard event for key code \(keyCode)\n", stderr)
         exit(1)
     }
 
-    keyDown.flags = flags
-    keyUp.flags = flags
-    keyDown.post(tap: .cghidEventTap)
+    event.flags = flags
+    event.post(tap: .cghidEventTap)
     usleep(30_000)
-    keyUp.post(tap: .cghidEventTap)
-    usleep(30_000)
+}
+
+func postKey(_ keyCode: CGKeyCode, flags: CGEventFlags = []) {
+    postKeyEvent(keyCode, keyDown: true, flags: flags)
+    postKeyEvent(keyCode, keyDown: false, flags: flags)
+}
+
+func postKeyWithHeldModifiers(_ keyCode: CGKeyCode, command: Bool, option: Bool) {
+    var flags: CGEventFlags = []
+    if command {
+        flags.insert(.maskCommand)
+        postKeyEvent(55, keyDown: true, flags: flags)
+    }
+    if option {
+        flags.insert(.maskAlternate)
+        postKeyEvent(58, keyDown: true, flags: flags)
+    }
+
+    postKey(keyCode, flags: flags)
+
+    if option {
+        postKeyEvent(58, keyDown: false, flags: flags)
+        flags.remove(.maskAlternate)
+    }
+    if command {
+        postKeyEvent(55, keyDown: false, flags: flags)
+    }
 }
 
 func postMouseClick(
@@ -110,7 +133,7 @@ func postMouseClick(
 
 guard CommandLine.arguments.count >= 2 else {
     fputs(
-        "Usage: macos-key-sender <expression> [--enter] | --key <code> [--shift] | --click <x> <y> [--command] [--middle] [--right]\n",
+        "Usage: macos-key-sender <expression> [--enter] | --key <code> [--shift|--command|--option] | --click <x> <y> [--command] [--middle] [--right]\n",
         stderr
     )
     exit(1)
@@ -144,7 +167,16 @@ if CommandLine.arguments[1] == "--key" {
         fputs("Invalid key code\n", stderr)
         exit(1)
     }
-    postKey(keyCode, flags: CommandLine.arguments.dropFirst(3).contains("--shift") ? .maskShift : [])
+    let options = CommandLine.arguments.dropFirst(3)
+    if options.contains("--command") || options.contains("--option") {
+        postKeyWithHeldModifiers(
+            keyCode,
+            command: options.contains("--command"),
+            option: options.contains("--option")
+        )
+    } else {
+        postKey(keyCode, flags: options.contains("--shift") ? .maskShift : [])
+    }
     exit(0)
 }
 

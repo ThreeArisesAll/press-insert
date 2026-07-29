@@ -297,6 +297,21 @@ function isInsertionTargetFrontmost(processId) {
   return runInsertionTargetScript(processId, `    return frontmost of targetProcess`) === "true";
 }
 
+function isProcessFrontmost(processName) {
+  const script = `
+tell application "System Events"
+  set matchingProcesses to every application process whose name is "${processName}"
+  if (count of matchingProcesses) is not 1 then return false
+  return frontmost of item 1 of matchingProcesses
+end tell
+`;
+  return run("/usr/bin/osascript", ["-"], { capture: true, input: script }).trim() === "true";
+}
+
+function pressGlobalInsertShortcut(keySender) {
+  run(keySender, ["--key", "34", "--command", "--option"], { capture: true });
+}
+
 function typeDirectInsertExpression(keySender, processId, expression) {
   runInsertionTargetScript(
     processId,
@@ -559,13 +574,18 @@ async function main() {
       invoke,
       targetProcessId = insertionTarget.pid,
       untouchedTargetProcessIds = [],
+      useTargetOverride = true,
     ) => {
       const caseClipboardSentinel = `${clipboardSentinel} ${label}`;
       const untouchedTargetSnapshots = untouchedTargetProcessIds.map((processId) => ({
         processId,
         text: readInsertionTargetText(processId),
       }));
-      writeInsertionTargetState(targetStatePath, targetProcessId);
+      if (useTargetOverride) {
+        writeInsertionTargetState(targetStatePath, targetProcessId);
+      } else {
+        rmSync(targetStatePath, { force: true });
+      }
       await sleep(150);
       prepareInsertionTarget(targetProcessId);
       writeClipboardText(caseClipboardSentinel);
@@ -604,6 +624,21 @@ async function main() {
       await sleep(300);
       pressEnter(keySender, executableName);
     });
+
+    if (!skipDirectInsert) {
+      await verifyNativeInsertion(
+        "global shortcut foreground capture",
+        commandClickExpectedText,
+        async () => {
+          pressGlobalInsertShortcut(keySender);
+          await waitFor("PressInsert activation from the global shortcut", () => isProcessFrontmost(executableName));
+          run(keySender, ["--key", "36"], { capture: true });
+        },
+        secondaryInsertionTarget.pid,
+        [insertionTarget.pid],
+        false,
+      );
+    }
 
     await verifyNativeInsertion("ordered selection middle-click", commandClickExpectedText, async () => {
       runAccessibilityScript(
@@ -777,6 +812,9 @@ async function main() {
         "- inserted an ordered Command-click selection with Enter",
         "- inserted the ordered selection through a native middle click",
         "- inserted the ordered selection through the content menu",
+        skipDirectInsert ?
+          "- skipped global-shortcut foreground capture because --skip-direct-insert disables its native listener"
+        : "- captured target B through the production global shortcut without the E2E target override",
         "- switched target focus from A to B and back to A without writing to the stale target",
         "- inserted Quick Insert numeric and case-insensitive mixed Rapid Alias expressions",
         "- inserted single and mixed text/file Quick expressions through the native file-list clipboard",

@@ -809,4 +809,55 @@ mod tests {
             None
         );
     }
+
+    #[test]
+    fn active_provider_credentials_survive_switches_and_restart() {
+        let mut root = CredsRoot::default();
+        for (provider, model) in [("whisper", "whisper-1"), ("groq", "whisper-large-v3-turbo")] {
+            write_account_for_provider(
+                &mut root,
+                CredentialAccount::AsrModel,
+                Some(model.into()),
+                Some(provider),
+            );
+        }
+        for (provider, model) in [("deepseek", "deepseek-v4"), ("openai", "gpt-5")] {
+            write_account_for_provider(
+                &mut root,
+                CredentialAccount::ArkModelId,
+                Some(model.into()),
+                Some(provider),
+            );
+        }
+
+        for (asr_provider, llm_provider, asr_model, llm_model) in [
+            ("whisper", "deepseek", "whisper-1", "deepseek-v4"),
+            ("groq", "openai", "whisper-large-v3-turbo", "gpt-5"),
+            ("whisper", "deepseek", "whisper-1", "deepseek-v4"),
+        ] {
+            root.active.asr = asr_provider.into();
+            root.active.llm = llm_provider.into();
+            assert_eq!(
+                lookup_account_for_provider(&root, CredentialAccount::AsrModel, None).as_deref(),
+                Some(asr_model)
+            );
+            assert_eq!(
+                lookup_account_for_provider(&root, CredentialAccount::ArkModelId, None).as_deref(),
+                Some(llm_model)
+            );
+        }
+
+        let restarted: CredsRoot =
+            serde_json::from_str(&serde_json::to_string(&root).unwrap()).unwrap();
+        assert_eq!(restarted.active.asr, "whisper");
+        assert_eq!(restarted.active.llm, "deepseek");
+        assert_eq!(
+            lookup_account_for_provider(&restarted, CredentialAccount::AsrModel, None).as_deref(),
+            Some("whisper-1")
+        );
+        assert_eq!(
+            lookup_account_for_provider(&restarted, CredentialAccount::ArkModelId, None).as_deref(),
+            Some("deepseek-v4")
+        );
+    }
 }

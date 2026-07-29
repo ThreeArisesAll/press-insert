@@ -202,13 +202,19 @@ function Get-ElementText {
 function Prepare-Target {
     param(
         [System.Windows.Automation.AutomationElement]$Root = $targetRoot,
-        [System.Windows.Automation.AutomationElement]$TextBox = $targetTextBox
+        [System.Windows.Automation.AutomationElement]$TextBox = $targetTextBox,
+        [switch]$SkipTargetState
     )
 
-    [System.IO.File]::WriteAllText(
-        $TargetStatePath,
-        $Root.Current.NativeWindowHandle.ToString([System.Globalization.CultureInfo]::InvariantCulture)
-    )
+    if ($SkipTargetState) {
+        Remove-Item -LiteralPath $TargetStatePath -Force -ErrorAction SilentlyContinue
+    }
+    else {
+        [System.IO.File]::WriteAllText(
+            $TargetStatePath,
+            $Root.Current.NativeWindowHandle.ToString([System.Globalization.CultureInfo]::InvariantCulture)
+        )
+    }
     Start-Sleep -Milliseconds 150
     Set-ElementValue $TextBox ""
     [void][PressInsertE2EWin32]::SetForegroundWindow([IntPtr]$Root.Current.NativeWindowHandle)
@@ -440,6 +446,21 @@ Start-Sleep -Milliseconds 300
 Click-Element $insertMenuItem
 Assert-Insertion "ordered selection content-menu insert" "$ContentText $SecondContentText" $contentMenuClipboard
 
+$primaryGlobalShortcutSnapshot = Get-ElementValue $targetTextBox
+$globalShortcutClipboard = "$ClipboardSentinel Global shortcut foreground capture"
+Prepare-Target -Root $secondaryTargetRoot -TextBox $secondaryTargetTextBox -SkipTargetState
+[System.Windows.Forms.Clipboard]::SetText($globalShortcutClipboard)
+[System.Windows.Forms.SendKeys]::SendWait("^%i")
+Wait-Until "PressInsert activation from the global shortcut" {
+    [PressInsertE2EWin32]::GetForegroundWindow() -eq [IntPtr]$pressInsertRoot.Current.NativeWindowHandle
+} | Out-Null
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Assert-Insertion "global shortcut foreground capture" "$ContentText $SecondContentText" $globalShortcutClipboard `
+    -Root $secondaryTargetRoot -TextBox $secondaryTargetTextBox
+if ((Get-ElementValue $targetTextBox) -ne $primaryGlobalShortcutSnapshot) {
+    throw "Target A changed while the global shortcut should have captured target B"
+}
+
 $primarySnapshot = Get-ElementValue $targetTextBox
 $secondarySwitchClipboard = "$ClipboardSentinel Target B"
 Prepare-Target -Root $secondaryTargetRoot -TextBox $secondaryTargetTextBox
@@ -578,6 +599,7 @@ Write-Output "- created a library and two aliased text contents through the real
 Write-Output "- inserted an ordered Control-click selection with Enter"
 Write-Output "- inserted the ordered selection through a native middle click"
 Write-Output "- inserted the ordered selection through the content menu"
+Write-Output "- captured target B through the production global shortcut without the E2E target override"
 Write-Output "- switched target focus from A to B and back to A without writing to the stale target"
 Write-Output "- inserted an ordered Shift+Down multi-selection with Enter"
 Write-Output "- previewed and inserted a case-insensitive mixed Rapid Alias expression"

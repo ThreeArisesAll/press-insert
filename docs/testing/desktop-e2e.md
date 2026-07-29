@@ -30,8 +30,10 @@ DOM accessibility identifiers. The shared workflow:
 12. verifies that the native target received the exact Single Token or Multi Token text or canonical file path;
 13. switches between independent native target windows A and B, then back to A, while asserting the inactive target is
     not modified;
-14. verifies that focus returned to the most recently active target; and
-15. verifies that the original text clipboard was restored after every paste.
+14. activates target B and invokes the production global shortcut without the target-state override, then verifies that
+    PressInsert captured B instead of the startup-seeded target A;
+15. verifies that focus returned to the most recently active target; and
+16. verifies that the original text clipboard was restored after every paste.
 
 The macOS test additionally restarts PressInsert, selects the persisted library, and verifies the text and file writes
 in the isolated SQLite database. Its Quick Insert cases cover a numeric Single Token expression and a case-insensitive
@@ -137,16 +139,17 @@ explicit desktop-E2E flag and points to a temporary PID + Bundle ID/HWND file re
   up that permission, not as a release-gate substitute.
 - Clipboard preservation currently covers text. Binary clipboard formats such as images and file lists are not
   round-tripped by `ClipboardMonitoringPauseGuard`.
-- The macOS Quick Insert path is validated locally. The Direct Insert stage reached the real listener startup but needs
-  the isolated E2E executable's Input Monitoring grant before it can be rerun to completion on this host. The Windows
-  path must be run on a Windows host before it becomes a release gate.
+- The macOS Quick Insert and global-shortcut foreground-capture paths are validated locally. The Direct Insert stage
+  reached the real listener startup but needs the isolated E2E executable's Input Monitoring grant before it can be
+  rerun to completion on this host. The Windows path must be run on a Windows host before it becomes a release gate.
 - The tests do not yet cover permission prompts, the native file chooser itself, system tray behavior, microphone
   permissions, StoreKit, or image-pixel insertion. macOS locates virtualized content cards and the content-menu Insert
   action through the focused accessibility element because recursively enumerating the updated WebView tree can block;
   the runner terminates any stuck accessibility query after 20 seconds instead of hanging indefinitely.
 - Multi-target assertions cover native focus restoration, paste routing, and stale-target protection after a concrete
-  target identity is assigned. They do not currently automate the production global-shortcut/foreground-capture entry
-  path; that identity is supplied through the isolated E2E target-state hook described above.
+  target identity is assigned. One text insertion on each platform additionally removes the E2E target-state file,
+  activates target B, and invokes the production global shortcut (`⌘⌥I` on macOS, `Ctrl+Alt+I` on Windows). The rest of
+  the matrix keeps the deterministic target-state hook described above.
 - Assertions focus on durable business effects rather than pixel layout. Stable accessibility identifiers are the test
   hooks, so layout and translation changes do not affect the workflow.
 

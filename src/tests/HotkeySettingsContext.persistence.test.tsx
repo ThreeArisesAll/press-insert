@@ -81,4 +81,35 @@ describe("HotkeySettingsContext persistence", () => {
     expect(saved).toBe(false);
     expect(result.current.prefs?.activeLlmProvider).toBe(mockSettings.activeLlmProvider);
   });
+
+  it("serializes rapid provider switches and persists the newest selection", async () => {
+    let finishFirstSave!: () => void;
+    setSettings.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finishFirstSave = resolve;
+        }),
+    );
+    const { result } = renderHook(() => useHotkeySettings(), { wrapper });
+    await waitFor(() => expect(result.current.prefs).not.toBeNull());
+
+    let firstSave!: Promise<boolean>;
+    let newestSave!: Promise<boolean>;
+    act(() => {
+      firstSave = result.current.updatePrefs((current) => ({ ...current, activeLlmProvider: "deepseek" }));
+      newestSave = result.current.updatePrefs((current) => ({ ...current, activeLlmProvider: "openai" }));
+    });
+
+    await waitFor(() => expect(setSettings).toHaveBeenCalledTimes(1));
+    expect(result.current.prefs?.activeLlmProvider).toBe("openai");
+    finishFirstSave();
+    await act(async () => {
+      await Promise.all([firstSave, newestSave]);
+    });
+
+    expect(setSettings).toHaveBeenCalledTimes(2);
+    expect(setSettings.mock.calls[0][0].activeLlmProvider).toBe("deepseek");
+    expect(setSettings.mock.calls[1][0].activeLlmProvider).toBe("openai");
+    expect(result.current.prefs?.activeLlmProvider).toBe("openai");
+  });
 });
