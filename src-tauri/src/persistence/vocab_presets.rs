@@ -25,17 +25,9 @@ pub fn save_vocab_presets(store: &VocabPresetStore) -> Result<()> {
 mod tests {
     use super::{list_vocab_presets, save_vocab_presets};
     use crate::types::{VocabPreset, VocabPresetStore};
-    use std::fs;
-    use std::path::PathBuf;
 
     #[test]
     fn vocab_presets_roundtrip_json_file() {
-        let tmp: PathBuf =
-            std::env::temp_dir().join(format!("press-insert-test-{}", uuid::Uuid::new_v4()));
-        fs::create_dir_all(&tmp).expect("create temp dir");
-        unsafe {
-            std::env::set_var("XDG_DATA_HOME", &tmp);
-        }
         let store = VocabPresetStore {
             custom: vec![VocabPreset {
                 id: "test".into(),
@@ -54,6 +46,5 @@ mod tests {
             vec!["PR".to_string(), "CI".to_string()]
         );
         assert_eq!(loaded.disabled_builtin_preset_ids, vec!["chef".to_string()]);
-        let _ = fs::remove_dir_all(&tmp);
     }
 }

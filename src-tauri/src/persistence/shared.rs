@@ -11,7 +11,19 @@ pub(crate) const HISTORY_CAP: usize = 200;
 
 // ───────────────────────── path helpers ─────────────────────────
 
-#[cfg(target_os = "macos")]
+#[cfg(test)]
+pub(crate) fn data_dir() -> Result<PathBuf> {
+    static TEST_DATA_DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+    let dir = TEST_DATA_DIR.get_or_init(|| {
+        tempfile::Builder::new()
+            .prefix("press-insert-tests-")
+            .tempdir()
+            .expect("create isolated persistence test directory")
+    });
+    Ok(dir.path().to_path_buf())
+}
+
+#[cfg(all(not(test), target_os = "macos"))]
 pub(crate) fn data_dir() -> Result<PathBuf> {
     let home = std::env::var("HOME").context("HOME not set")?;
     Ok(PathBuf::from(home)
@@ -20,13 +32,13 @@ pub(crate) fn data_dir() -> Result<PathBuf> {
         .join("PressInsert"))
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(all(not(test), target_os = "windows"))]
 pub(crate) fn data_dir() -> Result<PathBuf> {
     let appdata = std::env::var("APPDATA").context("APPDATA not set")?;
     Ok(PathBuf::from(appdata).join("PressInsert"))
 }
 
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(not(test), unix, not(target_os = "macos")))]
 pub(crate) fn data_dir() -> Result<PathBuf> {
     if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
         if !xdg.is_empty() {
@@ -200,5 +212,20 @@ fn restrict_file_permissions_best_effort(path: &Path) {
     #[cfg(not(unix))]
     {
         let _ = path;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::data_dir;
+
+    #[test]
+    fn persistence_tests_use_an_isolated_temporary_data_directory() {
+        let dir = data_dir().expect("resolve test data directory");
+        assert!(dir.starts_with(std::env::temp_dir()));
+        assert!(dir
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("press-insert-tests-")));
     }
 }
