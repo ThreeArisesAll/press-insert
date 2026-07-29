@@ -137,8 +137,9 @@ explicit desktop-E2E flag and points to a temporary PID + Bundle ID/HWND file re
 - macOS Direct Insert depends on Input Monitoring permission for the rebuilt isolated E2E executable. A new or
   re-signed executable may require the permission to be granted again; use the explicit partial-run option while setting
   up that permission, not as a release-gate substitute.
-- Clipboard preservation currently covers text. Binary clipboard formats such as images and file lists are not
-  round-tripped by `ClipboardMonitoringPauseGuard`.
+- Clipboard preservation snapshots and restores coexisting native formats, including text, image bytes, and file lists.
+  The desktop E2E harness currently asserts text restoration; native multi-format round trips are covered by scoped
+  platform tests.
 - The macOS Quick Insert and global-shortcut foreground-capture paths are validated locally. The Direct Insert stage
   reached the real listener startup but needs the isolated E2E executable's Input Monitoring grant before it can be
   rerun to completion on this host. The Windows path must be run on a Windows host before it becomes a release gate.

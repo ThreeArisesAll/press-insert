@@ -468,7 +468,8 @@ where
     };
 
     let mut _clipboard_guard =
-        crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
+        crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]")
+            .map_err(DirectInsertError::Other)?;
 
     if let Err(e) =
         restore_focus_and_backspace(target_application, token_length, simulate_backspace)
@@ -569,7 +570,8 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
 
     // ── Execute paste (no backspace needed — token was cleaned in Phase 1) ──
     let mut _clipboard_guard =
-        crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]");
+        crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]")
+            .map_err(DirectInsertError::Other)?;
 
     // Verify the immutable trigger-time target immediately before paste. The
     // user may have switched windows while entering template values.

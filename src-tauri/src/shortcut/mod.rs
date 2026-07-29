@@ -16,6 +16,7 @@
 //!   across the subsystem.
 
 pub(crate) mod clipboard_ops;
+pub(crate) mod clipboard_snapshot;
 mod commands;
 pub(crate) mod foreground;
 pub(crate) mod insert_flow;

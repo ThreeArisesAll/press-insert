@@ -172,24 +172,24 @@ pub struct ClipboardMonitoringPauseGuard<R: Runtime> {
     resume_needed: bool,
     log_prefix: String,
     app_handle: AppHandle<R>,
-    /// Text content of the clipboard before the insert operation, saved so it
-    /// can be restored after the target consumes a successful paste or when
-    /// an operation must be rolled back.
-    saved_clipboard_text: Option<String>,
+    /// Native clipboard items and their coexisting formats before insertion.
+    saved_clipboard: Option<super::clipboard_snapshot::ClipboardSnapshot>,
 }
 
 impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
-    pub(crate) fn pause(app_handle: &AppHandle<R>, log_prefix: &str) -> Self {
+    pub(crate) fn pause(app_handle: &AppHandle<R>, log_prefix: &str) -> Result<Self, String> {
         use tauri::Manager;
         let mut resume_needed = false;
 
-        // Save the current clipboard text content so it can be restored after
-        // a successful paste or an applicable rollback. Only text is saved — file/image
-        // clipboard formats are more complex to round-trip and the common
-        // case for insert operations is text.
-        let saved_clipboard_text = arboard::Clipboard::new()
-            .ok()
-            .and_then(|mut cb| cb.get_text().ok());
+        let saved_clipboard =
+            super::clipboard_snapshot::ClipboardSnapshot::capture().map_err(|error| {
+                tracing::warn!(
+                    context = log_prefix,
+                    error = %error,
+                    "Failed to snapshot original clipboard"
+                );
+                format!("Failed to preserve original clipboard: {error}")
+            })?;
 
         if let Some(manager) = app_handle.try_state::<crate::clipboard::ClipboardManager>() {
             if manager.is_running() {
@@ -210,39 +210,35 @@ impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
             );
         }
 
-        Self {
+        Ok(Self {
             resume_needed,
             log_prefix: log_prefix.to_string(),
             app_handle: app_handle.clone(),
-            saved_clipboard_text,
-        }
+            saved_clipboard: Some(saved_clipboard),
+        })
     }
 
     /// Restore the clipboard to its state before `pause()` was called.
     ///
-    /// Give the user back their original text clipboard. Binary formats
-    /// (images, file lists) are not round-tripped.
     pub fn restore_clipboard(&mut self) {
-        if let Some(text) = &self.saved_clipboard_text {
-            if let Ok(mut cb) = arboard::Clipboard::new() {
-                if let Err(e) = cb.set_text(text) {
-                    tracing::warn!(
-                        context = %self.log_prefix,
-                        error = %e,
-                        "Failed to restore original clipboard text"
-                    );
-                } else {
-                    tracing::debug!(
-                        context = %self.log_prefix,
-                        "Restored original clipboard text"
-                    );
-                }
+        if let Some(snapshot) = &mut self.saved_clipboard {
+            if let Err(error) = snapshot.restore() {
+                tracing::warn!(
+                    context = %self.log_prefix,
+                    error = %error,
+                    "Failed to restore original clipboard"
+                );
+            } else {
+                tracing::debug!(
+                    context = %self.log_prefix,
+                    "Restored original clipboard formats"
+                );
             }
         }
     }
 
-    /// Restore the original text clipboard after the target application has
-    /// consumed the synthetic paste event.
+    /// Restore the original clipboard after the target consumes the synthetic
+    /// paste event.
     pub async fn restore_clipboard_after_paste(&mut self, delay_ms: u64) {
         tokio::time::sleep(tokio::time::Duration::from_millis(delay_ms)).await;
         self.restore_clipboard();

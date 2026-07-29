@@ -362,7 +362,7 @@ pub async fn multi_token_perform_insert(
     // duplicating the sentence-end suffix. Pass empty strings so the planner
     // only batches/skips parts without re-joining or re-suffixing.
     let mut clipboard_monitor_guard =
-        ClipboardMonitoringPauseGuard::pause(&app_handle, "[multi_token_perform_insert]");
+        ClipboardMonitoringPauseGuard::pause(&app_handle, "[multi_token_perform_insert]")?;
     let paste_error = execute_insert_sequence(
         &sequence_parts,
         &app_handle,

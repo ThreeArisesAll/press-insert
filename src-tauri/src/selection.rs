@@ -93,7 +93,15 @@ fn truncate_selection(text: &str) -> String {
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn simulate_copy_and_read() -> Option<String> {
-    // a) Snapshot current clipboard (backup to restore original state)
+    // a) Snapshot every native clipboard representation before writing the sentinel.
+    let mut original = match crate::shortcut::clipboard_snapshot::ClipboardSnapshot::capture() {
+        Ok(snapshot) => snapshot,
+        Err(e) => {
+            log::warn!("[selection] clipboard snapshot failed: {e}");
+            return None;
+        }
+    };
+
     let mut clipboard = match arboard::Clipboard::new() {
         Ok(c) => c,
         Err(e) => {
@@ -101,14 +109,6 @@ fn simulate_copy_and_read() -> Option<String> {
             return None;
         }
     };
-    let original = match clipboard.get_text() {
-        Ok(t) => Some(t),
-        Err(e) => {
-            log::info!("[selection] clipboard get_text returned err (likely empty): {e}");
-            None
-        }
-    };
-
     // b) Write sentinel to clipboard — later used to check if simulate-copy actually overwrote it
     //    (if still sentinel, Cmd+C didn't work or target app has no selection).
     let sentinel = format!(
@@ -133,16 +133,10 @@ fn simulate_copy_and_read() -> Option<String> {
     // e) Read new value
     let captured = clipboard.get_text().ok();
 
-    // f) Restore original clipboard
-    if let Some(prev) = original {
-        if let Err(e) = clipboard.set_text(prev) {
-            log::warn!("[selection] clipboard restore failed: {e}");
-        }
-    } else {
-        // User's original clipboard was empty → clear sentinel / selection to avoid contamination.
-        if let Err(e) = clipboard.set_text("") {
-            log::warn!("[selection] clipboard clear failed: {e}");
-        }
+    // f) Restore the complete original clipboard, including an originally empty state.
+    drop(clipboard);
+    if let Err(e) = original.restore() {
+        log::warn!("[selection] clipboard restore failed: {e}");
     }
 
     let captured = captured?;
