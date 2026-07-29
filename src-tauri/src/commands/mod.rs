@@ -127,38 +127,59 @@ mod tests {
         let volcengine = CredentialsSnapshot {
             volcengine_app_key: Some("app".into()),
             volcengine_access_key: Some("access".into()),
-            volcengine_resource_id: Some("resource".into()),
             ..snapshot()
         };
         assert!(asr_configured_for_provider("volcengine", &volcengine));
 
-        let whisper_key_only = CredentialsSnapshot {
+        let preset_key_only = CredentialsSnapshot {
             asr_api_key: Some("key".into()),
             ..snapshot()
         };
-        assert!(!asr_configured_for_provider("whisper", &whisper_key_only));
+        assert!(asr_configured_for_provider("whisper", &preset_key_only));
+        assert!(asr_configured_for_provider("groq", &preset_key_only));
+        assert!(asr_configured_for_provider(
+            "xiaomi-mimo-asr",
+            &preset_key_only
+        ));
         assert!(asr_configured_for_provider(
             crate::asr::bailian::PROVIDER_ID,
-            &whisper_key_only
+            &preset_key_only
         ));
 
-        let whisper_keyless_ready = CredentialsSnapshot {
+        let whisper_official_keyless = CredentialsSnapshot {
             asr_endpoint: Some("https://api.openai.com/v1".into()),
+            asr_model: Some("whisper-1".into()),
+            ..snapshot()
+        };
+        assert!(!asr_configured_for_provider(
+            "whisper",
+            &whisper_official_keyless
+        ));
+        assert!(!asr_configured_for_provider(
+            crate::asr::bailian::PROVIDER_ID,
+            &whisper_official_keyless
+        ));
+
+        let whisper_keyless_custom = CredentialsSnapshot {
+            asr_endpoint: Some("http://localhost:9000/v1".into()),
             asr_model: Some("whisper-1".into()),
             ..snapshot()
         };
         assert!(asr_configured_for_provider(
             "whisper",
-            &whisper_keyless_ready
-        ));
-        assert!(!asr_configured_for_provider(
-            crate::asr::bailian::PROVIDER_ID,
-            &whisper_keyless_ready
+            &whisper_keyless_custom
         ));
     }
 
     #[test]
     fn credentials_status_accepts_keyless_custom_llm_only() {
+        let hosted_key_only = CredentialsSnapshot {
+            ark_api_key: Some("key".into()),
+            ..snapshot()
+        };
+        assert!(llm_configured_for_provider("deepseek", &hosted_key_only));
+        assert!(llm_configured_for_provider("openai", &hosted_key_only));
+
         let keyless_ready = CredentialsSnapshot {
             ark_endpoint: Some("http://localhost:11434/v1".into()),
             ark_model_id: Some("qwen".into()),
@@ -826,6 +847,7 @@ mod tests {
         let models = fetch_provider_models(&ProviderConfig {
             base_url: format!("http://{}", addr),
             api_key: String::new(),
+            model: String::new(),
         })
         .await
         .unwrap();

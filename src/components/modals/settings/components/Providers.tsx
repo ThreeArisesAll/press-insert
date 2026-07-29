@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useTranslation } from "react-i18next";
-import { setActiveAsrProvider, setActiveLlmProvider, setCredential } from "../../../../api";
+import providerPresets from "../../../../providerPresets.json";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Select } from "../../ui/Select";
 import { STYLES } from "../constants";
@@ -10,83 +10,19 @@ import { ProviderTools } from "./ProviderTools";
 import { Toggle } from "../../ui/Toggle";
 import { StylePacks } from "./StylePacks";
 
-export const LLM_PRESETS = [
-  { id: "ark", nameKey: "ark", baseUrl: "https://ark.cn-beijing.volces.com/api/v3", modelPlaceholder: "deepseek-v3-2" },
-  {
-    id: "deepseek",
-    nameKey: "deepseek",
-    baseUrl: "https://api.deepseek.com/v1",
-    modelPlaceholder: "deepseek-v4-flash",
-  },
-  {
-    id: "siliconflow",
-    nameKey: "siliconflow",
-    baseUrl: "https://api.siliconflow.cn/v1",
-    modelPlaceholder: "Qwen/Qwen2.5-7B-Instruct",
-  },
-  { id: "openai", nameKey: "openai", baseUrl: "https://api.openai.com/v1", modelPlaceholder: "gpt-4o" },
-  {
-    id: "gemini",
-    nameKey: "gemini",
-    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    modelPlaceholder: "gemini-2.5-flash",
-  },
-  { id: "codex_oauth", nameKey: "codexOAuth", baseUrl: "", modelPlaceholder: "gpt-5.3-codex-spark" },
-  { id: "mimo", nameKey: "mimo", baseUrl: "https://api.xiaomimimo.com/v1", modelPlaceholder: "xiaomi/mimo-v2-flash" },
-  { id: "cometapi", nameKey: "cometapi", baseUrl: "https://api.cometapi.com/v1", modelPlaceholder: "gpt-4o" },
-  {
-    id: "openrouterFree",
-    nameKey: "openrouterFree",
-    baseUrl: "https://openrouter.ai/api/v1",
-    modelPlaceholder: "qwen/qwen3-coder:free",
-  },
-  {
-    id: "alibabaCoding",
-    nameKey: "alibabaCoding",
-    baseUrl: "https://coding-intl.dashscope.aliyuncs.com/v1",
-    modelPlaceholder: "qwen3-coder-plus",
-  },
-  {
-    id: "codingPlanX",
-    nameKey: "codingPlanX",
-    baseUrl: "https://api.codingplanx.ai/v1",
-    modelPlaceholder: "gpt-5-mini",
-  },
-  { id: "minimax", nameKey: "minimax", baseUrl: "https://api.minimaxi.com/v1", modelPlaceholder: "MiniMax-M3" },
-  { id: "custom", nameKey: "custom", baseUrl: "", modelPlaceholder: "" },
-] as const;
+interface ProviderPreset {
+  id: string;
+  nameKey: string;
+  baseUrl: string;
+  model: string;
+  resourceId?: string;
+}
 
-type LlmPresetId = (typeof LLM_PRESETS)[number]["id"];
+export const LLM_PRESETS: ProviderPreset[] = providerPresets.llm;
+export const ASR_PRESETS: ProviderPreset[] = providerPresets.asr;
 
-const ASR_DEFAULT_RESOURCE_ID = "volc.bigasr.sauc.duration";
-
-export const ASR_PRESETS = [
-  { id: "volcengine", nameKey: "asrVolcengine", baseUrl: "", model: "" },
-  {
-    id: "bailian",
-    nameKey: "asrBailian",
-    baseUrl: "wss://dashscope.aliyuncs.com/api-ws/v1/inference/",
-    model: "fun-asr-realtime",
-  },
-  {
-    id: "siliconflow",
-    nameKey: "asrSiliconflow",
-    baseUrl: "https://api.siliconflow.cn/v1",
-    model: "FunAudioLLM/SenseVoiceSmall",
-  },
-  { id: "zhipu", nameKey: "asrZhipu", baseUrl: "https://open.bigmodel.cn/api/paas/v4", model: "glm-asr-2512" },
-  { id: "groq", nameKey: "asrGroq", baseUrl: "https://api.groq.com/openai/v1", model: "whisper-large-v3-turbo" },
-  { id: "whisper", nameKey: "asrWhisper", baseUrl: "https://api.openai.com/v1", model: "whisper-1" },
-  {
-    id: "openrouter",
-    nameKey: "asrOpenrouter",
-    baseUrl: "https://openrouter.ai/api/v1",
-    model: "openai/whisper-large-v3-turbo",
-  },
-  { id: "xiaomi-mimo-asr", nameKey: "asrXiaomiMimo", baseUrl: "https://api.xiaomimimo.com/v1", model: "mimo-v2.5-asr" },
-] as const;
-
-type AsrPresetId = (typeof ASR_PRESETS)[number]["id"];
+type LlmPresetId = string;
+type AsrPresetId = string;
 
 export function Providers() {
   const { t } = useTranslation();
@@ -97,6 +33,8 @@ export function Providers() {
   const [committedAsrProvider, setCommittedAsrProvider] = useState<AsrPresetId>("volcengine");
   const llmSwitchSeqRef = useRef(0);
   const asrSwitchSeqRef = useRef(0);
+  const pendingLlmProviderRef = useRef<string | null>(null);
+  const pendingAsrProviderRef = useRef<string | null>(null);
   const [llmModelRevision, setLlmModelRevision] = useState(0);
   const [asrModelRevision, setAsrModelRevision] = useState(0);
 
@@ -104,63 +42,57 @@ export function Providers() {
     if (!prefs) return;
     const knownLlm = LLM_PRESETS.find((x) => x.id === prefs.activeLlmProvider);
     const llmId = knownLlm ? knownLlm.id : "custom";
-    setLlmProvider(llmId);
-    setCommittedLlmProvider(llmId);
+    if (pendingLlmProviderRef.current !== prefs.activeLlmProvider) {
+      setLlmProvider(llmId);
+      setCommittedLlmProvider(llmId);
+    }
     const knownAsr = ASR_PRESETS.find((x) => x.id === prefs.activeAsrProvider);
     const asrId = knownAsr ? knownAsr.id : "volcengine";
-    setAsrProvider(asrId);
-    setCommittedAsrProvider(asrId);
+    if (pendingAsrProviderRef.current !== prefs.activeAsrProvider) {
+      setAsrProvider(asrId);
+      setCommittedAsrProvider(asrId);
+    }
   }, [prefs]);
 
-  // ponytail: shared race-safe provider switch — LLM and ASR handlers are structurally identical.
-  // updatePrefs already no-ops when prefs are null (HotkeySettingsContext line 112), so the
-  // original `if (prefs)` guard was redundant — using the updater form also avoids stale closure.
   const switchTo = async <T extends string>(
     id: T,
     seqRef: { current: number },
     setLocal: Dispatch<SetStateAction<T>>,
     setCommitted: Dispatch<SetStateAction<T>>,
     committed: T,
-    backendSet: (id: string) => Promise<void>,
+    pendingRef: { current: string | null },
     prefsKey: "activeLlmProvider" | "activeAsrProvider",
-    credentials: Array<[string, string]>,
   ) => {
     setLocal(id);
+    pendingRef.current = id;
     const seq = ++seqRef.current;
-    let backendSwitched = false;
     try {
-      await backendSet(id);
-      backendSwitched = true;
+      const saved = await updatePrefs((current) => ({ ...current, [prefsKey]: id }));
       if (seq !== seqRef.current) return;
-      await updatePrefs((current) => ({ ...current, [prefsKey]: id }));
-      if (seq !== seqRef.current) return;
-      for (const [account, value] of credentials) {
-        await setCredential(account, value);
-        if (seq !== seqRef.current) return;
+      pendingRef.current = null;
+      if (saved) {
+        setCommitted(id);
+      } else {
+        setLocal(committed);
       }
-      setCommitted(id);
     } catch (err) {
-      if (seq === seqRef.current && !backendSwitched) setLocal(committed);
+      if (seq === seqRef.current) {
+        pendingRef.current = null;
+        setLocal(committed);
+      }
       console.error("[settings] switch provider failed", err);
     }
   };
 
   const onLlmProviderChange = (id: LlmPresetId) => {
-    const preset = LLM_PRESETS.find((p) => p.id === id);
-    const creds: Array<[string, string]> = [];
-    if (preset && preset.id !== "custom") {
-      if (preset.baseUrl) creds.push(["ark.endpoint", preset.baseUrl]);
-      if (preset.modelPlaceholder) creds.push(["ark.model_id", preset.modelPlaceholder]);
-    }
     void switchTo(
       id,
       llmSwitchSeqRef,
       setLlmProvider,
       setCommittedLlmProvider,
       committedLlmProvider,
-      setActiveLlmProvider,
+      pendingLlmProviderRef,
       "activeLlmProvider",
-      creds,
     );
   };
 
@@ -170,21 +102,14 @@ export function Providers() {
   };
 
   const onAsrProviderChange = (id: AsrPresetId) => {
-    const preset = ASR_PRESETS.find((p) => p.id === id);
-    const creds: Array<[string, string]> = [];
-    if (preset) {
-      if (preset.baseUrl) creds.push(["asr.endpoint", preset.baseUrl]);
-      if (preset.model) creds.push(["asr.model", preset.model]);
-    }
     void switchTo(
       id,
       asrSwitchSeqRef,
       setAsrProvider,
       setCommittedAsrProvider,
       committedAsrProvider,
-      setActiveAsrProvider,
+      pendingAsrProviderRef,
       "activeAsrProvider",
-      creds,
     );
   };
 
@@ -210,6 +135,7 @@ export function Providers() {
                 key={`${committedAsrProvider}:app_key`}
                 label={t("settings.providers.volcengineAppKeyLabel")}
                 account="volcengine.app_key"
+                provider={committedAsrProvider}
                 mono
                 mask
               />
@@ -217,6 +143,7 @@ export function Providers() {
                 key={`${committedAsrProvider}:access_key`}
                 label={t("settings.providers.volcengineAccessKeyLabel")}
                 account="volcengine.access_key"
+                provider={committedAsrProvider}
                 mono
                 mask
               />
@@ -224,9 +151,9 @@ export function Providers() {
                 key={`${committedAsrProvider}:resource_id`}
                 label={t("settings.providers.volcengineResourceIdLabel")}
                 account="volcengine.resource_id"
+                provider={committedAsrProvider}
                 mono
-                placeholder={ASR_DEFAULT_RESOURCE_ID}
-                defaultValue={ASR_DEFAULT_RESOURCE_ID}
+                placeholder={asrPreset?.resourceId}
               />
               <div className="text-xs text-foreground-variant">{t("settings.providers.volcengineMappingNote")}</div>
             </>
@@ -235,6 +162,7 @@ export function Providers() {
                 key={`${committedAsrProvider}:api_key`}
                 label={t("settings.providers.apiKeyLabel")}
                 account="asr.api_key"
+                provider={committedAsrProvider}
                 mono
                 mask
               />
@@ -242,13 +170,14 @@ export function Providers() {
                 key={`${committedAsrProvider}:endpoint`}
                 label={t("settings.providers.baseUrlLabel")}
                 account="asr.endpoint"
+                provider={committedAsrProvider}
                 placeholder={asrPreset?.baseUrl || "https://api.openai.com/v1"}
-                defaultValue={asrPreset?.baseUrl || undefined}
               />
               <CredentialField
                 key={`${committedAsrProvider}:model:${asrModelRevision}`}
                 label={t("settings.providers.modelLabel")}
                 account="asr.model"
+                provider={committedAsrProvider}
                 placeholder={asrPreset?.model || "whisper-1"}
               />
               {committedAsrProvider === "bailian" && (
@@ -257,6 +186,7 @@ export function Providers() {
                     key={`${committedAsrProvider}:vocabulary_id`}
                     label={t("settings.providers.bailianVocabularyIdLabel")}
                     account="asr.vocabulary_id"
+                    provider={committedAsrProvider}
                     mono
                     placeholder="vocab-..."
                   />
@@ -267,6 +197,7 @@ export function Providers() {
               )}
               <ProviderTools
                 kind="asr"
+                provider={committedAsrProvider}
                 modelAccount="asr.model"
                 onModelSelected={() => setAsrModelRevision((v) => v + 1)}
               />
@@ -293,6 +224,7 @@ export function Providers() {
                 key={`${committedLlmProvider}:api_key`}
                 label={t("settings.providers.apiKeyLabel")}
                 account="ark.api_key"
+                provider={committedLlmProvider}
                 mono
                 mask
               />
@@ -300,6 +232,7 @@ export function Providers() {
                 key={`${committedLlmProvider}:endpoint`}
                 label={t("settings.providers.baseUrlLabel")}
                 account="ark.endpoint"
+                provider={committedLlmProvider}
                 placeholder={preset.baseUrl || "https://your-endpoint/v1"}
               />
             </>
@@ -308,7 +241,8 @@ export function Providers() {
             key={`${committedLlmProvider}:model:${llmModelRevision}`}
             label={t("settings.providers.modelLabel")}
             account="ark.model_id"
-            placeholder={preset.modelPlaceholder || "model-name"}
+            provider={committedLlmProvider}
+            placeholder={preset.model || "model-name"}
             mono
             trailing={
               <div
@@ -323,6 +257,7 @@ export function Providers() {
           <ProviderTools
             key={committedLlmProvider}
             kind="llm"
+            provider={committedLlmProvider}
             modelAccount="ark.model_id"
             onModelSelected={() => setLlmModelRevision((v) => v + 1)}
           />

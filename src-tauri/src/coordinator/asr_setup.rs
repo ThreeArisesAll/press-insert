@@ -45,7 +45,14 @@ pub(crate) fn ensure_asr_credentials() -> Result<(), String> {
 
     // Whisper-compatible, Bailian, Mimo — all use AsrApiKey.
     let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
-    if api_key.trim().is_empty() {
+    let endpoint = vault_get(CredentialAccount::AsrEndpoint);
+    let model = vault_get(CredentialAccount::AsrModel);
+    if crate::provider_presets::asr_config(&active_asr, endpoint.clone(), model).is_none() {
+        return Err("Please configure the ASR provider endpoint and model first".to_string());
+    }
+    if api_key.trim().is_empty()
+        && crate::provider_presets::asr_requires_api_key(&active_asr, endpoint.as_deref())
+    {
         Err("Please fill in the ASR provider API Key in settings first".to_string())
     } else {
         Ok(())
@@ -131,7 +138,7 @@ pub(crate) fn build_asr_start(inner: &Arc<Inner>, active_asr: &str) -> AsrStart 
             AsrStart::Ready { active, consumer }
         }
         ActiveAsrProviderKind::WhisperCompatible => {
-            let (api_key, base_url, model) = read_whisper_credentials();
+            let (api_key, base_url, model) = read_whisper_credentials(active_asr);
             let whisper_prompt =
                 crate::asr::whisper::build_prompt_from_phrases(&enabled_phrases(inner));
             let whisper = Arc::new(

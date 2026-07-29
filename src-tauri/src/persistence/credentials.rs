@@ -542,9 +542,13 @@ fn save_credentials(root: &CredsRoot) -> Result<()> {
     Ok(())
 }
 
-fn lookup_account(root: &CredsRoot, account: CredentialAccount) -> Option<String> {
-    let asr = root.providers.asr.get(&root.active.asr);
-    let llm = root.providers.llm.get(&root.active.llm);
+fn lookup_account_for_provider(
+    root: &CredsRoot,
+    account: CredentialAccount,
+    provider: Option<&str>,
+) -> Option<String> {
+    let asr = root.providers.asr.get(provider.unwrap_or(&root.active.asr));
+    let llm = root.providers.llm.get(provider.unwrap_or(&root.active.llm));
     let pick = |s: &Option<String>| s.as_ref().filter(|v| !v.is_empty()).cloned();
     match account {
         CredentialAccount::VolcengineAppKey => {
@@ -562,9 +566,18 @@ fn lookup_account(root: &CredsRoot, account: CredentialAccount) -> Option<String
     }
 }
 
-fn write_account(root: &mut CredsRoot, account: CredentialAccount, value: Option<String>) {
-    let asr_id = root.active.asr.clone();
-    let llm_id = root.active.llm.clone();
+fn lookup_account(root: &CredsRoot, account: CredentialAccount) -> Option<String> {
+    lookup_account_for_provider(root, account, None)
+}
+
+fn write_account_for_provider(
+    root: &mut CredsRoot,
+    account: CredentialAccount,
+    value: Option<String>,
+    provider: Option<&str>,
+) {
+    let asr_id = provider.unwrap_or(&root.active.asr).to_string();
+    let llm_id = provider.unwrap_or(&root.active.llm).to_string();
     let normalized = value.and_then(|v| if v.is_empty() { None } else { Some(v) });
     match account {
         CredentialAccount::VolcengineAppKey => {
@@ -608,6 +621,10 @@ fn write_account(root: &mut CredsRoot, account: CredentialAccount, value: Option
             entry.vocabularyId = normalized;
         }
     }
+}
+
+fn write_account(root: &mut CredsRoot, account: CredentialAccount, value: Option<String>) {
+    write_account_for_provider(root, account, value, None);
 }
 
 // ───────────────────────── public API ─────────────────────────
@@ -691,42 +708,32 @@ impl CredentialsVault {
         Ok(lookup_account(&load_credentials(), account))
     }
 
-    pub fn set(account: CredentialAccount, value: &str) -> Result<()> {
+    pub fn get_for_provider(account: CredentialAccount, provider: &str) -> Result<Option<String>> {
+        let _guard = credentials_lock().lock();
+        Ok(lookup_account_for_provider(
+            &load_credentials(),
+            account,
+            Some(provider),
+        ))
+    }
+
+    pub fn set_for_provider(account: CredentialAccount, value: &str, provider: &str) -> Result<()> {
         let _guard = credentials_lock().lock();
         let mut root = load_credentials_for_update()?;
-        let v = if value.is_empty() {
-            None
-        } else {
-            Some(value.to_string())
-        };
-        write_account(&mut root, account, v);
+        write_account_for_provider(&mut root, account, Some(value.to_string()), Some(provider));
         save_credentials(&root)
     }
 
-    pub fn remove(account: CredentialAccount) -> Result<()> {
+    pub fn remove_for_provider(account: CredentialAccount, provider: &str) -> Result<()> {
         let _guard = credentials_lock().lock();
         let mut root = load_credentials_for_update()?;
-        write_account(&mut root, account, None);
+        write_account_for_provider(&mut root, account, None, Some(provider));
         save_credentials(&root)
     }
 
     pub fn get_active_asr() -> String {
         let _guard = credentials_lock().lock();
         load_credentials().active.asr
-    }
-
-    pub fn set_active_asr_provider(id: &str) -> Result<()> {
-        let _guard = credentials_lock().lock();
-        let mut root = load_credentials_for_update()?;
-        root.active.asr = id.to_string();
-        save_credentials(&root)
-    }
-
-    pub fn set_active_llm_provider(id: &str) -> Result<()> {
-        let _guard = credentials_lock().lock();
-        let mut root = load_credentials_for_update()?;
-        root.active.llm = id.to_string();
-        save_credentials(&root)
     }
 
     pub fn set_active_providers(asr: &str, llm: &str) -> Result<()> {
@@ -761,7 +768,10 @@ impl CredentialsVault {
 
 #[cfg(test)]
 mod tests {
-    use super::{chunk_json_payload, KEYRING_CHUNK_MAX_UTF16_UNITS};
+    use super::{
+        chunk_json_payload, lookup_account_for_provider, write_account_for_provider,
+        CredentialAccount, CredsRoot, KEYRING_CHUNK_MAX_UTF16_UNITS,
+    };
 
     #[test]
     fn credential_payload_chunks_stay_under_windows_blob_limit() {
@@ -777,5 +787,26 @@ mod tests {
         assert!(chunks
             .iter()
             .all(|chunk| chunk.encode_utf16().count() <= KEYRING_CHUNK_MAX_UTF16_UNITS));
+    }
+
+    #[test]
+    fn scoped_credential_write_does_not_follow_changed_active_provider() {
+        let mut root = CredsRoot::default();
+        write_account_for_provider(
+            &mut root,
+            CredentialAccount::AsrModel,
+            Some("old-provider-model".into()),
+            Some("whisper"),
+        );
+        root.active.asr = "groq".into();
+
+        assert_eq!(
+            lookup_account_for_provider(&root, CredentialAccount::AsrModel, Some("whisper")),
+            Some("old-provider-model".into())
+        );
+        assert_eq!(
+            lookup_account_for_provider(&root, CredentialAccount::AsrModel, Some("groq")),
+            None
+        );
     }
 }

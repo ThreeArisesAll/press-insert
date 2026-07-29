@@ -36,6 +36,7 @@ pub async fn list_provider_models(kind: String) -> Result<Vec<String>, PressInse
 pub(crate) struct ProviderConfig {
     pub(crate) base_url: String,
     pub(crate) api_key: String,
+    pub(crate) model: String,
 }
 
 fn vault_get(account: CredentialAccount) -> Result<Option<String>, String> {
@@ -43,30 +44,49 @@ fn vault_get(account: CredentialAccount) -> Result<Option<String>, String> {
 }
 
 fn read_openai_provider_config(kind: &str) -> Result<ProviderConfig, String> {
-    let (api_key_account, endpoint_account, api_key_required) = match kind {
+    let (provider, api_key_account, endpoint_account, model_account) = match kind {
         "llm" => (
+            CredentialsVault::get_active_llm(),
             CredentialAccount::ArkApiKey,
             CredentialAccount::ArkEndpoint,
-            false,
+            CredentialAccount::ArkModelId,
         ),
         "asr" => (
+            CredentialsVault::get_active_asr(),
             CredentialAccount::AsrApiKey,
             CredentialAccount::AsrEndpoint,
-            true,
+            CredentialAccount::AsrModel,
         ),
         _ => return Err(format!("unknown provider kind: {kind}")),
     };
     let api_key = vault_get(api_key_account)?.unwrap_or_default();
-    let base_url = vault_get(endpoint_account)?.unwrap_or_default();
+    let endpoint = vault_get(endpoint_account)?;
+    let api_key_required = match kind {
+        "asr" => crate::provider_presets::asr_requires_api_key(&provider, endpoint.as_deref()),
+        "llm" => crate::provider_presets::llm_requires_api_key(&provider, endpoint.as_deref()),
+        _ => unreachable!(),
+    };
     if api_key_required && api_key.trim().is_empty() {
         return Err("API Key is empty".to_string());
     }
-    if base_url.trim().is_empty() {
-        return Err("Endpoint is empty".to_string());
+    let effective = match kind {
+        "llm" => {
+            crate::provider_presets::llm_config(&provider, endpoint, vault_get(model_account)?)
+        }
+        "asr" => {
+            crate::provider_presets::asr_config(&provider, endpoint, vault_get(model_account)?)
+        }
+        _ => unreachable!(),
     }
+    .ok_or_else(|| "Endpoint or model is empty".to_string())?;
+    let base_url = effective.endpoint;
     crate::coordinator::validate_llm_endpoint(&base_url)
         .map_err(|_| "endpointInvalid".to_string())?;
-    Ok(ProviderConfig { base_url, api_key })
+    Ok(ProviderConfig {
+        base_url,
+        api_key,
+        model: effective.model,
+    })
 }
 
 async fn validate_llm_provider() -> Result<(), String> {
@@ -86,16 +106,13 @@ async fn validate_llm_provider() -> Result<(), String> {
 
     let config = read_openai_provider_config("llm")?;
     let active_llm = CredentialsVault::get_active_llm();
-    let model = vault_get(CredentialAccount::ArkModelId)?
-        .filter(|s| !s.trim().is_empty())
-        .ok_or_else(|| "llmModelMissing".to_string())?;
     let provider = ActiveLLMProvider::OpenAI(OpenAICompatibleLLMProvider::new(
         OpenAICompatibleConfig::new(
             active_llm.clone(),
             active_llm,
             config.base_url,
             config.api_key,
-            model,
+            config.model,
         )
         .with_thinking_enabled(llm_thinking_enabled),
     ));
@@ -126,6 +143,9 @@ async fn run_validation_polish(provider: &ActiveLLMProvider) -> Result<(), Strin
 
 async fn validate_asr_provider() -> Result<(), String> {
     let active_asr = CredentialsVault::get_active_asr();
+    if active_asr == "volcengine" {
+        return validate_volcengine_asr_provider().await;
+    }
     if active_asr == crate::asr::bailian::PROVIDER_ID {
         return validate_bailian_asr_provider().await;
     }
@@ -134,18 +154,33 @@ async fn validate_asr_provider() -> Result<(), String> {
     }
 
     let config = read_openai_provider_config("asr")?;
-    let model = vault_get(CredentialAccount::AsrModel)?
-        .filter(|s| !s.trim().is_empty())
-        .ok_or_else(|| "asrModelMissing".to_string())?;
-    validate_asr_transcription(&config, model.trim()).await
+    validate_asr_transcription(&config, config.model.as_str()).await
+}
+
+async fn validate_volcengine_asr_provider() -> Result<(), String> {
+    let credentials = crate::coordinator::read_volc_credentials();
+    if credentials.app_id.trim().is_empty() || credentials.access_token.trim().is_empty() {
+        return Err("Volcengine App Key or Access Key is empty".to_string());
+    }
+    let asr = std::sync::Arc::new(crate::asr::VolcengineStreamingASR::new(
+        credentials,
+        Vec::new(),
+    ));
+    asr.open_session().await.map_err(|e| e.to_string())?;
+    crate::recorder::AudioConsumer::consume_pcm_chunk(
+        &*asr,
+        &encode_wav_16k_mono_silence(250)[44..],
+    );
+    asr.send_last_frame().await.map_err(|e| e.to_string())?;
+    asr.await_final_result()
+        .await
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 async fn validate_mimo_asr_provider() -> Result<(), String> {
     let config = read_openai_provider_config("asr")?;
-    let model = vault_get(CredentialAccount::AsrModel)?
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| crate::asr::mimo::DEFAULT_MODEL.to_string());
-    let asr = crate::asr::MimoBatchASR::new(config.api_key, config.base_url, model);
+    let asr = crate::asr::MimoBatchASR::new(config.api_key, config.base_url, config.model);
     crate::recorder::AudioConsumer::consume_pcm_chunk(
         &asr,
         &encode_wav_16k_mono_silence(250)[44..],
@@ -161,19 +196,19 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
     if api_key.trim().is_empty() {
         return Err("API Key is empty".to_string());
     }
-    let endpoint = vault_get(CredentialAccount::AsrEndpoint)?
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| crate::asr::bailian::DEFAULT_ENDPOINT.to_string());
-    let model = vault_get(CredentialAccount::AsrModel)?
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| crate::asr::bailian::DEFAULT_MODEL.to_string());
+    let config = crate::provider_presets::asr_config(
+        crate::asr::bailian::PROVIDER_ID,
+        vault_get(CredentialAccount::AsrEndpoint)?,
+        vault_get(CredentialAccount::AsrModel)?,
+    )
+    .expect("Bailian preset must define endpoint and model");
     let vocabulary_id =
         vault_get(CredentialAccount::AsrVocabularyId)?.filter(|s| !s.trim().is_empty());
     let asr = std::sync::Arc::new(crate::asr::BailianRealtimeASR::new(
         crate::asr::BailianCredentials {
             api_key,
-            endpoint,
-            model,
+            endpoint: config.endpoint,
+            model: config.model,
             vocabulary_id,
         },
     ));

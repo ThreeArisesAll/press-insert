@@ -10,7 +10,7 @@ interface HotkeySettingsContextValue {
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  updatePrefs: (next: UserPreferences | ((current: UserPreferences) => UserPreferences)) => Promise<void>;
+  updatePrefs: (next: UserPreferences | ((current: UserPreferences) => UserPreferences)) => Promise<boolean>;
 }
 
 const HotkeySettingsContext = createContext<HotkeySettingsContextValue | null>(null);
@@ -35,6 +35,7 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
       const [prefsResult, capabilityResult] = await Promise.allSettled([getSettings(), getHotkeyCapability()]);
       let nextError: string | null = null;
       if (prefsResult.status === "fulfilled") {
+        latestPrefsRef.current = prefsResult.value;
         setPrefs(prefsResult.value);
       } else {
         console.error("[hotkey-settings] failed to load preferences", prefsResult.reason);
@@ -108,19 +109,23 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
   const updatePrefs = useCallback(
     async (next: UserPreferences | ((current: UserPreferences) => UserPreferences)) => {
       const current = latestPrefsRef.current;
-      if (!current) return;
+      if (!current) return false;
       const resolved = typeof next === "function" ? next(current) : next;
-      if (resolved === current) return;
+      if (resolved === current) return true;
       setPrefs(resolved);
       latestPrefsRef.current = resolved;
       pendingSaveCountRef.current += 1;
       try {
         await queueSetSettings(resolved);
+        return true;
       } catch (error) {
         console.error("[hotkey-settings] failed to save preferences", error);
-        await refresh().catch((refreshError) => {
-          console.warn("[hotkey-settings] failed to refresh preferences after save error", refreshError);
-        });
+        if (latestPrefsRef.current === resolved) {
+          await refresh().catch((refreshError) => {
+            console.warn("[hotkey-settings] failed to refresh preferences after save error", refreshError);
+          });
+        }
+        return false;
       } finally {
         pendingSaveCountRef.current -= 1;
       }

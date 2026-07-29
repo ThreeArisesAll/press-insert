@@ -33,11 +33,13 @@ function providerErrorMessage(error: unknown, t: ReturnType<typeof useTranslatio
 
 export function ProviderTools({
   kind,
+  provider,
   modelAccount,
   onModelSelected,
   contentClassName = "justify-end",
 }: {
   kind: "llm" | "asr";
+  provider: string;
   modelAccount: string;
   onModelSelected: () => void;
   contentClassName?: string;
@@ -95,7 +97,7 @@ export function ProviderTools({
   const applyModel = async (model: string) => {
     setResult("loading", t("common.saving"));
     try {
-      await setCredential(modelAccount, model);
+      await setCredential(modelAccount, model, provider);
       setSelectedModel(model);
       onModelSelected();
       setResult("success", t("settings.providers.modelSaved", { model }));

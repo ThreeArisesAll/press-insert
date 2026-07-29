@@ -39,12 +39,6 @@ pub struct VolcengineCredentials {
     pub resource_id: String,
 }
 
-impl VolcengineCredentials {
-    pub fn default_resource_id() -> &'static str {
-        "volc.bigasr.sauc.duration"
-    }
-}
-
 #[derive(Debug, thiserror::Error)]
 pub enum VolcengineASRError {
     #[error("credentials missing")]
@@ -741,7 +735,7 @@ mod tests {
     #[test]
     fn default_resource_id_is_sauc_duration() {
         assert_eq!(
-            VolcengineCredentials::default_resource_id(),
+            crate::provider_presets::volcengine_default_resource_id(),
             "volc.bigasr.sauc.duration"
         );
     }
@@ -752,7 +746,7 @@ mod tests {
             VolcengineCredentials {
                 app_id: "app".into(),
                 access_token: "token".into(),
-                resource_id: VolcengineCredentials::default_resource_id().into(),
+                resource_id: crate::provider_presets::volcengine_default_resource_id().into(),
             },
             Vec::new(),
         );

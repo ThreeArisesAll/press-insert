@@ -186,13 +186,7 @@ export {
 export { validateProviderCredentials, listProviderModels } from "./providers";
 
 // ── Credentials ──
-export {
-  getCredentials,
-  setCredential,
-  setActiveAsrProvider,
-  setActiveLlmProvider,
-  readCredential,
-} from "./credentials";
+export { getCredentials, setCredential, readCredential } from "./credentials";
 
 // ── Misc (network, hotkey status/IME/microphone/video config) ──
 export {

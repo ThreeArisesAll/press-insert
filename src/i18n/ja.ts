@@ -621,7 +621,6 @@ export const ja: typeof zhCN = {
       volcengineAccessKeyLabel: "Access Token",
       volcengineResourceIdLabel: "Resource ID",
       volcengineMappingNote: "Secret Key は現在不要。Resource ID のデフォルトは volc.bigasr.sauc.duration。",
-      fillDefault: "デフォルト値を入力",
       readFailed: "読み込み失敗",
       apiKeyLabel: "API キー",
       baseUrlLabel: "エンドポイント",

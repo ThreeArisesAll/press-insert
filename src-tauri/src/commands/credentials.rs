@@ -14,21 +14,24 @@ pub fn get_credentials() -> CredentialsStatus {
 }
 
 fn volcengine_configured(snap: &CredentialsSnapshot) -> bool {
-    configured(&snap.volcengine_app_key)
-        && configured(&snap.volcengine_access_key)
-        && configured(&snap.volcengine_resource_id)
+    configured(&snap.volcengine_app_key) && configured(&snap.volcengine_access_key)
 }
 
 pub(crate) fn asr_configured_for_provider(provider: &str, snap: &CredentialsSnapshot) -> bool {
     match provider {
         "volcengine" => volcengine_configured(snap),
-        crate::asr::bailian::PROVIDER_ID => configured(&snap.asr_api_key),
-        crate::asr::mimo::PROVIDER_ID => {
-            configured(&snap.asr_api_key)
-                && configured(&snap.asr_endpoint)
-                && configured(&snap.asr_model)
+        _ => {
+            let effective = crate::provider_presets::asr_config(
+                provider,
+                snap.asr_endpoint.clone(),
+                snap.asr_model.clone(),
+            );
+            effective.is_some()
+                && (!crate::provider_presets::asr_requires_api_key(
+                    provider,
+                    snap.asr_endpoint.as_deref(),
+                ) || configured(&snap.asr_api_key))
         }
-        _ => configured(&snap.asr_endpoint) && configured(&snap.asr_model),
     }
 }
 
@@ -36,42 +39,14 @@ pub(crate) fn llm_configured_for_provider(provider: &str, snap: &CredentialsSnap
     if provider == CODEX_OAUTH_PROVIDER_ID {
         return CodexOAuthCredentials::load_default().is_ok();
     }
-    let endpoint = snap.ark_endpoint.as_deref().unwrap_or_default();
-    let endpoint_and_model = configured(&snap.ark_endpoint) && configured(&snap.ark_model_id);
-    if endpoint_and_model
-        && llm_provider_default_endpoint(provider)
-            .is_some_and(|default| same_llm_endpoint(endpoint, default))
-    {
-        return configured(&snap.ark_api_key);
-    }
-    endpoint_and_model
-}
-
-fn llm_provider_default_endpoint(provider: &str) -> Option<&'static str> {
-    match provider {
-        "ark" => Some("https://ark.cn-beijing.volces.com/api/v3"),
-        "deepseek" => Some("https://api.deepseek.com/v1"),
-        "siliconflow" => Some("https://api.siliconflow.cn/v1"),
-        "openai" => Some("https://api.openai.com/v1"),
-        "gemini" => Some("https://generativelanguage.googleapis.com/v1beta"),
-        "mimo" => Some("https://api.xiaomimimo.com/v1"),
-        "cometapi" => Some("https://api.cometapi.com/v1"),
-        "openrouterFree" => Some("https://openrouter.ai/api/v1"),
-        "alibabaCoding" => Some("https://coding-intl.dashscope.aliyuncs.com/v1"),
-        "codingPlanX" => Some("https://api.codingplanx.ai/v1"),
-        _ => None,
-    }
-}
-
-fn same_llm_endpoint(a: &str, b: &str) -> bool {
-    fn normalize(value: &str) -> &str {
-        value
-            .trim()
-            .trim_end_matches('/')
-            .trim_end_matches("/chat/completions")
-            .trim_end_matches('/')
-    }
-    normalize(a).eq_ignore_ascii_case(normalize(b))
+    let effective = crate::provider_presets::llm_config(
+        provider,
+        snap.ark_endpoint.clone(),
+        snap.ark_model_id.clone(),
+    );
+    effective.is_some()
+        && (!crate::provider_presets::llm_requires_api_key(provider, snap.ark_endpoint.as_deref())
+            || configured(&snap.ark_api_key))
 }
 
 fn configured(field: &Option<String>) -> bool {
@@ -83,13 +58,16 @@ pub fn set_credential(
     window: Window,
     account: String,
     value: String,
+    provider: String,
 ) -> Result<(), PressInsertError> {
     ensure_main_window(&window)?;
     let acc = parse_account(&account)?;
+    ensure_provider(&provider)?;
     if value.is_empty() {
-        CredentialsVault::remove(acc).map_err(|e| PressInsertError::Internal(e.to_string()))?;
+        CredentialsVault::remove_for_provider(acc, &provider)
+            .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     } else {
-        CredentialsVault::set(acc, &value)
+        CredentialsVault::set_for_provider(acc, &value, &provider)
             .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     }
     let _ = window.emit(crate::events::CREDENTIALS_CHANGED, ());
@@ -97,25 +75,26 @@ pub fn set_credential(
 }
 
 #[tauri::command]
-pub async fn set_active_asr_provider(provider: String) -> Result<(), PressInsertError> {
-    CredentialsVault::set_active_asr_provider(&provider)
-        .map_err(|e| PressInsertError::Internal(e.to_string()))
-}
-
-#[tauri::command]
-pub fn set_active_llm_provider(provider: String) -> Result<(), PressInsertError> {
-    CredentialsVault::set_active_llm_provider(&provider)
-        .map_err(|e| PressInsertError::Internal(e.to_string()))
-}
-
-#[tauri::command]
 pub fn read_credential(
     window: Window,
     account: String,
+    provider: String,
 ) -> Result<Option<String>, PressInsertError> {
     ensure_main_window(&window)?;
     let acc = parse_account(&account)?;
-    CredentialsVault::get(acc).map_err(|e| PressInsertError::Internal(e.to_string()))
+    ensure_provider(&provider)?;
+    CredentialsVault::get_for_provider(acc, &provider)
+        .map_err(|e| PressInsertError::Internal(e.to_string()))
+}
+
+fn ensure_provider(provider: &str) -> Result<(), PressInsertError> {
+    if provider.trim().is_empty() {
+        Err(PressInsertError::Validation {
+            message: "credential provider cannot be empty".into(),
+        })
+    } else {
+        Ok(())
+    }
 }
 
 fn ensure_main_window(window: &Window) -> Result<(), PressInsertError> {

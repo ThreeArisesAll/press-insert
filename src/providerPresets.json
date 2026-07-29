@@ -1,0 +1,88 @@
+{
+  "asr": [
+    {
+      "id": "volcengine",
+      "nameKey": "asrVolcengine",
+      "baseUrl": "",
+      "model": "",
+      "resourceId": "volc.bigasr.sauc.duration"
+    },
+    {
+      "id": "bailian",
+      "nameKey": "asrBailian",
+      "baseUrl": "wss://dashscope.aliyuncs.com/api-ws/v1/inference/",
+      "model": "fun-asr-realtime"
+    },
+    {
+      "id": "siliconflow",
+      "nameKey": "asrSiliconflow",
+      "baseUrl": "https://api.siliconflow.cn/v1",
+      "model": "FunAudioLLM/SenseVoiceSmall"
+    },
+    {
+      "id": "zhipu",
+      "nameKey": "asrZhipu",
+      "baseUrl": "https://open.bigmodel.cn/api/paas/v4",
+      "model": "glm-asr-2512"
+    },
+    {
+      "id": "groq",
+      "nameKey": "asrGroq",
+      "baseUrl": "https://api.groq.com/openai/v1",
+      "model": "whisper-large-v3-turbo"
+    },
+    { "id": "whisper", "nameKey": "asrWhisper", "baseUrl": "https://api.openai.com/v1", "model": "whisper-1" },
+    {
+      "id": "openrouter",
+      "nameKey": "asrOpenrouter",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "model": "openai/whisper-large-v3-turbo"
+    },
+    {
+      "id": "xiaomi-mimo-asr",
+      "nameKey": "asrXiaomiMimo",
+      "baseUrl": "https://api.xiaomimimo.com/v1",
+      "model": "mimo-v2.5-asr"
+    }
+  ],
+  "llm": [
+    { "id": "ark", "nameKey": "ark", "baseUrl": "https://ark.cn-beijing.volces.com/api/v3", "model": "deepseek-v3-2" },
+    { "id": "deepseek", "nameKey": "deepseek", "baseUrl": "https://api.deepseek.com/v1", "model": "deepseek-v4-flash" },
+    {
+      "id": "siliconflow",
+      "nameKey": "siliconflow",
+      "baseUrl": "https://api.siliconflow.cn/v1",
+      "model": "Qwen/Qwen2.5-7B-Instruct"
+    },
+    { "id": "openai", "nameKey": "openai", "baseUrl": "https://api.openai.com/v1", "model": "gpt-4o" },
+    {
+      "id": "gemini",
+      "nameKey": "gemini",
+      "baseUrl": "https://generativelanguage.googleapis.com/v1beta",
+      "model": "gemini-2.5-flash"
+    },
+    { "id": "codex_oauth", "nameKey": "codexOAuth", "baseUrl": "", "model": "gpt-5.3-codex-spark" },
+    { "id": "mimo", "nameKey": "mimo", "baseUrl": "https://api.xiaomimimo.com/v1", "model": "xiaomi/mimo-v2-flash" },
+    { "id": "cometapi", "nameKey": "cometapi", "baseUrl": "https://api.cometapi.com/v1", "model": "gpt-4o" },
+    {
+      "id": "openrouterFree",
+      "nameKey": "openrouterFree",
+      "baseUrl": "https://openrouter.ai/api/v1",
+      "model": "qwen/qwen3-coder:free"
+    },
+    {
+      "id": "alibabaCoding",
+      "nameKey": "alibabaCoding",
+      "baseUrl": "https://coding-intl.dashscope.aliyuncs.com/v1",
+      "model": "qwen3-coder-plus"
+    },
+    {
+      "id": "codingPlanX",
+      "nameKey": "codingPlanX",
+      "baseUrl": "https://api.codingplanx.ai/v1",
+      "model": "gpt-5-mini"
+    },
+    { "id": "minimax", "nameKey": "minimax", "baseUrl": "https://api.minimaxi.com/v1", "model": "MiniMax-M3" },
+    { "id": "custom", "nameKey": "custom", "baseUrl": "", "model": "" }
+  ]
+}

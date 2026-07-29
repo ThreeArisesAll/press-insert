@@ -483,30 +483,36 @@ pub(crate) fn guard_asr_http_endpoint(base_url: String, safe_fallback: &str) -> 
     }
 }
 
-pub(crate) fn read_whisper_credentials() -> (String, String, String) {
+pub(crate) fn read_whisper_credentials(provider: &str) -> (String, String, String) {
     let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
+    let config = crate::provider_presets::asr_config(
+        provider,
+        vault_get(CredentialAccount::AsrEndpoint),
+        vault_get(CredentialAccount::AsrModel),
+    )
+    .unwrap_or_else(|| crate::provider_presets::EffectiveProviderConfig {
+        endpoint: String::new(),
+        model: String::new(),
+    });
     let base_url = guard_asr_http_endpoint(
-        vault_get(CredentialAccount::AsrEndpoint).unwrap_or_default(),
-        "",
+        config.endpoint,
+        crate::provider_presets::asr_config(provider, None, None)
+            .as_ref()
+            .map_or("", |default| default.endpoint.as_str()),
     );
-    let model = vault_get(CredentialAccount::AsrModel)
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "whisper-1".to_string());
-    (api_key, base_url, model)
+    (api_key, base_url, config.model)
 }
 
 pub(crate) fn read_mimo_credentials() -> (String, String, String) {
     let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
-    let base_url = guard_asr_http_endpoint(
-        vault_get(CredentialAccount::AsrEndpoint)
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| crate::asr::mimo::DEFAULT_ENDPOINT.to_string()),
-        crate::asr::mimo::DEFAULT_ENDPOINT,
-    );
-    let model = vault_get(CredentialAccount::AsrModel)
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| crate::asr::mimo::DEFAULT_MODEL.to_string());
-    (api_key, base_url, model)
+    let config = crate::provider_presets::asr_config(
+        crate::asr::mimo::PROVIDER_ID,
+        vault_get(CredentialAccount::AsrEndpoint),
+        vault_get(CredentialAccount::AsrModel),
+    )
+    .expect("Mimo preset must define endpoint and model");
+    let base_url = guard_asr_http_endpoint(config.endpoint, crate::asr::mimo::DEFAULT_ENDPOINT);
+    (api_key, base_url, config.model)
 }
 
 /// Known residual (issue #609 F-01 twin gap): Bailian custom endpoint uses `wss://`, scheme incompatible
@@ -514,18 +520,18 @@ pub(crate) fn read_mimo_credentials() -> (String, String, String) {
 /// SSRF validator, beyond this closure scope, left for follow-up.
 pub(crate) fn read_bailian_credentials() -> BailianCredentials {
     let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
-    let endpoint = vault_get(CredentialAccount::AsrEndpoint)
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| crate::asr::bailian::DEFAULT_ENDPOINT.to_string());
-    let model = vault_get(CredentialAccount::AsrModel)
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| crate::asr::bailian::DEFAULT_MODEL.to_string());
+    let config = crate::provider_presets::asr_config(
+        crate::asr::bailian::PROVIDER_ID,
+        vault_get(CredentialAccount::AsrEndpoint),
+        vault_get(CredentialAccount::AsrModel),
+    )
+    .expect("Bailian preset must define endpoint and model");
     let vocabulary_id =
         vault_get(CredentialAccount::AsrVocabularyId).filter(|s| !s.trim().is_empty());
     BailianCredentials {
         api_key,
-        endpoint,
-        model,
+        endpoint: config.endpoint,
+        model: config.model,
         vocabulary_id,
     }
 }
@@ -533,9 +539,9 @@ pub(crate) fn read_bailian_credentials() -> BailianCredentials {
 pub(crate) fn read_volc_credentials() -> VolcengineCredentials {
     let app_id = vault_get(CredentialAccount::VolcengineAppKey).unwrap_or_default();
     let access_token = vault_get(CredentialAccount::VolcengineAccessKey).unwrap_or_default();
-    let resource_id = vault_get(CredentialAccount::VolcengineResourceId)
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| VolcengineCredentials::default_resource_id().to_string());
+    let resource_id = crate::provider_presets::volcengine_resource_id(vault_get(
+        CredentialAccount::VolcengineResourceId,
+    ));
     VolcengineCredentials {
         app_id,
         access_token,
@@ -644,29 +650,25 @@ where
     Ok(text)
 }
 
-/// Read Gemini credentials. All LLM providers share ark.* slots (persistence does not do per-provider
-/// isolation), so we also read from `ArkApiKey` / `ArkModelId` / `ArkEndpoint` three slots,
-/// but fallback defaults are changed to Google's: base_url defaults to
-/// `https://generativelanguage.googleapis.com/v1beta`, model defaults to `gemini-2.5-flash`.
-/// Settings.tsx::onLlmProviderChange forces endpoint/model to these two defaults when user switches to
-/// gemini, so 99% of the time what's read from slots is these two; the `unwrap_or_else` here is to
-/// corner-case protect (e.g., dirty data left by old version switching bug).
+/// Read Gemini credentials from the active provider's scoped ark.* slots.
+/// Missing endpoint/model overrides resolve through the shared provider preset.
 ///
 /// Strips trailing `/` from base_url for stable `llm_gemini::generate_content_url` concatenation.
 /// Does not strip `/chat/completions` suffix -- only OpenAI-compatible path has that suffix, native
 /// Gemini does not.
 pub(crate) fn read_gemini_credentials() -> anyhow::Result<(String, String, String)> {
     let api_key = CredentialsVault::get(CredentialAccount::ArkApiKey)?.unwrap_or_default();
-    let model = CredentialsVault::get(CredentialAccount::ArkModelId)?
-        .filter(|s| !s.trim().is_empty())
-        .unwrap_or_else(|| "gemini-2.5-flash".to_string());
-    let base_url =
-        CredentialsVault::get(CredentialAccount::ArkEndpoint)?.filter(|s| !s.trim().is_empty());
     if api_key.trim().is_empty() {
         anyhow::bail!("API Key is empty");
     }
-    let base_url = resolve_gemini_base_url(base_url)?;
-    Ok((api_key, model, base_url))
+    let config = crate::provider_presets::llm_config(
+        "gemini",
+        CredentialsVault::get(CredentialAccount::ArkEndpoint)?,
+        CredentialsVault::get(CredentialAccount::ArkModelId)?,
+    )
+    .ok_or_else(|| anyhow::anyhow!("Gemini endpoint or model is empty"))?;
+    let base_url = resolve_gemini_base_url(Some(config.endpoint))?;
+    Ok((api_key, config.model, base_url))
 }
 
 /// Normalize and validate Gemini base_url (pure function, convenient for unit tests).
@@ -696,44 +698,49 @@ pub(crate) fn build_active_llm_provider(
     llm_thinking_enabled: bool,
 ) -> anyhow::Result<ActiveLLMProvider> {
     let active = CredentialsVault::get_active_llm();
-    let model =
-        CredentialsVault::get(CredentialAccount::ArkModelId)?.filter(|s| !s.trim().is_empty());
+    let model = CredentialsVault::get(CredentialAccount::ArkModelId)?;
     if active == CODEX_OAUTH_PROVIDER_ID {
-        let config =
-            CodexOAuthConfig::new(model.unwrap_or_else(|| CODEX_DEFAULT_MODEL.to_string()))
-                .with_thinking_enabled(llm_thinking_enabled);
+        let config = CodexOAuthConfig::new(
+            model
+                .filter(|model| !model.trim().is_empty())
+                .unwrap_or_else(|| CODEX_DEFAULT_MODEL.to_string()),
+        )
+        .with_thinking_enabled(llm_thinking_enabled);
         return Ok(ActiveLLMProvider::Codex(CodexOAuthLLMProvider::new(config)));
     }
 
     let api_key = CredentialsVault::get(CredentialAccount::ArkApiKey)?.unwrap_or_default();
-    let model = model.unwrap_or_else(|| "deepseek-v3-2".to_string());
-    let endpoint = resolve_ark_endpoint(&api_key)?;
+    let config = crate::provider_presets::llm_config(
+        &active,
+        CredentialsVault::get(CredentialAccount::ArkEndpoint)?,
+        model,
+    )
+    .ok_or_else(|| anyhow::anyhow!("LLM endpoint or model is empty"))?;
+    let endpoint = resolve_ark_endpoint_with_policy(&active, &api_key, Some(config.endpoint))?;
     let base_url = endpoint
         .trim_end_matches("/chat/completions")
         .trim_end_matches('/')
         .to_string();
-    let config = OpenAICompatibleConfig::new(active, "PressInsert LLM", base_url, api_key, model)
-        .with_thinking_enabled(llm_thinking_enabled);
+    let config =
+        OpenAICompatibleConfig::new(active, "PressInsert LLM", base_url, api_key, config.model)
+            .with_thinking_enabled(llm_thinking_enabled);
     Ok(ActiveLLMProvider::OpenAI(OpenAICompatibleLLMProvider::new(
         config,
     )))
 }
 
-pub(crate) fn resolve_ark_endpoint(api_key: &str) -> anyhow::Result<String> {
-    let endpoint =
-        CredentialsVault::get(CredentialAccount::ArkEndpoint)?.filter(|s| !s.trim().is_empty());
-    resolve_ark_endpoint_with_policy(api_key, endpoint)
-}
-
 pub(crate) fn resolve_ark_endpoint_with_policy(
+    provider: &str,
     api_key: &str,
     endpoint: Option<String>,
 ) -> anyhow::Result<String> {
-    if api_key.trim().is_empty() && endpoint.is_none() {
+    if api_key.trim().is_empty()
+        && crate::provider_presets::llm_requires_api_key(provider, endpoint.as_deref())
+    {
         anyhow::bail!("API Key is empty");
     }
-    let resolved = endpoint
-        .unwrap_or_else(|| "https://ark.cn-beijing.volces.com/api/v3/chat/completions".to_string());
+    let resolved = crate::provider_presets::llm_endpoint(provider, endpoint)
+        .ok_or_else(|| anyhow::anyhow!("Endpoint is empty"))?;
     // issue #609 F-01 (SSRF): user custom endpoint is attacker-controlled; directly using it to send
     // API Key-carrying requests equals pointing credentials wherever attacker wants. Here we validate
     // host/IP segment + scheme at configuration time; default official endpoint also goes through

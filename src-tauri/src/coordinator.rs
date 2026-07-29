@@ -454,15 +454,9 @@ impl Coordinator {
     pub fn prefs(&self) -> &PreferencesStore {
         &self.inner.stores.prefs
     }
-    pub fn sync_active_asr_provider_from_preferences(&self) -> Result<(), String> {
-        let provider = self.inner.stores.prefs.get().active_asr_provider;
-        self.sync_active_asr_provider_to_vault(&provider)
-    }
-    pub fn sync_active_asr_provider_to_vault(&self, provider: &str) -> Result<(), String> {
-        if CredentialsVault::get_active_asr() == provider {
-            return Ok(());
-        }
-        CredentialsVault::set_active_asr_provider(provider).map_err(|e| e.to_string())
+    pub fn sync_active_providers_from_preferences(&self) -> Result<(), String> {
+        let prefs = self.inner.stores.prefs.get();
+        self.sync_active_providers_to_vault(&prefs.active_asr_provider, &prefs.active_llm_provider)
     }
     pub fn sync_active_providers_to_vault(&self, asr: &str, llm: &str) -> Result<(), String> {
         if CredentialsVault::get_active_asr() == asr && CredentialsVault::get_active_llm() == llm {

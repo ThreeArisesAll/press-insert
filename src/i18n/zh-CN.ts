@@ -583,7 +583,6 @@ export const zhCN = {
       volcengineAccessKeyLabel: "Access Token",
       volcengineResourceIdLabel: "Resource ID",
       volcengineMappingNote: "Secret Key 当前无需填写。Resource ID 默认使用 volc.bigasr.sauc.duration。",
-      fillDefault: "填入默认值",
       readFailed: "读取失败",
       apiKeyLabel: "API 密钥",
       baseUrlLabel: "接口地址",

@@ -195,7 +195,7 @@ fn qa_asr_provider_kind_tracks_active_provider() {
 #[test]
 fn resolve_ark_endpoint_rejects_blank_key_without_custom_endpoint() {
     assert_eq!(
-        resolve_ark_endpoint_with_policy("", None)
+        resolve_ark_endpoint_with_policy("ark", "", None)
             .unwrap_err()
             .to_string(),
         "API Key is empty"
@@ -205,6 +205,7 @@ fn resolve_ark_endpoint_rejects_blank_key_without_custom_endpoint() {
 #[test]
 fn resolve_ark_endpoint_allows_blank_key_with_custom_endpoint() {
     let endpoint = resolve_ark_endpoint_with_policy(
+        "custom",
         "",
         Some("https://example.com/v1/chat/completions".to_string()),
     )

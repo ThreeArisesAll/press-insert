@@ -11,17 +11,34 @@ const ICON_BTN_CLASS =
 export interface CredentialFieldProps {
   label: string;
   account: string;
+  provider: string;
   placeholder?: string;
   mono?: boolean;
   mask?: boolean;
-  defaultValue?: string;
   trailing?: ReactNode;
   contentClassName?: string;
 }
 
-export function flushPendingCredential(account: string, value: string, loaded: boolean, dirty: boolean) {
-  if (!loaded || !dirty) return;
-  void setCredential(account, value).catch((error) => {
+export interface CredentialSaveQueue {
+  current: Promise<void>;
+}
+
+export function queueCredentialSave(queue: CredentialSaveQueue, account: string, value: string, provider: string) {
+  const task = queue.current.catch(() => undefined).then(() => setCredential(account, value, provider));
+  queue.current = task;
+  return task;
+}
+
+export function flushPendingCredential(
+  queue: CredentialSaveQueue,
+  account: string,
+  value: string,
+  provider: string,
+  loaded: boolean,
+  dirty: boolean,
+) {
+  if (!loaded || !dirty) return undefined;
+  return queueCredentialSave(queue, account, value, provider).catch((error) => {
     console.error("[settings] failed to save credential on close", account, error);
   });
 }
@@ -29,10 +46,10 @@ export function flushPendingCredential(account: string, value: string, loaded: b
 export function CredentialField({
   label,
   account,
+  provider,
   placeholder,
   mono,
   mask,
-  defaultValue,
   trailing,
   contentClassName = "justify-end",
 }: CredentialFieldProps) {
@@ -46,6 +63,7 @@ export function CredentialField({
   const valueRef = useRef("");
   const loadedRef = useRef(false);
   const dirtyRef = useRef(false);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   useEffect(() => {
     let cancelled = false;
@@ -56,7 +74,7 @@ export function CredentialField({
     setReadError(false);
     setValue("");
     valueRef.current = "";
-    readCredential(account)
+    readCredential(account, provider)
       .then((v) => {
         if (cancelled) return;
         const next = v ?? "";
@@ -77,14 +95,21 @@ export function CredentialField({
         clearTimeout(debounceRef.current);
         debounceRef.current = null;
       }
-      flushPendingCredential(account, valueRef.current, loadedRef.current, dirtyRef.current);
+      void flushPendingCredential(
+        saveQueueRef,
+        account,
+        valueRef.current,
+        provider,
+        loadedRef.current,
+        dirtyRef.current,
+      );
     };
-  }, [account]);
+  }, [account, provider]);
 
   // ponytail: callers pre-check loaded/dirty, so save has no guard
   const save = async (v: string) => {
     try {
-      await setCredential(account, v);
+      await queueCredentialSave(saveQueueRef, account, v, provider);
       if (valueRef.current === v) {
         setDirty(false);
         dirtyRef.current = false;
@@ -117,15 +142,6 @@ export function CredentialField({
     save(value);
   };
 
-  const fillDefault = async () => {
-    if (!loaded || !defaultValue) return;
-    setValue(defaultValue);
-    valueRef.current = defaultValue;
-    setDirty(true);
-    dirtyRef.current = true;
-    await save(defaultValue);
-  };
-
   const onCopy = async () => {
     if (!value || !loaded) return;
     try {
@@ -156,11 +172,6 @@ export function CredentialField({
             aria-label={label}
             className={`${STYLES.aiInput} ${mono ? "font-mono" : ""}`}
           />
-          {defaultValue && !value && loaded && (
-            <button onClick={fillDefault} title={t("settings.providers.fillDefault")} className={ICON_BTN_CLASS}>
-              <Icon name="check" size={12} />
-            </button>
-          )}
           {trailing}
           {mask && (
             <button

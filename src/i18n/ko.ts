@@ -602,7 +602,6 @@ export const ko: typeof zhCN = {
       volcengineAccessKeyLabel: "Access Token",
       volcengineResourceIdLabel: "Resource ID",
       volcengineMappingNote: "Secret Key 는 현재 입력 불필요. Resource ID 기본값은 volc.bigasr.sauc.duration.",
-      fillDefault: "기본값 입력",
       readFailed: "읽기 실패",
       apiKeyLabel: "API 키",
       baseUrlLabel: "엔드포인트",

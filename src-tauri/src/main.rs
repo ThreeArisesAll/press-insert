@@ -399,6 +399,9 @@ fn main() {
             init_edit_menu(app);
 
             coordinator.bind_app(app.handle().clone());
+            if let Err(error) = coordinator.sync_active_providers_from_preferences() {
+                log::warn!("[startup] failed to reconcile active providers: {error}");
+            }
             bootstrap_database(app, &perf_monitor)?;
             init_windows(app, &coordinator, is_autostart_launch, &perf_monitor)?;
             if desktop_e2e_mode {
@@ -511,8 +514,6 @@ fn main() {
             pressinsert_commands::credentials::get_credentials,
             pressinsert_commands::credentials::read_credential,
             pressinsert_commands::credentials::set_credential,
-            pressinsert_commands::credentials::set_active_asr_provider,
-            pressinsert_commands::credentials::set_active_llm_provider,
             // — dictation —
             pressinsert_commands::dictation::stop_dictation,
             pressinsert_commands::dictation::cancel_dictation,

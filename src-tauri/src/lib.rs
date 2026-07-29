@@ -96,6 +96,7 @@ pub(crate) mod macos_cg;
 pub(crate) mod net;
 pub(crate) mod persistence;
 pub(crate) mod polish;
+pub(crate) mod provider_presets;
 pub(crate) mod recorder;
 pub(crate) mod secure_storage;
 pub(crate) mod selection;
