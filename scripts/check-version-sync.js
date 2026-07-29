@@ -26,13 +26,27 @@ function assertStringVersion(value, sourceName) {
   return value.trim();
 }
 
+function assertBuildHooksDoNotBumpVersion(packageJson) {
+  for (const hookName of ["pretauri:build", "pretauri:build:mac", "pretauri:build:win"]) {
+    const hook = packageJson.scripts?.[hookName];
+    if (typeof hook !== "string") {
+      throw new Error(`Missing package.json script: ${hookName}`);
+    }
+    if (hook.includes("version:bump:")) {
+      throw new Error(`${hookName} must not bump versions; run version:bump:* explicitly before building`);
+    }
+  }
+}
+
 function main() {
   const root = process.cwd();
   const packageJsonPath = resolve(root, "package.json");
   const tauriConfigPath = resolve(root, "src-tauri", "tauri.conf.json");
   const cargoTomlPath = resolve(root, "src-tauri", "Cargo.toml");
 
-  const packageJsonVersion = assertStringVersion(readJson(packageJsonPath).version, "package.json");
+  const packageJson = readJson(packageJsonPath);
+  assertBuildHooksDoNotBumpVersion(packageJson);
+  const packageJsonVersion = assertStringVersion(packageJson.version, "package.json");
   const tauriConfigVersion = assertStringVersion(readJson(tauriConfigPath).version, "src-tauri/tauri.conf.json");
   const cargoTomlVersion = getCargoPackageVersion(readFileSync(cargoTomlPath, "utf8"));
 
