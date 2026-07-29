@@ -690,7 +690,7 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
     use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
-    use tokio_tungstenite::{accept_hdr_async, tungstenite::Message};
+    use tokio_tungstenite::{accept_async, accept_hdr_async, tungstenite::Message};
 
     #[test]
     fn hotword_context_dedupes_case_insensitively_and_caps() {
@@ -879,6 +879,47 @@ mod tests {
         let result = asr.open_session_at(&endpoint).await;
 
         assert!(matches!(result, Err(VolcengineASRError::AuthRejected(403))));
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn websocket_contract_returns_partial_text_when_server_closes_early() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("ws://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut websocket = accept_async(stream).await.unwrap();
+            let _first_request = websocket.next().await.unwrap().unwrap();
+
+            let payload = serde_json::to_vec(&json!({
+                "result": {
+                    "text": "preserved partial"
+                }
+            }))
+            .unwrap();
+            let response = frame::build(
+                MessageType::FullServerResponse,
+                Flags::PositiveSequence,
+                Serialization::Json,
+                &payload,
+                Some(1),
+            );
+            websocket.send(Message::Binary(response)).await.unwrap();
+            websocket.close(None).await.unwrap();
+        });
+
+        let asr = Arc::new(VolcengineStreamingASR::new(
+            VolcengineCredentials {
+                app_id: "contract-app".into(),
+                access_token: "contract-token".into(),
+                resource_id: "contract-resource".into(),
+            },
+            Vec::new(),
+        ));
+        asr.open_session_at(&endpoint).await.unwrap();
+        let transcript = asr.await_final_result().await.unwrap();
+
+        assert_eq!(transcript.text, "preserved partial");
         server.await.unwrap();
     }
 }

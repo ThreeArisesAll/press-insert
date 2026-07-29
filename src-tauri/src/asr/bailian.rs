@@ -273,14 +273,30 @@ impl BailianRealtimeASR {
     }
 
     pub async fn await_final_result(&self) -> Result<RawTranscript, BailianASRError> {
+        self.await_final_result_with_timeout(FINAL_RESULT_TIMEOUT)
+            .await
+    }
+
+    async fn await_final_result_with_timeout(
+        &self,
+        timeout: Duration,
+    ) -> Result<RawTranscript, BailianASRError> {
         let rx = self.final_rx.lock().take();
         let Some(rx) = rx else {
             return Err(BailianASRError::NoFinalResult);
         };
-        tokio::time::timeout(FINAL_RESULT_TIMEOUT, rx)
-            .await
-            .map_err(|_| BailianASRError::FinalResultTimeout)?
-            .map_err(|_| BailianASRError::NoFinalResult)?
+        match tokio::time::timeout(timeout, rx).await {
+            Ok(Ok(result)) => result,
+            Ok(Err(_)) => Err(BailianASRError::NoFinalResult),
+            Err(_) => {
+                log::error!(
+                    "[bailian-asr] final result timed out after {} ms",
+                    timeout.as_millis()
+                );
+                self.cancel();
+                Err(BailianASRError::FinalResultTimeout)
+            }
+        }
     }
 
     pub fn cancel(&self) {
@@ -637,7 +653,7 @@ mod tests {
     use super::*;
     use tokio::net::TcpListener;
     use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
-    use tokio_tungstenite::{accept_hdr_async, tungstenite::Message};
+    use tokio_tungstenite::{accept_async, accept_hdr_async, tungstenite::Message};
 
     // ---- helpers ----
 
@@ -1046,6 +1062,88 @@ mod tests {
 
         assert_eq!(transcript.text, "契约转写");
         assert_eq!(transcript.duration_ms, 100);
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn websocket_contract_returns_partial_text_when_server_closes_early() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("ws://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut websocket = accept_async(stream).await.unwrap();
+            let run_task = websocket
+                .next()
+                .await
+                .unwrap()
+                .unwrap()
+                .into_text()
+                .unwrap();
+            let run_task: Value = serde_json::from_str(&run_task).unwrap();
+            let task_id = run_task["header"]["task_id"].as_str().unwrap();
+
+            websocket
+                .send(Message::Text(
+                    json!({
+                        "header": {
+                            "event": "result-generated",
+                            "task_id": task_id
+                        },
+                        "payload": {
+                            "output": {
+                                "sentence": {
+                                    "sentence_id": 1,
+                                    "text": "保留中间结果",
+                                    "sentence_end": false,
+                                    "end_time": 100
+                                }
+                            }
+                        }
+                    })
+                    .to_string(),
+                ))
+                .await
+                .unwrap();
+            websocket.close(None).await.unwrap();
+        });
+
+        let asr = Arc::new(BailianRealtimeASR::new(BailianCredentials {
+            api_key: "sk-contract".into(),
+            endpoint,
+            model: "contract-model".into(),
+            vocabulary_id: None,
+        }));
+        asr.open_session().await.unwrap();
+        let transcript = asr.await_final_result().await.unwrap();
+
+        assert_eq!(transcript.text, "保留中间结果");
+        server.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn final_result_timeout_closes_the_websocket_session() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let endpoint = format!("ws://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            let (stream, _) = listener.accept().await.unwrap();
+            let mut websocket = accept_async(stream).await.unwrap();
+            let _run_task = websocket.next().await.unwrap().unwrap();
+            let closed = tokio::time::timeout(Duration::from_secs(1), websocket.next()).await;
+            assert!(matches!(closed, Ok(Some(Ok(Message::Close(_)))) | Ok(None)));
+        });
+
+        let asr = Arc::new(BailianRealtimeASR::new(BailianCredentials {
+            api_key: "sk-contract".into(),
+            endpoint,
+            model: "contract-model".into(),
+            vocabulary_id: None,
+        }));
+        asr.open_session().await.unwrap();
+        let result = asr
+            .await_final_result_with_timeout(Duration::from_millis(10))
+            .await;
+
+        assert!(matches!(result, Err(BailianASRError::FinalResultTimeout)));
         server.await.unwrap();
     }
 }
