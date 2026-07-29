@@ -178,7 +178,7 @@ fn file_payload_errors_match_skip_detection_rules() {
 
 #[test]
 fn sequence_copy_rules_skip_file_errors_and_keep_supported_parts() {
-    let parts = vec![
+    let parts = [
         InsertPart::Text("Alpha".to_string()),
         InsertPart::FilePath("C:/tmp/missing.mp4".to_string()),
         InsertPart::FilePath("C:/tmp/image.png".to_string()),

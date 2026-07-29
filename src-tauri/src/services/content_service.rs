@@ -24,15 +24,13 @@ fn get_or_create_clipboard_library(db: &database::Database) -> Result<i64, Press
         return Ok(lib.id);
     }
 
-    let library = db
-        .create_library(
-            database::CreateLibraryInput {
-                name: database::DEFAULT_CLIPBOARD_LIBRARY_NAME.to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            /* is_premium */ false,
-        )
-        .map_err(PressInsertError::from)?;
+    let library = db.create_library(
+        database::CreateLibraryInput {
+            name: database::DEFAULT_CLIPBOARD_LIBRARY_NAME.to_string(),
+            library_type: LibraryType::Clipboard,
+        },
+        /* is_premium */ false,
+    )?;
 
     db.update_library_position(database::UpdateLibraryPositionInput {
         id: library.id,
@@ -191,6 +189,7 @@ pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<us
 /// Get custom libraries with their metadata for export.
 ///
 /// Returns a vector of tuples: (id, name, position, created_at, updated_at).
+#[allow(clippy::type_complexity)]
 pub fn get_custom_libraries_for_export<R: Runtime>(
     app_handle: &AppHandle<R>,
 ) -> Result<Vec<(i64, String, i64, i64, i64)>, String> {
@@ -200,6 +199,7 @@ pub fn get_custom_libraries_for_export<R: Runtime>(
 /// Get contents for export by library ID.
 ///
 /// Returns a vector of tuples with content metadata for export.
+#[allow(clippy::type_complexity)]
 pub fn get_contents_for_export<R: Runtime>(
     app_handle: &AppHandle<R>,
     library_id: i64,

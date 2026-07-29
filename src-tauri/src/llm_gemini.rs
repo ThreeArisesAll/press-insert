@@ -13,6 +13,8 @@
 //! `clean_polish_output` also reused — the "Below is the organized content" prefix banned by polish prompts
 //! can only be stripped on the native path via this function.
 
+#![allow(clippy::too_many_arguments)]
+
 use std::collections::HashMap;
 use std::time::Duration;
 

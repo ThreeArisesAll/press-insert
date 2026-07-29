@@ -19,7 +19,7 @@ pub fn build_clipboard_filename(extension: &str) -> String {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     thread_local! {
-        static COUNTER: AtomicUsize = AtomicUsize::new(0);
+        static COUNTER: AtomicUsize = const { AtomicUsize::new(0) };
     }
 
     let millis = std::time::SystemTime::now()

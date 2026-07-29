@@ -134,8 +134,7 @@ fn open_path_with_system_default(path: &str) -> std::io::Result<()> {
         // `open` exits non-zero when no default application is bound to the
         // file type (or the launch is rejected). macOS does not surface a
         // picker in this case, so report the failure to the caller.
-        Err(std::io::Error::new(
-            std::io::ErrorKind::Other,
+        Err(std::io::Error::other(
             "macOS `open` failed — no default application is bound to this file type, or the launch was rejected",
         ))
     }

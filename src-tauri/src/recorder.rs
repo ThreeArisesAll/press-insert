@@ -420,7 +420,7 @@ fn process_callback(
     let count = state.callback_count.fetch_add(1, Ordering::Relaxed) + 1;
     update_peak(&state.peak_input_rms_milli, input_rms);
     update_peak(&state.peak_output_rms_milli, output_rms);
-    if count == 1 || count % LOG_EVERY_N_CALLBACKS == 0 {
+    if count == 1 || count.is_multiple_of(LOG_EVERY_N_CALLBACKS) {
         let pk_in = state.peak_input_rms_milli.load(Ordering::Relaxed) as f32 / 1000.0;
         let pk_out = state.peak_output_rms_milli.load(Ordering::Relaxed) as f32 / 1000.0;
         log::info!(

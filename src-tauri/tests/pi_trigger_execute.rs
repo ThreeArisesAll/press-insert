@@ -101,17 +101,10 @@ fn missing_rapid_id_emits_direct_insert_cleared() {
         })
     };
 
-    let result = execute_trigger_job(
-        &app_handle,
-        &[RapidToken::Id(999)],
-        5,
-        None,
-        None,
-        |count| {
-            assert_eq!(count, 5);
-            Ok(())
-        },
-    );
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(999)], 5, None, |count| {
+        assert_eq!(count, 5);
+        Ok(())
+    });
 
     assert!(result.is_err());
     assert_eq!(*cleared_count.lock().unwrap(), 1);
@@ -137,7 +130,7 @@ fn non_silent_lookup_error_does_not_emit_direct_insert_cleared() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[], 3, None, None, |_count| Ok(()));
+    let result = execute_trigger_job(&app_handle, &[], 3, None, |_count| Ok(()));
 
     assert!(result.is_err());
     assert_eq!(*cleared_count.lock().unwrap(), 0);
@@ -168,7 +161,7 @@ fn template_phase1_returns_ok_and_stores_pending_job() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(42)], 5, None, None, |count| {
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(42)], 5, None, |count| {
         assert_eq!(count, 5);
         Ok(())
     });
@@ -214,7 +207,7 @@ fn text_insert_without_target_fails_closed() {
         })
     };
 
-    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(7)], 2, None, None, |count| {
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(7)], 2, None, |count| {
         assert_eq!(count, 2);
         Ok(())
     });
@@ -264,14 +257,7 @@ fn template_resolved_executes_phase2_insert() {
         })
     };
 
-    let result = execute_trigger_job(
-        &app_handle,
-        &[RapidToken::Id(55)],
-        4,
-        None,
-        None,
-        |_count| Ok(()),
-    );
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(55)], 4, None, |_count| Ok(()));
 
     assert!(result.is_ok(), "Phase 1 should succeed");
 
@@ -337,14 +323,7 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
         })
     };
 
-    let result = execute_trigger_job(
-        &app_handle,
-        &[RapidToken::Id(77)],
-        4,
-        None,
-        None,
-        |_count| Ok(()),
-    );
+    let result = execute_trigger_job(&app_handle, &[RapidToken::Id(77)], 4, None, |_count| Ok(()));
     assert!(result.is_ok());
 
     let id = {
@@ -368,7 +347,6 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
         let _guard = pi_lib::insert_session::InsertSessionGuard::new(
             shortcut_state.inner(),
             pi_lib::insert_session::InsertSessionOwner::MainWindow,
-            None,
         )
         .expect("should acquire MainWindow session");
 

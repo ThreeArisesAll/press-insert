@@ -607,13 +607,11 @@ fn main() {
         });
 
     app.run(move |app_handle, event| match event {
-        tauri::RunEvent::Ready => {
-            if !desktop_e2e_mode {
-                let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
-                coordinator.start_qa_hotkey_listener();
-                coordinator.start_combo_hotkey_listener();
-                coordinator.start_translation_hotkey_listener();
-            }
+        tauri::RunEvent::Ready if !desktop_e2e_mode => {
+            let coordinator = app_handle.state::<Arc<coordinator::Coordinator>>();
+            coordinator.start_qa_hotkey_listener();
+            coordinator.start_combo_hotkey_listener();
+            coordinator.start_translation_hotkey_listener();
         }
         tauri::RunEvent::ExitRequested { .. } => {
             window::set_quitting(app_handle);
@@ -632,18 +630,16 @@ fn main() {
         tauri::RunEvent::Reopen {
             has_visible_windows,
             ..
-        } => {
-            if !has_visible_windows {
-                let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
-            }
+        } if !has_visible_windows => {
+            let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
         }
-        tauri::RunEvent::WindowEvent { label, event, .. } => {
-            if label == "main" {
-                if let tauri::WindowEvent::CloseRequested { ref api, .. } = event {
-                    api.prevent_close();
-                    hide_main_window(app_handle);
-                }
-            }
+        tauri::RunEvent::WindowEvent {
+            label,
+            event: tauri::WindowEvent::CloseRequested { ref api, .. },
+            ..
+        } if label == "main" => {
+            api.prevent_close();
+            hide_main_window(app_handle);
         }
         _ => {}
     });

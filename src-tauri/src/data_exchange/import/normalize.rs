@@ -19,7 +19,7 @@ pub(in crate::data_exchange) fn detect_and_normalize_import_input(
     file_name: Option<&str>,
     file_data_base64: Option<&str>,
 ) -> Result<NormalizedPayload, String> {
-    if json_data.map_or(false, |v| !v.trim().is_empty()) {
+    if json_data.is_some_and(|v| !v.trim().is_empty()) {
         return Err("JSON import is no longer supported. Please import a .zip file.".to_string());
     }
 

@@ -5,6 +5,8 @@
 //! provider classifiers and Chinese script preference, vocabulary phrases/hotwords reading.
 //! polish-translate marker constants preserved as-is (parent module tests reference via super::).
 
+#![allow(clippy::too_many_arguments)]
+
 use std::collections::HashMap;
 
 use super::*;

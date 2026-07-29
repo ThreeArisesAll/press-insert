@@ -24,7 +24,7 @@ impl Database {
     /// - `url_value` does not start with `http://` or `https://`
     /// - rapid_id space is exhausted
     pub fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content> {
-        let normalized_content_type = ContentType::from_str(&input.content_type)
+        let normalized_content_type = ContentType::parse(&input.content_type)
             .map_err(rusqlite::Error::InvalidParameterName)?;
         let text_value = if normalized_content_type.is_text() {
             let text = require_non_empty_text("text_value", &input.text_value)?;
@@ -213,6 +213,7 @@ impl Database {
     ///   filename, making `file_path` dedup ineffective. The primary's old `file_path`
     ///   is updated to `value_field` (the new path) and collected for cleanup.
     /// - `cleanup_label`: label passed to `cleanup_candidate_file_paths`
+    #[allow(clippy::too_many_arguments)]
     fn create_content_replacing_duplicates(
         &self,
         library_id: i64,
@@ -271,6 +272,7 @@ impl Database {
                 })
                 .map_err(|e| e.to_string())?;
 
+            #[allow(clippy::type_complexity)]
             let mut primary: Option<(i64, i64, Option<String>, Option<String>, bool)> = None;
             let mut extra_ids: Vec<i64> = Vec::new();
             let mut extra_paths = HashSet::new();

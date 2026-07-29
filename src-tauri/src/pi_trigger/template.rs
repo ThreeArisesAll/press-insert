@@ -51,6 +51,12 @@ pub struct PendingTemplateJobStore {
     ttl: Duration,
 }
 
+impl Default for PendingTemplateJobStore {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl PendingTemplateJobStore {
     pub fn new() -> Self {
         Self::with_ttl(PENDING_TEMPLATE_JOB_TTL)

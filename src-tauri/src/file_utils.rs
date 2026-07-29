@@ -3,6 +3,8 @@
 //! This module provides common functionality for normalizing and validating
 //! file extensions, used by both clipboard and database modules.
 
+#![allow(clippy::items_after_test_module)]
+
 use crate::ErrorContext;
 use image::{DynamicImage, GenericImageView, ImageReader};
 use std::fs;

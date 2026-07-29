@@ -34,11 +34,11 @@ pub fn open_system_settings(pane: String) -> Result<(), PressInsertError> {
             }
             _ => "x-apple.systempreferences:com.apple.preference.security?Privacy",
         };
-        return std::process::Command::new("open")
+        std::process::Command::new("open")
             .arg(url)
             .spawn()
             .map(|_| ())
-            .map_err(PressInsertError::Io);
+            .map_err(PressInsertError::Io)
     }
     #[cfg(target_os = "windows")]
     {

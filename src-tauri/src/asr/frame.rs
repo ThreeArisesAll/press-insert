@@ -237,11 +237,12 @@ mod tests {
     fn round_trip_error_message() {
         // Manually craft an ErrorMessage frame: header + code(BE u32) + size(BE u32) + body.
         let body = b"boom";
-        let mut frame = Vec::new();
-        frame.push(HEADER_BYTE_0);
-        frame.push(((MessageType::ErrorMessage as u8) << 4) | (Flags::None as u8));
-        frame.push(((Serialization::None as u8) << 4) | COMPRESSION_NONE);
-        frame.push(0x00);
+        let mut frame = vec![
+            HEADER_BYTE_0,
+            ((MessageType::ErrorMessage as u8) << 4) | (Flags::None as u8),
+            ((Serialization::None as u8) << 4) | COMPRESSION_NONE,
+            0x00,
+        ];
         frame.extend_from_slice(&123u32.to_be_bytes());
         frame.extend_from_slice(&(body.len() as u32).to_be_bytes());
         frame.extend_from_slice(body);

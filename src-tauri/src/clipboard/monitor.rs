@@ -15,6 +15,7 @@ const POLL_MAX_IDLE_MS: u64 = 1000;
 ///
 /// Resets to a short interval after activity or errors, then gradually
 /// backs off from 500 ms -> 750 ms -> 1000 ms during sustained idle.
+#[derive(Default)]
 pub struct MonitorCadence {
     consecutive_idle_cycles: u32,
 }
@@ -22,9 +23,7 @@ pub struct MonitorCadence {
 impl MonitorCadence {
     /// Create a new cadence tracker starting from zero idle cycles.
     pub fn new() -> Self {
-        Self {
-            consecutive_idle_cycles: 0,
-        }
+        Self::default()
     }
 
     /// Return the fast interval (250 ms) after any clipboard change or error.

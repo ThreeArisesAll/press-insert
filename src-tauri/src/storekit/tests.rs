@@ -1,3 +1,5 @@
+#![allow(clippy::module_inception)]
+
 #[cfg(test)]
 mod tests {
     // FFI functions can't be unit tested without a real StoreKit environment.

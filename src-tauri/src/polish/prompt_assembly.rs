@@ -43,8 +43,7 @@ pub(crate) fn context_premise(
     // Simple-Traditional co-selection: if working_languages contains both
     // "简体中文" and "繁体中文", skip ALL Chinese variant clauses to avoid
     // injecting contradictory script instructions.
-    let both_chinese =
-        langs.iter().any(|&l| l == "简体中文") && langs.iter().any(|&l| l == "繁体中文");
+    let both_chinese = langs.contains(&"简体中文") && langs.contains(&"繁体中文");
 
     // Collect variant guidance sub-clauses for matched working languages.
     let variant_lines: Vec<String> = langs
@@ -82,6 +81,7 @@ pub(crate) fn context_premise(
     }
     Some(lines.join("\n"))
 }
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn compose_polish_prompts(
     raw_text: &str,
     _mode: PolishMode,

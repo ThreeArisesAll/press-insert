@@ -28,6 +28,7 @@ impl PolishMode {
 ///
 /// The key set of all variant keys here MUST be identical to the match arms in
 /// [`variant_guidance`]. A unit test asserts this invariant.
+#[allow(clippy::type_complexity)]
 pub(crate) const SUPPORTED_LANGUAGE_VARIANTS: &[(&str, &[(&str, &str, bool)])] = &[
     (
         "English",

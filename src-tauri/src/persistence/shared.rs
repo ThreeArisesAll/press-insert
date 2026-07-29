@@ -58,6 +58,7 @@ pub fn recordings_root() -> Result<PathBuf> {
 /// - `retention_days > 0` → deletes entries older than N days (reuses history retention logic).
 /// - `max_entries == Some(n)` → keeps newest n entries by mtime in reverse order (clamped to 1..=HISTORY_CAP);
 ///   `None` falls back to HISTORY_CAP (200) hard cap to prevent unbounded growth.
+///
 /// Caller: before creating each new recording. Failures only log a warn, never affect main path.
 pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result<()> {
     let dir = match data_dir() {
@@ -112,7 +113,7 @@ pub fn prune_recordings(retention_days: u32, max_entries: Option<u32>) -> Result
     if entries.len() <= cap {
         return Ok(());
     }
-    entries.sort_by(|a, b| b.1.cmp(&a.1));
+    entries.sort_by_key(|entry| std::cmp::Reverse(entry.1));
     for (path, _) in entries.into_iter().skip(cap) {
         if let Err(err) = fs::remove_file(&path) {
             log::warn!(

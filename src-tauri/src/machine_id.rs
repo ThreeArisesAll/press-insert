@@ -145,7 +145,7 @@ fn get_serial_number() -> Result<String> {
 fn get_cpu_id() -> Result<String> {
     run_and_extract("sysctl", &["-n", "machdep.cpu.brand_string"], |line| {
         let id = line.trim().to_string();
-        (!id.is_empty()).then(|| id)
+        (!id.is_empty()).then_some(id)
     })
 }
 

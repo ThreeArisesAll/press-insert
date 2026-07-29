@@ -13,6 +13,12 @@ pub struct ShortcutGlobalState {
     pub(crate) target_application: Mutex<Option<ForegroundWindowInfo>>,
 }
 
+impl Default for ShortcutGlobalState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl ShortcutGlobalState {
     pub fn new() -> Self {
         Self {

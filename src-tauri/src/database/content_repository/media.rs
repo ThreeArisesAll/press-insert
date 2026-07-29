@@ -62,7 +62,7 @@ pub(super) fn validate_media_paths_for_type(
 pub(super) fn validate_content_media_paths(
     input: &CreateContentInput,
 ) -> Result<(), PressInsertError> {
-    match ContentType::from_str(&input.content_type) {
+    match ContentType::parse(&input.content_type) {
         Ok(ct) => validate_media_paths_for_type(ct, &input.file_path, &input.thumbnail_path),
         // Invalid type caught later by create_content
         Err(_) => Ok(()),

@@ -7,6 +7,8 @@
 //! Platform-specific implementations live in `macos_impl` (macOS WKWebView)
 //! and `windows_impl` (Windows WebView2 ICoreWebView2::CapturePreview).
 //!
+#![allow(clippy::items_after_test_module)]
+
 //! **Platform Support**:
 //! - ✅ macOS: Uses WKWebView's `takeSnapshotWithConfiguration:completionHandler:`
 //! - ✅ Windows: Uses WebView2's `ICoreWebView2.CapturePreview`

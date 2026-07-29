@@ -58,6 +58,12 @@ impl InstanceLimiter {
     }
 }
 
+impl Default for AiEngineState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl AiEngineState {
     pub fn new() -> Self {
         Self {

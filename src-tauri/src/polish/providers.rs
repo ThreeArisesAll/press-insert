@@ -4,6 +4,8 @@
 //! [`OpenAICompatibleLLMProvider`] 或 [`CodexOAuthLLMProvider`]；二者均提供
 //! `polish` / `translate_to` / `answer_chat_streaming` 三类核心能力。
 
+#![allow(clippy::too_many_arguments)]
+
 use serde_json::{json, Value};
 
 use std::collections::HashMap;

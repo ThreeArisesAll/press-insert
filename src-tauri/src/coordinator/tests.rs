@@ -536,10 +536,12 @@ fn recorder_runtime_error_aborts_active_session() {
 
 #[test]
 fn abort_recording_keeps_session_non_idle_until_restore_can_run() {
-    let mut state = SessionState::default();
-    state.phase = SessionPhase::Listening;
-    state.cancelled = false;
-    state.session_id = session_id(7);
+    let mut state = SessionState {
+        phase: SessionPhase::Listening,
+        cancelled: false,
+        session_id: session_id(7),
+        ..Default::default()
+    };
 
     let abort = begin_recording_abort_before_restore(&mut state).unwrap();
 
@@ -686,10 +688,12 @@ fn tsf_required_failure_keeps_tsf_error_when_focus_was_ready() {
 
 #[test]
 fn startup_race_check_treats_newer_session_as_stale() {
-    let mut state = SessionState::default();
-    state.phase = SessionPhase::Starting;
-    state.cancelled = false;
-    state.session_id = session_id(2);
+    let state = SessionState {
+        phase: SessionPhase::Starting,
+        cancelled: false,
+        session_id: session_id(2),
+        ..Default::default()
+    };
 
     assert_eq!(
         startup_race_status(&state, session_id(1)),
@@ -733,10 +737,12 @@ fn startup_race_check_is_table_driven_for_begin_session_edges() {
     ];
 
     for (phase, cancelled, actual_session_id, expected) in cases {
-        let mut state = SessionState::default();
-        state.phase = phase;
-        state.cancelled = cancelled;
-        state.session_id = actual_session_id;
+        let state = SessionState {
+            phase,
+            cancelled,
+            session_id: actual_session_id,
+            ..Default::default()
+        };
 
         assert_eq!(
             startup_race_status(&state, session_id(7)),
@@ -755,9 +761,11 @@ fn begin_recording_abort_is_noop_after_prior_cancel_or_idle() {
     ];
 
     for (phase, cancelled) in cases {
-        let mut state = SessionState::default();
-        state.phase = phase;
-        state.cancelled = cancelled;
+        let mut state = SessionState {
+            phase,
+            cancelled,
+            ..Default::default()
+        };
 
         assert!(begin_recording_abort_before_restore(&mut state).is_none());
         assert_eq!(state.phase, phase);

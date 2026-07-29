@@ -7,6 +7,8 @@
 //!   IME interception of Unicode string events. No-op on Windows.
 //! - `restore_input_source(app, prev)` —— paired call, restores original input source on macOS.
 //!
+#![allow(clippy::items_after_test_module)]
+
 //! ## Platform differences
 //!
 //! - **macOS**: Handwritten CGEvent FFI (same origin as `insertion.rs::macos` Cmd+V).

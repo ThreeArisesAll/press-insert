@@ -630,17 +630,14 @@ pub fn enabled_modes_from_style_packs(packs: &[StylePack]) -> Vec<PolishMode> {
 }
 
 fn builtin_mode_from_style_pack_id(id: &str) -> Option<PolishMode> {
-    for mode in [
+    [
         PolishMode::Raw,
         PolishMode::Light,
         PolishMode::Structured,
         PolishMode::Formal,
-    ] {
-        if builtin_style_pack_id(mode) == id {
-            return Some(mode);
-        }
-    }
-    None
+    ]
+    .into_iter()
+    .find(|&mode| builtin_style_pack_id(mode) == id)
 }
 
 fn merge_style_pack_update(existing: StylePack, incoming: StylePack) -> Result<StylePack> {

@@ -40,7 +40,7 @@ fn is_valid_variable_name(name: &str) -> bool {
 
 /// Finds the next `{{...}}` token at or after `cursor`.
 /// Returns `(start_of_token, end_after_delim, trimmed_variable_name)`.
-fn next_template_token<'a>(text: &'a str, cursor: usize) -> Option<(usize, usize, &'a str)> {
+fn next_template_token(text: &str, cursor: usize) -> Option<(usize, usize, &str)> {
     let relative_start = text[cursor..].find("{{")?;
     let start = cursor + relative_start;
     let token_start = start + 2;

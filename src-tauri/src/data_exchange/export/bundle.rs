@@ -326,9 +326,8 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
         app_handle,
         total_content_count,
     )
-    .map_err(|error| {
+    .inspect_err(|_error| {
         let _ = fs::remove_file(&temp_path);
-        error
     })?;
 
     // Phase 2: write ZIP archive

@@ -6,6 +6,8 @@
 //! Large amounts of unsafe + Win32/objc2 FFI; all cfg branches and SAFETY/issue comments
 //! follow as-is.
 
+#![allow(clippy::items_after_test_module)]
+
 use super::*;
 
 #[cfg(target_os = "windows")]

@@ -88,7 +88,7 @@ pub fn create_style_pack_from_template(
         .create_from_template(template)
         .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     let prefs = coord.prefs().get();
-    let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
+    let _ = sync_style_pack_prefs_and_persist(&coord, &app, prefs)?;
     Ok(created)
 }
 
@@ -110,7 +110,7 @@ pub fn save_style_pack(
         .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     if saved.kind == StylePackKind::Builtin {
         let prefs = coord.prefs().get();
-        let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
+        let _ = sync_style_pack_prefs_and_persist(&coord, &app, prefs)?;
     }
     Ok(saved)
 }
@@ -158,7 +158,7 @@ pub fn set_style_pack_enabled(
     if !enabled && prefs.active_style_pack_id == id {
         prefs.active_style_pack_id = default_active_style_pack_id();
     }
-    let prefs = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
+    let prefs = sync_style_pack_prefs_and_persist(&coord, &app, prefs)?;
     coord
         .style_packs()
         .list_with_active(&prefs.active_style_pack_id)
@@ -177,7 +177,7 @@ pub fn reset_builtin_style_pack(
         .reset_builtin(&id)
         .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     let prefs = coord.prefs().get();
-    let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
+    let _ = sync_style_pack_prefs_and_persist(&coord, &app, prefs)?;
     Ok(saved)
 }
 
@@ -195,7 +195,7 @@ pub fn delete_style_pack(
         .map_err(|e| PressInsertError::Internal(e.to_string()))?;
     if prefs.active_style_pack_id == id {
         prefs.active_style_pack_id = default_active_style_pack_id();
-        let _ = sync_style_pack_prefs_and_persist(&*coord, &app, prefs)?;
+        let _ = sync_style_pack_prefs_and_persist(&coord, &app, prefs)?;
     } else {
         refresh_tray_menu_async(&app);
     }
@@ -244,7 +244,7 @@ pub fn set_default_polish_mode(
     app: AppHandle,
     mode: PolishMode,
 ) -> Result<(), PressInsertError> {
-    let _ = activate_builtin_style_mode(&coord, &app, mode)?;
+    activate_builtin_style_mode(&coord, &app, mode)?;
     Ok(())
 }
 

@@ -39,7 +39,7 @@ impl ClipboardManager {
 
     /// Check if monitoring is currently running.
     pub fn is_running(&self) -> bool {
-        self.is_running.lock().map_or(false, |g| *g)
+        self.is_running.lock().is_ok_and(|g| *g)
     }
 
     /// Start clipboard monitoring.

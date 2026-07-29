@@ -44,6 +44,7 @@ use tauri::Emitter;
 /// - Normal scrolling produces delta 1–2 per event
 /// - A deliberate swipe produces delta 2–6 per event
 /// - Setting to 1 catches light swipes; setting to 3 requires forceful swipes
+///
 /// We use 1 for maximum sensitivity while still filtering out sub-line noise.
 const SCROLL_THRESHOLD: i64 = 1;
 

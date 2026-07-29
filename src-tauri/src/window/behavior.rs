@@ -33,7 +33,7 @@ impl WindowBehaviorMode {
     }
 
     /// Parse kebab-case string to mode
-    pub fn from_str(s: &str) -> Option<Self> {
+    pub fn parse(s: &str) -> Option<Self> {
         match s {
             "normal" => Some(Self::Normal),
             "minimize" => Some(Self::Minimize),
@@ -84,7 +84,7 @@ pub(crate) fn get_startup_window_presentation(
 }
 
 pub(crate) fn parse_persisted_window_behavior(value: &str) -> Option<WindowBehaviorMode> {
-    WindowBehaviorMode::from_str(value)
+    WindowBehaviorMode::parse(value)
         .or_else(|| serde_json::from_str::<WindowBehaviorMode>(value).ok())
 }
 

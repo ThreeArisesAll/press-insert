@@ -89,7 +89,7 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
                     message: Some(error_message.clone()),
                     last_error: Some(e),
                 };
-                if attempts <= 3 || attempts % 10 == 0 {
+                if attempts <= 3 || attempts.is_multiple_of(10) {
                     log::warn!(
                         "[coord] hotkey listener attempt #{attempts} failed: {}; retrying in 3s",
                         error_message
@@ -173,7 +173,7 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
             }
             ComboStartOutcome::Timeout => {
                 attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
+                if attempts <= 3 || attempts.is_multiple_of(10) {
                     log::warn!(
                         "[coord] QA hotkey registration attempt #{attempts} timed out (main thread no response); retrying in 3s"
                     );
@@ -183,7 +183,7 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
             }
             ComboStartOutcome::Error(e) => {
                 attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
+                if attempts <= 3 || attempts.is_multiple_of(10) {
                     log::warn!("[coord] QA hotkey registration attempt #{attempts} failed: {e}; retrying in 3s");
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
@@ -260,7 +260,7 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
             }
             ComboStartOutcome::Timeout => {
                 attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
+                if attempts <= 3 || attempts.is_multiple_of(10) {
                     log::warn!(
                         "[coord] combo hotkey registration attempt #{attempts} timed out (main thread no response); retrying in 3s"
                     );
@@ -270,7 +270,7 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
             }
             ComboStartOutcome::Error(e) => {
                 attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
+                if attempts <= 3 || attempts.is_multiple_of(10) {
                     log::warn!("[coord] combo hotkey registration attempt #{attempts} failed: {e}; retrying in 3s");
                 }
                 std::thread::sleep(std::time::Duration::from_secs(3));
@@ -356,7 +356,7 @@ pub(crate) fn translation_hotkey_supervisor_loop(inner: Arc<Inner>) {
             }
             ComboStartOutcome::Error(e) => {
                 attempts += 1;
-                if attempts <= 3 || attempts % 10 == 0 {
+                if attempts <= 3 || attempts.is_multiple_of(10) {
                     log::warn!(
                         "[coord] translation hotkey registration attempt #{attempts} failed: {e}; retrying in 3s"
                     );

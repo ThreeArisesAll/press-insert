@@ -63,7 +63,7 @@ pub async fn update_content(
 ) -> Result<Content, PressInsertError> {
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
-        Ok(db.update_content_with_file_cleanup(input, &app_data_dir)?)
+        db.update_content_with_file_cleanup(input, &app_data_dir)
     })
 }
 

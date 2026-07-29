@@ -36,10 +36,7 @@ mod tests {
 
     #[test]
     fn odd_trailing_byte_is_floored() {
-        assert_eq!(
-            pcm_duration_ms(&vec![0u8; 33]),
-            pcm_duration_ms(&vec![0u8; 32])
-        );
+        assert_eq!(pcm_duration_ms(&[0u8; 33]), pcm_duration_ms(&[0u8; 32]));
     }
 
     #[test]

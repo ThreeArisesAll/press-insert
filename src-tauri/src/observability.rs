@@ -25,7 +25,7 @@ static LOG_GUARD: Mutex<Option<WorkerGuard>> = Mutex::new(None);
 const MAX_BACKUPS: usize = 5;
 
 /// Backup interval: run backup if the last backup is older than 1 day.
-const BACKUP_INTERVAL_SECS: i64 = 1 * 24 * 60 * 60;
+const BACKUP_INTERVAL_SECS: i64 = 24 * 60 * 60;
 
 /// Number of days to retain daily-rotated log files.
 const MAX_LOG_RETENTION_DAYS: u64 = 30;
@@ -247,11 +247,11 @@ fn has_recent_backup(backup_dir: &Path) -> bool {
     };
 
     entries.flatten().any(|e| {
-        e.path().extension().map_or(false, |ext| ext == "db")
+        e.path().extension().is_some_and(|ext| ext == "db")
             && fs::metadata(e.path())
                 .ok()
                 .and_then(|m| m.modified().ok())
-                .map_or(false, |t| t >= cutoff)
+                .is_some_and(|t| t >= cutoff)
     })
 }
 
@@ -263,7 +263,7 @@ fn prune_backups(backup_dir: &Path) {
 
     let mut backups: Vec<PathBuf> = entries
         .flatten()
-        .filter(|e| e.path().extension().map_or(false, |ext| ext == "db"))
+        .filter(|e| e.path().extension().is_some_and(|ext| ext == "db"))
         .map(|e| e.path())
         .collect();
 
@@ -304,7 +304,7 @@ mod tests {
         let backups: Vec<_> = fs::read_dir(&backup_dir)
             .unwrap()
             .flatten()
-            .filter(|e| e.path().extension().map_or(false, |ext| ext == "db"))
+            .filter(|e| e.path().extension().is_some_and(|ext| ext == "db"))
             .collect();
         assert_eq!(backups.len(), 1);
     }
@@ -338,7 +338,7 @@ mod tests {
         let remaining: Vec<_> = fs::read_dir(dir.path())
             .unwrap()
             .flatten()
-            .filter(|e| e.path().extension().map_or(false, |ext| ext == "db"))
+            .filter(|e| e.path().extension().is_some_and(|ext| ext == "db"))
             .collect();
         assert!(remaining.len() <= MAX_BACKUPS);
     }

@@ -23,7 +23,7 @@ impl ContentType {
     }
 
     /// Parse from string, accepting case-insensitive input with whitespace trimming.
-    pub fn from_str(s: &str) -> Result<Self, String> {
+    pub fn parse(s: &str) -> Result<Self, String> {
         match s.trim().to_ascii_lowercase().as_str() {
             "text" => Ok(Self::Text),
             "url" => Ok(Self::Url),
@@ -52,7 +52,7 @@ impl ContentType {
 impl FromSql for ContentType {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {
         value.as_str().and_then(|s| {
-            Self::from_str(s).map_err(|_| {
+            Self::parse(s).map_err(|_| {
                 FromSqlError::Other(Box::new(std::io::Error::new(
                     std::io::ErrorKind::InvalidData,
                     "invalid content type",

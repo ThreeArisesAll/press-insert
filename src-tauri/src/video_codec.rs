@@ -177,7 +177,7 @@ fn sniff_video_codec(path: &Path) -> Option<VideoCodec> {
     scan_for_stsd_fourccs(&buf, &mut fourccs);
     fourccs
         .iter()
-        .map(|fcc| map_fourcc(fcc))
+        .map(map_fourcc)
         .find(|c| *c != VideoCodec::Unknown)
 }
 

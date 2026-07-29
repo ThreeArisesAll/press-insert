@@ -37,7 +37,7 @@ impl Database {
              ORDER BY position ASC, id ASC"
         ))?;
 
-        let contents = stmt.query_map(params![library_id], |row| row_to_content(row))?;
+        let contents = stmt.query_map(params![library_id], row_to_content)?;
 
         contents.collect()
     }
@@ -84,7 +84,7 @@ impl Database {
         let mut stmt = self.conn.prepare(&sql)?;
         let contents = stmt.query_map(
             rusqlite::params_from_iter(library_ids.iter().copied()),
-            |row| row_to_content(row),
+            row_to_content,
         )?;
 
         contents.collect()
@@ -106,7 +106,7 @@ impl Database {
         let mut stmt = self.conn.prepare(&sql)?;
         let contents = stmt.query_map(
             rusqlite::params_from_iter(rapid_ids.iter().copied()),
-            |row| row_to_content(row),
+            row_to_content,
         )?;
 
         contents.collect()
@@ -144,7 +144,7 @@ impl Database {
             let mut stmt = self.conn.prepare(&sql)?;
             let alias_contents = stmt.query_map(
                 rusqlite::params_from_iter(aliases.iter().map(|s| s.as_str())),
-                |row| row_to_content(row),
+                row_to_content,
             )?;
             contents.extend(alias_contents.collect::<SqliteResult<Vec<_>>>()?);
         }
@@ -175,7 +175,7 @@ impl Database {
         self.conn.query_row(
             &format!("SELECT {CONTENT_SELECT_COLUMNS} FROM contents WHERE id = ?1"),
             params![id],
-            |row| row_to_content(row),
+            row_to_content,
         )
     }
 
@@ -201,6 +201,7 @@ impl Database {
     }
 
     /// Get custom libraries with their metadata (for export).
+    #[allow(clippy::type_complexity)]
     pub fn get_custom_libraries_for_export(
         &self,
     ) -> SqliteResult<Vec<(i64, String, i64, i64, i64)>> {
@@ -225,6 +226,7 @@ impl Database {
     }
 
     /// Get contents for export by library ID (for export).
+    #[allow(clippy::type_complexity)]
     pub fn get_contents_for_export(
         &self,
         library_id: i64,

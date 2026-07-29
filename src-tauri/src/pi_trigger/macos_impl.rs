@@ -712,6 +712,12 @@ pub struct InputCaptureSuspendGuard {
     resume_needed: bool,
 }
 
+impl Default for InputCaptureSuspendGuard {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl InputCaptureSuspendGuard {
     pub fn new() -> Self {
         let mut resume_needed = false;

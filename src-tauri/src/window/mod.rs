@@ -47,18 +47,18 @@ mod tests {
     #[test]
     fn parse_window_behavior_mode_from_str() {
         assert_eq!(
-            WindowBehaviorMode::from_str("normal"),
+            WindowBehaviorMode::parse("normal"),
             Some(WindowBehaviorMode::Normal)
         );
         assert_eq!(
-            WindowBehaviorMode::from_str("minimize"),
+            WindowBehaviorMode::parse("minimize"),
             Some(WindowBehaviorMode::Minimize)
         );
         assert_eq!(
-            WindowBehaviorMode::from_str("always-on-top"),
+            WindowBehaviorMode::parse("always-on-top"),
             Some(WindowBehaviorMode::AlwaysOnTop)
         );
-        assert_eq!(WindowBehaviorMode::from_str("invalid"), None);
+        assert_eq!(WindowBehaviorMode::parse("invalid"), None);
     }
 
     #[test]

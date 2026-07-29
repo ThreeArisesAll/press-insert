@@ -101,6 +101,7 @@ pub struct VolcengineStreamingASR {
     /// the unique worker spawned in open_session serializes recv + send_binary,
     /// ensuring seq order strictly equals actual send order. When session ends, take() this sender,
     /// and worker's recv() returns None to exit automatically.
+    #[allow(clippy::type_complexity)]
     audio_tx: ParkingMutex<Option<mpsc::UnboundedSender<(i32, Vec<u8>)>>>,
     /// Total count of audio frames in queue + in-flight (worker sending).
     /// consume adds +N, worker decrements -1 after sending each frame.

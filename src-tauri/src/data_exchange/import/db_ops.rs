@@ -123,8 +123,7 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
         url_value,
     ) in rows
     {
-        let ct =
-            ContentType::from_str(&content_type).context("Invalid content_type in database")?;
+        let ct = ContentType::parse(&content_type).context("Invalid content_type in database")?;
         let fingerprint = match content_fingerprint
             .as_deref()
             .map(str::trim)
