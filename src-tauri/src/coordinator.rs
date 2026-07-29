@@ -464,6 +464,12 @@ impl Coordinator {
         }
         CredentialsVault::set_active_asr_provider(provider).map_err(|e| e.to_string())
     }
+    pub fn sync_active_providers_to_vault(&self, asr: &str, llm: &str) -> Result<(), String> {
+        if CredentialsVault::get_active_asr() == asr && CredentialsVault::get_active_llm() == llm {
+            return Ok(());
+        }
+        CredentialsVault::set_active_providers(asr, llm).map_err(|e| e.to_string())
+    }
     pub fn style_packs(&self) -> &StylePackStore {
         &self.inner.stores.style_packs
     }

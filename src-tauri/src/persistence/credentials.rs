@@ -729,6 +729,14 @@ impl CredentialsVault {
         save_credentials(&root)
     }
 
+    pub fn set_active_providers(asr: &str, llm: &str) -> Result<()> {
+        let _guard = credentials_lock().lock();
+        let mut root = load_credentials_for_update()?;
+        root.active.asr = asr.to_string();
+        root.active.llm = llm.to_string();
+        save_credentials(&root)
+    }
+
     pub fn get_active_llm() -> String {
         let _guard = credentials_lock().lock();
         load_credentials().active.llm

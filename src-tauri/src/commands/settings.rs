@@ -13,7 +13,7 @@ pub fn get_default_style_system_prompts() -> StyleSystemPrompts {
 pub(crate) trait SettingsWriter {
     fn read_settings(&self) -> UserPreferences;
     fn write_settings(&self, prefs: UserPreferences) -> Result<(), String>;
-    fn sync_active_asr_provider(&self, provider: &str) -> Result<(), String>;
+    fn sync_active_providers(&self, asr: &str, llm: &str) -> Result<(), String>;
     fn refresh_dictation_hotkey(&self);
     fn refresh_qa_hotkey(&self);
     fn refresh_combo_hotkey(&self);
@@ -29,8 +29,8 @@ impl SettingsWriter for Coordinator {
         self.prefs().set(prefs).map_err(|e| e.to_string())
     }
 
-    fn sync_active_asr_provider(&self, provider: &str) -> Result<(), String> {
-        self.sync_active_asr_provider_to_vault(provider)
+    fn sync_active_providers(&self, asr: &str, llm: &str) -> Result<(), String> {
+        self.sync_active_providers_to_vault(asr, llm)
     }
 
     fn refresh_dictation_hotkey(&self) {
@@ -62,18 +62,19 @@ pub(crate) fn persist_settings<T: SettingsWriter>(
     let dictation_mode_changed = previous.hotkey.mode != prefs.hotkey.mode;
     let qa_changed = previous.qa_hotkey != prefs.qa_hotkey;
     let translation_changed = previous.translation_hotkey != prefs.translation_hotkey;
-    let active_asr_provider_changed = previous.active_asr_provider != prefs.active_asr_provider;
-    if active_asr_provider_changed {
-        coord.sync_active_asr_provider(&prefs.active_asr_provider)?;
+    let active_provider_changed = previous.active_asr_provider != prefs.active_asr_provider
+        || previous.active_llm_provider != prefs.active_llm_provider;
+    if active_provider_changed {
+        coord.sync_active_providers(&prefs.active_asr_provider, &prefs.active_llm_provider)?;
     }
     if let Err(error) = coord.write_settings(prefs.clone()) {
-        if active_asr_provider_changed {
-            if let Err(rollback_error) =
-                coord.sync_active_asr_provider(&previous.active_asr_provider)
+        if active_provider_changed {
+            if let Err(rollback_error) = coord
+                .sync_active_providers(&previous.active_asr_provider, &previous.active_llm_provider)
             {
                 coord.write_settings(prefs).map_err(|roll_forward_error| {
                     format!(
-                        "{error}; additionally failed to restore active ASR provider: {rollback_error}; additionally failed to preserve active ASR provider consistency: {roll_forward_error}"
+                        "{error}; additionally failed to restore active providers: {rollback_error}; additionally failed to preserve active provider consistency: {roll_forward_error}"
                     )
                 })?;
             } else {

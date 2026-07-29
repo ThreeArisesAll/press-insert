@@ -109,9 +109,9 @@ mod tests {
     #[derive(Default)]
     struct FakeSettingsWriter {
         saved: Mutex<Option<UserPreferences>>,
-        active_asr_provider_syncs: Mutex<Vec<String>>,
+        active_provider_syncs: Mutex<Vec<(String, String)>>,
         write_settings_errors: Mutex<Vec<Option<String>>>,
-        active_asr_provider_sync_errors: Mutex<Vec<Option<String>>>,
+        active_provider_sync_errors: Mutex<Vec<Option<String>>>,
         dictation_refreshes: Mutex<u32>,
         qa_refreshes: Mutex<u32>,
         combo_refreshes: Mutex<u32>,
@@ -229,13 +229,13 @@ mod tests {
             Ok(())
         }
 
-        fn sync_active_asr_provider(&self, provider: &str) -> Result<(), String> {
-            self.active_asr_provider_syncs
+        fn sync_active_providers(&self, asr: &str, llm: &str) -> Result<(), String> {
+            self.active_provider_syncs
                 .lock()
                 .unwrap()
-                .push(provider.to_string());
+                .push((asr.to_string(), llm.to_string()));
             if let Some(error) = {
-                let mut errors = self.active_asr_provider_sync_errors.lock().unwrap();
+                let mut errors = self.active_provider_sync_errors.lock().unwrap();
                 if errors.is_empty() {
                     None
                 } else {
@@ -412,12 +412,13 @@ mod tests {
     }
 
     #[test]
-    fn persist_settings_syncs_active_asr_provider_without_hotkey_refresh() {
+    fn persist_settings_syncs_active_providers_without_hotkey_refresh() {
         let writer = FakeSettingsWriter::default();
         let previous = UserPreferences::default();
         *writer.saved.lock().unwrap() = Some(previous.clone());
         let prefs = UserPreferences {
             active_asr_provider: "whisper".to_string(),
+            active_llm_provider: "codex_oauth".to_string(),
             microphone_device_name: "External Mic".to_string(),
             hotkey: previous.hotkey,
             dictation_hotkey: previous.dictation_hotkey,
@@ -435,10 +436,14 @@ mod tests {
             .clone()
             .expect("settings saved");
         assert_eq!(saved.active_asr_provider, prefs.active_asr_provider);
+        assert_eq!(saved.active_llm_provider, prefs.active_llm_provider);
         assert_eq!(saved.microphone_device_name, prefs.microphone_device_name);
         assert_eq!(
-            writer.active_asr_provider_syncs.lock().unwrap().clone(),
-            vec![prefs.active_asr_provider.clone()]
+            writer.active_provider_syncs.lock().unwrap().clone(),
+            vec![(
+                prefs.active_asr_provider.clone(),
+                prefs.active_llm_provider.clone()
+            )]
         );
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
@@ -451,8 +456,7 @@ mod tests {
         let writer = FakeSettingsWriter::default();
         let previous = UserPreferences::default();
         *writer.saved.lock().unwrap() = Some(previous.clone());
-        *writer.active_asr_provider_sync_errors.lock().unwrap() =
-            vec![Some("sync failed".to_string())];
+        *writer.active_provider_sync_errors.lock().unwrap() = vec![Some("sync failed".to_string())];
         let prefs = UserPreferences {
             active_asr_provider: "whisper".to_string(),
             microphone_device_name: "External Mic".to_string(),
@@ -478,8 +482,8 @@ mod tests {
             previous.microphone_device_name
         );
         assert_eq!(
-            writer.active_asr_provider_syncs.lock().unwrap().clone(),
-            vec!["whisper".to_string()]
+            writer.active_provider_syncs.lock().unwrap().clone(),
+            vec![("whisper".to_string(), previous.active_llm_provider.clone())]
         );
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
@@ -518,8 +522,14 @@ mod tests {
             previous.microphone_device_name
         );
         assert_eq!(
-            writer.active_asr_provider_syncs.lock().unwrap().clone(),
-            vec!["whisper".to_string(), previous.active_asr_provider.clone()]
+            writer.active_provider_syncs.lock().unwrap().clone(),
+            vec![
+                ("whisper".to_string(), previous.active_llm_provider.clone()),
+                (
+                    previous.active_asr_provider.clone(),
+                    previous.active_llm_provider.clone()
+                )
+            ]
         );
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
@@ -533,7 +543,7 @@ mod tests {
         let previous = UserPreferences::default();
         *writer.saved.lock().unwrap() = Some(previous.clone());
         *writer.write_settings_errors.lock().unwrap() = vec![Some("save failed".to_string()), None];
-        *writer.active_asr_provider_sync_errors.lock().unwrap() =
+        *writer.active_provider_sync_errors.lock().unwrap() =
             vec![None, Some("rollback failed".to_string())];
         let prefs = UserPreferences {
             active_asr_provider: "whisper".to_string(),
@@ -556,8 +566,14 @@ mod tests {
         assert_eq!(saved.active_asr_provider, prefs.active_asr_provider);
         assert_eq!(saved.microphone_device_name, prefs.microphone_device_name);
         assert_eq!(
-            writer.active_asr_provider_syncs.lock().unwrap().clone(),
-            vec!["whisper".to_string(), previous.active_asr_provider.clone()]
+            writer.active_provider_syncs.lock().unwrap().clone(),
+            vec![
+                ("whisper".to_string(), previous.active_llm_provider.clone()),
+                (
+                    previous.active_asr_provider.clone(),
+                    previous.active_llm_provider.clone()
+                )
+            ]
         );
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);

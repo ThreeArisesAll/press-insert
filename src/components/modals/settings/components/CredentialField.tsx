@@ -19,6 +19,13 @@ export interface CredentialFieldProps {
   contentClassName?: string;
 }
 
+export function flushPendingCredential(account: string, value: string, loaded: boolean, dirty: boolean) {
+  if (!loaded || !dirty) return;
+  void setCredential(account, value).catch((error) => {
+    console.error("[settings] failed to save credential on close", account, error);
+  });
+}
+
 export function CredentialField({
   label,
   account,
@@ -36,18 +43,27 @@ export function CredentialField({
   const [dirty, setDirty] = useState(false);
   const [readError, setReadError] = useState(false);
   const debounceRef = useRef<number | null>(null);
+  const valueRef = useRef("");
+  const loadedRef = useRef(false);
+  const dirtyRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoaded(false);
+    loadedRef.current = false;
     setDirty(false);
+    dirtyRef.current = false;
     setReadError(false);
     setValue("");
+    valueRef.current = "";
     readCredential(account)
       .then((v) => {
         if (cancelled) return;
-        setValue(v ?? "");
+        const next = v ?? "";
+        setValue(next);
+        valueRef.current = next;
         setLoaded(true);
+        loadedRef.current = true;
       })
       .catch((error) => {
         if (cancelled) return;
@@ -61,6 +77,7 @@ export function CredentialField({
         clearTimeout(debounceRef.current);
         debounceRef.current = null;
       }
+      flushPendingCredential(account, valueRef.current, loadedRef.current, dirtyRef.current);
     };
   }, [account]);
 
@@ -68,7 +85,10 @@ export function CredentialField({
   const save = async (v: string) => {
     try {
       await setCredential(account, v);
-      setDirty(false);
+      if (valueRef.current === v) {
+        setDirty(false);
+        dirtyRef.current = false;
+      }
     } catch (error) {
       console.error("[settings] failed to save credential", account, error);
     }
@@ -77,10 +97,15 @@ export function CredentialField({
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = e.target.value;
     setValue(v);
+    valueRef.current = v;
     if (!loaded) return;
     setDirty(true);
+    dirtyRef.current = true;
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = window.setTimeout(() => save(v), 300);
+    debounceRef.current = window.setTimeout(() => {
+      debounceRef.current = null;
+      void save(v);
+    }, 300);
   };
 
   const onBlur = () => {
@@ -95,7 +120,9 @@ export function CredentialField({
   const fillDefault = async () => {
     if (!loaded || !defaultValue) return;
     setValue(defaultValue);
+    valueRef.current = defaultValue;
     setDirty(true);
+    dirtyRef.current = true;
     await save(defaultValue);
   };
 
