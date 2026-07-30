@@ -97,7 +97,7 @@ impl MimoBatchASR {
         }
 
         let json: Value = resp.json().await.context("parse MiMo ASR response")?;
-        Ok(extract_mimo_text(&json).trim().to_string())
+        Ok(extract_mimo_text(&json)?.trim().to_string())
     }
 
     pub fn cancel(&self) {
@@ -147,23 +147,22 @@ pub fn mimo_chat_body(model: &str, wav: &[u8]) -> Value {
     })
 }
 
-pub fn extract_mimo_text(json: &Value) -> String {
-    let Some(content) = json
+pub fn extract_mimo_text(json: &Value) -> Result<String> {
+    let content = json
         .get("choices")
         .and_then(|v| v.as_array())
         .and_then(|choices| choices.first())
         .and_then(|choice| choice.get("message"))
         .and_then(|message| message.get("content"))
-    else {
-        return String::new();
-    };
+        .context("MiMo response missing choices[0].message.content")?;
 
     if let Some(text) = content.as_str() {
-        return text.to_string();
+        return Ok(text.to_string());
     }
 
     content
         .as_array()
+        .context("MiMo response content must be a string or array")
         .map(|items| {
             items
                 .iter()
@@ -175,7 +174,6 @@ pub fn extract_mimo_text(json: &Value) -> String {
                 .collect::<Vec<_>>()
                 .join("")
         })
-        .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -218,7 +216,7 @@ mod tests {
         let json = serde_json::json!({
             "choices": [{ "message": { "content": "你好 MiMo" } }]
         });
-        assert_eq!(extract_mimo_text(&json), "你好 MiMo");
+        assert_eq!(extract_mimo_text(&json).unwrap(), "你好 MiMo");
     }
 
     #[test]
@@ -233,7 +231,16 @@ mod tests {
                 }
             }]
         });
-        assert_eq!(extract_mimo_text(&json), "你好MiMo");
+        assert_eq!(extract_mimo_text(&json).unwrap(), "你好MiMo");
+    }
+
+    #[test]
+    fn mimo_response_distinguishes_empty_content_from_malformed_response() {
+        let empty = serde_json::json!({
+            "choices": [{ "message": { "content": "" } }]
+        });
+        assert_eq!(extract_mimo_text(&empty).unwrap(), "");
+        assert!(extract_mimo_text(&serde_json::json!({ "unexpected": true })).is_err());
     }
 
     #[tokio::test]
@@ -312,6 +319,32 @@ mod tests {
 
         assert_eq!(transcript.text, "hello world");
         assert_eq!(transcript.duration_ms, 181_000);
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn mimo_preserves_audio_when_success_response_lacks_content() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _request = read_http_request(&mut stream);
+            write_json_response(&mut stream, r#"{"unexpected":true}"#);
+        });
+        let asr = MimoBatchASR::new(
+            "key".to_string(),
+            format!("http://{addr}"),
+            DEFAULT_MODEL.to_string(),
+        );
+        let pcm = vec![0u8; 32_000];
+        asr.consume_pcm_chunk(&pcm);
+
+        let error = asr.transcribe().await.unwrap_err();
+
+        assert!(error
+            .to_string()
+            .contains("MiMo response missing choices[0].message.content"));
+        assert_eq!(*asr.buffer.lock(), pcm);
         server.join().unwrap();
     }
 

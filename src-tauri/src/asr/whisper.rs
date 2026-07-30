@@ -200,13 +200,7 @@ impl WhisperBatchASR {
         }
 
         let json: serde_json::Value = resp.json().await.context("parse Whisper response")?;
-        if self.verbose_json {
-            // verbose_json: extract text by filtering hallucinated segments via metadata.
-            // Fall back to plain `text` if response has no `segments`, consistent with old behavior.
-            Ok(extract_confident_text(&json))
-        } else {
-            Ok(json["text"].as_str().unwrap_or("").trim().to_string())
-        }
+        extract_whisper_text(&json, self.verbose_json)
     }
 
     pub fn cancel(&self) {
@@ -285,6 +279,28 @@ fn extract_confident_text(json: &serde_json::Value) -> String {
         return String::new();
     }
     kept
+}
+
+/// Extract a transcription only from a response shape the configured protocol
+/// actually promises. A valid empty `text` remains an empty transcription, but
+/// a malformed 2xx response becomes an error so [`WhisperBatchASR::transcribe`]
+/// keeps its buffered recording instead of silently discarding it.
+fn extract_whisper_text(json: &serde_json::Value, verbose_json: bool) -> Result<String> {
+    if verbose_json {
+        let has_text = json.get("text").is_some_and(serde_json::Value::is_string);
+        let has_segments = json
+            .get("segments")
+            .is_some_and(serde_json::Value::is_array);
+        if !has_text && !has_segments {
+            anyhow::bail!("Whisper response missing text or segments");
+        }
+        return Ok(extract_confident_text(json));
+    }
+
+    json.get("text")
+        .and_then(serde_json::Value::as_str)
+        .map(|text| text.trim().to_string())
+        .context("Whisper response missing text")
 }
 
 fn transcription_url(base_url: &str) -> Result<String> {
@@ -687,6 +703,15 @@ mod tests {
         assert_eq!(extract_confident_text(&json), "保留される");
     }
 
+    #[test]
+    fn extract_whisper_text_distinguishes_empty_text_from_malformed_response() {
+        assert_eq!(
+            extract_whisper_text(&serde_json::json!({ "text": "" }), false).unwrap(),
+            ""
+        );
+        assert!(extract_whisper_text(&serde_json::json!({ "unexpected": true }), false).is_err());
+    }
+
     #[tokio::test]
     async fn transcribe_posts_single_request_without_chunk_limit() {
         let (base_url, server) = start_whisper_test_server(vec!["one"]);
@@ -769,6 +794,33 @@ mod tests {
 
         let transcript = asr.transcribe().await.unwrap();
         assert_eq!(transcript.text, "openrouter ok");
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn transcribe_preserves_audio_when_success_response_lacks_text() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _request = read_http_request(&mut stream);
+            write_json_response(&mut stream, r#"{"unexpected":true}"#);
+        });
+        let asr = WhisperBatchASR::new(
+            "key".to_string(),
+            format!("http://{addr}"),
+            "model".to_string(),
+            None,
+            None,
+            false,
+        );
+        let pcm = vec![0u8; 32_000];
+        asr.consume_pcm_chunk(&pcm);
+
+        let error = asr.transcribe().await.unwrap_err();
+
+        assert!(error.to_string().contains("Whisper response missing text"));
+        assert_eq!(*asr.buffer.lock(), pcm);
         server.join().unwrap();
     }
 
