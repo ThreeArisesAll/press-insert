@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 
 use crate::polish::http::safe_str_slice;
 use crate::polish::output::clean_polish_output;
+use crate::polish::sse::append_stream_text;
 use crate::polish::types::{LLMError, CODEX_DEFAULT_MODEL};
 
 pub(crate) fn codex_responses_url(base_url: &str) -> String {
@@ -93,7 +94,8 @@ pub(crate) fn handle_codex_sse_event<F>(
     full_text: &mut String,
     final_text: &mut String,
     on_delta: &F,
-) where
+) -> Result<(), LLMError>
+where
     F: Fn(&str) + Send + Sync,
 {
     for line in event.lines() {
@@ -119,7 +121,7 @@ pub(crate) fn handle_codex_sse_event<F>(
         };
         if let Some(delta) = extract_codex_text_delta(&v) {
             if !delta.is_empty() {
-                full_text.push_str(delta);
+                append_stream_text(full_text, delta)?;
                 on_delta(delta);
             }
         }
@@ -130,6 +132,7 @@ pub(crate) fn handle_codex_sse_event<F>(
             }
         }
     }
+    Ok(())
 }
 pub(crate) fn extract_codex_text_delta(event: &Value) -> Option<&str> {
     let event_type = event

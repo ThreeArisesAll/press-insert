@@ -21,7 +21,7 @@ use std::time::Duration;
 use serde_json::{json, Value};
 
 use crate::polish::{
-    clean_polish_output, compose_polish_prompts, compose_qa_system_prompt,
+    append_stream_text, clean_polish_output, compose_polish_prompts, compose_qa_system_prompt,
     compose_translate_prompts, ensure_sse_event_buffer_limit, read_response_text_with_limit,
     safe_str_slice, LLMError,
 };
@@ -356,7 +356,7 @@ impl GeminiProvider {
                         for part in parts {
                             if let Some(delta) = part["text"].as_str() {
                                 if !delta.is_empty() {
-                                    full_text.push_str(delta);
+                                    append_stream_text(&mut full_text, delta)?;
                                     on_delta(delta);
                                 }
                             }

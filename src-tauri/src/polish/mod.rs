@@ -28,7 +28,7 @@ pub(crate) use prompt_assembly::{
     compose_translate_prompts,
 };
 pub use providers::{ActiveLLMProvider, CodexOAuthLLMProvider, OpenAICompatibleLLMProvider};
-pub(crate) use sse::ensure_sse_event_buffer_limit;
+pub(crate) use sse::{append_stream_text, ensure_sse_event_buffer_limit};
 pub use types::{
     CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig, CODEX_DEFAULT_MODEL,
     CODEX_OAUTH_PROVIDER_ID,
@@ -46,8 +46,8 @@ mod tests {
         build_hotword_block, build_polish_history_messages, compose_system_prompt, context_premise,
     };
     use crate::polish::sse::{
-        append_utf8_sse_chunk, find_sse_event_end, finish_utf8_sse_chunks,
-        MAX_SSE_EVENT_BUFFER_BYTES,
+        append_stream_text, append_utf8_sse_chunk, find_sse_event_end, finish_utf8_sse_chunks,
+        MAX_LLM_STREAM_TEXT_BYTES, MAX_SSE_EVENT_BUFFER_BYTES,
     };
     use crate::types::{PolishMode, QaChatMessage};
     use base64::Engine as _;
@@ -57,7 +57,7 @@ mod tests {
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::path::PathBuf;
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
     use std::sync::Mutex as StdMutex;
     use std::thread;
 
@@ -156,6 +156,21 @@ mod tests {
     }
 
     #[test]
+    fn stream_text_accumulator_rejects_output_beyond_limit() {
+        let mut output = "x".repeat(MAX_LLM_STREAM_TEXT_BYTES);
+
+        let err =
+            append_stream_text(&mut output, "y").expect_err("streamed output should be bounded");
+
+        assert!(matches!(
+            err,
+            LLMError::InvalidResponse { status: 200, body }
+                if body.contains("exceeds")
+        ));
+        assert_eq!(output.len(), MAX_LLM_STREAM_TEXT_BYTES);
+    }
+
+    #[test]
     fn find_sse_event_end_finds_lf_delimiter() {
         let s = "data: {\"a\":1}\n\nrest";
         assert_eq!(find_sse_event_end(s), Some((13, 2)));
@@ -223,6 +238,70 @@ mod tests {
 
         assert_eq!(output, "你🙂好");
         assert_eq!(*deltas.lock().unwrap(), "你🙂好");
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn polish_streaming_rejects_output_beyond_limit() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let first_delta = "a".repeat(600 * 1024);
+        let second_delta = "b".repeat(600 * 1024);
+        let first_event = format!(
+            "data: {}\n\n",
+            json!({ "choices": [{ "delta": { "content": first_delta } }] })
+        );
+        let second_event = format!(
+            "data: {}\n\n",
+            json!({ "choices": [{ "delta": { "content": second_delta } }] })
+        );
+        let first_delta_len = 600 * 1024;
+
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = read_http_request(&mut stream);
+            let mut response = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n".to_vec();
+            for event in [&first_event, &second_event] {
+                response.extend_from_slice(format!("{:X}\r\n", event.len()).as_bytes());
+                response.extend_from_slice(event.as_bytes());
+                response.extend_from_slice(b"\r\n");
+            }
+            response.extend_from_slice(b"0\r\n\r\n");
+            let _ = stream.write_all(&response);
+        });
+
+        let provider = OpenAICompatibleLLMProvider::new(OpenAICompatibleConfig::new(
+            "ark",
+            "Ark",
+            format!("http://{}", addr),
+            "",
+            "test-model",
+        ));
+        let delivered = AtomicUsize::new(0);
+        let err = provider
+            .polish_streaming(
+                "原文",
+                PolishMode::Raw,
+                &[],
+                "",
+                &[],
+                &HashMap::new(),
+                None,
+                &[],
+                |delta| {
+                    delivered.fetch_add(delta.len(), Ordering::SeqCst);
+                },
+                || false,
+            )
+            .await
+            .expect_err("streamed output should be bounded");
+
+        assert!(matches!(
+            err,
+            LLMError::InvalidResponse { status: 200, body }
+                if body.contains("streamed text exceeds")
+        ));
+        assert_eq!(delivered.load(Ordering::SeqCst), first_delta_len);
         server.join().unwrap();
     }
 

@@ -7,6 +7,7 @@ use crate::polish::types::LLMError;
 use serde_json::Value;
 
 pub(crate) const MAX_SSE_EVENT_BUFFER_BYTES: usize = 1024 * 1024;
+pub(crate) const MAX_LLM_STREAM_TEXT_BYTES: usize = 1024 * 1024;
 
 pub(crate) fn append_utf8_sse_chunk(
     buffer: &mut String,
@@ -31,6 +32,20 @@ pub(crate) fn ensure_sse_event_buffer_limit(
             ),
         });
     }
+    Ok(())
+}
+
+pub(crate) fn append_stream_text(output: &mut String, delta: &str) -> Result<(), LLMError> {
+    if output.len().saturating_add(delta.len()) > MAX_LLM_STREAM_TEXT_BYTES {
+        return Err(LLMError::InvalidResponse {
+            status: 200,
+            body: format!(
+                "streamed text exceeds {} byte limit",
+                MAX_LLM_STREAM_TEXT_BYTES
+            ),
+        });
+    }
+    output.push_str(delta);
     Ok(())
 }
 
@@ -160,7 +175,7 @@ where
                 };
                 if let Some(delta) = v["choices"][0]["delta"]["content"].as_str() {
                     if !delta.is_empty() {
-                        full_text.push_str(delta);
+                        append_stream_text(&mut full_text, delta)?;
                         delta_count += 1;
                         on_delta(delta);
                     }

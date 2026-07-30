@@ -755,14 +755,14 @@ impl CodexOAuthLLMProvider {
             while let Some((idx, delim_len)) = find_sse_event_end(&buffer) {
                 let event = buffer[..idx].to_string();
                 buffer.drain(..idx + delim_len);
-                handle_codex_sse_event(&event, &mut full_text, &mut final_text, &on_delta);
+                handle_codex_sse_event(&event, &mut full_text, &mut final_text, &on_delta)?;
             }
         }
         if !cancelled {
             finish_utf8_sse_chunks(&mut buffer, &mut utf8_pending)?;
         }
         if !buffer.trim().is_empty() {
-            handle_codex_sse_event(&buffer, &mut full_text, &mut final_text, &on_delta);
+            handle_codex_sse_event(&buffer, &mut full_text, &mut final_text, &on_delta)?;
         }
 
         if full_text.is_empty() && !final_text.is_empty() {
