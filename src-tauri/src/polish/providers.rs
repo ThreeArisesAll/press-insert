@@ -15,7 +15,8 @@ use crate::polish::codex::{
     handle_codex_sse_event, normalize_codex_model,
 };
 use crate::polish::http::{
-    chat_completions_url, http_client_builder, safe_str_slice, send_with_transient_retry,
+    chat_completions_url, http_client_builder, read_response_text_with_limit, safe_str_slice,
+    send_with_transient_retry,
 };
 use crate::polish::output::{clean_polish_output, extract_assistant_content};
 use crate::polish::prompt_assembly::{
@@ -441,10 +442,7 @@ impl OpenAICompatibleLLMProvider {
         let response = send_with_transient_retry(request).await?;
 
         let status = response.status();
-        let body_text = response
-            .text()
-            .await
-            .map_err(|e| LLMError::Network(e.to_string()))?;
+        let body_text = read_response_text_with_limit(response).await?;
 
         let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
         let preview = safe_str_slice(&body_text, preview_end);
@@ -481,10 +479,7 @@ impl OpenAICompatibleLLMProvider {
 
         let status = response.status();
         if !status.is_success() {
-            let body_text = response
-                .text()
-                .await
-                .map_err(|e| LLMError::Network(e.to_string()))?;
+            let body_text = read_response_text_with_limit(response).await?;
             let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
             let preview = safe_str_slice(&body_text, preview_end);
             log::error!(
@@ -728,10 +723,7 @@ impl CodexOAuthLLMProvider {
 
         let status = response.status();
         if !status.is_success() {
-            let body_text = response
-                .text()
-                .await
-                .map_err(|e| LLMError::Network(e.to_string()))?;
+            let body_text = read_response_text_with_limit(response).await?;
             let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
             let preview = safe_str_slice(&body_text, preview_end);
             log::error!("[llm] codex HTTP {} body={}", status.as_u16(), preview);

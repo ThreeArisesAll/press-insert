@@ -21,7 +21,7 @@ pub mod types;
 #[cfg(test)]
 pub(crate) use codex::unix_now_secs;
 pub use http::http_client_builder;
-pub(crate) use http::safe_str_slice;
+pub(crate) use http::{read_response_text_with_limit, safe_str_slice};
 pub(crate) use output::clean_polish_output;
 pub(crate) use prompt_assembly::{
     assemble_polish_system_prompt, compose_polish_prompts, compose_qa_system_prompt,

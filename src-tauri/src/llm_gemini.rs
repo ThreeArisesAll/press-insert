@@ -22,7 +22,7 @@ use serde_json::{json, Value};
 
 use crate::polish::{
     clean_polish_output, compose_polish_prompts, compose_qa_system_prompt,
-    compose_translate_prompts, safe_str_slice, LLMError,
+    compose_translate_prompts, read_response_text_with_limit, safe_str_slice, LLMError,
 };
 use crate::types::{PolishMode, QaChatMessage};
 
@@ -263,10 +263,7 @@ impl GeminiProvider {
         let response = request.send().await.map_err(map_send_err)?;
 
         let status = response.status();
-        let body_text = response
-            .text()
-            .await
-            .map_err(|e| LLMError::Network(e.to_string()))?;
+        let body_text = read_response_text_with_limit(response).await?;
 
         let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
         let preview = safe_str_slice(&body_text, preview_end);
@@ -298,10 +295,7 @@ impl GeminiProvider {
 
         let status = response.status();
         if !status.is_success() {
-            let body_text = response
-                .text()
-                .await
-                .map_err(|e| LLMError::Network(e.to_string()))?;
+            let body_text = read_response_text_with_limit(response).await?;
             let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
             let preview = safe_str_slice(&body_text, preview_end);
             log::error!("[llm] HTTP {} body={}", status.as_u16(), preview);
