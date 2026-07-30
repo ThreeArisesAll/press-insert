@@ -202,6 +202,8 @@ async fn validate_bailian_asr_provider() -> Result<(), String> {
         vault_get(CredentialAccount::AsrModel)?,
     )
     .expect("Bailian preset must define endpoint and model");
+    crate::coordinator::validate_asr_websocket_endpoint(&config.endpoint)
+        .map_err(|_| "endpointInvalid".to_string())?;
     let vocabulary_id =
         vault_get(CredentialAccount::AsrVocabularyId)?.filter(|s| !s.trim().is_empty());
     let asr = std::sync::Arc::new(crate::asr::BailianRealtimeASR::new(

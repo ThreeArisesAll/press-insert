@@ -466,8 +466,6 @@ pub(crate) fn vault_get(account: CredentialAccount) -> Option<String> {
 /// Note: after F-01 relaxation, LAN (RFC1918/ULA) http ASR endpoints are allowed through by
 /// `validate_llm_endpoint` (supporting LAN self-hosted Whisper gateway), so we also return as-is here
 /// instead of falling back (see its doc security tradeoffs).
-/// Note: Bailian uses `wss://`, scheme incompatible with our validator (only http/https), known
-/// residual issue (see read_bailian_credentials below).
 pub(crate) fn guard_asr_http_endpoint(base_url: String, safe_fallback: &str) -> String {
     if base_url.trim().is_empty() {
         return base_url;
@@ -477,6 +475,24 @@ pub(crate) fn guard_asr_http_endpoint(base_url: String, safe_fallback: &str) -> 
         Err(e) => {
             log::error!(
                 "[asr] Custom ASR endpoint rejected by SSRF validation, falling back to safe default (prevent credential leak): {e}"
+            );
+            safe_fallback.to_string()
+        }
+    }
+}
+
+/// Applies the same literal host/IP policy to Bailian's WebSocket endpoint.
+/// Public endpoints must use `wss`; `ws` remains available for explicitly configured
+/// localhost/LAN deployments, matching the HTTP ASR policy above.
+pub(crate) fn guard_asr_websocket_endpoint(endpoint: String, safe_fallback: &str) -> String {
+    if endpoint.trim().is_empty() {
+        return endpoint;
+    }
+    match validate_asr_websocket_endpoint(&endpoint) {
+        Ok(()) => endpoint,
+        Err(e) => {
+            log::error!(
+                "[asr] Custom ASR WebSocket endpoint rejected by SSRF validation, falling back to safe default (prevent credential leak): {e}"
             );
             safe_fallback.to_string()
         }
@@ -515,9 +531,6 @@ pub(crate) fn read_mimo_credentials() -> (String, String, String) {
     (api_key, base_url, config.model)
 }
 
-/// Known residual (issue #609 F-01 twin gap): Bailian custom endpoint uses `wss://`, scheme incompatible
-/// with `validate_llm_endpoint` (http/https only), cannot directly reuse. Requires separate ws/wss-aware
-/// SSRF validator, beyond this closure scope, left for follow-up.
 pub(crate) fn read_bailian_credentials() -> BailianCredentials {
     let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
     let config = crate::provider_presets::asr_config(
@@ -530,7 +543,10 @@ pub(crate) fn read_bailian_credentials() -> BailianCredentials {
         vault_get(CredentialAccount::AsrVocabularyId).filter(|s| !s.trim().is_empty());
     BailianCredentials {
         api_key,
-        endpoint: config.endpoint,
+        endpoint: guard_asr_websocket_endpoint(
+            config.endpoint,
+            crate::asr::bailian::DEFAULT_ENDPOINT,
+        ),
         model: config.model,
         vocabulary_id,
     }
@@ -777,14 +793,34 @@ pub(crate) fn resolve_ark_endpoint_with_policy(
 /// prevent DNS rebinding (hostname resolves then lands on internal network IP). Complete protection
 /// requires resolving + validating before each request, not in this PR scope.
 pub(crate) fn validate_llm_endpoint(raw: &str) -> anyhow::Result<()> {
+    validate_endpoint(raw, "http", "https", "LLM endpoint")
+}
+
+/// WebSocket counterpart to [`validate_llm_endpoint`]. Bailian sends its API key
+/// in the WebSocket handshake, so its custom endpoint needs the same literal
+/// host/IP and public-transport checks as HTTP ASR providers.
+pub(crate) fn validate_asr_websocket_endpoint(raw: &str) -> anyhow::Result<()> {
+    validate_endpoint(raw, "ws", "wss", "ASR WebSocket endpoint")
+}
+
+fn validate_endpoint(
+    raw: &str,
+    insecure_scheme: &str,
+    secure_scheme: &str,
+    label: &str,
+) -> anyhow::Result<()> {
     use std::net::IpAddr;
 
-    let url = url::Url::parse(raw)
-        .map_err(|e| anyhow::anyhow!("LLM endpoint is not a valid URL: {e}"))?;
+    let url =
+        url::Url::parse(raw).map_err(|e| anyhow::anyhow!("{label} is not a valid URL: {e}"))?;
+    let scheme = url.scheme();
+    if scheme != insecure_scheme && scheme != secure_scheme {
+        anyhow::bail!("{label} must use {insecure_scheme} or {secure_scheme}: {raw}");
+    }
 
     let host = url
         .host_str()
-        .ok_or_else(|| anyhow::anyhow!("LLM endpoint missing hostname"))?
+        .ok_or_else(|| anyhow::anyhow!("{label} missing hostname"))?
         .to_ascii_lowercase();
 
     // ── Judgment order: metadata blacklist → loopback/LAN allow → blocked segment reject → public enforce https ──
@@ -792,10 +828,9 @@ pub(crate) fn validate_llm_endpoint(raw: &str) -> anyhow::Result<()> {
     // 1) Known cloud metadata hostnames/address substrings: unconditionally reject (highest value SSRF target, always block).
     const METADATA_HOSTS: [&str; 2] = ["metadata.google.internal", "169.254.169.254"];
     if METADATA_HOSTS.iter().any(|m| host.contains(m)) {
-        anyhow::bail!("LLM endpoint points to cloud metadata service, rejected: {host}");
+        anyhow::bail!("{label} points to cloud metadata service, rejected: {host}");
     }
 
-    let scheme = url.scheme();
     // `url::Host` preserves brackets for IPv6 literals (`host_str()` returns `[::1]`, `[fc00::1]`).
     // Strip brackets once to get bare IP form; both hostname judgment and IpAddr parsing use it.
     let bare_host = host
@@ -803,13 +838,13 @@ pub(crate) fn validate_llm_endpoint(raw: &str) -> anyhow::Result<()> {
         .and_then(|h| h.strip_suffix(']'))
         .unwrap_or(host.as_str());
 
-    // 2) host is not a literal IP (pure hostname): localhost allows http; other public hostnames enforce https.
+    // 2) host is not a literal IP (pure hostname): localhost allows the local scheme; other public hostnames enforce the secure scheme.
     let Ok(ip) = bare_host.parse::<IpAddr>() else {
         if bare_host == "localhost" {
             return Ok(());
         }
-        if scheme != "https" {
-            anyhow::bail!("LLM endpoint must use https (only localhost / LAN allows http): {raw}");
+        if scheme != secure_scheme {
+            anyhow::bail!("{label} must use {secure_scheme} (only localhost / LAN allows {insecure_scheme}): {raw}");
         }
         return Ok(());
     };
@@ -836,13 +871,13 @@ pub(crate) fn validate_llm_endpoint(raw: &str) -> anyhow::Result<()> {
     };
     if is_blocked {
         anyhow::bail!(
-            "LLM endpoint points to reserved/dangerous address, rejected (SSRF prevention): {ip}"
+            "{label} points to reserved/dangerous address, rejected (SSRF prevention): {ip}"
         );
     }
 
-    // 5) Public literal IP: enforce https, prevent credential plaintext leak.
-    if scheme != "https" {
-        anyhow::bail!("LLM endpoint must use https (only localhost / LAN allows http): {raw}");
+    // 5) Public literal IP: enforce secure transport, prevent credential plaintext leak.
+    if scheme != secure_scheme {
+        anyhow::bail!("{label} must use {secure_scheme} (only localhost / LAN allows {insecure_scheme}): {raw}");
     }
 
     Ok(())

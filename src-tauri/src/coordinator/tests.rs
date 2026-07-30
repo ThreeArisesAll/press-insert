@@ -430,6 +430,37 @@ fn guard_asr_http_endpoint_empty_is_unchanged() {
 }
 
 #[test]
+fn guard_asr_websocket_endpoint_passes_secure_public_and_local_ws() {
+    assert_eq!(
+        guard_asr_websocket_endpoint(
+            "wss://asr.example.com/api-ws/v1/inference".into(),
+            "FALLBACK"
+        ),
+        "wss://asr.example.com/api-ws/v1/inference"
+    );
+    assert_eq!(
+        guard_asr_websocket_endpoint("ws://127.0.0.1:9000/inference".into(), "FALLBACK"),
+        "ws://127.0.0.1:9000/inference"
+    );
+}
+
+#[test]
+fn guard_asr_websocket_endpoint_rejects_metadata_and_public_ws() {
+    assert_eq!(
+        guard_asr_websocket_endpoint("ws://169.254.169.254/inference".into(), "FALLBACK"),
+        "FALLBACK"
+    );
+    assert_eq!(
+        guard_asr_websocket_endpoint("ws://asr.example.com/inference".into(), "FALLBACK"),
+        "FALLBACK"
+    );
+    assert_eq!(
+        guard_asr_websocket_endpoint("https://asr.example.com/inference".into(), "FALLBACK"),
+        "FALLBACK"
+    );
+}
+
+#[test]
 fn deferred_asr_bridge_flushes_startup_audio_before_live_chunks() {
     #[derive(Default)]
     struct RecordingConsumer {
