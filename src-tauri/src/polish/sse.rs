@@ -6,13 +6,32 @@
 use crate::polish::types::LLMError;
 use serde_json::Value;
 
+pub(crate) const MAX_SSE_EVENT_BUFFER_BYTES: usize = 1024 * 1024;
+
 pub(crate) fn append_utf8_sse_chunk(
     buffer: &mut String,
     pending: &mut Vec<u8>,
     chunk: &[u8],
 ) -> Result<(), LLMError> {
+    ensure_sse_event_buffer_limit(buffer.len().saturating_add(pending.len()), chunk.len())?;
     pending.extend_from_slice(chunk);
     drain_complete_utf8(buffer, pending)
+}
+
+pub(crate) fn ensure_sse_event_buffer_limit(
+    buffered_len: usize,
+    incoming_len: usize,
+) -> Result<(), LLMError> {
+    if buffered_len.saturating_add(incoming_len) > MAX_SSE_EVENT_BUFFER_BYTES {
+        return Err(LLMError::InvalidResponse {
+            status: 200,
+            body: format!(
+                "SSE event exceeds {} byte limit",
+                MAX_SSE_EVENT_BUFFER_BYTES
+            ),
+        });
+    }
+    Ok(())
 }
 
 pub(crate) fn finish_utf8_sse_chunks(

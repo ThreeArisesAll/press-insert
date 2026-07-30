@@ -28,6 +28,7 @@ pub(crate) use prompt_assembly::{
     compose_translate_prompts,
 };
 pub use providers::{ActiveLLMProvider, CodexOAuthLLMProvider, OpenAICompatibleLLMProvider};
+pub(crate) use sse::ensure_sse_event_buffer_limit;
 pub use types::{
     CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig, CODEX_DEFAULT_MODEL,
     CODEX_OAUTH_PROVIDER_ID,
@@ -44,7 +45,10 @@ mod tests {
     use crate::polish::prompt_assembly::{
         build_hotword_block, build_polish_history_messages, compose_system_prompt, context_premise,
     };
-    use crate::polish::sse::{append_utf8_sse_chunk, find_sse_event_end, finish_utf8_sse_chunks};
+    use crate::polish::sse::{
+        append_utf8_sse_chunk, find_sse_event_end, finish_utf8_sse_chunks,
+        MAX_SSE_EVENT_BUFFER_BYTES,
+    };
     use crate::types::{PolishMode, QaChatMessage};
     use base64::Engine as _;
     use serde_json::json;
@@ -131,6 +135,24 @@ mod tests {
         let err = finish_utf8_sse_chunks(&mut buffer, &mut pending)
             .expect_err("unfinished codepoint should fail at EOF");
         assert!(err.to_string().contains("middle of a UTF-8 codepoint"));
+    }
+
+    #[test]
+    fn utf8_sse_decoder_rejects_oversized_unframed_event() {
+        let mut buffer = String::new();
+        let mut pending = Vec::new();
+        let oversized_chunk = vec![b'x'; MAX_SSE_EVENT_BUFFER_BYTES + 1];
+
+        let err = append_utf8_sse_chunk(&mut buffer, &mut pending, &oversized_chunk)
+            .expect_err("unframed SSE event should be bounded");
+
+        assert!(matches!(
+            err,
+            LLMError::InvalidResponse { status: 200, body }
+                if body.contains("exceeds")
+        ));
+        assert!(buffer.is_empty());
+        assert!(pending.is_empty());
     }
 
     #[test]

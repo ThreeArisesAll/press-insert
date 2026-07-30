@@ -22,7 +22,8 @@ use serde_json::{json, Value};
 
 use crate::polish::{
     clean_polish_output, compose_polish_prompts, compose_qa_system_prompt,
-    compose_translate_prompts, read_response_text_with_limit, safe_str_slice, LLMError,
+    compose_translate_prompts, ensure_sse_event_buffer_limit, read_response_text_with_limit,
+    safe_str_slice, LLMError,
 };
 use crate::types::{PolishMode, QaChatMessage};
 
@@ -325,6 +326,7 @@ impl GeminiProvider {
                 .await
                 .map_err(|e| LLMError::Network(e.to_string()))?;
             let Some(chunk) = chunk_opt else { break };
+            ensure_sse_event_buffer_limit(byte_buffer.len(), chunk.len())?;
             byte_buffer.extend_from_slice(&chunk);
 
             for event in drain_complete_sse_events(&mut byte_buffer) {
