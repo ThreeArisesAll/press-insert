@@ -856,6 +856,38 @@ mod tests {
         server.join().unwrap();
     }
 
+    #[tokio::test]
+    async fn fetch_provider_models_rejects_oversized_response_before_buffering() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut buf = [0u8; 8192];
+            while stream.read(&mut buf).unwrap() > 0 {
+                if buf.windows(4).any(|w| w == b"\r\n\r\n") {
+                    break;
+                }
+            }
+            stream
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1048577\r\nConnection: close\r\n\r\n",
+                )
+                .unwrap();
+        });
+
+        let error = fetch_provider_models(&ProviderConfig {
+            base_url: format!("http://{addr}"),
+            api_key: String::new(),
+            model: String::new(),
+        })
+        .await
+        .unwrap_err();
+
+        assert_eq!(error, "providerResponseTooLarge");
+        server.join().unwrap();
+    }
+
     #[test]
     fn is_valid_session_id_accepts_canonical_uuid_v4() {
         assert!(is_valid_session_id("550e8400-e29b-41d4-a716-446655440000"));

@@ -308,6 +308,8 @@ fn encode_wav_16k_mono_silence(duration_ms: u32) -> Vec<u8> {
 }
 
 pub(crate) async fn fetch_provider_models(config: &ProviderConfig) -> Result<Vec<String>, String> {
+    const MAX_PROVIDER_MODELS_BODY_BYTES: usize = 1024 * 1024;
+
     let url = models_url(&config.base_url);
     let is_gemini = is_gemini_base_url(&config.base_url);
     log::info!("[provider-check] GET {url} (gemini={is_gemini})");
@@ -330,13 +332,27 @@ pub(crate) async fn fetch_provider_models(config: &ProviderConfig) -> Result<Vec
         }
     })?;
     let status = response.status();
-    let body = response
-        .text()
-        .await
-        .map_err(|e| format!("Failed to read response: {e}"))?;
     if !status.is_success() {
         return Err(format!("providerHttpStatus:{}", status.as_u16()));
     }
+    if response
+        .content_length()
+        .is_some_and(|len| len > MAX_PROVIDER_MODELS_BODY_BYTES as u64)
+    {
+        return Err("providerResponseTooLarge".to_string());
+    }
+
+    use futures_util::StreamExt;
+    let mut body = Vec::new();
+    let mut stream = response.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|e| format!("Failed to read response: {e}"))?;
+        if body.len().saturating_add(chunk.len()) > MAX_PROVIDER_MODELS_BODY_BYTES {
+            return Err("providerResponseTooLarge".to_string());
+        }
+        body.extend_from_slice(&chunk);
+    }
+    let body = String::from_utf8(body).map_err(|e| format!("Failed to read response: {e}"))?;
     if is_gemini {
         parse_gemini_model_ids(&body)
     } else {
