@@ -6,7 +6,7 @@
 //! fallback readers.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use tauri::AppHandle;
 
@@ -24,6 +24,7 @@ pub struct ClipboardManager {
     pub(crate) is_running: Arc<Mutex<bool>>,
     pub(crate) last_content_hash: Arc<Mutex<Option<u64>>>,
     pub(crate) monitor_epoch: Arc<AtomicU64>,
+    pub(crate) monitor_write_gate: Arc<Mutex<()>>,
 }
 
 impl ClipboardManager {
@@ -34,6 +35,7 @@ impl ClipboardManager {
             is_running: Arc::new(Mutex::new(false)),
             last_content_hash: Arc::new(Mutex::new(None)),
             monitor_epoch: Arc::new(AtomicU64::new(0)),
+            monitor_write_gate: Arc::new(Mutex::new(())),
         }
     }
 
@@ -44,6 +46,10 @@ impl ClipboardManager {
 
     /// Start clipboard monitoring.
     pub fn start(&self) -> Result<(), String> {
+        let _write_gate = self
+            .monitor_write_gate
+            .lock()
+            .context("Failed to start clipboard monitoring")?;
         let mut running = self
             .is_running
             .lock()
@@ -66,14 +72,30 @@ impl ClipboardManager {
 
     /// Stop clipboard monitoring.
     pub fn stop(&self) -> Result<(), String> {
-        let mut running = self
-            .is_running
-            .lock()
-            .context("Failed to stop clipboard monitoring")?;
-        *running = false;
-        // Invalidate any in-flight worker to prevent stale worker overlap after quick restart.
-        self.monitor_epoch.fetch_add(1, Ordering::SeqCst);
-        Ok(())
+        self.pause_if_running().map(|_| ())
+    }
+
+    pub(crate) fn pause_if_running(&self) -> Result<bool, String> {
+        stop_monitoring_if_running(
+            &self.monitor_write_gate,
+            &self.is_running,
+            &self.monitor_epoch,
+        )
+    }
+
+    pub(crate) fn monitor_write_permit<'a>(
+        monitor_write_gate: &'a Mutex<()>,
+        is_running: &Mutex<bool>,
+        monitor_epoch: &AtomicU64,
+        worker_epoch: u64,
+    ) -> Option<MutexGuard<'a, ()>> {
+        let permit = monitor_write_gate.lock().ok()?;
+        let running = is_running.lock().ok()?;
+        if !*running || monitor_epoch.load(Ordering::SeqCst) != worker_epoch {
+            return None;
+        }
+        drop(running);
+        Some(permit)
     }
 
     // ========================================================================
@@ -244,6 +266,7 @@ impl ClipboardManager {
             &self.is_running,
             &self.last_content_hash,
             &self.monitor_epoch,
+            &self.monitor_write_gate,
             worker_epoch,
         )
     }
@@ -255,7 +278,30 @@ impl ClipboardManager {
             &self.is_running,
             &self.last_content_hash,
             &self.monitor_epoch,
+            &self.monitor_write_gate,
             worker_epoch,
         )
     }
+}
+
+pub(super) fn stop_monitoring_if_running(
+    monitor_write_gate: &Mutex<()>,
+    is_running: &Mutex<bool>,
+    monitor_epoch: &AtomicU64,
+) -> Result<bool, String> {
+    let _write_gate = monitor_write_gate
+        .lock()
+        .context("Failed to stop clipboard monitoring")?;
+    let mut running = is_running
+        .lock()
+        .context("Failed to stop clipboard monitoring")?;
+    if !*running {
+        return Ok(false);
+    }
+
+    *running = false;
+    // Invalidate the stopped worker before releasing the write gate so a quick
+    // restart cannot overlap with an in-flight persistence operation.
+    monitor_epoch.fetch_add(1, Ordering::SeqCst);
+    Ok(true)
 }

@@ -192,15 +192,16 @@ impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
             })?;
 
         if let Some(manager) = app_handle.try_state::<crate::clipboard::ClipboardManager>() {
-            if manager.is_running() {
-                match manager.stop() {
-                    Ok(_) => {
-                        resume_needed = true;
+            match manager.pause_if_running() {
+                Ok(was_running) => {
+                    resume_needed = was_running;
+                    if was_running {
                         tracing::debug!(context = log_prefix, "Clipboard monitoring paused");
                     }
-                    Err(error) => {
-                        tracing::error!(context = log_prefix, error = %error, "Failed to pause clipboard monitoring");
-                    }
+                }
+                Err(error) => {
+                    tracing::error!(context = log_prefix, error = %error, "Failed to pause clipboard monitoring");
+                    return Err(format!("Failed to pause clipboard monitoring: {error}"));
                 }
             }
         } else {

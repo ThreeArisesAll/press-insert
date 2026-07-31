@@ -24,12 +24,14 @@ pub(crate) fn start_platform_monitoring(
     is_running: &Arc<Mutex<bool>>,
     last_hash: &Arc<Mutex<Option<u64>>>,
     monitor_epoch: &Arc<AtomicU64>,
+    monitor_write_gate: &Arc<Mutex<()>>,
     worker_epoch: u64,
 ) -> Result<(), String> {
     let app_handle = app_handle.clone();
     let is_running = is_running.clone();
     let last_hash = last_hash.clone();
     let monitor_epoch = monitor_epoch.clone();
+    let monitor_write_gate = monitor_write_gate.clone();
 
     std::thread::spawn(move || {
         let mut last_sequence_number = None;
@@ -47,6 +49,15 @@ pub(crate) fn start_platform_monitoring(
                 last_sequence_number = Some(current_sequence_number);
             }
 
+            let Some(write_permit) = super::core::ClipboardManager::monitor_write_permit(
+                &monitor_write_gate,
+                &is_running,
+                &monitor_epoch,
+                worker_epoch,
+            ) else {
+                break;
+            };
+
             // Check for GIF before arboard (which decodes images)
             let try_save = |content: ClipboardContent| -> bool {
                 super::core::ClipboardManager::save_or_move_to_top(&last_hash, &app_handle, content)
@@ -63,6 +74,7 @@ pub(crate) fn start_platform_monitoring(
                 let mut ctx = match arboard::Clipboard::new() {
                     Ok(ctx) => ctx,
                     Err(_) => {
+                        drop(write_permit);
                         std::thread::sleep(cadence.sleep_after_activity());
                         continue;
                     }
@@ -82,6 +94,7 @@ pub(crate) fn start_platform_monitoring(
                 }
             }
 
+            drop(write_permit);
             std::thread::sleep(if observed_change {
                 cadence.sleep_after_activity()
             } else {

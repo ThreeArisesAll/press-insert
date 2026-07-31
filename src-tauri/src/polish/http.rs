@@ -154,24 +154,27 @@ mod tests {
         let server = thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
             read_request(&mut stream);
-            let body = vec![b'x'; MAX_LLM_RESPONSE_BODY_BYTES + 1];
             let response = format!(
                 "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
-                body.len()
+                MAX_LLM_RESPONSE_BODY_BYTES + 1
             );
-            let _ = stream.write_all(response.as_bytes());
-            let _ = stream.write_all(&body);
+            stream.write_all(response.as_bytes()).unwrap();
         });
 
-        let response = reqwest::Client::builder()
-            .no_proxy()
-            .build()
-            .unwrap()
-            .get(format!("http://{addr}"))
-            .send()
-            .await
-            .unwrap();
-        let error = read_response_text_with_limit(response).await.unwrap_err();
+        let error = tokio::time::timeout(Duration::from_secs(5), async {
+            let response = reqwest::Client::builder()
+                .no_proxy()
+                .build()
+                .unwrap()
+                .get(format!("http://{addr}"))
+                .send()
+                .await
+                .unwrap();
+            read_response_text_with_limit(response).await
+        })
+        .await
+        .expect("announced oversized response test timed out")
+        .unwrap_err();
 
         assert!(
             matches!(

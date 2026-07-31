@@ -1,15 +1,17 @@
 //! Unit tests for the platform-agnostic core of `ClipboardManager`.
 //!
-//! These cover the content selection logic
-//! (`choose_content_from_candidates`) — `pub(crate)` and exercised by every
-//! monitoring path on every platform.
+//! These cover the shared lifecycle barrier and content selection logic
+//! (`choose_content_from_candidates`) exercised by every monitoring path.
 //!
 //! Platform-specific paths (Windows `GetClipboardSequenceNumber`, macOS
 //! `NSPasteboard` Objective-C calls) require a live OS clipboard and are
 //! not unit-tested here.
 
-use super::core::ClipboardManager;
+use super::core::{stop_monitoring_if_running, ClipboardManager};
 use crate::clipboard::content::ClipboardContent;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::Duration;
 
 // -----------------------------------------------------------------------
 // choose_content_from_candidates
@@ -68,6 +70,78 @@ fn choose_content_skips_test_sentinel_text() {
         None,
     );
     assert!(result.is_none());
+}
+
+// -----------------------------------------------------------------------
+// Monitor lifecycle
+// -----------------------------------------------------------------------
+
+#[test]
+fn stop_waits_for_in_flight_write_and_invalidates_worker() {
+    let monitor_write_gate = Arc::new(Mutex::new(()));
+    let is_running = Arc::new(Mutex::new(true));
+    let monitor_epoch = Arc::new(AtomicU64::new(1));
+    let write_permit =
+        ClipboardManager::monitor_write_permit(&monitor_write_gate, &is_running, &monitor_epoch, 1)
+            .expect("active worker should receive a write permit");
+
+    let (attempted_tx, attempted_rx) = mpsc::channel();
+    let (stopped_tx, stopped_rx) = mpsc::channel();
+    let thread_gate = Arc::clone(&monitor_write_gate);
+    let thread_running = Arc::clone(&is_running);
+    let thread_epoch = Arc::clone(&monitor_epoch);
+    let stop_thread = std::thread::spawn(move || {
+        attempted_tx.send(()).unwrap();
+        let result = stop_monitoring_if_running(&thread_gate, &thread_running, &thread_epoch);
+        stopped_tx.send(result).unwrap();
+    });
+
+    attempted_rx.recv_timeout(Duration::from_secs(1)).unwrap();
+    assert!(
+        stopped_rx.recv_timeout(Duration::from_millis(50)).is_err(),
+        "stop must wait while a monitor write is in flight"
+    );
+
+    drop(write_permit);
+    assert!(stopped_rx
+        .recv_timeout(Duration::from_secs(1))
+        .unwrap()
+        .unwrap());
+    stop_thread.join().unwrap();
+
+    assert!(!*is_running.lock().unwrap());
+    assert_eq!(monitor_epoch.load(Ordering::SeqCst), 2);
+    assert!(
+        ClipboardManager::monitor_write_permit(
+            &monitor_write_gate,
+            &is_running,
+            &monitor_epoch,
+            1,
+        )
+        .is_none(),
+        "stopped worker must not reacquire persistence access"
+    );
+}
+
+#[test]
+fn stop_fails_closed_when_write_gate_is_poisoned() {
+    let monitor_write_gate = Arc::new(Mutex::new(()));
+    let poison_gate = Arc::clone(&monitor_write_gate);
+    assert!(std::thread::spawn(move || {
+        let _guard = poison_gate.lock().unwrap();
+        panic!("poison monitor write gate");
+    })
+    .join()
+    .is_err());
+
+    let is_running = Mutex::new(true);
+    let monitor_epoch = AtomicU64::new(7);
+    let error =
+        stop_monitoring_if_running(&monitor_write_gate, &is_running, &monitor_epoch).unwrap_err();
+
+    assert!(error.contains("Failed to stop clipboard monitoring"));
+    assert!(*is_running.lock().unwrap());
+    assert_eq!(monitor_epoch.load(Ordering::SeqCst), 7);
 }
 
 // -----------------------------------------------------------------------

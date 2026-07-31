@@ -7,6 +7,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::Duration;
+
+use rusqlite::backup::{Backup, StepResult};
+use rusqlite::{Connection, OpenFlags};
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_appender::rolling;
 use tracing_subscriber::{fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
@@ -26,6 +30,11 @@ const MAX_BACKUPS: usize = 5;
 
 /// Backup interval: run backup if the last backup is older than 1 day.
 const BACKUP_INTERVAL_SECS: i64 = 24 * 60 * 60;
+
+/// Bound startup delay if another process temporarily holds the database.
+const BACKUP_BUSY_RETRIES: usize = 20;
+
+const BACKUP_BUSY_RETRY_DELAY: Duration = Duration::from_millis(25);
 
 /// Number of days to retain daily-rotated log files.
 const MAX_LOG_RETENTION_DAYS: u64 = 30;
@@ -217,7 +226,7 @@ pub fn maybe_backup_database(app_data_dir: &Path) {
     let backup_name = format!("pi_{}.db", timestamp);
     let backup_path = backup_dir.join(&backup_name);
 
-    match fs::copy(&db_path, &backup_path) {
+    match create_database_snapshot(&db_path, &backup_path) {
         Ok(bytes) => {
             tracing::info!(
                 backup = %backup_path.display(),
@@ -227,12 +236,62 @@ pub fn maybe_backup_database(app_data_dir: &Path) {
         }
         Err(e) => {
             tracing::error!(error = %e, "Failed to backup database");
+            if let Err(remove_error) = fs::remove_file(&backup_path) {
+                if remove_error.kind() != std::io::ErrorKind::NotFound {
+                    tracing::warn!(
+                        backup = %backup_path.display(),
+                        error = %remove_error,
+                        "Failed to remove incomplete database backup"
+                    );
+                }
+            }
             return;
         }
     }
 
     // Prune old backups
     prune_backups(&backup_dir);
+}
+
+fn create_database_snapshot(db_path: &Path, backup_path: &Path) -> Result<u64, String> {
+    let source = Connection::open_with_flags(db_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|error| format!("Failed to open source database: {error}"))?;
+    let mut destination = Connection::open(backup_path)
+        .map_err(|error| format!("Failed to create backup database: {error}"))?;
+    let backup = Backup::new(&source, &mut destination)
+        .map_err(|error| format!("Failed to initialize database backup: {error}"))?;
+
+    let mut blocked_attempts = 0;
+    loop {
+        match backup
+            .step(100)
+            .map_err(|error| format!("Failed to copy database pages: {error}"))?
+        {
+            StepResult::Done => break,
+            StepResult::More => blocked_attempts = 0,
+            StepResult::Busy | StepResult::Locked => {
+                blocked_attempts += 1;
+                if blocked_attempts >= BACKUP_BUSY_RETRIES {
+                    return Err("Database remained locked while creating backup".to_string());
+                }
+                std::thread::sleep(BACKUP_BUSY_RETRY_DELAY);
+            }
+            _ => return Err("Database backup returned an unsupported step result".to_string()),
+        }
+    }
+    drop(backup);
+
+    let integrity: String = destination
+        .query_row("PRAGMA quick_check", [], |row| row.get(0))
+        .map_err(|error| format!("Failed to verify database backup: {error}"))?;
+    if integrity != "ok" {
+        return Err(format!("Database backup verification failed: {integrity}"));
+    }
+    drop(destination);
+
+    fs::metadata(backup_path)
+        .map(|metadata| metadata.len())
+        .map_err(|error| format!("Failed to inspect database backup: {error}"))
 }
 
 /// Returns true if a backup file in the directory is newer than `BACKUP_INTERVAL_SECS`.
@@ -290,23 +349,84 @@ fn prune_backups(backup_dir: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rusqlite::Connection;
     use tempfile::TempDir;
 
-    #[test]
-    fn backup_creates_file() {
-        let dir = TempDir::new().unwrap();
-        let db_path = dir.path().join("pi.db");
-        fs::write(&db_path, "test db content").unwrap();
-
-        maybe_backup_database(dir.path());
-
-        let backup_dir = dir.path().join("backups");
-        let backups: Vec<_> = fs::read_dir(&backup_dir)
+    fn only_backup_path(app_data_dir: &Path) -> PathBuf {
+        let backups: Vec<_> = fs::read_dir(app_data_dir.join("backups"))
             .unwrap()
             .flatten()
             .filter(|e| e.path().extension().is_some_and(|ext| ext == "db"))
+            .map(|e| e.path())
             .collect();
         assert_eq!(backups.len(), 1);
+        backups.into_iter().next().unwrap()
+    }
+
+    #[test]
+    fn backup_creates_readable_database() {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("pi.db");
+        let source = Connection::open(&db_path).unwrap();
+        source
+            .execute_batch(
+                "CREATE TABLE entries (value TEXT NOT NULL);
+                 INSERT INTO entries (value) VALUES ('stored');",
+            )
+            .unwrap();
+        drop(source);
+
+        maybe_backup_database(dir.path());
+
+        let backup = Connection::open(only_backup_path(dir.path())).unwrap();
+        let value: String = backup
+            .query_row("SELECT value FROM entries", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(value, "stored");
+    }
+
+    #[test]
+    fn backup_includes_committed_wal_frames() {
+        let dir = TempDir::new().unwrap();
+        let db_path = dir.path().join("pi.db");
+        let source = Connection::open(&db_path).unwrap();
+        source
+            .execute_batch(
+                "PRAGMA journal_mode = WAL;
+                 PRAGMA wal_autocheckpoint = 0;
+                 CREATE TABLE entries (value TEXT NOT NULL);
+                 PRAGMA wal_checkpoint(TRUNCATE);
+                 INSERT INTO entries (value) VALUES ('latest');",
+            )
+            .unwrap();
+        assert!(dir.path().join("pi.db-wal").exists());
+
+        maybe_backup_database(dir.path());
+
+        let backup = Connection::open(only_backup_path(dir.path())).unwrap();
+        let value: String = backup
+            .query_row("SELECT value FROM entries", [], |row| row.get(0))
+            .unwrap();
+        let integrity: String = backup
+            .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(value, "latest");
+        assert_eq!(integrity, "ok");
+    }
+
+    #[test]
+    fn backup_failure_removes_incomplete_database() {
+        let dir = TempDir::new().unwrap();
+        fs::write(dir.path().join("pi.db"), "not a sqlite database").unwrap();
+
+        maybe_backup_database(dir.path());
+
+        let backups: Vec<_> = fs::read_dir(dir.path().join("backups"))
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "db"))
+            .collect();
+        assert!(backups.is_empty());
     }
 
     #[test]
