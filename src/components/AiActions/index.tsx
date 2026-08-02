@@ -1,7 +1,7 @@
 import React, { useImperativeHandle } from "react";
 import { useI18n } from "../../i18n";
 import { Tooltip } from "../Tooltip";
-import { AiActionsIcon } from "../Icon";
+import { Icon } from "../Icon";
 import { useAiActions } from "./useAiActions";
 import { AiActionMenu } from "./AiActionMenu";
 import { AiResultPanel } from "./AiResultPanel";
@@ -86,7 +86,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       aria-expanded={isMenuOpen}
       aria-label={ariaLabel}
     >
-      <AiActionsIcon className="w-3 h-3" />
+      <Icon name="sparkle" size={12} />
     </button>
   );
 

@@ -337,9 +337,17 @@ const KOBOYO_ICONS: Record<string, KoboyoAsset> = {
     viewBox: "-0.0 -20.5 240.9 240.9",
     body: '<g transform="translate(0.000000,200.000000) scale(0.100000,-0.100000)"><path d="M2016 1805 c-21 -8 -68 -39 -105 -69 -58 -47 -500 -488 -836 -834\n-66 -68 -130 -125 -143 -129 -29 -7 -49 12 -258 242 -85 94 -170 181 -189 194\n-54 37 -114 39 -181 6 -97 -47 -141 -136 -110 -222 24 -69 233 -336 502 -643\n103 -117 141 -149 191 -160 73 -17 129 19 247 156 157 182 515 591 612 700\n376 418 449 503 465 539 23 49 24 116 4 155 -33 64 -123 94 -199 65z"/></g>',
   },
+  "solid-letter-spacing": {
+    viewBox: "-0.0 -79.5 287.1 287.1",
+    body: '<g transform="translate(0.000000,128.000000) scale(0.100000,-0.100000)"><path d="M306 1090 c-40 -12 -65 -38 -75 -79 -6 -20 -15 -128 -20 -241 -6\n-113 -16 -276 -22 -362 -6 -86 -9 -168 -5 -181 8 -35 54 -51 128 -44 80 7 91\n20 96 107 l4 70 63 0 63 0 7 -65 c11 -98 25 -110 124 -110 70 0 83 3 103 22\n26 27 27 39 4 238 -64 576 -63 568 -77 598 -21 47 -62 57 -221 56 -78 0 -156\n-5 -172 -9z m199 -282 c2 -7 6 -52 8 -100 l5 -88 -49 0 -49 0 0 93 c0 52 3 97\n7 100 11 12 73 7 78 -5z M2235 1093 c-41 -9 -68 -29 -81 -60 -15 -34 -22 -108\n-54 -521 -20 -251 -20 -275 -6 -297 20 -31 53 -39 124 -32 73 8 92 29 92 102\n0 66 12 77 82 73 l53 -3 7 -69 c4 -41 13 -75 22 -84 20 -20 130 -28 169 -13\n52 20 53 38 24 309 -15 136 -31 301 -37 367 -21 231 -25 235 -235 234 -77 -1\n-149 -3 -160 -6z m189 -295 c3 -13 6 -60 6 -105 l0 -83 -50 0 -50 0 0 74 c0 40\n3 88 6 105 6 28 10 31 44 31 31 0 39 -4 44 -22z M970 748 c-53 -55 -90 -101\n-90 -114 0 -13 35 -54 94 -112 51 -51 96 -92 100 -92 4 0 16 5 27 10 16 9 19\n22 19 75 l0 65 313 -2 312 -3 3 -60 c3 -57 17 -85 44 -85 5 0 49 39 98 86 119\n115 119 116 0 234 -49 50 -96 90 -105 90 -29 0 -46 -44 -39 -98 l6 -50 -53 -6\nc-30 -4 -171 -5 -314 -4 l-260 3 -3 65 c-6 120 -34 120 -152 -2z"/></g>',
+  },
   "solid-minimize": {
     viewBox: "-0.0 -3.5 244.1 244.1",
     body: '<g transform="translate(0.000000,237.000000) scale(0.100000,-0.100000)"><path d="M2063 2152 c-26 -21 -124 -117 -216 -212 -172 -178 -186 -187 -187\n-122 0 31 -26 79 -49 92 -51 27 -109 2 -131 -56 -6 -14 -13 -100 -16 -192 -6\n-145 -5 -172 10 -200 31 -60 50 -66 247 -70 205 -5 237 -1 273 35 59 59 19\n133 -82 153 -31 6 -61 12 -66 14 -5 1 79 93 187 204 188 196 227 245 227 292\n0 55 -47 99 -107 100 -33 0 -51 -8 -90 -38z M231 2156 c-51 -28 -65 -97 -32\n-153 11 -17 82 -96 157 -175 76 -79 163 -169 192 -200 l55 -56 -63 -13 c-113\n-22 -158 -96 -96 -157 26 -27 27 -27 204 -30 207 -4 272 6 300 46 30 43 33 73\n22 224 -15 209 -18 223 -47 252 -66 66 -163 3 -163 -105 0 -16 -2 -29 -5 -29\n-2 0 -89 86 -192 191 -103 105 -200 197 -215 205 -34 17 -85 17 -117 0z M1501\n963 c-52 -26 -61 -60 -61 -238 0 -176 11 -236 48 -265 56 -44 134 -4 147 76 4\n21 9 45 11 53 3 10 53 -33 147 -125 258 -255 280 -273 337 -274 71 -1 126 82\n98 148 -7 17 -103 123 -212 234 -217 218 -211 208 -122 223 80 13 122 94 75\n144 -34 37 -62 41 -252 41 -149 0 -188 -3 -216 -17z M483 955 c-37 -16 -53\n-42 -53 -83 0 -42 45 -78 116 -92 l56 -12 -200 -201 c-155 -157 -202 -210\n-210 -239 -24 -89 37 -160 125 -143 29 5 62 32 167 133 253 245 291 281 294\n277 3 -2 8 -25 13 -52 16 -82 80 -125 140 -93 41 23 49 60 52 252 3 268 3 268\n-285 268 -133 -1 -192 -5 -215 -15z"/></g>',
+  },
+  "pushpin-own": {
+    viewBox: "0 0 84 153",
+    body: '<path d="M32.3 8.5c-16.2 4.4-20.2 15.8-9.1 25.6l2.8 2.4-1.7 14.1-1.7 14-4.1 1.7C9 70.3 3 78.8 4.4 86.5c1.4 7.2 11.7 14.8 23.9 17.5l5.2 1.2v17.7c0 19 .6 23.4 3.2 22.9 2.3-.4 8-18.5 8.8-28.3 1-10.6 1.5-11.5 6.9-11.5 2.4 0 7.4-.9 11.1-2.1 18.7-5.8 21.7-21.8 6-32.3l-5-3.4.5-14 .5-14 5-3.4c10.7-7.1 8.7-18.5-4.5-25.3a56 56 0 0 0-33.7-3m31 6.3C69.9 17.9 74 22.2 74 26.2c0 2.9-4.9 7.6-9.8 9.5-7 2.7-22.7 2.4-30.5-.6q-12.6-5-12.7-12c0-7.9 9.6-12.4 25.6-11.8 8.7.3 10.9.8 16.7 3.5M40.5 40.6c4.8 1.1 9.2 1.4 14.1.9l7.1-.6-.5 15.3c-.2 8.4-.9 16.3-1.3 17.6-2.8 7.5-25.5 7.1-32.3-.7-1.9-2.1-1.9-2.4 0-18.7 1.7-15.7 1.9-16.5 3.9-15.9zM23.1 72.9c1.3 3.1 2.8 4.4 7.9 7S38.5 83 43.9 83c3.6 0 8.3-.5 10.3-1 4.3-1.2 9.8-5.5 9.8-7.6 0-2.2 1.6-1.7 5.6 1.8S76 84.4 76 88.3c0 9.4-19.1 16.4-37.5 13.8-23.6-3.3-35.3-13.5-28.4-24.7 1.7-2.8 9-8.4 10.9-8.4.3 0 1.2 1.7 2.1 3.9M43 107.3c0 4.3-2.4 18.9-3.8 23.2l-1.6 5-.7-4.5c-.6-4.3-.2-21.1.7-23.8.5-1.6 5.4-1.6 5.4.1"/>',
   },
   "solid-star": {
     viewBox: "-0.0 -3.0 239.9 239.9",
@@ -643,7 +651,7 @@ export const WindowMinimize = ({ className = DEFAULT_ICON_CLASS }: NamedIconProp
 );
 
 export const WindowAlwaysOnTop = ({ className = DEFAULT_ICON_CLASS }: NamedIconProps) => (
-  <KoboyoIcon asset={KOBOYO_ICONS["pin"]} className={className} />
+  <KoboyoIcon asset={KOBOYO_ICONS["pushpin-own"]} className={className} />
 );
 
 export const LaunchAtStartupOn = ({ className = DEFAULT_ICON_CLASS }: NamedIconProps) => (
@@ -655,7 +663,7 @@ export const LaunchAtStartupOff = ({ className = DEFAULT_ICON_CLASS }: NamedIcon
 );
 
 export const AutoSpaceOn = ({ className = DEFAULT_ICON_CLASS }: NamedIconProps) => (
-  <KoboyoIcon asset={KOBOYO_ICONS["line-spacing"]} className={className} />
+  <KoboyoIcon asset={KOBOYO_ICONS["solid-letter-spacing"]} className={className} />
 );
 
 export const AutoSpaceOff = ({ className = DEFAULT_ICON_CLASS }: NamedIconProps) => (
@@ -671,7 +679,7 @@ export const DirectInsertOff = ({ className = DEFAULT_ICON_CLASS }: NamedIconPro
 );
 
 export const ContentTooltipOn = ({ className = DEFAULT_ICON_CLASS }: NamedIconProps) => (
-  <KoboyoIcon asset={KOBOYO_ICONS["hover-tooltip"]} className={className} />
+  <KoboyoIcon asset={KOBOYO_ICONS["open-eye"]} className={className} />
 );
 
 export const ContentTooltipOff = ({ className = DEFAULT_ICON_CLASS }: NamedIconProps) => (
@@ -767,7 +775,7 @@ export const TriggerHoldIcon = ({ className = DEFAULT_ICON_CLASS }: NamedIconPro
 );
 
 export const AiActionsIcon = ({ className = DEFAULT_ICON_CLASS }: NamedIconProps) => (
-  <KoboyoIcon asset={KOBOYO_ICONS["tpu-chip"]} className={className} />
+  <KoboyoIcon asset={KOBOYO_ICONS.sparkle} className={className} />
 );
 
 export const WrenchIcon = ({ className = DEFAULT_ICON_CLASS }: NamedIconProps) => (

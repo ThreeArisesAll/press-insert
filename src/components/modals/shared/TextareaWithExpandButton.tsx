@@ -97,10 +97,12 @@ export const TextareaWithExpandButton = memo(
           <button
             type="button"
             onClick={handleExpand}
-            className="rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary perfect-flat"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/40 text-background leading-none transition-colors duration-200 hover:bg-primary perfect-flat"
             aria-label={t("textarea.expandEditor")}
           >
-            <Icon name="expand" size={16} />
+            <span className="inline-flex h-4 w-4 items-center justify-center">
+              <Icon name="expand" size={16} />
+            </span>
           </button>
         </Tooltip>
         <div

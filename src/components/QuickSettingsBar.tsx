@@ -1,20 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AutoSpaceOff,
   AutoSpaceOn,
   Check,
-  ContentTooltipOff,
   ContentTooltipOn,
   CrownIcon,
   GlobeIcon,
+  Icon,
   KeyIcon,
   Monitor,
   Moon,
   MapPin,
-  SoundOff,
   SoundOn,
   Sun,
-  Target,
   TriggerHoldIcon,
   TriggerToggleIcon,
   UserGuide,
@@ -46,6 +43,8 @@ import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { dropdownTransitionClass } from "../hooks/useMountedTransition";
 const QUICK_SETTINGS_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
+
+type QuickSettingsToggle = "sound" | "contentTooltip" | "autoSpace" | "devPremium";
 
 /**
  * Button blur handler - prevents focus from sticking after click.
@@ -91,6 +90,26 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const { prefs, updatePrefs } = useHotkeySettings();
   const triggerMode = prefs?.hotkey.mode ?? "toggle";
   const openModal = useModalStore((s) => s.openModal);
+  const [suppressedToggleHover, setSuppressedToggleHover] = useState<QuickSettingsToggle | null>(null);
+
+  const getToggleButtonClassName = (toggle: QuickSettingsToggle, enabled: boolean) => {
+    const suppressHoverHighlight = !enabled && suppressedToggleHover === toggle;
+    return `${QUICK_SETTINGS_BUTTON_CLASS} ${enabled ? "text-primary" : "text-foreground"} ${
+      suppressHoverHighlight ? "hover:!text-foreground !duration-0" : ""
+    }`;
+  };
+
+  const prepareToggleStateChange = (toggle: QuickSettingsToggle, wasEnabled: boolean) => {
+    setSuppressedToggleHover((current) =>
+      wasEnabled ? toggle
+      : current === toggle ? null
+      : current,
+    );
+  };
+
+  const clearToggleHoverSuppression = (toggle: QuickSettingsToggle) => {
+    setSuppressedToggleHover((current) => (current === toggle ? null : current));
+  };
 
   const handleThemeToggle = () => {
     const themes: ThemeMode[] = ["light", "dark", "system"];
@@ -245,14 +264,17 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
     blurAllFocusableElements(translationTargetLangRef.current);
   }, [translationTargetLangOpen]);
 
+  const handleAutoSpaceToggle = () => {
+    const current = useUiPreferencesStore.getState().autoAppendMultiTokenSpace;
+    prepareToggleStateChange("autoSpace", current);
+    setAutoAppendMultiTokenSpace(!current);
+  };
+
   // Keyboard shortcut: Cmd/Ctrl+B toggles auto-append multi-token space.
-  const setAutoAppendMultiTokenSpaceRef = useRef(setAutoAppendMultiTokenSpace);
-  setAutoAppendMultiTokenSpaceRef.current = setAutoAppendMultiTokenSpace;
+  const handleAutoSpaceToggleRef = useRef(handleAutoSpaceToggle);
+  handleAutoSpaceToggleRef.current = handleAutoSpaceToggle;
   useEffect(() => {
-    const handler = () => {
-      const current = useUiPreferencesStore.getState().autoAppendMultiTokenSpace;
-      setAutoAppendMultiTokenSpaceRef.current(!current);
-    };
+    const handler = () => handleAutoSpaceToggleRef.current();
     window.addEventListener("quick-settings:toggle-auto-space", handler);
     return () => window.removeEventListener("quick-settings:toggle-auto-space", handler);
   }, []);
@@ -374,32 +396,38 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
         <Tooltip content={soundEnabled ? t("nav.soundOn") : t("nav.soundOff")} placement="bottom">
           <button
             type="button"
-            onClick={() => setSoundEnabled(!soundEnabled)}
+            onClick={() => {
+              prepareToggleStateChange("sound", soundEnabled);
+              setSoundEnabled(!soundEnabled);
+            }}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${soundEnabled ? "text-primary" : "text-foreground"}`}
+            onMouseEnter={() => clearToggleHoverSuppression("sound")}
+            onMouseLeave={() => clearToggleHoverSuppression("sound")}
+            className={getToggleButtonClassName("sound", soundEnabled)}
             aria-label={t("nav.toggleSound")}
             aria-pressed={soundEnabled}
           >
-            {soundEnabled ?
-              <SoundOn className="w-4 h-4" />
-            : <SoundOff className="w-4 h-4" />}
+            <SoundOn className="w-4 h-4" />
           </button>
         </Tooltip>
 
         <Tooltip content={contentItemTooltipEnabled ? t("nav.tooltipOn") : t("nav.tooltipOff")} placement="bottom">
           <button
             type="button"
-            onClick={() => setContentItemTooltipEnabled(!contentItemTooltipEnabled)}
+            onClick={() => {
+              prepareToggleStateChange("contentTooltip", contentItemTooltipEnabled);
+              setContentItemTooltipEnabled(!contentItemTooltipEnabled);
+            }}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${contentItemTooltipEnabled ? "text-primary" : "text-foreground"}`}
+            onMouseEnter={() => clearToggleHoverSuppression("contentTooltip")}
+            onMouseLeave={() => clearToggleHoverSuppression("contentTooltip")}
+            className={getToggleButtonClassName("contentTooltip", contentItemTooltipEnabled)}
             aria-label={t("nav.toggleTooltip")}
             aria-pressed={contentItemTooltipEnabled}
           >
-            {contentItemTooltipEnabled ?
-              <ContentTooltipOn className="w-4 h-4" />
-            : <ContentTooltipOff className="w-4 h-4" />}
+            <ContentTooltipOn className="w-4 h-4" />
           </button>
         </Tooltip>
 
@@ -409,16 +437,16 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
         >
           <button
             type="button"
-            onClick={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
+            onClick={handleAutoSpaceToggle}
             onFocus={blurOnFocus}
             onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} ${autoAppendMultiTokenSpace ? "text-primary" : "text-foreground"}`}
+            onMouseEnter={() => clearToggleHoverSuppression("autoSpace")}
+            onMouseLeave={() => clearToggleHoverSuppression("autoSpace")}
+            className={getToggleButtonClassName("autoSpace", autoAppendMultiTokenSpace)}
             aria-label={t("nav.toggleAutoSpace")}
             aria-pressed={autoAppendMultiTokenSpace}
           >
-            {autoAppendMultiTokenSpace ?
-              <AutoSpaceOn className="w-4 h-4" />
-            : <AutoSpaceOff className="w-4 h-4" />}
+            <AutoSpaceOn className="w-4 h-4" />
           </button>
         </Tooltip>
 
@@ -479,7 +507,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
               aria-label={t("nav.toggleTranslationTargetLanguage")}
               aria-expanded={translationTargetLangOpen}
             >
-              <Target className={isTranslationTargetSet ? "h-4 w-4" : "h-4 w-4 opacity-60"} />
+              <Icon name="translate" size={16} className={isTranslationTargetSet ? undefined : "opacity-60"} />
             </button>
           </Tooltip>
 
@@ -538,10 +566,15 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           <Tooltip content={t("nav.devTogglePremium")} placement="bottom">
             <button
               type="button"
-              onClick={() => void devTogglePremium(!isPro)}
+              onClick={() => {
+                prepareToggleStateChange("devPremium", isPro);
+                void devTogglePremium(!isPro);
+              }}
               onFocus={blurOnFocus}
               onMouseDown={blurAfterClick}
-              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${isPro ? "text-primary" : "text-foreground"}`}
+              onMouseEnter={() => clearToggleHoverSuppression("devPremium")}
+              onMouseLeave={() => clearToggleHoverSuppression("devPremium")}
+              className={getToggleButtonClassName("devPremium", isPro)}
               aria-label={t("nav.devTogglePremium")}
               aria-pressed={isPro}
             >

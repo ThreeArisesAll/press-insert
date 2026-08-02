@@ -14,7 +14,6 @@
 //! - ✅ Windows: Uses WebView2's `ICoreWebView2.CapturePreview`
 
 use crate::ErrorContext;
-use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use tauri::{Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -33,8 +32,7 @@ pub mod commands;
 const URL_CHECK_TIMEOUT_SECS: u64 = 5;
 
 /// Maximum number of HTTP redirects to follow manually during the pre-flight
-/// HEAD check. Each hop is re-validated against `validate_url_not_internal`
-/// to prevent SSRF via redirect (e.g. public URL → 192.168.1.1).
+/// HEAD check.
 const MAX_REDIRECTS: usize = 10;
 
 /// RAII guard that destroys the webview window when dropped,
@@ -64,13 +62,10 @@ const PAGE_LOAD_TIMEOUT_SECS: u64 = 15;
 /// main-thread scheduling latency and screenshot capture time.
 const EXTRA_BUFFER_SECS: u64 = 5;
 
-/// Timeout for DNS resolution during SSRF check (seconds).
-const SSRF_DNS_TIMEOUT_SECS: u64 = 5;
-
 /// Maximum number of concurrent screenshot webviews. Each screenshot creates
 /// a hidden webview window which is resource-heavy (memory, CPU, network), so
-/// we limit concurrency to prevent resource exhaustion when many URL thumbnails
-/// are requested simultaneously (e.g. batch clipboard imports).
+/// we limit concurrency to prevent overlapping requests from exhausting
+/// resources.
 const MAX_CONCURRENT_SCREENSHOTS: usize = 3;
 
 /// Global semaphore that gates concurrent screenshot webviews. Lazily
@@ -85,34 +80,6 @@ fn screenshot_semaphore() -> &'static Semaphore {
 /// labels under concurrency.
 static SCREENSHOT_LABEL_COUNTER: AtomicU64 = AtomicU64::new(0);
 
-/// Checks whether the given IP address is private or reserved, which would
-/// allow SSRF attacks against internal network services.
-fn is_private_ip(ip: IpAddr) -> bool {
-    match ip {
-        IpAddr::V4(v4) => {
-            v4.is_loopback()
-                || v4.is_private()
-                || v4.is_link_local()
-                || v4.is_broadcast()
-                || v4.is_unspecified()
-                || v4.octets()[0] == 100 && (v4.octets()[1] & 0xC0) == 64 // 100.64.0.0/10 CGNAT
-        }
-        IpAddr::V6(v6) => {
-            v6.is_loopback()
-                || v6.is_unspecified()
-                // fc00::/7 unique local addresses
-                || (v6.segments()[0] & 0xFE00) == 0xFC00
-                // fe80::/10 link-local
-                || (v6.segments()[0] & 0xFFC0) == 0xFE80
-                // ::ffff:0:0/96 IPv4-mapped IPv6 addresses — check the inner IPv4
-                || match v6.to_ipv4_mapped() {
-                    Some(v4) => is_private_ip(IpAddr::V4(v4)),
-                    None => false,
-                }
-        }
-    }
-}
-
 /// Returns true if the URL contains userinfo (user:password@). Such URLs
 /// are rejected at the command entry point to prevent credentials from
 /// leaking into webview history or request logs.
@@ -120,64 +87,21 @@ fn url_has_userinfo(url: &tauri::Url) -> bool {
     !url.username().is_empty() || url.password().is_some()
 }
 
-/// Resolves the hostname from a parsed URL and checks that none of the
-/// resolved IP addresses are private or reserved. This mitigates SSRF
-/// attacks via DNS names that resolve to internal addresses (including
-/// DNS rebinding within the resolution window).
-async fn validate_url_not_internal(url_str: &str) -> Result<(), String> {
-    let parsed = tauri::Url::parse(url_str).context(format!("Invalid URL '{}'", url_str))?;
-    let host = parsed
-        .host_str()
-        .ok_or_else(|| "URL has no host component".to_string())?;
-
-    // Fast path: if the host is a direct IP literal, check immediately
-    if let Ok(ip) = host.parse::<IpAddr>() {
-        if is_private_ip(ip) {
-            return Err(format!(
-                "For your data security, screenshots of local or private network addresses ({}) are not allowed. Only public URLs are supported.",
-                ip
-            ));
-        }
-        return Ok(());
+fn parse_screenshot_url(url: &str) -> Result<tauri::Url, String> {
+    let parsed = tauri::Url::parse(url).context(format!("Invalid URL '{}'", url))?;
+    if parsed.scheme() != "http" && parsed.scheme() != "https" {
+        return Err(format!(
+            "URL scheme not allowed. Only http:// and https:// are supported, got '{}'",
+            parsed.scheme()
+        ));
     }
-
-    // Hostname: resolve via DNS and check all returned addresses
-    let port = parsed
-        .port()
-        .unwrap_or(if parsed.scheme() == "https" { 443 } else { 80 });
-    let lookup_result = tokio::time::timeout(
-        std::time::Duration::from_secs(SSRF_DNS_TIMEOUT_SECS),
-        tokio::net::lookup_host(format!("{}:{}", host, port)),
-    )
-    .await;
-
-    match lookup_result {
-        Err(_) => Err(format!(
-            "DNS resolution timed out after {}s for host '{}'",
-            SSRF_DNS_TIMEOUT_SECS, host
-        )),
-        Ok(Err(e)) => Err(format!("DNS resolution failed for host '{}': {}", host, e)),
-        Ok(Ok(addrs)) => {
-            let mut addr_count = 0;
-            for socket_addr in addrs {
-                addr_count += 1;
-                if is_private_ip(socket_addr.ip()) {
-                    return Err(format!(
-                        "For your data security, screenshots of '{}' are not allowed because it points to a local network address ({}). Only public URLs are supported.",
-                        host,
-                        socket_addr.ip()
-                    ));
-                }
-            }
-            if addr_count == 0 {
-                return Err(format!(
-                    "DNS resolution returned no addresses for host '{}'",
-                    host
-                ));
-            }
-            Ok(())
-        }
+    if parsed.host_str().is_none() {
+        return Err("URL has no host component".to_string());
     }
+    if url_has_userinfo(&parsed) {
+        return Err("URLs containing credentials (user:password@) are not allowed".to_string());
+    }
+    Ok(parsed)
 }
 
 /// Input for `capture_page_screenshot`.
@@ -203,25 +127,7 @@ pub async fn capture_page_screenshot(
     input: CapturePageScreenshotInput,
 ) -> Result<CapturePageScreenshotResult, String> {
     let url = input.url;
-
-    // Security: restrict to http/https only to prevent SSRF attacks and
-    // local file access via file://, data://, javascript://, etc.
-    let is_allowed_scheme = url.starts_with("http://") || url.starts_with("https://");
-    if !is_allowed_scheme {
-        return Err(format!(
-            "URL scheme not allowed. Only http:// and https:// are supported, got '{}'",
-            url
-        ));
-    }
-
-    // Parse once for security checks; reuse for webview_url below.
-    let parsed_url = tauri::Url::parse(&url).context(format!("Invalid URL '{}'", url))?;
-
-    // Security: reject URLs containing userinfo (user:password@) to prevent
-    // credentials from leaking into webview history or request logs.
-    if url_has_userinfo(&parsed_url) {
-        return Err("URLs containing credentials (user:password@) are not allowed".to_string());
-    }
+    let parsed_url = parse_screenshot_url(&url)?;
 
     // Acquire a concurrency permit before doing any heavy work (DNS, network,
     // webview creation). The permit is held for the entire screenshot lifetime
@@ -236,24 +142,15 @@ pub async fn capture_page_screenshot(
 
     let webview_url = WebviewUrl::External(parsed_url.clone());
 
-    // SSRF mitigation: resolve the hostname and verify that none of the
-    // resulting IP addresses are private or reserved. This catches both
-    // direct IP literals (e.g. http://192.168.1.1) and DNS names that
-    // resolve to internal addresses.
-    validate_url_not_internal(&url).await?;
-
     // Pre-flight HEAD request: quickly verify URL reachability before
     // creating a webview. Catches DNS failures, connection refused, etc.
     // in URL_CHECK_TIMEOUT_SECS seconds instead of waiting for the full
     // page load timeout. HTTP 4xx/5xx responses are treated as errors
     // since capturing an error page produces a useless thumbnail.
     //
-    // Redirects are followed manually (reqwest auto-redirect disabled) so
-    // each hop's Location can be re-validated via `validate_url_not_internal`.
-    // Without this, a public URL that 302-redirects to a private IP would
-    // bypass the SSRF check on the original host and leak internal page
-    // content via the screenshot. 405/501 (method not supported) are treated
-    // as non-fatal since some servers reject HEAD but serve GET normally.
+    // Redirects are followed manually (reqwest auto-redirect disabled) to
+    // bound redirect loops and reject non-http(s) targets. 405/501 (method not
+    // supported) are non-fatal since some servers reject HEAD but serve GET.
     let client = reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(std::time::Duration::from_secs(URL_CHECK_TIMEOUT_SECS))
@@ -310,8 +207,6 @@ pub async fn capture_page_screenshot(
                             next_parsed.scheme()
                         ));
                     }
-                    // SSRF re-validation on the redirect target's host.
-                    validate_url_not_internal(&next_url).await?;
                     current_url = next_url;
                     continue;
                 }
@@ -491,207 +386,52 @@ pub async fn capture_page_screenshot(
 
 #[cfg(test)]
 mod tests {
-    //! Unit tests for SSRF protection (`is_private_ip` and
-    //! `validate_url_not_internal`). These are the highest-risk functions in
-    //! the screenshot module because a regression would let attackers probe
-    //! or attack the user's local network via the page-screenshot command.
-
     use super::*;
-    use std::net::Ipv4Addr;
-
-    // -----------------------------------------------------------------------
-    // is_private_ip — IPv4 cases
-    // -----------------------------------------------------------------------
 
     #[test]
-    fn is_private_ip_loopback_v4() {
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(127, 0, 0, 1))));
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(127, 255, 255, 254))));
-    }
-
-    #[test]
-    fn is_private_ip_rfc1918_10_dot() {
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1))));
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(10, 255, 255, 254))));
-    }
-
-    #[test]
-    fn is_private_ip_rfc1918_172_16() {
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(172, 16, 0, 1))));
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(172, 31, 255, 254))));
+    fn parse_screenshot_url_accepts_public_and_local_http_urls() {
+        for url in [
+            "https://example.com/path?q=1",
+            "http://localhost:3000/",
+            "http://127.0.0.1/",
+            "http://192.168.1.1/",
+            "http://[::1]/",
+            "http://[fdfe:dcba:9876::7e]/",
+        ] {
+            assert!(
+                parse_screenshot_url(url).is_ok(),
+                "{url} should be accepted"
+            );
+        }
     }
 
     #[test]
-    fn is_private_ip_rfc1918_192_168() {
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(192, 168, 0, 1))));
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(192, 168, 255, 254))));
+    fn parse_screenshot_url_rejects_non_http_schemes() {
+        for url in [
+            "file:///etc/passwd",
+            "data:text/plain,hello",
+            "javascript:alert(1)",
+            "ftp://example.com/",
+        ] {
+            assert!(
+                parse_screenshot_url(url).is_err(),
+                "{url} should be rejected"
+            );
+        }
     }
 
     #[test]
-    fn is_private_ip_link_local_169_254() {
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(169, 254, 0, 1))));
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(169, 254, 255, 254))));
+    fn parse_screenshot_url_rejects_credentials() {
+        assert!(parse_screenshot_url("https://user@example.com/").is_err());
+        assert!(parse_screenshot_url("https://user:pass@example.com/").is_err());
     }
 
     #[test]
-    fn is_private_ip_cgnat_100_64() {
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(100, 64, 0, 1))));
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(100, 127, 255, 254))));
-    }
-
-    #[test]
-    fn is_private_ip_unspecified_v4() {
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(0, 0, 0, 0))));
-    }
-
-    #[test]
-    fn is_private_ip_broadcast_v4() {
-        assert!(is_private_ip(IpAddr::V4(Ipv4Addr::new(255, 255, 255, 255))));
-    }
-
-    #[test]
-    fn is_private_ip_public_v4() {
-        // Public addresses that MUST be allowed
-        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(8, 8, 8, 8))));
-        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(1, 1, 1, 1))));
-        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(93, 184, 216, 34))));
-    }
-
-    #[test]
-    fn is_private_ip_boundary_just_outside_rfc1918() {
-        // 11.x.x.x is public (just above 10.0.0.0/8)
-        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(11, 0, 0, 1))));
-        // 172.15.x.x is public
-        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(172, 15, 0, 1))));
-        // 172.32.x.x is public
-        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(172, 32, 0, 1))));
-        // 192.167.x.x is public
-        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(
-            192, 167, 255, 254
-        ))));
-        // 192.169.x.x is public
-        assert!(!is_private_ip(IpAddr::V4(Ipv4Addr::new(192, 169, 0, 1))));
-    }
-
-    // -----------------------------------------------------------------------
-    // is_private_ip — IPv6 cases
-    // -----------------------------------------------------------------------
-
-    #[test]
-    fn is_private_ip_loopback_v6() {
-        assert!(is_private_ip(IpAddr::V6("::1".parse().unwrap())));
-    }
-
-    #[test]
-    fn is_private_ip_unique_local_v6() {
-        // fc00::/7 — covers both fc00:: and fd00::
-        assert!(is_private_ip(IpAddr::V6("fc00::1".parse().unwrap())));
-        assert!(is_private_ip(IpAddr::V6("fd00::1".parse().unwrap())));
-        assert!(is_private_ip(IpAddr::V6(
-            "fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff".parse().unwrap()
-        )));
-    }
-
-    #[test]
-    fn is_private_ip_link_local_v6() {
-        assert!(is_private_ip(IpAddr::V6("fe80::1".parse().unwrap())));
-    }
-
-    #[test]
-    fn is_private_ip_ipv4_mapped_loopback() {
-        // ::ffff:127.0.0.1 — IPv4-mapped IPv6 that should be detected as private
-        assert!(is_private_ip(IpAddr::V6(
-            "::ffff:127.0.0.1".parse().unwrap()
-        )));
-    }
-
-    #[test]
-    fn is_private_ip_ipv4_mapped_public() {
-        // ::ffff:8.8.8.8 — IPv4-mapped IPv6 that should be public
-        assert!(!is_private_ip(IpAddr::V6(
-            "::ffff:8.8.8.8".parse().unwrap()
-        )));
-    }
-
-    #[test]
-    fn is_private_ip_public_v6() {
-        assert!(!is_private_ip(IpAddr::V6(
-            "2001:4860:4860::8888".parse().unwrap()
-        )));
-    }
-
-    // -----------------------------------------------------------------------
-    // url_has_userinfo — credential URL rejection
-    // -----------------------------------------------------------------------
-
-    #[test]
-    fn url_has_userinfo_rejects_user_only() {
-        let url = tauri::Url::parse("https://user@example.com/").unwrap();
-        assert!(url_has_userinfo(&url));
-    }
-
-    #[test]
-    fn url_has_userinfo_rejects_user_password() {
-        let url = tauri::Url::parse("https://user:pass@example.com/").unwrap();
-        assert!(url_has_userinfo(&url));
-    }
-
-    #[test]
-    fn url_has_userinfo_allows_no_userinfo() {
-        let url = tauri::Url::parse("https://example.com/path?q=1").unwrap();
-        assert!(!url_has_userinfo(&url));
-    }
-
-    // -----------------------------------------------------------------------
-    // validate_url_not_internal — URL parsing cases
-    // -----------------------------------------------------------------------
-
-    #[tokio::test]
-    async fn validate_url_not_internal_rejects_loopback_literal() {
-        let result = validate_url_not_internal("http://127.0.0.1/x").await;
-        assert!(result.is_err());
-        assert!(result.unwrap_err().to_lowercase().contains("local"));
-    }
-
-    #[tokio::test]
-    async fn validate_url_not_internal_rejects_rfc1918_literal() {
-        assert!(validate_url_not_internal("http://10.0.0.1/").await.is_err());
-        assert!(validate_url_not_internal("http://192.168.1.1/")
-            .await
-            .is_err());
-        assert!(validate_url_not_internal("http://172.16.0.1/")
-            .await
-            .is_err());
-    }
-
-    #[tokio::test]
-    async fn validate_url_not_internal_rejects_link_local_literal() {
-        assert!(validate_url_not_internal("http://169.254.169.254/")
-            .await
-            .is_err());
-    }
-
-    #[tokio::test]
-    async fn validate_url_not_internal_rejects_invalid_url() {
-        let result = validate_url_not_internal("not a url").await;
-        assert!(result.is_err());
-    }
-
-    #[tokio::test]
-    async fn validate_url_not_internal_rejects_url_without_host() {
-        // file:///path has no host component
-        let result = validate_url_not_internal("file:///etc/passwd").await;
-        assert!(result.is_err());
-    }
-
-    #[tokio::test]
-    async fn validate_url_not_internal_allows_public_ip_literal() {
-        // Cloudflare DNS — public address
-        let result = validate_url_not_internal("https://1.1.1.1/").await;
-        assert!(result.is_ok(), "1.1.1.1 should be public: {:?}", result);
+    fn parse_screenshot_url_rejects_invalid_or_hostless_urls() {
+        assert!(parse_screenshot_url("not a url").is_err());
+        assert!(parse_screenshot_url("http://").is_err());
     }
 }
-
 /// Takes a screenshot of the webview identified by `label` using the
 /// platform's native webview snapshot API. Dispatches to the macOS or
 /// Windows implementation based on the build target.

@@ -3,7 +3,7 @@ import { Refresh } from "../../Icon";
 import { NoteInput } from "./NoteInput";
 import { Tooltip } from "../../Tooltip";
 import { resolveMediaSrc } from "../../../utils/mediaSrc";
-import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
+import { isValidHttpUrl } from "../../../utils/urlValidation";
 
 type EditUrlContentFormProps = {
   urlValue: string;
@@ -42,7 +42,7 @@ export function EditUrlContentForm({
   changeFileLabel,
   thumbnailError,
 }: EditUrlContentFormProps): React.JSX.Element {
-  const isUrlValid = isValidPublicHttpUrl(urlValue);
+  const isUrlValid = isValidHttpUrl(urlValue);
   const thumbnailSrc = resolveMediaSrc(thumbnailPath);
 
   return (
@@ -60,18 +60,20 @@ export function EditUrlContentForm({
             type="button"
             onClick={onFetchThumbnail}
             disabled={!isUrlValid || isFetchingThumbnail}
-            className="rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/40 text-background leading-none transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
             aria-label={fetchThumbnailLabel}
           >
-            <span className={isFetchingThumbnail ? "pi-thumbnail-spin" : undefined}>
+            <span
+              className={`inline-flex h-4 w-4 items-center justify-center ${isFetchingThumbnail ? "pi-thumbnail-spin" : ""}`}
+            >
               <Refresh className="h-4 w-4" />
             </span>
           </button>
         </Tooltip>
+        {thumbnailError && (
+          <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{thumbnailError}</p>
+        )}
       </div>
-      {thumbnailError && (
-        <p className="text-xs text-destructive bg-destructive/20 rounded-b-xl p-4">{thumbnailError}</p>
-      )}
       {thumbnailPath && (
         <div className="flex flex-col items-center bg-surface p-4 rounded-xl space-y-2">
           <div className="flex justify-center">

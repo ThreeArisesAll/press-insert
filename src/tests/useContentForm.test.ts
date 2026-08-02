@@ -290,7 +290,7 @@ describe("useContentForm", () => {
       expect(result.current.isSubmitDisabled).toBe(true);
     });
 
-    it("is false for url in edit mode when urlValue is a valid public https URL", () => {
+    it("is false for url in edit mode when urlValue is a valid https URL", () => {
       const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "url" }));
 
       act(() => {
@@ -330,24 +330,24 @@ describe("useContentForm", () => {
       expect(result.current.isSubmitDisabled).toBe(true);
     });
 
-    it("is true for url in edit mode when urlValue points at localhost", () => {
+    it("is false for url in edit mode when urlValue points at localhost", () => {
       const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "url" }));
 
       act(() => {
         result.current.setUrlValue("http://localhost:3000/");
       });
 
-      expect(result.current.isSubmitDisabled).toBe(true);
+      expect(result.current.isSubmitDisabled).toBe(false);
     });
 
-    it("is true for url in edit mode when urlValue points at a private IP", () => {
+    it("is false for url in edit mode when urlValue points at a private IP", () => {
       const { result } = renderHook(() => useContentForm({ mode: "edit", contentType: "url" }));
 
       act(() => {
         result.current.setUrlValue("http://192.168.1.1/");
       });
 
-      expect(result.current.isSubmitDisabled).toBe(true);
+      expect(result.current.isSubmitDisabled).toBe(false);
     });
 
     // -- Limit-exceeded checks (button disabled in real time) --

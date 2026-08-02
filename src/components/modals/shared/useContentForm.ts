@@ -3,7 +3,7 @@ import { CONTENT_TYPE } from "../../../constants/contentType";
 import { useContentFormMediaState } from "./useContentFormMediaState";
 import type { Content } from "../../../types";
 import { parseTagsInput } from "../../../utils/tags";
-import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
+import { isValidHttpUrl } from "../../../utils/urlValidation";
 import { MAX_TEXT_LENGTH, MAX_NOTE_LENGTH } from "../../../constants/limits";
 import { validateRapidAlias } from "../../../utils/rapidAliasValidation";
 
@@ -62,7 +62,7 @@ export function useContentForm(config: { mode: "create" | "edit"; contentType: C
 
   // Memoize O(n) checks so they only recompute when their input changes.
   const isTextContentEmpty = useMemo(() => !textContent.trim(), [textContent]);
-  const isUrlInvalid = useMemo(() => !isValidPublicHttpUrl(urlValue), [urlValue]);
+  const isUrlInvalid = useMemo(() => !isValidHttpUrl(urlValue), [urlValue]);
 
   const isSubmitDisabled =
     isLimitExceeded ||

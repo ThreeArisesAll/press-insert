@@ -11,7 +11,7 @@ import {
   updateContentRapidAlias,
 } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
-import { isValidPublicHttpUrl } from "../../../utils/urlValidation";
+import { isValidHttpUrl } from "../../../utils/urlValidation";
 import { errorMessage } from "../../../utils/errors";
 import { useI18n } from "../../../i18n";
 import { MAX_TAG_LENGTH } from "../../../constants/limits";
@@ -358,7 +358,7 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
     markSuccess,
   ]);
 
-  const isUrlValid = isValidPublicHttpUrl(urlValue);
+  const isUrlValid = isValidHttpUrl(urlValue);
 
   const handleFetchThumbnail = useCallback(async () => {
     if (!editingContentId || !isUrlValid) {
