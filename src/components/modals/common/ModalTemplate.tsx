@@ -185,10 +185,10 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
                   data-modal-close-button
                   onClick={onCloseButtonClick}
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               : <Dialog.Close className={MODAL_CLOSE_BUTTON_CLASS} aria-label={closeAriaLabel} data-modal-close-button>
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </Dialog.Close>)}
 
             <div

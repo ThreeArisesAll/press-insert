@@ -12,6 +12,7 @@ import { useContentDataStore } from "../../store";
 import { FileInfoText } from "./FileInfoText";
 import { useFileInfo } from "./useFileInfo";
 import type { Content } from "../../types";
+import { Icon, Warning } from "../Icon";
 
 interface VideoPreviewProps {
   content: Content;
@@ -221,14 +222,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 group-hover:text-primary">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="h-6 w-6 translate-x-px"
-                >
-                  <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                </svg>
+                <Icon name="play" size={24} className="translate-x-px" />
               </span>
             </span>
           </button>
@@ -259,14 +253,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
               className="pointer-events-none absolute inset-0 flex items-center justify-center"
             >
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 group-hover:text-primary">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  viewBox="0 0 24 24"
-                  fill="currentColor"
-                  className="h-6 w-6 translate-x-px"
-                >
-                  <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                </svg>
+                <Icon name="play" size={24} className="translate-x-px" />
               </span>
             </span>
           </div>
@@ -292,9 +279,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
                 title={t("contentItem.videoThumbnailFailed")}
                 className="pointer-events-none absolute bottom-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-destructive text-white"
               >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="h-4 w-4">
-                  <path d="M12 2L1 21h22L12 2zm0 4.83L19.53 19H4.47L12 6.83zM11 10v5h2v-5h-2zm0 6v2h2v-2h-2z" />
-                </svg>
+                <Warning className="h-4 w-4" />
               </span>
             )}
           </div>

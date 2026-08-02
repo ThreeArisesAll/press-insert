@@ -9,6 +9,7 @@ import FilePreviewDialog from "../FilePreviewDialog";
 import { getPreviewCategory } from "../../../utils/filePreview";
 import { checkFileExists, openExternal } from "../../../api";
 import { AudioVinylDisc } from "./MediaPreviewTrigger";
+import { Icon } from "../../Icon";
 
 export interface ContentPreviewCardProps {
   content: Content;
@@ -138,14 +139,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
                 aria-hidden="true"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 group-hover:text-primary">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="h-3 w-3 translate-x-px"
-                  >
-                    <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                  </svg>
+                  <Icon name="play" size={12} className="translate-x-px" />
                 </span>
               </span>
             </button>
@@ -163,14 +157,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
                 className="pointer-events-none absolute inset-0 flex items-center justify-center"
               >
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black text-white transition-colors duration-400 group-hover:text-primary">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    className="h-3 w-3 translate-x-px"
-                  >
-                    <polygon points="6.5,4.5 19.5,12 6.5,19.5" />
-                  </svg>
+                  <Icon name="play" size={12} className="translate-x-px" />
                 </span>
               </span>
             </button>

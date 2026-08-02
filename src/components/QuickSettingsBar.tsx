@@ -14,6 +14,7 @@ import {
   SoundOff,
   SoundOn,
   Sun,
+  Target,
   TriggerHoldIcon,
   TriggerToggleIcon,
   UserGuide,
@@ -478,21 +479,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
               aria-label={t("nav.toggleTranslationTargetLanguage")}
               aria-expanded={translationTargetLangOpen}
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="w-4 h-4"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <circle cx="12" cy="12" r="6" />
-                <circle cx="12" cy="12" r="2" />
-                {!isTranslationTargetSet && <line x1="4" y1="20" x2="20" y2="4" />}
-              </svg>
+              <Target className={isTranslationTargetSet ? "h-4 w-4" : "h-4 w-4 opacity-60"} />
             </button>
           </Tooltip>
 

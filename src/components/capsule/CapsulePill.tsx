@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { detectOS, type OS } from "../../lib/detectOS";
 import { getCapsuleMessageLayout, getCapsulePillMetrics } from "../../lib/capsuleLayout";
 import type { CapsuleState } from "../../lib/types";
+import { Check, X } from "../Icon";
 
 // ── AudioBars ──────────────────────────────────────────────────────────
 
@@ -95,20 +96,8 @@ export function CircleButton({ variant, enabled, onClick }: CircleButtonProps) {
       } ${enabled ? "opacity-100" : "opacity-40 cursor-not-allowed"}`}
     >
       {isCancel ?
-        <svg width="11" height="11" viewBox="0 0 11 11">
-          <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      : <svg width="13" height="13" viewBox="0 0 13 13">
-          <path
-            d="M2 6.5l3.2 3.5L11 3.5"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            fill="none"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      }
+        <X className="h-[11px] w-[11px]" />
+      : <Check className="h-[13px] w-[13px]" />}
     </button>
   );
 }

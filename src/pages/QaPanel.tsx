@@ -5,6 +5,7 @@ import type { QaChatMessage, QaStatePayload, UserPreferences } from "../lib/type
 import { getHotkeyBindingLabel } from "../lib/hotkey";
 import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";
 import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
+import { Pin, X } from "../components/Icon";
 
 const SELECTION_PREVIEW_MAX = 60;
 
@@ -188,27 +189,10 @@ function Toolbar({ pinned, onTogglePin, onClose }: ToolbarProps) {
     <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-border/20 px-4">
       <div data-tauri-drag-region className="h-full flex-1" />
       <IconBtn label={pinned ? t("qa.unpinTooltip") : t("qa.pinTooltip")} active={pinned} onClick={onTogglePin}>
-        <svg
-          width="13"
-          height="13"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 17v5" />
-          <path
-            d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"
-            fill={pinned ? "currentColor" : "none"}
-          />
-        </svg>
+        <Pin className={pinned ? "h-[13px] w-[13px]" : "h-[13px] w-[13px] opacity-60"} />
       </IconBtn>
       <IconBtn label={t("qa.closeTooltip")} onClick={onClose}>
-        <svg width="11" height="11" viewBox="0 0 11 11">
-          <path d="M1.5 1.5l8 8M9.5 1.5l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
+        <X className="h-[11px] w-[11px]" />
       </IconBtn>
     </div>
   );

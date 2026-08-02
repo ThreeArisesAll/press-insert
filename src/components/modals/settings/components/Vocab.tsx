@@ -14,6 +14,7 @@ import {
 import type { CorrectionRule, DictionaryEntry, VocabPreset } from "../../../../lib/types";
 import { DEFAULT_VOCAB_PRESETS, loadVocabPresets, persistVocabPresets } from "../../../../lib/vocabPresets";
 import { Btn, Card } from "./shared";
+import { X } from "../../../Icon";
 import { STYLES } from "../constants";
 import { EVENT_VOCAB_UPDATED } from "../../../../constants/tauriEvents";
 import { errorMessage as errMessage } from "../../../../utils/errors";
@@ -447,9 +448,7 @@ function VocabChip({ entry, onRemove, onToggle }: VocabChipProps) {
         aria-label={t("vocab.removeAria")}
         className="w-4 h-4 p-0 border-0 bg-transparent text-foreground hover:text-primary transition-colors duration-200 inline-flex items-center justify-center"
       >
-        <svg width="8" height="8" viewBox="0 0 8 8">
-          <path d="M1 1l6 6M7 1l-6 6" stroke="currentColor" strokeWidth="1.5" />
-        </svg>
+        <X className="h-2 w-2" />
       </button>
     </span>
   );

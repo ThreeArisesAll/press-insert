@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Search, Filter, X, Check } from "./Icon";
+import { Check, ChevronDown, Filter, List, Search, SortAscending, SortDescending, X } from "./Icon";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { Tooltip } from "./Tooltip";
 import { useI18n } from "../i18n";
@@ -474,34 +474,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 aria-haspopup="listbox"
                 data-testid="sort-mode-toggle"
               >
-                <svg
-                  className="w-3.5 h-3.5 shrink-0"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M2 4h12M4 8h8M6 12h4" />
-                </svg>
+                <List className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{t(currentSortOption.labelKey)}</span>
-                <svg
+                <ChevronDown
                   className={[
-                    "w-3 h-3 ml-auto shrink-0 transition-transform duration-200",
+                    "h-3 w-3 ml-auto shrink-0 transition-transform duration-200",
                     isSortOpen ? "rotate-180" : "",
                   ].join(" ")}
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M4 6l4 4 4-4" />
-                </svg>
+                />
               </button>
             </Tooltip>
 
@@ -558,33 +538,8 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               data-testid="sort-direction-toggle"
             >
               {sortDirection === "asc" ?
-                <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M8 3v10" />
-                  <path d="M4 7l4-4 4 4" />
-                </svg>
-              : <svg
-                  className="w-4 h-4"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M8 3v10" />
-                  <path d="M4 9l4 4 4-4" />
-                </svg>
-              }
+                <SortAscending className="h-4 w-4" />
+              : <SortDescending className="h-4 w-4" />}
             </button>
           </Tooltip>
         </div>

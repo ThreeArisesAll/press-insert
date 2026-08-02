@@ -12,7 +12,8 @@ export const MODAL_CONTENT_BASE_CLASS = `
 `;
 
 const MODAL_CLOSE_BUTTON_BASE_CLASS = `
-  p-2 rounded-full bg-surface hover:bg-primary text-foreground transition-colors duration-200 perfect-flat
+  inline-flex w-9 h-9 shrink-0 items-center justify-center
+  rounded-full bg-surface hover:bg-primary text-foreground transition-colors duration-200 perfect-flat
 `;
 
 export const MODAL_CLOSE_BUTTON_CLASS = `

@@ -4,6 +4,7 @@ import { placeTextCursorAtEnd } from "./placeTextCursorAtEnd";
 import { useI18n } from "../../../i18n";
 import { MAX_TEXT_LENGTH } from "../../../constants/limits";
 import { Tooltip } from "../../Tooltip";
+import { Icon } from "../../Icon";
 
 interface TextareaWithExpandButtonProps {
   value: string;
@@ -99,21 +100,7 @@ export const TextareaWithExpandButton = memo(
             className="rounded-full bg-foreground/40 p-1.5 text-background transition-colors duration-200 hover:bg-primary perfect-flat"
             aria-label={t("textarea.expandEditor")}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-4 w-4"
-            >
-              <polyline points="15 3 21 3 21 9" />
-              <polyline points="9 21 3 21 3 15" />
-              <line x1="21" y1="3" x2="14" y2="10" />
-              <line x1="3" y1="21" x2="10" y2="14" />
-            </svg>
+            <Icon name="expand" size={16} />
           </button>
         </Tooltip>
         <div
