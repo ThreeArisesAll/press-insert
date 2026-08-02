@@ -341,7 +341,7 @@ export const en: typeof zhCN = {
       runtimeTitle: "PressInsert Runtime Directives",
       runtimeDesc: "Read-only runtime helpers.",
       runtimeContextTitle: "Context premise",
-      runtimeContextDesc: "From language and app context",
+      runtimeContextDesc: "From output language conventions and app context",
       runtimeContextEmpty: "Not added in the current preview.",
       runtimeHotwordTitle: "Hotword block",
       runtimeHotwordDesc: "From enabled hotwords",
@@ -367,10 +367,6 @@ export const en: typeof zhCN = {
   },
 
   translation: {
-    working: {
-      title: "Preferred languages",
-      desc: "Select languages you use regularly to improve polish and translation.",
-    },
     target: {
       title: "Translation target language",
       desc: 'Press {{shortcut}} during recording to trigger translation. "Disabled" makes {{shortcut}} a no-op.',
@@ -457,8 +453,9 @@ export const en: typeof zhCN = {
       restartHint: "Some native menus (system tray, etc.) may require an app restart to fully switch.",
     },
     languageVariants: {
-      title: "Language Variants",
-      desc: "Choose your preferred variant for each language you use in dictation (e.g., American or British English) for the best experience.",
+      title: "Output language conventions",
+      desc: "Auto preserves the language and regional conventions detected in each dictation. Set an override only when you always want a specific spelling or Chinese script.",
+      auto: "Auto (preserve input)",
     },
     aiEngine: "AI Engine",
     addProvider: "Add Provider",

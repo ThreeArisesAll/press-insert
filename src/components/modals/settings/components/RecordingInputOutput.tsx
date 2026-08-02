@@ -4,7 +4,7 @@ import { ShortcutRecorder } from "../../../ShortcutRecorder";
 import { errorMessage } from "../../../../utils/errors";
 import { playRecordStartCue } from "../../../../lib/audioCue";
 import { isTauri, listMicrophoneDevices, setDictationHotkey, setQaHotkey, setTranslationHotkey } from "../../../../api";
-import { SUPPORTED_LANGUAGES, type HotkeyMode, type MicrophoneDevice, type PasteShortcut } from "../../../../lib/types";
+import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Microphone } from "./Microphone";
 import { LanguageVariants } from "./LanguageVariants";
@@ -213,30 +213,6 @@ export function RecordingInputOutput() {
             on={prefs.audioCueOnRecord}
             onToggle={() => void savePrefs({ ...prefs, audioCueOnRecord: !prefs.audioCueOnRecord })}
           />
-        </div>
-      </div>
-
-      {/* Preferred languages */}
-      <div className={`${STYLES.aiCardInner}`}>
-        <p className="text-xs text-foreground">{t("translation.working.title")}</p>
-        <p className="mt-1 text-xs text-foreground-variant">{t("translation.working.desc")}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {SUPPORTED_LANGUAGES.map((lang) => {
-            const checked = prefs.workingLanguages.includes(lang);
-            return (
-              <button
-                key={lang}
-                onClick={() => {
-                  const next =
-                    checked ? prefs.workingLanguages.filter((l) => l !== lang) : [...prefs.workingLanguages, lang];
-                  void savePrefs({ ...prefs, workingLanguages: next });
-                }}
-                className={`rounded-sm px-3 py-2 text-xs uppercase transition-colors duration-200 perfect-flat ${checked ? "bg-secondary text-foreground" : "bg-surface-variant hover:bg-primary text-foreground-variant hover:text-foreground"}`}
-              >
-                {lang}
-              </button>
-            );
-          })}
         </div>
       </div>
 

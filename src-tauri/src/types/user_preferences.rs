@@ -8,9 +8,8 @@ use super::polish::PolishMode;
 use super::style_pack::{builtin_style_pack_id, default_active_style_pack_id};
 use super::style_prompts::{CustomStylePrompts, StyleSystemPrompts};
 
-/// Default `language_variants` value: one variant per supported language, matching
-/// the `is_default = true` entry in `SUPPORTED_LANGUAGE_VARIANTS`.
-pub(crate) fn default_language_variants() -> HashMap<String, String> {
+/// Defaults used only while reading the retired language preference fields.
+fn legacy_default_language_variants() -> HashMap<String, String> {
     let mut m = HashMap::new();
     m.insert("English".into(), "en-US".into());
     m.insert("简体中文".into(), "zh-Hans-CN".into());
@@ -44,8 +43,54 @@ fn default_translation_hotkey() -> ShortcutBinding {
     }
 }
 
-fn default_working_languages() -> Vec<String> {
+fn legacy_default_working_languages() -> Vec<String> {
     vec!["English".into(), "简体中文".into()]
+}
+
+fn migrate_legacy_output_language_variants(
+    working_languages: &[String],
+    language_variants: &HashMap<String, String>,
+) -> HashMap<String, String> {
+    let selected = |language: &str| {
+        working_languages
+            .iter()
+            .any(|candidate| candidate.trim() == language)
+    };
+    let mut output = HashMap::new();
+
+    for (legacy_language, family) in [
+        ("English", "en"),
+        ("Español", "es"),
+        ("Français", "fr"),
+        ("Português", "pt"),
+    ] {
+        if selected(legacy_language) {
+            if let Some(variant) = language_variants
+                .get(legacy_language)
+                .filter(|variant| !variant.trim().is_empty())
+            {
+                output.insert(family.to_string(), variant.clone());
+            }
+        }
+    }
+
+    let simplified = selected("简体中文");
+    let traditional = selected("繁体中文");
+    if simplified ^ traditional {
+        let legacy_language = if simplified {
+            "简体中文"
+        } else {
+            "繁体中文"
+        };
+        if let Some(variant) = language_variants
+            .get(legacy_language)
+            .filter(|variant| !variant.trim().is_empty())
+        {
+            output.insert("zh".to_string(), variant.clone());
+        }
+    }
+
+    output
 }
 
 fn default_dictation_hotkey_from_legacy(
@@ -103,14 +148,11 @@ pub struct UserPreferences {
     #[serde(default = "super::default_true")]
     pub allow_non_tsf_insertion_fallback: bool,
 
-    #[serde(default = "default_working_languages")]
-    pub working_languages: Vec<String>,
-
     #[serde(default)]
     pub translation_target_language: String,
 
-    #[serde(default = "default_language_variants")]
-    pub language_variants: HashMap<String, String>,
+    #[serde(default)]
+    pub output_language_variants: HashMap<String, String>,
 
     #[serde(default = "default_qa_hotkey")]
     pub qa_hotkey: ShortcutBinding,
@@ -180,8 +222,10 @@ struct UserPreferencesWire {
     allow_non_tsf_insertion_fallback: bool,
     working_languages: Vec<String>,
     translation_target_language: String,
-    #[serde(default = "default_language_variants")]
+    #[serde(default = "legacy_default_language_variants")]
     language_variants: HashMap<String, String>,
+    #[serde(default)]
+    output_language_variants: Option<HashMap<String, String>>,
     #[serde(default = "default_qa_hotkey")]
     qa_hotkey: ShortcutBinding,
     qa_save_history: bool,
@@ -227,9 +271,10 @@ impl Default for UserPreferencesWire {
             llm_thinking_enabled: prefs.llm_thinking_enabled,
             paste_shortcut: prefs.paste_shortcut,
             allow_non_tsf_insertion_fallback: prefs.allow_non_tsf_insertion_fallback,
-            working_languages: prefs.working_languages,
+            working_languages: legacy_default_working_languages(),
             translation_target_language: prefs.translation_target_language,
-            language_variants: prefs.language_variants,
+            language_variants: legacy_default_language_variants(),
+            output_language_variants: None,
             qa_hotkey: prefs.qa_hotkey,
             qa_save_history: prefs.qa_save_history,
             custom_combo_hotkey: prefs.custom_combo_hotkey,
@@ -264,6 +309,14 @@ impl<'de> Deserialize<'de> for UserPreferences {
         } else {
             true
         };
+        let mut legacy_language_variants = legacy_default_language_variants();
+        legacy_language_variants.extend(wire.language_variants);
+        let output_language_variants = wire.output_language_variants.unwrap_or_else(|| {
+            migrate_legacy_output_language_variants(
+                &wire.working_languages,
+                &legacy_language_variants,
+            )
+        });
 
         Ok(Self {
             hotkey: wire.hotkey,
@@ -287,13 +340,8 @@ impl<'de> Deserialize<'de> for UserPreferences {
             llm_thinking_enabled: wire.llm_thinking_enabled,
             paste_shortcut: wire.paste_shortcut,
             allow_non_tsf_insertion_fallback: wire.allow_non_tsf_insertion_fallback,
-            working_languages: wire.working_languages,
             translation_target_language: wire.translation_target_language,
-            language_variants: {
-                let mut merged = default_language_variants();
-                merged.extend(wire.language_variants);
-                merged
-            },
+            output_language_variants,
             qa_hotkey: wire.qa_hotkey,
             qa_save_history: wire.qa_save_history,
             custom_combo_hotkey: wire.custom_combo_hotkey,
@@ -341,9 +389,8 @@ impl Default for UserPreferences {
             llm_thinking_enabled: false,
             paste_shortcut: PasteShortcut::default(),
             allow_non_tsf_insertion_fallback: true,
-            working_languages: default_working_languages(),
             translation_target_language: "English".into(),
-            language_variants: default_language_variants(),
+            output_language_variants: HashMap::new(),
             qa_hotkey: default_qa_hotkey(),
             qa_save_history: false,
             custom_combo_hotkey: None,
@@ -364,7 +411,7 @@ impl Default for UserPreferences {
 #[cfg(test)]
 mod tests {
     use super::super::insert::PasteShortcut;
-    use super::super::polish::{PolishMode, SUPPORTED_LANGUAGE_VARIANTS};
+    use super::super::polish::PolishMode;
     use super::super::style_pack::BUILTIN_STYLE_PACK_STRUCTURED_ID;
     use super::super::style_prompts::CustomStylePrompts;
     use super::*;
@@ -384,113 +431,129 @@ mod tests {
     }
 
     #[test]
-    fn working_languages_defaults_to_english_and_simplified_chinese() {
+    fn new_preferences_leave_output_language_conventions_on_auto() {
         let prefs = UserPreferences::default();
 
+        assert!(prefs.output_language_variants.is_empty());
+    }
+
+    #[test]
+    fn legacy_language_preferences_migrate_to_conditional_output_variants() {
+        let prefs: UserPreferences = serde_json::from_str(
+            r#"{
+                "workingLanguages": ["English", "简体中文", "Español"],
+                "languageVariants": {
+                    "English": "en-GB",
+                    "简体中文": "zh-Hans-CN",
+                    "Español": "es-MX"
+                }
+            }"#,
+        )
+        .unwrap();
+
         assert_eq!(
-            prefs.working_languages,
-            vec!["English".to_string(), "简体中文".to_string()]
+            prefs.output_language_variants,
+            HashMap::from([
+                ("en".to_string(), "en-GB".to_string()),
+                ("zh".to_string(), "zh-Hans-CN".to_string()),
+                ("es".to_string(), "es-MX".to_string()),
+            ])
         );
     }
 
     #[test]
-    fn language_variants_defaults_to_full_six_language_set() {
-        let prefs = UserPreferences::default();
-        assert_eq!(prefs.language_variants.len(), 6);
-        assert_eq!(prefs.language_variants.get("English").unwrap(), "en-US");
-        assert_eq!(
-            prefs.language_variants.get("简体中文").unwrap(),
-            "zh-Hans-CN"
-        );
-        assert_eq!(
-            prefs.language_variants.get("繁体中文").unwrap(),
-            "zh-Hant-TW"
-        );
-        assert_eq!(prefs.language_variants.get("Español").unwrap(), "es-ES");
-        assert_eq!(prefs.language_variants.get("Français").unwrap(), "fr-FR");
-        assert_eq!(prefs.language_variants.get("Português").unwrap(), "pt-PT");
+    fn explicit_auto_output_conventions_override_legacy_preferences() {
+        let prefs: UserPreferences = serde_json::from_str(
+            r#"{
+                "workingLanguages": ["English", "简体中文"],
+                "languageVariants": {"English": "en-GB"},
+                "outputLanguageVariants": {}
+            }"#,
+        )
+        .unwrap();
+
+        assert!(prefs.output_language_variants.is_empty());
     }
 
     #[test]
-    fn default_language_variants_matches_supported_variants_defaults() {
-        // The hardcoded default_language_variants() must stay in sync with the
-        // is_default flags in SUPPORTED_LANGUAGE_VARIANTS.
-        let defaults = default_language_variants();
-        for &(lang, variants) in SUPPORTED_LANGUAGE_VARIANTS {
-            let expected = variants
-                .iter()
-                .find(|(_, _, is_default)| *is_default)
-                .map(|(key, _, _)| *key)
-                .unwrap_or_else(|| panic!("language {:?} has no default variant", lang));
-            assert_eq!(
-                defaults.get(lang),
-                Some(&expected.to_string()),
-                "default_language_variants mismatch for {:?}",
-                lang
-            );
-        }
-        assert_eq!(defaults.len(), SUPPORTED_LANGUAGE_VARIANTS.len());
+    fn output_language_conventions_round_trip() {
+        let prefs = UserPreferences {
+            output_language_variants: HashMap::from([
+                ("en".to_string(), "en-AU".to_string()),
+                ("zh".to_string(), "zh-Hant-HK".to_string()),
+            ]),
+            ..Default::default()
+        };
+
+        let restored: UserPreferences =
+            serde_json::from_str(&serde_json::to_string(&prefs).unwrap()).unwrap();
+
+        assert_eq!(
+            restored.output_language_variants,
+            prefs.output_language_variants
+        );
     }
 
     #[test]
-    fn missing_language_variants_pref_defaults_to_full_set() {
+    fn legacy_dual_chinese_selection_migrates_to_auto_script() {
+        let prefs: UserPreferences = serde_json::from_str(
+            r#"{
+                "workingLanguages": ["简体中文", "繁体中文"],
+                "languageVariants": {
+                    "简体中文": "zh-Hans-CN",
+                    "繁体中文": "zh-Hant-HK"
+                }
+            }"#,
+        )
+        .unwrap();
+
+        assert!(prefs.output_language_variants.get("zh").is_none());
+    }
+
+    #[test]
+    fn legacy_traditional_chinese_selection_preserves_regional_variant() {
+        let prefs: UserPreferences = serde_json::from_str(
+            r#"{
+                "workingLanguages": ["繁体中文"],
+                "languageVariants": {"繁体中文": "zh-Hant-HK"}
+            }"#,
+        )
+        .unwrap();
+
+        assert_eq!(
+            prefs.output_language_variants.get("zh").map(String::as_str),
+            Some("zh-Hant-HK")
+        );
+    }
+
+    #[test]
+    fn preferences_without_new_or_legacy_fields_preserve_legacy_defaults() {
         let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
-        assert_eq!(prefs.language_variants.len(), 6);
-        assert_eq!(prefs.language_variants.get("English").unwrap(), "en-US");
-    }
 
-    #[test]
-    fn language_variants_round_trips_through_wire() {
-        let prefs = UserPreferences::default();
-        let json = serde_json::to_string(&prefs).unwrap();
-        let restored: UserPreferences = serde_json::from_str(&json).unwrap();
-        assert_eq!(prefs.language_variants, restored.language_variants);
-    }
-
-    #[test]
-    fn empty_language_variants_object_is_filled_with_defaults_on_from_wire() {
-        // When frontend sends {"languageVariants": {}} (field present but empty),
-        // serde default is NOT triggered. The from(wire) conversion must fill
-        // the full default set to prevent silent variant feature disablement.
-        let prefs: UserPreferences = serde_json::from_str(r#"{"languageVariants": {}}"#).unwrap();
-        assert_eq!(prefs.language_variants.len(), 6);
-        assert_eq!(prefs.language_variants.get("English").unwrap(), "en-US");
         assert_eq!(
-            prefs.language_variants.get("简体中文").unwrap(),
-            "zh-Hans-CN"
+            prefs.output_language_variants,
+            HashMap::from([
+                ("en".to_string(), "en-US".to_string()),
+                ("zh".to_string(), "zh-Hans-CN".to_string()),
+            ])
         );
-        assert_eq!(
-            prefs.language_variants.get("繁体中文").unwrap(),
-            "zh-Hant-TW"
-        );
-        assert_eq!(prefs.language_variants.get("Español").unwrap(), "es-ES");
-        assert_eq!(prefs.language_variants.get("Français").unwrap(), "fr-FR");
-        assert_eq!(prefs.language_variants.get("Português").unwrap(), "pt-PT");
     }
 
     #[test]
-    fn from_wire_merges_partial_language_variants_with_defaults() {
-        // Partial overrides are preserved, and any missing languages are filled
-        // with defaults so that every supported working language has a variant.
+    fn legacy_languages_without_output_variants_migrate_to_auto() {
         let prefs: UserPreferences =
-            serde_json::from_str(r#"{"languageVariants": {"English": "en-GB"}}"#).unwrap();
-        assert_eq!(prefs.language_variants.len(), 6);
-        assert_eq!(prefs.language_variants.get("English").unwrap(), "en-GB");
-        assert_eq!(
-            prefs.language_variants.get("简体中文").unwrap(),
-            "zh-Hans-CN"
-        );
-        assert_eq!(prefs.language_variants.get("Español").unwrap(), "es-ES");
+            serde_json::from_str(r#"{"workingLanguages": ["日本語"]}"#).unwrap();
+
+        assert!(prefs.output_language_variants.is_empty());
     }
 
     #[test]
-    fn missing_working_languages_pref_defaults_to_english_and_simplified_chinese() {
-        let prefs: UserPreferences = serde_json::from_str("{}").unwrap();
+    fn preferences_serialize_only_the_new_output_language_field() {
+        let value = serde_json::to_value(UserPreferences::default()).unwrap();
 
-        assert_eq!(
-            prefs.working_languages,
-            vec!["English".to_string(), "简体中文".to_string()]
-        );
+        assert_eq!(value["outputLanguageVariants"], serde_json::json!({}));
+        assert!(value.get("workingLanguages").is_none());
+        assert!(value.get("languageVariants").is_none());
     }
 
     #[test]

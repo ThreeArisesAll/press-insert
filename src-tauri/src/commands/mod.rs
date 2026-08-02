@@ -917,23 +917,17 @@ mod tests {
     #[test]
     fn get_supported_language_variants_returns_expected_structure() {
         let variants = super::get_supported_language_variants();
-        assert_eq!(variants.languages.len(), 6);
+        assert_eq!(variants.languages.len(), 5);
 
         let names: Vec<&str> = variants.languages.iter().map(|l| l.name.as_str()).collect();
         assert!(names.contains(&"English"));
-        assert!(names.contains(&"简体中文"));
-        assert!(names.contains(&"繁体中文"));
+        assert!(names.contains(&"中文"));
 
         for lang in &variants.languages {
+            assert!(!lang.key.is_empty());
             assert!(
                 !lang.variants.is_empty(),
                 "{:?} should have variants",
-                lang.name
-            );
-            let defaults = lang.variants.iter().filter(|v| v.is_default).count();
-            assert_eq!(
-                defaults, 1,
-                "{:?} should have exactly one default",
                 lang.name
             );
             for variant in &lang.variants {

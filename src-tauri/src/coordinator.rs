@@ -593,16 +593,14 @@ impl Coordinator {
         let single_turn = crate::polish::assemble_polish_system_prompt(
             &style_pack.prompt,
             &hotwords,
-            &prefs.working_languages,
-            &prefs.language_variants,
+            &prefs.output_language_variants,
             None,
             false,
         );
         let multi_turn = crate::polish::assemble_polish_system_prompt(
             &style_pack.prompt,
             &hotwords,
-            &prefs.working_languages,
-            &prefs.language_variants,
+            &prefs.output_language_variants,
             None,
             true,
         );
@@ -621,7 +619,6 @@ impl Coordinator {
             single_turn_prompt_chars: single_turn.effective_system_prompt.chars().count(),
             multi_turn_prompt: multi_turn.effective_system_prompt.clone(),
             multi_turn_prompt_chars: multi_turn.effective_system_prompt.chars().count(),
-            working_languages: prefs.working_languages,
             hotwords,
             context_window_minutes: prefs.polish_context_window_minutes,
             includes_context_premise: single_turn.includes_context_premise,

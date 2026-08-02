@@ -91,8 +91,7 @@ impl GeminiProvider {
         mode: PolishMode,
         hotwords: &[String],
         style_system_prompt: &str,
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
     ) -> Result<String, LLMError> {
@@ -101,8 +100,7 @@ impl GeminiProvider {
             mode,
             hotwords,
             style_system_prompt,
-            working_languages,
-            language_variants,
+            output_language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -133,8 +131,7 @@ impl GeminiProvider {
         mode: PolishMode,
         hotwords: &[String],
         style_system_prompt: &str,
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
         on_delta: F,
@@ -149,8 +146,7 @@ impl GeminiProvider {
             mode,
             hotwords,
             style_system_prompt,
-            working_languages,
-            language_variants,
+            output_language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -175,11 +171,10 @@ impl GeminiProvider {
         &self,
         raw_text: &str,
         target_language: &str,
-        working_languages: &[String],
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
         let (system_prompt, user_prompt) =
-            compose_translate_prompts(raw_text, target_language, working_languages, front_app);
+            compose_translate_prompts(raw_text, target_language, front_app);
 
         let contents = vec![user_content(&user_prompt)];
         let body = self.build_generate_body(&system_prompt, contents);
@@ -202,8 +197,7 @@ impl GeminiProvider {
     pub async fn answer_chat_streaming<F, C>(
         &self,
         messages: &[QaChatMessage],
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         on_delta: F,
         should_cancel: C,
@@ -212,8 +206,7 @@ impl GeminiProvider {
         F: Fn(&str) + Send + Sync,
         C: Fn() -> bool + Send + Sync,
     {
-        let system_prompt =
-            compose_qa_system_prompt(working_languages, language_variants, front_app);
+        let system_prompt = compose_qa_system_prompt(output_language_variants, front_app);
 
         let contents = qa_messages_to_contents(messages);
         let body = self.build_generate_body(&system_prompt, contents);

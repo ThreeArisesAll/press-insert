@@ -4,12 +4,11 @@ import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Select, type SelectOption } from "../../ui/Select";
 import { STYLES } from "../constants";
-import type { SupportedVariants } from "../../../../lib/types";
+import { setOutputLanguageVariant, type SupportedVariants } from "../../../../lib/types";
 
 /**
- * Per-language variant dropdown. Only shown for languages with >1 variant.
- * Hidden entirely if none qualify. Defaults are merged by the backend
- * (`#[serde(default = "default_language_variants")]`).
+ * Optional output conventions by language family. Auto leaves the family
+ * absent from preferences so the model preserves the current input's variant.
  */
 export function LanguageVariants() {
   const { t } = useTranslation();
@@ -26,10 +25,10 @@ export function LanguageVariants() {
 
   if (visibleLanguages.length === 0) return null;
 
-  const handleChange = (languageName: string, variantKey: string) => {
+  const handleChange = (languageFamily: string, variantKey: string) => {
     void updatePrefs((current) => ({
       ...current,
-      languageVariants: { ...current.languageVariants, [languageName]: variantKey },
+      outputLanguageVariants: setOutputLanguageVariant(current.outputLanguageVariants, languageFamily, variantKey),
     }));
   };
 
@@ -39,12 +38,15 @@ export function LanguageVariants() {
       <p className="mt-1 text-xs text-foreground-variant">{t("settings.languageVariants.desc")}</p>
       <div className="mt-2 space-y-2">
         {visibleLanguages.map((lang) => (
-          <div key={lang.name} className="grid grid-cols-2 items-center gap-2">
+          <div key={lang.key} className="grid grid-cols-2 items-center gap-2">
             <span className="text-xs text-foreground-variant">{lang.name}</span>
             <Select
-              value={prefs?.languageVariants?.[lang.name] ?? ""}
-              options={lang.variants.map((v): SelectOption => ({ value: v.key, label: v.displayName }))}
-              onChange={(value) => handleChange(lang.name, value)}
+              value={prefs?.outputLanguageVariants?.[lang.key] ?? ""}
+              options={[
+                { value: "", label: t("settings.languageVariants.auto") },
+                ...lang.variants.map((v): SelectOption => ({ value: v.key, label: v.displayName })),
+              ]}
+              onChange={(value) => handleChange(lang.key, value)}
               ariaLabel={lang.name}
               triggerClassName="!rounded-sm w-full"
             />

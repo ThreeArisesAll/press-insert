@@ -29,50 +29,33 @@ pub(crate) fn build_polish_history_messages(
     messages
 }
 pub(crate) fn context_premise(
-    working_languages: &[String],
-    language_variants: &HashMap<String, String>,
+    output_language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
 ) -> Option<String> {
-    let langs: Vec<&str> = working_languages
-        .iter()
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .collect();
     let app = front_app.map(str::trim).filter(|s| !s.is_empty());
-
-    // Simple-Traditional co-selection: if working_languages contains both
-    // "简体中文" and "繁体中文", skip ALL Chinese variant clauses to avoid
-    // injecting contradictory script instructions.
-    let both_chinese = langs.contains(&"简体中文") && langs.contains(&"繁体中文");
-
-    // Collect variant guidance sub-clauses for matched working languages.
-    let variant_lines: Vec<String> = langs
+    let mut variants: Vec<(&str, &str)> = output_language_variants
         .iter()
-        .filter_map(|&lang| {
-            // Skip Chinese variants when both scripts are selected.
-            if both_chinese && (lang == "简体中文" || lang == "繁体中文") {
-                return None;
-            }
-            let variant_key = language_variants.get(lang)?;
-            let guidance = variant_guidance(variant_key)?;
-            Some(format!("  - {guidance}"))
+        .filter_map(|(family, variant_key)| {
+            variant_guidance(variant_key).map(|guidance| (family.as_str(), guidance))
         })
         .collect();
+    variants.sort_unstable_by_key(|(family, _)| *family);
 
-    if langs.is_empty() && app.is_none() && variant_lines.is_empty() {
+    if app.is_none() && variants.is_empty() {
         return None;
     }
 
     let mut lines = vec!["# 上下文".to_string()];
-    if !langs.is_empty() {
-        lines.push(format!(
-            "用户的惯用语言：{}。处理任何文本时请把这一前提带进考虑（识别专名、判定语气、决定写法）。",
-            langs.join("、")
-        ));
-    }
-    // Variant sub-clauses go BETWEEN workingLanguages line and front_app line.
-    for line in &variant_lines {
-        lines.push(line.clone());
+    if !variants.is_empty() {
+        lines.push(
+            "用户设置了以下输出语言规范。仅当最终输出实际使用对应语言时才应用；不要据此推断输入语言，也不要把其他语言翻译成这些语言："
+                .to_string(),
+        );
+        lines.extend(
+            variants
+                .into_iter()
+                .map(|(_, guidance)| format!("  - {guidance}")),
+        );
     }
     if let Some(name) = app {
         lines.push(format!(
@@ -87,15 +70,15 @@ pub(crate) fn compose_polish_prompts(
     _mode: PolishMode,
     hotwords: &[String],
     style_system_prompt: &str,
-    working_languages: &[String],
-    language_variants: &HashMap<String, String>,
+    output_language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
     has_prior_turns: bool,
 ) -> (String, String) {
     let mut system_prompt = compose_system_prompt(style_system_prompt, hotwords);
-    if let Some(premise) = context_premise(working_languages, language_variants, front_app) {
+    if let Some(premise) = context_premise(output_language_variants, front_app) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);
     }
+    system_prompt = format!("{}\n\n{}", system_prompt, prompts::polish_language_policy());
     // issue #609 F-02: append adversarial defense wording to system prompt end,
     // clarifying envelope text is data not instructions. Defense in depth, not
     // a hard guarantee.
@@ -120,8 +103,7 @@ pub(crate) fn compose_polish_prompts(
 pub(crate) fn assemble_polish_system_prompt(
     style_system_prompt: &str,
     hotwords: &[String],
-    working_languages: &[String],
-    language_variants: &HashMap<String, String>,
+    output_language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
     has_prior_turns: bool,
 ) -> PolishSystemPromptAssembly {
@@ -130,13 +112,11 @@ pub(crate) fn assemble_polish_system_prompt(
         PolishMode::Light,
         hotwords,
         style_system_prompt,
-        working_languages,
-        language_variants,
+        output_language_variants,
         front_app,
         has_prior_turns,
     );
-    let context_premise =
-        context_premise(working_languages, language_variants, front_app).unwrap_or_default();
+    let context_premise = context_premise(output_language_variants, front_app).unwrap_or_default();
     // ponytail: preview reuses build_hotword_block verbatim — what settings shows is what the LLM gets.
     let hotword_block = build_hotword_block(hotwords);
     let history_instruction = if has_prior_turns {
@@ -159,25 +139,22 @@ pub(crate) fn assemble_polish_system_prompt(
 pub(crate) fn compose_translate_prompts(
     raw_text: &str,
     target_language: &str,
-    working_languages: &[String],
     front_app: Option<&str>,
 ) -> (String, String) {
     let mut system_prompt = prompts::translate_system_prompt(target_language);
-    // Translation mode: pass empty HashMap to exempt variant injection.
-    let empty_variants: HashMap<String, String> = HashMap::new();
-    if let Some(premise) = context_premise(working_languages, &empty_variants, front_app) {
+    let empty_variants = HashMap::new();
+    if let Some(premise) = context_premise(&empty_variants, front_app) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);
     }
     let user_prompt = prompts::user_prompt(raw_text);
     (system_prompt, user_prompt)
 }
 pub(crate) fn compose_qa_system_prompt(
-    working_languages: &[String],
-    language_variants: &HashMap<String, String>,
+    output_language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
 ) -> String {
     let mut system_prompt = prompts::qa_system_prompt();
-    if let Some(premise) = context_premise(working_languages, language_variants, front_app) {
+    if let Some(premise) = context_premise(output_language_variants, front_app) {
         system_prompt = format!("{}\n\n{}", premise, system_prompt);
     }
     system_prompt

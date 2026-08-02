@@ -50,8 +50,7 @@ impl ActiveLLMProvider {
         mode: PolishMode,
         hotwords: &[String],
         style_system_prompt: &str,
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
         on_delta: F,
@@ -69,8 +68,7 @@ impl ActiveLLMProvider {
                         mode,
                         hotwords,
                         style_system_prompt,
-                        working_languages,
-                        language_variants,
+                        output_language_variants,
                         front_app,
                         prior_turns,
                         on_delta,
@@ -85,8 +83,7 @@ impl ActiveLLMProvider {
                         mode,
                         hotwords,
                         style_system_prompt,
-                        working_languages,
-                        language_variants,
+                        output_language_variants,
                         front_app,
                         prior_turns,
                         on_delta,
@@ -103,8 +100,7 @@ impl ActiveLLMProvider {
         mode: PolishMode,
         hotwords: &[String],
         style_system_prompt: &str,
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
     ) -> Result<String, LLMError> {
@@ -116,8 +112,7 @@ impl ActiveLLMProvider {
                         mode,
                         hotwords,
                         style_system_prompt,
-                        working_languages,
-                        language_variants,
+                        output_language_variants,
                         front_app,
                         prior_turns,
                     )
@@ -130,8 +125,7 @@ impl ActiveLLMProvider {
                         mode,
                         hotwords,
                         style_system_prompt,
-                        working_languages,
-                        language_variants,
+                        output_language_variants,
                         front_app,
                         prior_turns,
                     )
@@ -144,18 +138,17 @@ impl ActiveLLMProvider {
         &self,
         raw_text: &str,
         target_language: &str,
-        working_languages: &[String],
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
         match self {
             Self::OpenAI(provider) => {
                 provider
-                    .translate_to(raw_text, target_language, working_languages, front_app)
+                    .translate_to(raw_text, target_language, front_app)
                     .await
             }
             Self::Codex(provider) => {
                 provider
-                    .translate_to(raw_text, target_language, working_languages, front_app)
+                    .translate_to(raw_text, target_language, front_app)
                     .await
             }
         }
@@ -164,8 +157,7 @@ impl ActiveLLMProvider {
     pub async fn answer_chat_streaming<F, C>(
         &self,
         messages: &[QaChatMessage],
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         on_delta: F,
         should_cancel: C,
@@ -179,8 +171,7 @@ impl ActiveLLMProvider {
                 provider
                     .answer_chat_streaming(
                         messages,
-                        working_languages,
-                        language_variants,
+                        output_language_variants,
                         front_app,
                         on_delta,
                         should_cancel,
@@ -191,8 +182,7 @@ impl ActiveLLMProvider {
                 provider
                     .answer_chat_streaming(
                         messages,
-                        working_languages,
-                        language_variants,
+                        output_language_variants,
                         front_app,
                         on_delta,
                         should_cancel,
@@ -224,8 +214,7 @@ impl OpenAICompatibleLLMProvider {
         mode: PolishMode,
         hotwords: &[String],
         style_system_prompt: &str,
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
     ) -> Result<String, LLMError> {
@@ -234,8 +223,7 @@ impl OpenAICompatibleLLMProvider {
             mode,
             hotwords,
             style_system_prompt,
-            working_languages,
-            language_variants,
+            output_language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -270,8 +258,7 @@ impl OpenAICompatibleLLMProvider {
         mode: PolishMode,
         hotwords: &[String],
         style_system_prompt: &str,
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
         on_delta: F,
@@ -286,8 +273,7 @@ impl OpenAICompatibleLLMProvider {
             mode,
             hotwords,
             style_system_prompt,
-            working_languages,
-            language_variants,
+            output_language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -312,8 +298,7 @@ impl OpenAICompatibleLLMProvider {
     pub async fn answer_chat_streaming<F, C>(
         &self,
         messages: &[QaChatMessage],
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         on_delta: F,
         should_cancel: C,
@@ -322,24 +307,22 @@ impl OpenAICompatibleLLMProvider {
         F: Fn(&str) + Send + Sync,
         C: Fn() -> bool + Send + Sync,
     {
-        let system_prompt =
-            compose_qa_system_prompt(working_languages, language_variants, front_app);
+        let system_prompt = compose_qa_system_prompt(output_language_variants, front_app);
         self.chat_completion_history_streaming(&system_prompt, messages, on_delta, should_cancel)
             .await
     }
 
     /// Translates transcription to `target_language` (native name selected by the
-    /// frontend from the built-in language list). `working_languages` and `front_app`
-    /// are injected as premise in the header. See issue #4 and #116.
+    /// frontend from the built-in language list). `front_app` is injected as premise
+    /// in the header. See issue #4 and #116.
     pub async fn translate_to(
         &self,
         raw_text: &str,
         target_language: &str,
-        working_languages: &[String],
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
         let (system_prompt, user_prompt) =
-            compose_translate_prompts(raw_text, target_language, working_languages, front_app);
+            compose_translate_prompts(raw_text, target_language, front_app);
         self.chat_completion(&system_prompt, &user_prompt).await
     }
 
@@ -551,8 +534,7 @@ impl CodexOAuthLLMProvider {
         mode: PolishMode,
         hotwords: &[String],
         style_system_prompt: &str,
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
     ) -> Result<String, LLMError> {
@@ -561,8 +543,7 @@ impl CodexOAuthLLMProvider {
             mode,
             hotwords,
             style_system_prompt,
-            working_languages,
-            language_variants,
+            output_language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -590,8 +571,7 @@ impl CodexOAuthLLMProvider {
         mode: PolishMode,
         hotwords: &[String],
         style_system_prompt: &str,
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         prior_turns: &[(String, String)],
         on_delta: F,
@@ -606,8 +586,7 @@ impl CodexOAuthLLMProvider {
             mode,
             hotwords,
             style_system_prompt,
-            working_languages,
-            language_variants,
+            output_language_variants,
             front_app,
             !prior_turns.is_empty(),
         );
@@ -626,11 +605,10 @@ impl CodexOAuthLLMProvider {
         &self,
         raw_text: &str,
         target_language: &str,
-        working_languages: &[String],
         front_app: Option<&str>,
     ) -> Result<String, LLMError> {
         let (system_prompt, user_prompt) =
-            compose_translate_prompts(raw_text, target_language, working_languages, front_app);
+            compose_translate_prompts(raw_text, target_language, front_app);
         let messages = vec![
             json!({ "role": "system", "content": system_prompt }),
             json!({ "role": "user", "content": user_prompt }),
@@ -641,8 +619,7 @@ impl CodexOAuthLLMProvider {
     pub async fn answer_chat_streaming<F, C>(
         &self,
         messages: &[QaChatMessage],
-        working_languages: &[String],
-        language_variants: &HashMap<String, String>,
+        output_language_variants: &HashMap<String, String>,
         front_app: Option<&str>,
         on_delta: F,
         should_cancel: C,
@@ -651,8 +628,7 @@ impl CodexOAuthLLMProvider {
         F: Fn(&str) + Send + Sync,
         C: Fn() -> bool + Send + Sync,
     {
-        let system_prompt =
-            compose_qa_system_prompt(working_languages, language_variants, front_app);
+        let system_prompt = compose_qa_system_prompt(output_language_variants, front_app);
         let mut request_messages = Vec::with_capacity(messages.len() + 1);
         request_messages.push(json!({ "role": "system", "content": system_prompt }));
         for message in messages {

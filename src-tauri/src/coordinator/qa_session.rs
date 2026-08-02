@@ -275,8 +275,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     emit_capsule(inner, CapsuleState::Polishing, 0.0, 0, None, None);
 
     let prefs = inner.stores.prefs.get();
-    let working_languages = prefs.working_languages.clone();
-    let language_variants = prefs.language_variants.clone();
+    let output_language_variants = prefs.output_language_variants.clone();
     let llm_thinking_enabled = prefs.llm_thinking_enabled;
     let (messages_for_llm, front_app) = {
         let st = inner.qa.qa_state.lock();
@@ -304,8 +303,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     let answer = match answer_chat_dispatch(
         &messages_for_llm,
-        &working_languages,
-        &language_variants,
+        &output_language_variants,
         llm_thinking_enabled,
         front_app.as_deref(),
         on_delta,

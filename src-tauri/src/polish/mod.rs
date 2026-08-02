@@ -226,7 +226,6 @@ mod tests {
                 PolishMode::Raw,
                 &[],
                 "",
-                &[],
                 &HashMap::new(),
                 None,
                 &[],
@@ -284,7 +283,6 @@ mod tests {
                 PolishMode::Raw,
                 &[],
                 "",
-                &[],
                 &HashMap::new(),
                 None,
                 &[],
@@ -337,7 +335,6 @@ mod tests {
         let output = provider
             .answer_chat_streaming(
                 &messages,
-                &[],
                 &HashMap::new(),
                 None,
                 |delta| deltas.lock().unwrap().push_str(delta),
@@ -380,7 +377,6 @@ mod tests {
                 PolishMode::Raw,
                 &[],
                 "",
-                &[],
                 &HashMap::new(),
                 None,
                 &[],
@@ -956,7 +952,6 @@ mod tests {
             PolishMode::Light,
             &[],
             &prompts::system_prompt(PolishMode::Light),
-            &[],
             &HashMap::new(),
             None,
             false,
@@ -1050,11 +1045,10 @@ mod tests {
     }
 
     #[test]
-    fn translate_prompt_swaps_to_en_dedicated_when_target_is_english() {
-        // English target: full switch to EN_TRANSLATE_SYSTEM_PROMPT, no longer includes generic base "# Task (Translation Output)" header.
+    fn english_translation_prompt_accepts_any_source_language() {
         let en = prompts::translate_system_prompt("English");
         assert!(
-            en.contains("# 任务（中文转写 → 英文翻译）"),
+            en.contains("# 任务（多语言转写 → 英文翻译）"),
             "English target 必须使用 EN 专用 prompt"
         );
         assert!(
@@ -1062,7 +1056,9 @@ mod tests {
             "English target 不应再带通用 base 标题"
         );
         assert!(en.contains("# 工作流程"));
-        assert!(en.contains("# 中→英术语规范化"));
+        assert!(en.contains("先判断本次转写主要使用的源语言"));
+        assert!(en.contains("仅当源文主要是中文时"));
+        assert!(en.contains("# 中文源文附加纠错"));
         assert!(en.contains("# 翻译要求"));
         assert!(en.contains("# 禁止"));
         assert!(en.contains("Secret Key"));
@@ -1074,14 +1070,14 @@ mod tests {
         let zh_tw = prompts::translate_system_prompt("繁体中文");
         assert!(zh_tw.contains("# 任务（翻译输出）"));
         assert!(
-            !zh_tw.contains("# 任务（中文转写 → 英文翻译）"),
+            !zh_tw.contains("# 任务（多语言转写 → 英文翻译）"),
             "非英文目标不应误用 EN 专用 prompt"
         );
 
         // Alias tolerance: 'American English' / 'English' / 'english' / 'British English' all route to EN-dedicated prompt.
         for alias in ["美式英文", "英文", "english", "British English"] {
             assert!(
-                prompts::translate_system_prompt(alias).contains("# 任务（中文转写 → 英文翻译）"),
+                prompts::translate_system_prompt(alias).contains("# 任务（多语言转写 → 英文翻译）"),
                 "alias '{alias}' should resolve to English target"
             );
         }
@@ -1192,16 +1188,7 @@ mod tests {
                 .with_auth_path(auth_path.clone()),
         );
         let output = provider
-            .polish(
-                "原文",
-                PolishMode::Raw,
-                &[],
-                "",
-                &[],
-                &HashMap::new(),
-                None,
-                &[],
-            )
+            .polish("原文", PolishMode::Raw, &[], "", &HashMap::new(), None, &[])
             .await
             .unwrap();
 
@@ -1250,16 +1237,7 @@ mod tests {
         ));
 
         let output = provider
-            .polish(
-                "原文",
-                PolishMode::Raw,
-                &[],
-                "",
-                &[],
-                &HashMap::new(),
-                None,
-                &[],
-            )
+            .polish("原文", PolishMode::Raw, &[], "", &HashMap::new(), None, &[])
             .await
             .unwrap();
         assert_eq!(output, "最终文本。");
@@ -1267,105 +1245,48 @@ mod tests {
         server.join().unwrap();
     }
 
-    // ── context_premise language variant injection tests ──
-
     #[test]
-    fn context_premise_injects_variant_guidance_for_matched_languages() {
-        let mut variants = HashMap::new();
-        variants.insert("English".to_string(), "en-US".to_string());
-        variants.insert("繁体中文".to_string(), "zh-Hant-TW".to_string());
-        let result = context_premise(
-            &["English".to_string(), "繁体中文".to_string()],
-            &variants,
-            Some("Google Chrome"),
-        )
-        .unwrap();
-        assert!(
-            result.contains("American English"),
-            "should contain English variant guidance"
-        );
-        assert!(
-            result.contains("台灣規範用字"),
-            "should contain Traditional Chinese variant guidance"
-        );
-    }
-
-    #[test]
-    fn context_premise_skips_variant_clause_for_non_variant_language() {
-        let variants = HashMap::new();
-        let result =
-            context_premise(&["日本語".to_string()], &variants, Some("Google Chrome")).unwrap();
-        assert!(
-            !result.contains("  - "),
-            "should not have variant sub-clauses for non-variant language"
-        );
-    }
-
-    #[test]
-    fn context_premise_empty_variants_produces_no_variant_clauses() {
-        let empty: HashMap<String, String> = HashMap::new();
-        let result =
-            context_premise(&["English".to_string()], &empty, Some("Google Chrome")).unwrap();
-        assert!(
-            !result.contains("  - "),
-            "empty variants (translate mode) should not produce variant clauses"
-        );
-    }
-
-    #[test]
-    fn context_premise_both_chinese_skips_chinese_variant_clauses() {
-        let mut variants = HashMap::new();
-        variants.insert("简体中文".to_string(), "zh-Hans-CN".to_string());
-        variants.insert("繁体中文".to_string(), "zh-Hant-TW".to_string());
-        variants.insert("English".to_string(), "en-US".to_string());
-        let result = context_premise(
-            &[
-                "简体中文".to_string(),
-                "繁体中文".to_string(),
-                "English".to_string(),
-            ],
-            &variants,
+    fn polish_prompt_detects_and_preserves_languages_from_the_current_transcript() {
+        let (system_prompt, _) = compose_polish_prompts(
+            "请 review src/main.rs",
+            PolishMode::Light,
+            &[],
+            "整理表达",
+            &HashMap::new(),
             None,
-        )
-        .unwrap();
-        // Chinese variant clauses must be skipped to avoid contradictory instructions
-        assert!(
-            !result.contains("简体字形"),
-            "should not inject Simplified Chinese guidance when both selected"
+            false,
         );
-        assert!(
-            !result.contains("繁體字"),
-            "should not inject Traditional Chinese guidance when both selected"
-        );
-        // Non-Chinese variants should still be injected
-        assert!(
-            result.contains("American English"),
-            "non-Chinese variant should still be injected"
-        );
+
+        assert!(system_prompt.contains("判断每个片段实际使用的语言"));
+        assert!(system_prompt.contains("任务明确要求翻译或语言转换"));
+        assert!(system_prompt.contains("混合语言输入要保留各语言片段"));
+        assert!(system_prompt.contains("输入很短或语言有歧义时"));
+        assert!(!system_prompt.contains("用户的惯用语言"));
     }
 
     #[test]
-    fn context_premise_variant_clauses_use_indented_dash_format_between_lang_and_app() {
-        let mut variants = HashMap::new();
-        variants.insert("English".to_string(), "en-US".to_string());
-        let result =
-            context_premise(&["English".to_string()], &variants, Some("Google Chrome")).unwrap();
-        // Variant clause should use "  - " (2 spaces + dash) format
-        assert!(
-            result.contains("\n  - "),
-            "variant clause should use indented dash format"
-        );
-        // Variant clause must be between workingLanguages line and front_app line
-        let lang_line_pos = result.find("用户的惯用语言").unwrap();
-        let variant_pos = result.find("  - ").unwrap();
-        let app_line_pos = result.find("当前前台应用").unwrap();
-        assert!(
-            lang_line_pos < variant_pos,
-            "variant clause should come after workingLanguages line"
-        );
-        assert!(
-            variant_pos < app_line_pos,
-            "variant clause should come before front_app line"
-        );
+    fn context_premise_applies_output_conventions_without_inferring_input_language() {
+        let output_variants = HashMap::from([
+            ("zh".to_string(), "zh-Hant-TW".to_string()),
+            ("en".to_string(), "en-GB".to_string()),
+        ]);
+
+        let result = context_premise(&output_variants, Some("Google Chrome")).unwrap();
+
+        assert!(result.contains("仅当最终输出实际使用对应语言时才应用"));
+        assert!(result.contains("British English"));
+        assert!(result.contains("台灣規範用字"));
+        assert!(!result.contains("用户的惯用语言"));
+        assert!(result.find("British English") < result.find("台灣規範用字"));
+    }
+
+    #[test]
+    fn qa_prompt_answers_in_the_latest_spoken_question_language() {
+        let system_prompt = compose_qa_system_prompt(&HashMap::new(), None);
+
+        assert!(system_prompt.contains("最新一轮语音问题实际使用的语言"));
+        assert!(system_prompt.contains("问题太短或语言不明确"));
+        assert!(system_prompt.contains("参考对话和选区的主要语言"));
+        assert!(!system_prompt.contains("用户的惯用语言"));
     }
 }

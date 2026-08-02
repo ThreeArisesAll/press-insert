@@ -42,8 +42,7 @@ pub(crate) async fn run_streaming_polish(
     mode: PolishMode,
     hotwords: &[String],
     style_system_prompt: &str,
-    working_languages: &[String],
-    language_variants: &HashMap<String, String>,
+    output_language_variants: &HashMap<String, String>,
     llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
@@ -60,8 +59,7 @@ pub(crate) async fn run_streaming_polish(
                 mode,
                 hotwords,
                 style_system_prompt,
-                working_languages,
-                language_variants,
+                output_language_variants,
                 llm_thinking_enabled,
                 front_app,
                 prior_turns,
@@ -114,8 +112,7 @@ pub(crate) async fn run_streaming_polish(
         mode,
         hotwords,
         style_system_prompt,
-        working_languages,
-        language_variants,
+        output_language_variants,
         llm_thinking_enabled,
         front_app,
         prior_turns,
@@ -446,6 +443,36 @@ mod tests {
         );
 
         assert_eq!(result, "繁体");
+    }
+
+    #[test]
+    fn raw_output_on_auto_preserves_the_detected_chinese_script() {
+        let result = finalize_polished_text(
+            "繁體".into(),
+            false,
+            PolishMode::Raw,
+            &None,
+            None,
+            &[],
+            false,
+        );
+
+        assert_eq!(result, "繁體");
+    }
+
+    #[test]
+    fn successful_translation_is_not_rewritten_by_output_script_conventions() {
+        let result = finalize_polished_text(
+            "繁體".into(),
+            true,
+            PolishMode::Raw,
+            &None,
+            Some("zh-Hans-CN"),
+            &[],
+            false,
+        );
+
+        assert_eq!(result, "繁體");
     }
 
     #[test]

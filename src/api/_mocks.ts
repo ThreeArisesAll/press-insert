@@ -54,10 +54,9 @@ export let mockSettings: UserPreferences = {
   llmThinkingEnabled: false,
   pasteShortcut: "ctrlV",
   allowNonTsfInsertionFallback: true,
-  workingLanguages: ["English", "简体中文"],
   translationTargetLanguage: "English",
   qaHotkey: defaultQaShortcut(),
-  languageVariants: {},
+  outputLanguageVariants: {},
   qaSaveHistory: false,
   customComboHotkey: null,
   translationHotkey: { primary: "Shift", modifiers: [] },
@@ -126,7 +125,7 @@ Token、Secret Key、Access Token、API、App ID、Claude、Gemini、Cappuccino�
 输出可直接发送的正式文本。`,
 };
 
-mockSettings = { ...mockSettings, styleSystemPrompts: mockFullStylePrompts, workingLanguages: ["简体中文"] };
+mockSettings = { ...mockSettings, styleSystemPrompts: mockFullStylePrompts };
 
 export const mockDefaultStyleSystemPrompts: StyleSystemPrompts = { ...mockSettings.styleSystemPrompts };
 
@@ -260,9 +259,14 @@ export function cloneMockStylePacks(): StylePack[] {
 
 export function composeMockStylePackRuntimeDiagnostics(stylePack: StylePack): StylePackRuntimeDiagnostics {
   const trimmedPrompt = stylePack.prompt.trimEnd();
+  const outputConventions = Object.values(mockSettings.outputLanguageVariants);
   const contextPremise =
-    mockSettings.workingLanguages.length ?
-      ["# Context", `Preferred languages: ${mockSettings.workingLanguages.join(", ")}`].join("\n")
+    outputConventions.length > 0 ?
+      [
+        "# Context",
+        "Output language conventions (apply only when the output uses that language):",
+        ...outputConventions.map((variant) => `- ${variant}`),
+      ].join("\n")
     : "";
   const hotwordLines = [`GitHub`, `PressInsert`];
   const hotwordBlock =
@@ -291,7 +295,6 @@ export function composeMockStylePackRuntimeDiagnostics(stylePack: StylePack): St
     singleTurnPromptChars: singleTurnPrompt.length,
     multiTurnPrompt,
     multiTurnPromptChars: multiTurnPrompt.length,
-    workingLanguages: [...mockSettings.workingLanguages],
     hotwords: [...hotwordLines],
     contextWindowMinutes: mockSettings.polishContextWindowMinutes,
     includesContextPremise: Boolean(contextPremise),

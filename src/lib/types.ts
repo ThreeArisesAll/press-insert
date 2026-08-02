@@ -174,7 +174,6 @@ export interface StylePackRuntimeDiagnostics {
   singleTurnPromptChars: number;
   multiTurnPrompt: string;
   multiTurnPromptChars: number;
-  workingLanguages: string[];
   hotwords: string[];
   contextWindowMinutes: number;
   includesContextPremise: boolean;
@@ -200,9 +199,8 @@ export interface UserPreferences {
   llmThinkingEnabled: boolean;
   pasteShortcut: PasteShortcut;
   allowNonTsfInsertionFallback: boolean;
-  workingLanguages: string[];
   translationTargetLanguage: string;
-  languageVariants: Record<string, string>;
+  outputLanguageVariants: Record<string, string>;
   qaHotkey: QaHotkeyBinding;
   qaSaveHistory: boolean;
   customComboHotkey: ComboBinding | null;
@@ -259,10 +257,10 @@ export const SUPPORTED_LANGUAGES: readonly string[] = [
 export interface VariantOption {
   key: string;
   displayName: string;
-  isDefault: boolean;
 }
 
 export interface VariantLanguage {
+  key: string;
   name: string;
   variants: VariantOption[];
 }
@@ -271,15 +269,18 @@ export interface SupportedVariants {
   languages: VariantLanguage[];
 }
 
-export function deriveDefaultLanguageVariants(sv: SupportedVariants): Record<string, string> {
-  const result: Record<string, string> = {};
-  for (const lang of sv.languages) {
-    const defaultVariant = lang.variants.find((v) => v.isDefault);
-    if (defaultVariant) {
-      result[lang.name] = defaultVariant.key;
-    }
+export function setOutputLanguageVariant(
+  current: Record<string, string>,
+  languageFamily: string,
+  variantKey: string,
+): Record<string, string> {
+  const next = { ...current };
+  if (variantKey) {
+    next[languageFamily] = variantKey;
+  } else {
+    delete next[languageFamily];
   }
-  return result;
+  return next;
 }
 
 export type CapsuleState = "idle" | "recording" | "transcribing" | "polishing" | "done" | "cancelled" | "error";

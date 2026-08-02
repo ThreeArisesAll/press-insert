@@ -322,7 +322,7 @@ export const zhCN = {
       runtimeTitle: "PressInsert 运行时附加指令",
       runtimeDesc: "只读的运行时辅助项。",
       runtimeContextTitle: "上下文前提",
-      runtimeContextDesc: "来自语言与应用上下文",
+      runtimeContextDesc: "来自输出语言规范与应用上下文",
       runtimeContextEmpty: "当前不会附加",
       runtimeHotwordTitle: "热词提示段",
       runtimeHotwordDesc: "来自已启用热词",
@@ -347,7 +347,6 @@ export const zhCN = {
     },
   },
   translation: {
-    working: { title: "惯用语言", desc: "勾选日常使用的语言，影响润色与翻译效果。" },
     target: {
       title: "目标语言",
       desc: "录音时按 {{shortcut}} 触发翻译。选「不启用」则 {{shortcut}} 无效。",
@@ -689,8 +688,9 @@ export const zhCN = {
       restartHint: "部分原生菜单（系统托盘等）可能需要重启 App 才会切换。",
     },
     languageVariants: {
-      title: "语言变体",
-      desc: "为你在听写中使用的每种语言选择首选变体（例如美式或英式英语），以获得最佳体验。",
+      title: "输出语言规范",
+      desc: "默认“自动”会保留每次听写识别到的语言与地区写法。仅在你希望始终使用特定拼写或中文简繁时设置。",
+      auto: "自动（保留输入）",
     },
   },
   modal: {

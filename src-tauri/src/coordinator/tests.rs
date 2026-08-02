@@ -840,7 +840,7 @@ fn stale_startup_cleanup_keeps_newer_asr_resource() {
     assert!(coordinator.inner.session.asr.lock().is_none());
 }
 
-// ── apply_chinese_script_variant + chinese_variant_key_for_opencc tests ──
+// ── apply_chinese_script_variant tests ──
 
 #[test]
 fn apply_chinese_script_variant_converts_traditional_to_simplified() {
@@ -864,48 +864,6 @@ fn apply_chinese_script_variant_noop_for_none() {
 fn apply_chinese_script_variant_noop_for_non_chinese_variant() {
     let result = apply_chinese_script_variant("hello", Some("en-US"));
     assert_eq!(result, "hello");
-}
-
-#[test]
-fn chinese_variant_key_for_opencc_returns_none_when_both_chinese_selected() {
-    let mut variants = std::collections::HashMap::new();
-    variants.insert("简体中文".to_string(), "zh-Hans-CN".to_string());
-    variants.insert("繁体中文".to_string(), "zh-Hant-TW".to_string());
-    let working = vec!["简体中文".to_string(), "繁体中文".to_string()];
-    assert_eq!(
-        chinese_variant_key_for_opencc(&working, &variants),
-        None,
-        "both Chinese selected → OpenCC must be no-op"
-    );
-}
-
-#[test]
-fn chinese_variant_key_for_opencc_returns_simplified_key_when_only_simplified() {
-    let mut variants = std::collections::HashMap::new();
-    variants.insert("简体中文".to_string(), "zh-Hans-CN".to_string());
-    let working = vec!["简体中文".to_string()];
-    assert_eq!(
-        chinese_variant_key_for_opencc(&working, &variants),
-        Some("zh-Hans-CN".to_string())
-    );
-}
-
-#[test]
-fn chinese_variant_key_for_opencc_returns_traditional_key_when_only_traditional() {
-    let mut variants = std::collections::HashMap::new();
-    variants.insert("繁体中文".to_string(), "zh-Hant-TW".to_string());
-    let working = vec!["繁体中文".to_string()];
-    assert_eq!(
-        chinese_variant_key_for_opencc(&working, &variants),
-        Some("zh-Hant-TW".to_string())
-    );
-}
-
-#[test]
-fn chinese_variant_key_for_opencc_returns_none_when_no_chinese() {
-    let variants = std::collections::HashMap::new();
-    let working = vec!["English".to_string()];
-    assert_eq!(chinese_variant_key_for_opencc(&working, &variants), None);
 }
 
 #[test]

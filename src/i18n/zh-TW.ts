@@ -327,7 +327,7 @@ export const zhTW: typeof zhCN = {
       runtimeTitle: "PressInsert 執行時附加指令",
       runtimeDesc: "只讀的執行時輔助項。",
       runtimeContextTitle: "上下文前提",
-      runtimeContextDesc: "來自語言與應用上下文",
+      runtimeContextDesc: "來自輸出語言規範與應用上下文",
       runtimeContextEmpty: "目前不會附加",
       runtimeHotwordTitle: "熱詞提示段",
       runtimeHotwordDesc: "來自已啟用熱詞",
@@ -352,7 +352,6 @@ export const zhTW: typeof zhCN = {
     },
   },
   translation: {
-    working: { title: "慣用語言", desc: "勾選日常使用的語言，影響潤色與翻譯效果。" },
     target: {
       title: "翻譯目標語言",
       desc: "錄音時按 {{shortcut}} 觸發翻譯。選「不啟用」則 {{shortcut}} 無效。",
@@ -694,8 +693,9 @@ export const zhTW: typeof zhCN = {
       restartHint: "部分原生菜單（系統托盤等）可能需要重啓 App 纔會切換。",
     },
     languageVariants: {
-      title: "語言變體",
-      desc: "為你在聽寫中使用的每種語言選擇首選變體（例如美式或英式英語），以獲得最佳體驗。",
+      title: "輸出語言規範",
+      desc: "預設「自動」會保留每次聽寫辨識出的語言與地區寫法。只有希望固定使用特定拼寫或中文簡繁時才需要設定。",
+      auto: "自動（保留輸入）",
     },
   },
   modal: {

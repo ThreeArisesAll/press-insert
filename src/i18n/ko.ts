@@ -334,7 +334,7 @@ export const ko: typeof zhCN = {
       runtimeTitle: "PressInsert 런타임 추가 지시",
       runtimeDesc: "읽기 전용 런타임 보조.",
       runtimeContextTitle: "컨텍스트 전제",
-      runtimeContextDesc: "언어·앱 컨텍스트에서",
+      runtimeContextDesc: "출력 언어 규칙과 앱 컨텍스트에서",
       runtimeContextEmpty: "현재 미리보기에는 추가되지 않습니다.",
       runtimeHotwordTitle: "핫워드 블록",
       runtimeHotwordDesc: "활성화된 핫워드에서",
@@ -359,7 +359,6 @@ export const ko: typeof zhCN = {
     },
   },
   translation: {
-    working: { title: "선호 언어", desc: "일상적으로 사용하는 언어를 선택하여 정리와 번역에 반영." },
     target: {
       title: "번역 대상 언어",
       desc: '녹음 중 {{shortcut}} 로 번역 실행. "비활성화" 시 {{shortcut}} 무효.',
@@ -713,8 +712,9 @@ export const ko: typeof zhCN = {
       restartHint: "일부 네이티브 메뉴(트레이 등)는 앱 재시작 후 반영될 수 있습니다.",
     },
     languageVariants: {
-      title: "언어 변형",
-      desc: "받아쓰기에 사용하는 각 언어의 선호 변형(예: 미국 영어 또는 영국 영어)을 선택하여 최상의 경험을 얻으세요.",
+      title: "출력 언어 규칙",
+      desc: "자동은 각 받아쓰기에서 감지한 언어와 지역 표기를 유지합니다. 특정 철자나 중국어 문자 체계를 항상 사용할 때만 지정하세요.",
+      auto: "자동(입력 유지)",
     },
   },
   modal: {

@@ -57,7 +57,6 @@ pub struct StylePackRuntimeDiagnostics {
     pub single_turn_prompt_chars: usize,
     pub multi_turn_prompt: String,
     pub multi_turn_prompt_chars: usize,
-    pub working_languages: Vec<String>,
     pub hotwords: Vec<String>,
     pub context_window_minutes: u32,
     pub includes_context_premise: bool,

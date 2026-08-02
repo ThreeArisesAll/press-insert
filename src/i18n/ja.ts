@@ -334,7 +334,7 @@ export const ja: typeof zhCN = {
       runtimeTitle: "PressInsert 実行時付加指令",
       runtimeDesc: "読み取り専用の実行時ヘルパー。",
       runtimeContextTitle: "コンテキスト前提",
-      runtimeContextDesc: "言語とアプリのコンテキストから",
+      runtimeContextDesc: "出力言語の表記規則とアプリのコンテキストから",
       runtimeContextEmpty: "現在のプレビューでは付加されません。",
       runtimeHotwordTitle: "ホットワードブロック",
       runtimeHotwordDesc: "有効なホットワードから",
@@ -359,7 +359,6 @@ export const ja: typeof zhCN = {
     },
   },
   translation: {
-    working: { title: "慣用言語", desc: "日常使用する言語を選択し、整文と翻訳に反映。" },
     target: {
       title: "翻訳ターゲット言語",
       desc: "録音中に {{shortcut}} で翻訳を起動。「無効」で {{shortcut}} 無効化。",
@@ -443,8 +442,9 @@ export const ja: typeof zhCN = {
       restartHint: "一部のネイティブメニュー（トレイ等）は再起動後に反映されます。",
     },
     languageVariants: {
-      title: "言語バリアント",
-      desc: "ディクテーションで使用する各言語の優先バリアント（例：アメリカ英語またはイギリス英語）を選択して、最適な体験を得られます。",
+      title: "出力言語の表記規則",
+      desc: "「自動」では、各ディクテーションで検出した言語と地域表記を維持します。特定の綴りや中国語の字体を常に使う場合のみ指定してください。",
+      auto: "自動（入力を維持）",
     },
     aiEngine: "AI エンジン",
     addProvider: "プロバイダーを追加",

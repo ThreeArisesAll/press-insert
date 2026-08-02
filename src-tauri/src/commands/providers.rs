@@ -126,7 +126,6 @@ async fn run_validation_polish(provider: &ActiveLLMProvider) -> Result<(), Strin
             PolishMode::Raw,
             &[],
             "",
-            &[],
             &std::collections::HashMap::new(),
             None,
             &[],

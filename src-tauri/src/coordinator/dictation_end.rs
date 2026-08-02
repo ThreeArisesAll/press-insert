@@ -167,8 +167,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     };
     let mode = pack.base_mode;
     let hotword_strs = enabled_phrases(inner);
-    let working_languages = prefs.working_languages.clone();
-    let language_variants = prefs.language_variants.clone();
+    let output_language_variants = prefs.output_language_variants.clone();
     let llm_thinking_enabled = prefs.llm_thinking_enabled;
     let style_system_prompt = pack.prompt.clone();
     let raw_uses_llm = mode == PolishMode::Raw && super::raw_style_pack_uses_llm(&pack);
@@ -179,7 +178,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         .load(Ordering::SeqCst)
         && !translation_target.is_empty();
     log::info!(
-        "[style-pack] runtime dispatch session_id={} active_pack={} kind={:?} mode={:?} raw_chars={} prompt_chars={} raw_uses_llm={} translation_active={} hotwords={} working_languages={:?}",
+        "[style-pack] runtime dispatch session_id={} active_pack={} kind={:?} mode={:?} raw_chars={} prompt_chars={} raw_uses_llm={} translation_active={} hotwords={} output_language_variants={:?}",
         current_session_id,
         pack.id,
         pack.kind,
@@ -189,7 +188,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         raw_uses_llm,
         translation_active,
         hotword_strs.len(),
-        working_languages
+        output_language_variants
     );
     let polish_context_window_minutes = prefs.polish_context_window_minutes;
     let prior_turns: Vec<(String, String)> = if (translation_active
@@ -224,9 +223,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let mut polish_source: Option<String> = None;
     let (polished, polish_error, already_streamed) = if translation_active {
         log::info!(
-            "[coord] translation mode → target=\u{300C}{}\u{300D} working={:?} front_app={:?}",
+            "[coord] translation mode → target=\u{300C}{}\u{300D} front_app={:?}",
             translation_target,
-            working_languages,
             front_app
         );
         let (p, src, e) = polish_and_translate_or_passthrough(
@@ -234,8 +232,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             &translation_target,
             mode,
             &hotword_strs,
-            &working_languages,
-            &language_variants,
             llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
@@ -250,8 +246,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             mode,
             &hotword_strs,
             &style_system_prompt,
-            &working_languages,
-            &language_variants,
+            &output_language_variants,
             llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
@@ -263,8 +258,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             mode,
             &hotword_strs,
             &style_system_prompt,
-            &working_languages,
-            &language_variants,
+            &output_language_variants,
             llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
@@ -278,7 +272,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         translation_active,
         mode,
         &polish_error,
-        super::chinese_variant_key_for_opencc(&working_languages, &language_variants).as_deref(),
+        output_language_variants.get("zh").map(String::as_str),
         &correction_rules,
         already_streamed,
     );
