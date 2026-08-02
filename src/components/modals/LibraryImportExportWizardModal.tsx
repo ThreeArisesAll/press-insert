@@ -331,10 +331,12 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     >
       {step === "select" && (
         <ModalSection>
-          <p className="bg-foreground/20 p-4 rounded-xl text-xs text-foreground perfect-flat">
-            {t("libraryImportExport.description")}
-          </p>
-          {!isDataTransferEnabled && <ModalAlert>{t("libraryImportExport.premiumGate")}</ModalAlert>}
+          <div className="overflow-hidden rounded-xl perfect-flat">
+            <p className="bg-foreground/20 p-4 text-xs text-foreground">{t("libraryImportExport.description")}</p>
+            {!isDataTransferEnabled && (
+              <ModalAlert className="!rounded-none">{t("libraryImportExport.premiumGate")}</ModalAlert>
+            )}
+          </div>
           <div className="grid grid-cols-1">
             <button
               type="button"
