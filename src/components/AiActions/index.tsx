@@ -86,7 +86,7 @@ export const AiActions = React.forwardRef<AiActionsHandle, AiActionsProps>(funct
       aria-expanded={isMenuOpen}
       aria-label={ariaLabel}
     >
-      <Icon name="sparkle" size={12} />
+      <Icon name="sparkle" size={14} />
     </button>
   );
 

@@ -98,13 +98,13 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 >
                   {content.is_starred ?
                     <StarFilled
-                      className={`w-3 h-3 transition-colors duration-200 ${
+                      className={`w-3.5 h-3.5 transition-colors duration-200 ${
                         isSelected ?
                           "text-background group-hover:text-foreground"
                         : "text-secondary/60 group-hover:text-primary"
                       }`.trim()}
                     />
-                  : <Star className="w-3 h-3" />}
+                  : <Star className="w-3.5 h-3.5" />}
                 </button>
               </Tooltip>
             </div>
@@ -128,7 +128,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                 }}
                 aria-label={t("contentItem.swapPosition")}
               >
-                <ArrowUpDown className="w-3 h-3" />
+                <ArrowUpDown className="w-3.5 h-3.5" />
               </button>
             </Tooltip>
 
@@ -143,7 +143,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   }}
                   aria-label={t("contentItem.edit")}
                 >
-                  <Edit className="w-3 h-3" />
+                  <Edit className="w-3.5 h-3.5" />
                 </button>
               </Tooltip>
 
@@ -157,7 +157,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   }}
                   aria-label={t("contentItem.duplicate")}
                 >
-                  <CopyIcon className="w-3 h-3" />
+                  <CopyIcon className="w-3.5 h-3.5" />
                 </button>
               </Tooltip>
 
@@ -171,7 +171,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
                   }}
                   aria-label={t("contentItem.delete")}
                 >
-                  <Trash className="w-3 h-3" />
+                  <Trash className="w-3.5 h-3.5" />
                 </button>
               </Tooltip>
 
