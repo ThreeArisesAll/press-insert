@@ -88,18 +88,6 @@ When in doubt, defer to `Simplicity First` above. A plan that violates it is a p
 
 ---
 
-## Agent Collaboration
-
-- Use `$sol-advisor:orchestration` to plan every task, and follow its preflight checks, five-part implementation specification, task-routing rules, primary-agent verification, and final-review requirements.
-- Delegate all implementation work according to task shape:
-  - Routine, mechanical, or clearly bounded work: `sol_advisor_luna_implementer`
-  - Complex, context-heavy, high-risk, or judgment-intensive work: `sol_advisor_terra_implementer`
-- Delegate all reviews to `sol_advisor_sol_reviewer`. Implementers must not review their own work, and the reviewer must not participate in implementation.
-- The primary agent owns requirement clarification, architecture and task decomposition, implementation-lane routing, inspection of the actual diff, rerunning verification commands, adjudicating reviewer feedback, and final acceptance.
-- Do not substitute built-in agents, similarly named agents, or other models for these roles. If a Skill preflight check, role-availability check, or runtime-routing verification fails, stop the affected workflow and report the reason clearly.
-
----
-
 ## Document Management
 
 - When adding new features, removing existing features, or making major changes to features, the README.md file must be updated synchronously
