@@ -163,17 +163,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
                 fullscreen ? "shrink-0 p-4 mb-0" : "mb-4"
               }`}
             >
-              <span className="grid grid-cols-2 gap-1.5" aria-hidden="true">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <span key={i} className="w-0.5 h-0.5 rounded-full bg-foreground-variant" />
-                ))}
-              </span>
               <span>{title}</span>
-              <span className="grid grid-cols-2 gap-1.5" aria-hidden="true">
-                {Array.from({ length: 6 }, (_, i) => (
-                  <span key={i} className="w-0.5 h-0.5 rounded-full bg-foreground-variant" />
-                ))}
-              </span>
             </Dialog.Title>
 
             {showCloseButton &&
