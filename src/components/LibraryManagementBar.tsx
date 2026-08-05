@@ -615,7 +615,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
               aria-label={t("nav.openSettings")}
               onClick={onOpenSettings}
               className="
-                text-xs font-semibold perfect-flat transition-colors duration-200
+                mt-1.5 text-xs font-semibold perfect-flat transition-colors duration-200
                 flex items-center justify-center text-foreground hover:text-primary
               "
             >
