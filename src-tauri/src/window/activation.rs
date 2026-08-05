@@ -4,37 +4,82 @@
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
 
-// ── macOS Activation Policy / Dock Visibility ──
+// ── macOS Activation Policy ──
+
+#[cfg(target_os = "macos")]
+const NS_ACTIVATION_POLICY_REGULAR: isize = 0;
+#[cfg(target_os = "macos")]
+const NS_ACTIVATION_POLICY_ACCESSORY: isize = 1;
 
 #[cfg(target_os = "macos")]
 fn activate_window_mode<R: Runtime>(app: &AppHandle<R>) {
-    let _ = app.set_activation_policy(tauri::ActivationPolicy::Regular);
-    let _ = app.set_dock_visibility(true);
+    // Keep the policy switch and icon restore in the same main-thread task.
+    // Returning from Accessory mode rebuilds the Dock item, which otherwise
+    // falls back to the generic executable icon during `tauri dev`.
+    let _ = app.run_on_main_thread(|| unsafe {
+        if let Some(ns_app) = shared_ns_app() {
+            activate_regular_ns_app(ns_app);
+        }
+    });
     let _ = app.show();
 }
-// `set_activation_policy` / `set_dock_visibility` are only available on macOS;
-// Windows has no equivalent API, so this is a no-op implementation.
+// AppKit activation policies are only available on macOS; Windows has no
+// equivalent API, so this is a no-op implementation.
 #[cfg(not(target_os = "macos"))]
 fn activate_window_mode<R: Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
 fn activate_menu_bar_mode<R: Runtime>(app: &AppHandle<R>) {
-    let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
-    let _ = app.set_dock_visibility(false);
+    let _ = app.run_on_main_thread(|| unsafe {
+        if let Some(ns_app) = shared_ns_app() {
+            set_ns_app_activation_policy(ns_app, NS_ACTIVATION_POLICY_ACCESSORY);
+        }
+    });
 }
 // See activate_window_mode comment.
 #[cfg(not(target_os = "macos"))]
 fn activate_menu_bar_mode<R: Runtime>(_app: &AppHandle<R>) {}
 
 #[cfg(target_os = "macos")]
+unsafe fn shared_ns_app() -> Option<*mut objc2::runtime::AnyObject> {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+
+    let cls = AnyClass::get("NSApplication")?;
+    let app: *mut AnyObject = msg_send![cls, sharedApplication];
+    (!app.is_null()).then_some(app)
+}
+
+#[cfg(target_os = "macos")]
+unsafe fn set_ns_app_activation_policy(ns_app: *mut objc2::runtime::AnyObject, policy: isize) {
+    use objc2::msg_send;
+    use objc2::runtime::Bool;
+
+    let _: Bool = msg_send![ns_app, setActivationPolicy: policy];
+}
+
+#[cfg(target_os = "macos")]
+unsafe fn activate_regular_ns_app(ns_app: *mut objc2::runtime::AnyObject) {
+    use objc2::msg_send;
+    use objc2::runtime::AnyObject;
+
+    let icon: *mut AnyObject = msg_send![ns_app, applicationIconImage];
+    if !icon.is_null() {
+        let _: *mut AnyObject = msg_send![icon, retain];
+    }
+    set_ns_app_activation_policy(ns_app, NS_ACTIVATION_POLICY_REGULAR);
+    if !icon.is_null() {
+        let _: () = msg_send![ns_app, setApplicationIconImage: icon];
+        let _: () = msg_send![icon, release];
+    }
+}
+
+#[cfg(target_os = "macos")]
 unsafe fn activate_ns_app() {
     use objc2::msg_send;
-    use objc2::runtime::{AnyClass, AnyObject, Bool};
-    let Some(cls) = AnyClass::get("NSApplication") else {
-        return;
-    };
-    let ns_app: *mut AnyObject = msg_send![cls, sharedApplication];
-    if !ns_app.is_null() {
+    use objc2::runtime::Bool;
+
+    if let Some(ns_app) = shared_ns_app() {
         let _: () = msg_send![ns_app, activateIgnoringOtherApps: Bool::YES];
     }
 }
