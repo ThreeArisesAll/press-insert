@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Icon, Folder, MapPin } from "../../../../components/Icon";
+import { Icon, ImportExport, MapPin } from "../../../../components/Icon";
 import { useModalStore } from "../../../../store";
 import { useLibraries } from "../../../../store/useLibraryStore";
 import { useContents } from "../../../../store/useContentDataStore";
@@ -69,7 +69,7 @@ export function LibraryContentOverview({ onOpenImportExportWizard }: LibraryCont
         onClick={onOpenImportExportWizard}
         className={`px-3 py-2 w-full inline-flex items-center justify-center gap-1.5 ${STYLES.actionButton} bg-background hover:bg-primary text-foreground border border-border/20 transition-colors duration-200 perfect-flat`}
       >
-        <Folder className="h-4 w-4" />
+        <ImportExport className="h-4 w-4" />
         {t("settings.importExport")}
       </button>
     </div>
