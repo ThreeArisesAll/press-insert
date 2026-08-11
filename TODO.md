@@ -4,7 +4,7 @@
 
 完成规则：仅在对应验收标准全部满足后，将条目改为 `- [x] ~~任务~~`。不得删除条目或提前标记；全部完成时，本文件不得保留任何未勾选任务。
 
-- [ ] **P0 — 修正 Rust CI 缓存的工作区边界**
+- [x] ~~**P0 — 修正 Rust CI 缓存的工作区边界**~~
   - 目标：让所有 Rust job 的缓存元数据命令在真实 Cargo 工作区 `src-tauri` 中执行
   - 上下文：成功运行 [31449446699](https://github.com/ThreeArisesAll/press-insert/actions/runs/31449446699) 的 Rust setup/post 步骤仍报告仓库根目录缺少 `Cargo.toml`；当前 Cargo workspace 实际位于 `src-tauri`
   - 边界：仅调整 `.github/workflows/ci.yml` 中既有 Rust toolchain/cache 配置；不得新增根 `Cargo.toml`、伪 Linux 桌面实现、放宽检查或关闭缓存
@@ -16,7 +16,7 @@
   - 边界：只更新必要的 `package.json`/`package-lock.json`；不得运行或接受宽泛的依赖升级、主版本升级、功能代码改动或无关格式化
   - 验收：`npm ci` 成功；`npm audit --json` 的 high 与 critical 均为 0；依赖树至少解析到 `postcss > 8.5.22`、`nanoid >= 3.3.17`（若实时公告要求更高则采用最低安全版本）；现有 Quality 检查全部成功
 
-- [ ] **P2 — 完成整体验证并取得远端终态证据**
+- [x] ~~**P2 — 完成整体验证并取得远端终态证据**~~
   - 目标：证明 P0/P1 未破坏真实桌面平台边界，并让远端五项必需检查全部终态成功
   - 上下文：基线提交 `60f8516daca43ece4db7d99966505d23d413ce72` 已恢复 Quality、Rust format / Clippy、Rust tests、macOS native、Windows native；本轮不得回退该结果
   - 边界：先展示精确 diff 与本地验证结果，再请求用户明确授权暂存、提交和推送；未经授权不得执行这些操作；不得改版本号、创建 PR、扩展平台支持或处理上游 runner/action 的非阻塞警告
