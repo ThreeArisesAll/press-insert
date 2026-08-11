@@ -424,7 +424,7 @@ export const en: typeof zhCN = {
     multiTokenSeparatorGroupTitle: "Separator Group Settings",
     multiTokenSeparatorLabel: "Separator Group",
     multiTokenSeparatorHint: "Inserted between text contents when inserting multiple items (1–24 characters).",
-    multiTokenSeparatorPlaceholder: "` ` when empty",
+    multiTokenSeparatorPlaceholder: "One space when empty",
     multiTokenSentenceEndLabel: "Sentence-End Group",
     multiTokenSentenceEndHint:
       "Appended to the end of the last text block when inserting multiple items (1–24 characters).",
