@@ -97,7 +97,6 @@ pub fn restore_decision(
 #[cfg(target_os = "windows")]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WindowsImeProfileError {
-    Unavailable(String),
     WindowsApi(String),
 }
 
@@ -105,7 +104,7 @@ pub enum WindowsImeProfileError {
 impl std::fmt::Display for WindowsImeProfileError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unavailable(message) | Self::WindowsApi(message) => write!(f, "{message}"),
+            Self::WindowsApi(message) => write!(f, "{message}"),
         }
     }
 }

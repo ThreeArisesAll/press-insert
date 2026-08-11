@@ -26,7 +26,9 @@ pub use qa::make_qa_window_draggable_macos;
 pub use qa::position_qa_window;
 #[cfg(target_os = "windows")]
 pub(crate) use qa::refocus_qa_window;
-pub(crate) use qa::{hide_qa_window, restore_main_window_key_if_active, show_qa_window};
+#[cfg(target_os = "macos")]
+pub(crate) use qa::restore_main_window_key_if_active;
+pub(crate) use qa::{hide_qa_window, show_qa_window};
 
 #[cfg(test)]
 mod tests {

@@ -30,7 +30,9 @@ pub use hotkey::{
     HotkeyMode, HotkeyStatus, HotkeyStatusState, HotkeyTrigger, ShortcutBinding,
     WindowsImeInstallState, WindowsImeStatus,
 };
-pub use insert::{InsertStatus, PasteShortcut};
+pub use insert::InsertStatus;
+#[cfg(target_os = "macos")]
+pub use insert::PasteShortcut;
 pub(crate) use polish::variant_guidance;
 pub use polish::{PolishMode, SupportedVariants};
 pub use runtime::{CapsulePayload, CapsuleState, CredentialsStatus, QaChatMessage};

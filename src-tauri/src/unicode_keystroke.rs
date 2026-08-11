@@ -79,10 +79,13 @@ fn partial_or_original(typed_chars: usize, source: TypeError) -> TypeError {
 
 #[derive(Debug, thiserror::Error)]
 pub enum TisError {
+    #[cfg(target_os = "macos")]
     #[error("dispatch to main thread failed: {0}")]
     MainThreadDispatch(String),
+    #[cfg(target_os = "macos")]
     #[error("TISCopyInputSourceForLanguage(\"en\") returned null — ABC source not installed?")]
     AbcSourceNotFound,
+    #[cfg(target_os = "macos")]
     #[error("TISSelectInputSource failed: OSStatus={0}")]
     SelectFailed(i32),
 }

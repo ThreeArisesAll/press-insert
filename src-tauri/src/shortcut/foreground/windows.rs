@@ -472,7 +472,7 @@ pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
+    use crate::insert_session::ForegroundWindowInfo;
 
     #[test]
     fn app_window_detected_by_matching_pid() {

@@ -11,8 +11,10 @@ use pi_lib::window::{
 use pi_lib::{
     ai_config, ai_engine, cli, clipboard, commands as pressinsert_commands, constants, coordinator,
     data_exchange, database, insert_session, license, media_protocol, observability, performance,
-    pi_trigger, screenshot, services, shortcut, storekit, template, trackpad_gesture, tray, window,
+    pi_trigger, screenshot, shortcut, template, trackpad_gesture, tray, window,
 };
+#[cfg(target_os = "macos")]
+use pi_lib::{services, storekit};
 
 use performance::{Checkpoint, PerformanceMonitor};
 use std::sync::atomic::Ordering;

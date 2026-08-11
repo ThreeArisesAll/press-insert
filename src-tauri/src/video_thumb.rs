@@ -9,9 +9,11 @@
 //! extractor, covering all containers the Shell knows about.
 
 use std::path::{Path, PathBuf};
+#[cfg(target_os = "macos")]
 use std::time::{Duration, Instant};
 
 /// Maximum wall-clock time to wait for `qlmanage` before killing it.
+#[cfg(target_os = "macos")]
 const QLMANAGE_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// Generate a first-frame JPEG thumbnail for a video file.

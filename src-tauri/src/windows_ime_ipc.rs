@@ -25,7 +25,6 @@ const ERROR_PIPE_BUSY: u32 = 231;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WindowsImeIpcError {
-    Unavailable(String),
     NoReadyClient,
     Timeout,
     Protocol(String),
@@ -35,9 +34,7 @@ pub enum WindowsImeIpcError {
 impl std::fmt::Display for WindowsImeIpcError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Unavailable(message) | Self::Protocol(message) | Self::Io(message) => {
-                write!(f, "{message}")
-            }
+            Self::Protocol(message) | Self::Io(message) => write!(f, "{message}"),
             Self::NoReadyClient => write!(f, "no PressInsert IME client is ready"),
             Self::Timeout => write!(f, "PressInsert IME IPC timed out"),
         }
@@ -116,55 +113,20 @@ pub struct ImeSubmitTarget {
     pub thread_id: u32,
 }
 
-#[derive(Clone)]
-pub struct WindowsImeIpcServer {
-    inner: std::sync::Arc<parking_lot::Mutex<WindowsImeIpcState>>,
-}
-
-#[derive(Debug, Default)]
-struct WindowsImeIpcState {
-    ready_client_id: Option<String>,
-}
+#[derive(Clone, Default)]
+pub struct WindowsImeIpcServer;
 
 impl WindowsImeIpcServer {
     pub fn new() -> Self {
-        Self {
-            inner: std::sync::Arc::new(parking_lot::Mutex::new(WindowsImeIpcState::default())),
-        }
-    }
-
-    pub fn mark_client_ready_for_test(&self, client_id: String) {
-        self.inner.lock().ready_client_id = Some(client_id);
-    }
-
-    pub fn has_ready_client(&self) -> bool {
-        self.inner.lock().ready_client_id.is_some()
+        Self
     }
 
     pub async fn submit_text(
         &self,
         request: ImeSubmitRequest,
     ) -> WindowsImeIpcResult<ImeSubmitStatus> {
-        #[cfg(target_os = "windows")]
-        {
-            let _ = self;
-            submit_text_to_platform(request).await
-        }
-
-        #[cfg(not(target_os = "windows"))]
-        {
-            let _ = self;
-            let _ = request;
-            Err(WindowsImeIpcError::Unavailable(
-                "PressInsert IME IPC is only available on Windows".to_string(),
-            ))
-        }
-    }
-}
-
-impl Default for WindowsImeIpcServer {
-    fn default() -> Self {
-        Self::new()
+        let _ = self;
+        submit_text_to_platform(request).await
     }
 }
 

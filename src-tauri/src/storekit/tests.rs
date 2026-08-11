@@ -5,6 +5,7 @@ mod tests {
     // FFI functions can't be unit tested without a real StoreKit environment.
     // These tests verify the Rust-side types and logic only.
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn test_product_info_serde() {
         let json =
@@ -15,6 +16,7 @@ mod tests {
         assert_eq!(info.price, "$9.99");
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn test_product_info_invalid_json() {
         let json = r#"{"id":"bad"}"#;
@@ -22,6 +24,7 @@ mod tests {
         assert!(result.is_err());
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn test_purchase_outcome_success() {
         let outcome = super::super::ffi::PurchaseOutcome {
@@ -32,6 +35,7 @@ mod tests {
         assert!(outcome.error.is_none());
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn test_purchase_outcome_failure() {
         let outcome = super::super::ffi::PurchaseOutcome {

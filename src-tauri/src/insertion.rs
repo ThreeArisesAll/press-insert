@@ -1,21 +1,13 @@
 //! Cross-platform cursor-position text insertion.
 //!
-//! Common steps: first write to clipboard (if simulation fails, user can manually paste) → simulate paste shortcut.
-//! - macOS: use CoreGraphics CGEvent to directly post Cmd+V.
-//! - Windows: use enigo to simulate `PasteShortcut`.
+//! - macOS: write to the clipboard, then use CoreGraphics to post Cmd+V.
+//! - Windows: prefer TSF, then paced Unicode SendInput, then clipboard-only fallback.
 
 // ponytail: was a zero-field struct TextInserter with methods that never read self — converted to free functions.
 
-use crate::types::{InsertStatus, PasteShortcut};
-
-/// Platform-specific insert: write clipboard + simulate paste.
-#[cfg(target_os = "windows")]
-pub fn insert(text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
-    if text.is_empty() {
-        return InsertStatus::CopiedFallback;
-    }
-    insert_via_clipboard(text, paste_shortcut)
-}
+use crate::types::InsertStatus;
+#[cfg(target_os = "macos")]
+use crate::types::PasteShortcut;
 
 #[cfg(target_os = "windows")]
 pub fn insert_via_unicode_keystrokes(text: &str) -> InsertStatus {
@@ -81,20 +73,6 @@ fn copy_to_clipboard(text: &str) -> bool {
     true
 }
 
-#[cfg(not(target_os = "macos"))]
-fn insert_via_clipboard(text: &str, paste_shortcut: PasteShortcut) -> InsertStatus {
-    if !copy_to_clipboard(text) {
-        return InsertStatus::Failed;
-    }
-
-    if let Err(err) = simulate_paste(paste_shortcut) {
-        log::warn!("[insertion] simulated paste failed: {}", err);
-        return InsertStatus::CopiedFallback;
-    }
-
-    InsertStatus::PasteSent
-}
-
 #[cfg(target_os = "macos")]
 fn simulate_paste() -> Result<(), String> {
     if !matches!(
@@ -110,55 +88,6 @@ fn simulate_paste() -> Result<(), String> {
         &[crate::macos_cg::KVK_COMMAND],
         crate::macos_cg::KCG_EVENT_FLAG_MASK_COMMAND,
     )
-}
-
-/// Splits `PasteShortcut` into `(modifiers, primary)`, order determines press/release order.
-#[cfg(not(target_os = "macos"))]
-fn paste_keys(shortcut: PasteShortcut) -> (Vec<enigo::Key>, enigo::Key) {
-    use enigo::Key;
-    match shortcut {
-        PasteShortcut::CtrlV => (vec![Key::Control], Key::Unicode('v')),
-        PasteShortcut::CtrlShiftV => (vec![Key::Control, Key::Shift], Key::Unicode('v')),
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn simulate_paste(shortcut: PasteShortcut) -> Result<(), String> {
-    use enigo::{Direction, Enigo, Keyboard, Settings};
-    let (modifiers, primary) = paste_keys(shortcut);
-    let mut enigo = Enigo::new(&Settings::default()).map_err(|e| e.to_string())?;
-
-    // Order: press modifier → click primary key → reverse release modifier.
-    // If any step fails, also reverse-release already-pressed modifiers to avoid stuck keys.
-    let mut pressed = 0usize;
-    let mut first_err: Option<String> = None;
-
-    for modifier in &modifiers {
-        if let Err(e) = enigo.key(*modifier, Direction::Press) {
-            first_err = Some(e.to_string());
-            break;
-        }
-        pressed += 1;
-    }
-
-    if first_err.is_none() {
-        if let Err(e) = enigo.key(primary, Direction::Click) {
-            first_err = Some(e.to_string());
-        }
-    }
-
-    for modifier in modifiers[..pressed].iter().rev() {
-        if let Err(e) = enigo.key(*modifier, Direction::Release) {
-            if first_err.is_none() {
-                first_err = Some(e.to_string());
-            }
-        }
-    }
-
-    match first_err {
-        Some(err) => Err(err),
-        None => Ok(()),
-    }
 }
 
 #[cfg(target_os = "windows")]
@@ -218,27 +147,9 @@ mod windows_unicode {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "macos"))]
 mod tests {
     use super::*;
-
-    /// Configured shortcut must genuinely map to corresponding keys. Only compare modifier count + primary key, avoiding enigo internal PartialEq.
-    #[test]
-    #[cfg(not(target_os = "macos"))]
-    fn paste_keys_match_configured_shortcut() {
-        use enigo::Key;
-
-        let (mods, primary) = paste_keys(PasteShortcut::CtrlV);
-        assert_eq!(mods.len(), 1);
-        assert!(matches!(mods[0], Key::Control));
-        assert!(matches!(primary, Key::Unicode('v')));
-
-        let (mods, primary) = paste_keys(PasteShortcut::CtrlShiftV);
-        assert_eq!(mods.len(), 2);
-        assert!(matches!(mods[0], Key::Control));
-        assert!(matches!(mods[1], Key::Shift));
-        assert!(matches!(primary, Key::Unicode('v')));
-    }
 
     #[test]
     fn empty_insertions_never_touch_clipboard_or_paste_path() {
@@ -250,7 +161,6 @@ mod tests {
     }
 
     #[test]
-    #[cfg(target_os = "macos")]
     fn macos_direct_write_or_paste_failure_keeps_copied_fallback_available() {
         assert_eq!(
             macos_insert_status_after_paste(Ok(())),

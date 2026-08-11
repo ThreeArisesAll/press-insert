@@ -609,19 +609,14 @@ mod tests {
         assert!(ext_map["png"].is_empty(), "matched entry should be removed");
     }
 
+    #[cfg(unix)]
     #[test]
     fn walk_dir_skips_symlinks() {
         let temp = tempfile::tempdir().unwrap();
         let target = temp.path().join("real.png");
         std::fs::write(&target, b"x").unwrap();
         let link = temp.path().join("link.png");
-        #[cfg(unix)]
         std::os::unix::fs::symlink(&target, &link).unwrap();
-        #[cfg(not(unix))]
-        {
-            // Symlinks aren't easy on Windows in tests; just verify no crash
-            return;
-        }
 
         let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
         ext_map.insert("png".to_string(), vec![lost_candidate(1, "nope", "png")]);

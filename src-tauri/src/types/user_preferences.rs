@@ -507,7 +507,7 @@ mod tests {
         )
         .unwrap();
 
-        assert!(prefs.output_language_variants.get("zh").is_none());
+        assert!(!prefs.output_language_variants.contains_key("zh"));
     }
 
     #[test]

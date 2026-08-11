@@ -2,7 +2,9 @@
 //! main-window key restoration on macOS.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use tauri::{AppHandle, Emitter, LogicalPosition, Manager, Runtime};
+#[cfg(target_os = "macos")]
+use tauri::Runtime;
+use tauri::{AppHandle, Emitter, LogicalPosition, Manager};
 
 use super::positioning::{bottom_center_position, capsule_visual_height, logical_monitor_frame};
 
@@ -141,9 +143,6 @@ pub(crate) fn restore_main_window_key_if_active<R: Runtime>(app: &AppHandle<R>) 
         }
     });
 }
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn restore_main_window_key_if_active<R: Runtime>(_app: &AppHandle<R>) {}
-
 // ── QA Window Drag (macOS) ──
 
 #[cfg(target_os = "macos")]

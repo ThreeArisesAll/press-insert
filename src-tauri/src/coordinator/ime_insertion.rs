@@ -11,7 +11,7 @@
 use super::*;
 
 #[cfg(target_os = "windows")]
-pub(crate) fn store_prepared_windows_ime_session(
+pub(super) fn store_prepared_windows_ime_session(
     slots: &mut Vec<PreparedWindowsImeSessionSlot>,
     session_id: SessionId,
     prepared: PreparedWindowsImeSession,
@@ -24,7 +24,7 @@ pub(crate) fn store_prepared_windows_ime_session(
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) fn take_matching_prepared_windows_ime_session(
+pub(super) fn take_matching_prepared_windows_ime_session(
     slots: &mut Vec<PreparedWindowsImeSessionSlot>,
     session_id: SessionId,
 ) -> Option<PreparedWindowsImeSession> {

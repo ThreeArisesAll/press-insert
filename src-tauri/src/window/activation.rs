@@ -1,6 +1,7 @@
 //! Main window activation, deactivation, and platform-specific window
 //! appearance (Dock mode switching, Windows caption color).
 
+#[cfg(target_os = "macos")]
 use std::time::Duration;
 use tauri::{AppHandle, Manager, Runtime};
 

@@ -46,6 +46,7 @@ use tauri::Emitter;
 /// - Setting to 1 catches light swipes; setting to 3 requires forceful swipes
 ///
 /// We use 1 for maximum sensitivity while still filtering out sub-line noise.
+#[cfg(target_os = "macos")]
 const SCROLL_THRESHOLD: i64 = 1;
 
 // ============================================================

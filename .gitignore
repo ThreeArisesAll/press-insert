@@ -5,9 +5,11 @@
 **/.npm/
 **/.yarn/
 **/package-lock.json
+!package-lock.json
 **/.venv/
 **/requirements*.txt
 **/Cargo.lock
+!src-tauri/Cargo.lock
 
 # === 构建与编译输出 ===
 **/dist/

@@ -28,6 +28,7 @@ use serde::{Deserialize, Serialize};
 
 // shared module is used indirectly via data_dir and atomic_write in other submodules;
 
+#[cfg(not(target_os = "windows"))]
 const LEGACY_CREDS_DIR: &str = ".pressinsert";
 const LEGACY_CREDS_FILE: &str = "credentials.json";
 
