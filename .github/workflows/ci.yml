@@ -10,18 +10,18 @@ on:
 jobs:
   # ─── Code quality gates (fast, Node-only) ───────────────────────────────────
   quality:
-    name: Quality (tsc + test + project checks)
+    name: Quality
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Read Node version from package.json
         id: node-version
         shell: bash
         run: node -e "console.log('version=' + require('./package.json').engines.node)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ steps.node-version.outputs.version }}
           cache: "npm"
@@ -61,26 +61,31 @@ jobs:
         run: npm run test:performance
         continue-on-error: true
 
-  # ─── Rust quality gates ─────────────────────────────────────────────────────
+  # ─── Rust quality gates on a supported desktop platform ────────────────────
   rust-quality:
-    name: Rust format + Clippy
-    runs-on: ubuntu-latest
+    name: Rust format / Clippy
+    runs-on: macos-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+
+      - name: Read Node version from package.json
+        id: node-version
+        shell: bash
+        run: node -e "console.log('version=' + require('./package.json').engines.node)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ steps.node-version.outputs.version }}
+          cache: "npm"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend assets
+        run: npm run build
 
       - uses: actions-rust-lang/setup-rust-toolchain@v1
-
-      - name: Install system deps (Tauri)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            libxdo-dev \
-            libasound2-dev
 
       - name: Check formatting
         run: cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
@@ -88,48 +93,57 @@ jobs:
       - name: Run strict Clippy
         run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets --all-features -- -D warnings
 
-  # ─── Rust test execution (runs pi_trigger integration tests gated by tauri-test) ─
+  # ─── Rust tests on a supported desktop platform ────────────────────────────
   rust-test:
-    name: Rust cargo test (tauri-test)
-    runs-on: ubuntu-latest
+    name: Rust tests
+    runs-on: macos-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions-rust-lang/setup-rust-toolchain@v1
-
-      - name: Install system deps (Tauri)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            libappindicator3-dev \
-            librsvg2-dev \
-            patchelf \
-            libxdo-dev \
-            libasound2-dev
-
-      - name: Run Rust tests with tauri-test feature
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --all-targets --all-features
-
-  # ─── Compile native platform code before release tags ───────────────────────
-  native-rust:
-    name: Native Rust compile (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        os: [macos-latest, windows-latest]
-      fail-fast: false
-    steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Read Node version from package.json
         id: node-version
         shell: bash
         run: node -e "console.log('version=' + require('./package.json').engines.node)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ steps.node-version.outputs.version }}
+          cache: "npm"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend assets
+        run: npm run build
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+
+      - name: Run Rust tests with tauri-test feature
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --all-targets --all-features
+
+  # ─── Compile native platform code before release tags ───────────────────────
+  native-rust:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - name: macOS native
+            os: macos-latest
+          - name: Windows native
+            os: windows-latest
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Read Node version from package.json
+        id: node-version
+        shell: bash
+        run: node -e "console.log('version=' + require('./package.json').engines.node)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ steps.node-version.outputs.version }}
           cache: "npm"
@@ -157,7 +171,7 @@ jobs:
         os: [macos-latest, windows-latest]
       fail-fast: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - uses: actions-rust-lang/setup-rust-toolchain@v1
 
@@ -166,7 +180,7 @@ jobs:
         shell: bash
         run: node -e "console.log('version=' + require('./package.json').engines.node)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: ${{ steps.node-version.outputs.version }}
           cache: "npm"

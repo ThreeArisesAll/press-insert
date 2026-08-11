@@ -31,7 +31,7 @@ int pressinsert_common_controls_v6_manifest_dependency_anchor = 0;
         .file(&source_path)
         .compile("pressinsert_common_controls_v6_manifest_dependency");
     println!(
-        "cargo:rustc-link-arg=/INCLUDE:pressinsert_common_controls_v6_manifest_dependency_anchor"
+        "cargo:rustc-link-arg-bin=press-insert=/INCLUDE:pressinsert_common_controls_v6_manifest_dependency_anchor"
     );
 }
 
