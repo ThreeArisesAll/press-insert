@@ -9,6 +9,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use pi_lib::events::{
+    CLIPBOARD_RESTORE_FAILED as CLIPBOARD_RESTORE_FAILED_EVENT,
     PI_DIRECT_INSERT_CLEARED as DIRECT_INSERT_CLEARED_EVENT,
     PI_INSERT_SUCCESS as INSERT_SUCCESS_EVENT, PI_LOOKUP_FAILED as LOOKUP_FAILED_EVENT,
 };
@@ -17,6 +18,7 @@ use pi_lib::pi_trigger::{
     emit_direct_insert_cleared_event, emit_insert_success_event, emit_lookup_failed_event,
     DirectInsertError,
 };
+use pi_lib::shortcut::emit_clipboard_restore_failed_event;
 use std::sync::Arc;
 use tauri::{Listener, Manager};
 
@@ -63,6 +65,30 @@ fn emits_insert_success_event() {
     assert!(
         *received.lock().unwrap(),
         "pi://insert_success event should be emitted"
+    );
+
+    app.unlisten(handler);
+}
+
+#[test]
+fn emits_clipboard_restore_failure_for_cancelled_insert_cleanup() {
+    let app = create_mock_app();
+    let received = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+
+    let handler = {
+        let received = Arc::clone(&received);
+        app.listen(CLIPBOARD_RESTORE_FAILED_EVENT, move |event| {
+            received.lock().unwrap().push(event.payload().to_string());
+        })
+    };
+
+    let message = "Clipboard restore failed after insert cancellation".to_string();
+    emit_clipboard_restore_failed_event(app.app_handle(), message.clone());
+
+    let events = received.lock().unwrap();
+    assert_eq!(
+        events.as_slice(),
+        [serde_json::to_string(&message).unwrap()]
     );
 
     app.unlisten(handler);

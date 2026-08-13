@@ -17,6 +17,7 @@ use crate::shortcut::foreground::{
 };
 use crate::shortcut::insert_flow::{
     activate_main_window_input_flow, execute_insert_sequence, prepare_main_window_insert,
+    InsertSequenceError,
 };
 use crate::shortcut::types::{
     get_insert_flow_thresholds, prepare_multi_token_insert_parts, CopyPasteResult,
@@ -365,7 +366,7 @@ pub async fn multi_token_perform_insert(
         ClipboardMonitoringPauseGuard::pause(&app_handle, "[multi_token_perform_insert]")?;
     let paste_error = execute_insert_sequence(
         &sequence_parts,
-        &app_handle,
+        &mut clipboard_monitor_guard,
         Some(target_application),
         "[multi_token_perform_insert]",
         "multi token part",
@@ -387,10 +388,24 @@ pub async fn multi_token_perform_insert(
         )
         .await;
 
-    if paste_error.is_none() {
+    let delay_before_clipboard_restore = matches!(
+        paste_error.as_ref(),
+        None | Some(InsertSequenceError::PasteSimulation(_))
+    );
+    let clipboard_restore_result = if delay_before_clipboard_restore {
         clipboard_monitor_guard
             .restore_clipboard_after_paste(thresholds.post_paste_restore_delay_ms)
-            .await;
+            .await
+    } else {
+        clipboard_monitor_guard.restore_clipboard()
+    };
+
+    if let Err(restore_error) = clipboard_restore_result {
+        let error = match paste_error.as_ref() {
+            Some(paste_error) => format!("{paste_error}; additionally, {restore_error}"),
+            None => restore_error,
+        };
+        return Err(error.into());
     }
 
     tracing::debug!(

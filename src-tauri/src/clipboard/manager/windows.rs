@@ -109,7 +109,7 @@ pub(crate) fn start_platform_monitoring(
 /// Get the Windows clipboard sequence number.
 ///
 /// Returns `None` if the function fails (returns 0).
-fn windows_clipboard_sequence_number() -> Option<u32> {
+pub(super) fn windows_clipboard_sequence_number() -> Option<u32> {
     use windows::Win32::System::DataExchange::GetClipboardSequenceNumber;
 
     let sequence_number = unsafe { GetClipboardSequenceNumber() };

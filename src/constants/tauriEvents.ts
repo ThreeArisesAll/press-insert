@@ -1,6 +1,7 @@
 export const EVENT_CLIPBOARD_NEW = "clipboard://new";
 
 export const EVENT_CLIPBOARD_IMAGE_SKIPPED = "clipboard://image-skipped";
+export const EVENT_CLIPBOARD_RESTORE_FAILED = "clipboard://restore-failed";
 
 export const EVENT_WINDOW_BEHAVIOR_CHANGED = "window-behavior-changed";
 

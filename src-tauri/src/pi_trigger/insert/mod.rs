@@ -368,7 +368,7 @@ fn execute_paste_and_emit<R: Runtime>(
     thread::sleep(Duration::from_millis(20));
     let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
         sequence_parts,
-        app_handle,
+        clipboard_guard,
         target_application,
         "[pi_trigger]",
         "insert part",
@@ -376,14 +376,32 @@ fn execute_paste_and_emit<R: Runtime>(
         sentence_end,
     ));
 
+    let restore_delay_ms = crate::shortcut::types::get_insert_flow_thresholds(
+        sequence_parts.iter().any(InsertPart::is_file),
+    )
+    .post_paste_restore_delay_ms;
+
     if let Some(error) = paste_error {
+        if matches!(
+            &error,
+            crate::shortcut::insert_flow::InsertSequenceError::PasteSimulation(_)
+        ) {
+            thread::sleep(Duration::from_millis(restore_delay_ms));
+        }
+
+        if let Err(restore_error) = clipboard_guard.restore_clipboard() {
+            return Err(DirectInsertError::Other(format!(
+                "{error}; additionally, {restore_error}"
+            )));
+        }
+
         match error {
             crate::shortcut::insert_flow::InsertSequenceError::TargetUnavailable(msg) => {
                 tracing::warn!(error = %msg, "[pi_trigger] {} target unavailable", phase_label);
                 return Err(DirectInsertError::Other(msg));
             }
             crate::shortcut::insert_flow::InsertSequenceError::FocusDriftAbort(msg) => {
-                tracing::warn!(error = %msg, "[pi_trigger] {} focus drift abort, content is in clipboard", phase_label);
+                tracing::warn!(error = %msg, "[pi_trigger] {} focus drift abort, clipboard transaction finalized", phase_label);
                 return Err(DirectInsertError::FocusDrift);
             }
             crate::shortcut::insert_flow::InsertSequenceError::PasteSimulation(msg) => {
@@ -391,19 +409,16 @@ fn execute_paste_and_emit<R: Runtime>(
                 return Err(DirectInsertError::Other(msg));
             }
             crate::shortcut::insert_flow::InsertSequenceError::ClipboardCopy(msg) => {
-                clipboard_guard.restore_clipboard();
-                tracing::error!(error = %msg, "[pi_trigger] {} insert failed, no content in clipboard", phase_label);
+                tracing::error!(error = %msg, "[pi_trigger] {} insert failed during clipboard preparation", phase_label);
                 return Err(DirectInsertError::Other(msg));
             }
         }
     }
 
-    let restore_delay_ms = crate::shortcut::types::get_insert_flow_thresholds(
-        sequence_parts.iter().any(InsertPart::is_file),
-    )
-    .post_paste_restore_delay_ms;
     thread::sleep(Duration::from_millis(restore_delay_ms));
-    clipboard_guard.restore_clipboard();
+    clipboard_guard
+        .restore_clipboard()
+        .map_err(DirectInsertError::Other)?;
     emit_insert_success_event(app_handle);
     Ok(())
 }
@@ -424,7 +439,9 @@ fn check_windows_focus_drift<R: Runtime>(
             }
         }
     }
-    clipboard_guard.restore_clipboard();
+    clipboard_guard
+        .restore_clipboard()
+        .map_err(DirectInsertError::Other)?;
     tracing::warn!(
         target = ?target_application.window_handle,
         "[pi_trigger] {}: aborting — focus drifted",
@@ -474,7 +491,9 @@ where
     if let Err(e) =
         restore_focus_and_backspace(target_application, token_length, simulate_backspace)
     {
-        _clipboard_guard.restore_clipboard();
+        _clipboard_guard
+            .restore_clipboard()
+            .map_err(DirectInsertError::Other)?;
         // restore_focus_and_backspace returns focus-restoration failures,
         // not focus-drift or paste-simulation errors.
         return Err(DirectInsertError::Other(e));
@@ -590,7 +609,9 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
                 prev_window,
                 &current_fg,
             ) {
-                _clipboard_guard.restore_clipboard();
+                _clipboard_guard
+                    .restore_clipboard()
+                    .map_err(DirectInsertError::Other)?;
                 tracing::warn!("Phase 2: focus drifted just before paste, aborting");
                 return Err(DirectInsertError::FocusDrift);
             }

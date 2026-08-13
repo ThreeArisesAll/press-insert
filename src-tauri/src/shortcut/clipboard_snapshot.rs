@@ -90,14 +90,35 @@ impl NativeClipboardSnapshot {
         unsafe { self.restore_to(pasteboard) }
     }
 
+    fn restore_if_owned(&self, expected_revision: u64) -> Result<bool, String> {
+        use cocoa::base::nil;
+        use objc::{class, msg_send, sel, sel_impl};
+
+        let expected_revision = i64::try_from(expected_revision)
+            .map_err(|_| "macOS pasteboard ownership receipt is invalid".to_string())?;
+        let pasteboard = unsafe { msg_send![class!(NSPasteboard), generalPasteboard] };
+        if pasteboard == nil {
+            return Err("macOS general pasteboard is unavailable".to_string());
+        }
+        unsafe { self.restore_to_if_owned(pasteboard, Some(expected_revision)) }
+    }
+
     unsafe fn restore_to(&self, pasteboard: cocoa::base::id) -> Result<(), String> {
+        unsafe { self.restore_to_if_owned(pasteboard, None) }.map(|_| ())
+    }
+
+    unsafe fn restore_to_if_owned(
+        &self,
+        pasteboard: cocoa::base::id,
+        expected_revision: Option<i64>,
+    ) -> Result<bool, String> {
         use cocoa::base::{id, nil, BOOL, YES};
         use cocoa::foundation::NSString;
         use objc::{class, msg_send, sel, sel_impl};
 
         if self.items.is_empty() {
-            let _: id = unsafe { msg_send![pasteboard, clearContents] };
-            return Ok(());
+            return unsafe { clear_macos_pasteboard_if_owned(pasteboard, expected_revision) }
+                .map(|receipt| receipt.is_some());
         }
 
         let restored_items: id = unsafe { msg_send![class!(NSMutableArray), array] };
@@ -134,18 +155,63 @@ impl NativeClipboardSnapshot {
             }
         }
 
-        let _: id = unsafe { msg_send![pasteboard, clearContents] };
+        let Some(restore_receipt) =
+            (unsafe { clear_macos_pasteboard_if_owned(pasteboard, expected_revision) })?
+        else {
+            return Ok(false);
+        };
+        let current_revision: i64 = unsafe { msg_send![pasteboard, changeCount] };
+        if current_revision != restore_receipt {
+            return Ok(false);
+        }
         let written: BOOL = unsafe { msg_send![pasteboard, writeObjects: restored_items] };
         if written != YES {
             return Err("Failed to restore macOS clipboard items".to_string());
         }
-        Ok(())
+        let current_revision: i64 = unsafe { msg_send![pasteboard, changeCount] };
+        if current_revision != restore_receipt {
+            return Err(
+                "The macOS pasteboard changed while PressInsert was restoring it".to_string(),
+            );
+        }
+        Ok(true)
     }
+}
+
+#[cfg(target_os = "macos")]
+unsafe fn clear_macos_pasteboard_if_owned(
+    pasteboard: cocoa::base::id,
+    expected_revision: Option<i64>,
+) -> Result<Option<i64>, String> {
+    use objc::{msg_send, sel, sel_impl};
+
+    if let Some(expected_revision) = expected_revision {
+        let current_revision: i64 = unsafe { msg_send![pasteboard, changeCount] };
+        if current_revision != expected_revision {
+            return Ok(None);
+        }
+    }
+
+    // Keep the ownership check adjacent to clearContents and validate the
+    // returned receipt. NSPasteboard does not expose a cross-process lock or
+    // compare-and-swap operation.
+    let restore_receipt: i64 = unsafe { msg_send![pasteboard, clearContents] };
+    if let Some(expected_revision) = expected_revision {
+        if expected_revision.checked_add(1) != Some(restore_receipt) {
+            return Err(
+                "The macOS pasteboard changed while PressInsert was restoring it".to_string(),
+            );
+        }
+    }
+    Ok(Some(restore_receipt))
 }
 
 #[cfg(windows)]
 enum WindowsSnapshotCommand {
-    Restore(std::sync::mpsc::SyncSender<Result<(), String>>),
+    Restore {
+        expected_revision: Option<u64>,
+        result_tx: std::sync::mpsc::SyncSender<Result<bool, String>>,
+    },
 }
 
 #[cfg(windows)]
@@ -182,13 +248,24 @@ impl NativeClipboardSnapshot {
     }
 
     fn restore(&mut self) -> Result<(), String> {
+        self.restore_with_ownership(None).map(|_| ())
+    }
+
+    fn restore_if_owned(&mut self, expected_revision: u64) -> Result<bool, String> {
+        self.restore_with_ownership(Some(expected_revision))
+    }
+
+    fn restore_with_ownership(&mut self, expected_revision: Option<u64>) -> Result<bool, String> {
         let command_tx = self
             .command_tx
             .take()
             .ok_or_else(|| "Windows clipboard snapshot was already consumed".to_string())?;
         let (result_tx, result_rx) = std::sync::mpsc::sync_channel(1);
         command_tx
-            .send(WindowsSnapshotCommand::Restore(result_tx))
+            .send(WindowsSnapshotCommand::Restore {
+                expected_revision,
+                result_tx,
+            })
             .map_err(|error| format!("Request clipboard restore: {error}"))?;
         let result = result_rx
             .recv()
@@ -217,9 +294,7 @@ fn windows_clipboard_snapshot_worker(
     ready_tx: std::sync::mpsc::SyncSender<Result<(), String>>,
     command_rx: std::sync::mpsc::Receiver<WindowsSnapshotCommand>,
 ) {
-    use windows::Win32::System::Ole::{
-        OleFlushClipboard, OleGetClipboard, OleInitialize, OleSetClipboard, OleUninitialize,
-    };
+    use windows::Win32::System::Ole::{OleGetClipboard, OleInitialize, OleUninitialize};
 
     unsafe {
         if let Err(error) = OleInitialize(None) {
@@ -240,12 +315,12 @@ fn windows_clipboard_snapshot_worker(
 
         if clipboard_is_empty {
             if ready_tx.send(Ok(())).is_ok() {
-                if let Ok(WindowsSnapshotCommand::Restore(result_tx)) = command_rx.recv() {
-                    let result = match clipboard_win::Clipboard::new_attempts(10) {
-                        Ok(_clipboard) => clipboard_win::raw::empty()
-                            .map_err(|error| format!("Restore empty clipboard: {error}")),
-                        Err(error) => Err(format!("Open empty clipboard: {error}")),
-                    };
+                if let Ok(WindowsSnapshotCommand::Restore {
+                    expected_revision,
+                    result_tx,
+                }) = command_rx.recv()
+                {
+                    let result = restore_empty_windows_clipboard(expected_revision);
                     let _ = result_tx.send(result);
                 }
             }
@@ -263,10 +338,12 @@ fn windows_clipboard_snapshot_worker(
         };
 
         if ready_tx.send(Ok(())).is_ok() {
-            if let Ok(WindowsSnapshotCommand::Restore(result_tx)) = command_rx.recv() {
-                let result = OleSetClipboard(&original)
-                    .and_then(|_| OleFlushClipboard())
-                    .map_err(|error| format!("Restore OLE clipboard object: {error}"));
+            if let Ok(WindowsSnapshotCommand::Restore {
+                expected_revision,
+                result_tx,
+            }) = command_rx.recv()
+            {
+                let result = restore_windows_data_object_if_owned(&original, expected_revision);
                 let _ = result_tx.send(result);
             }
         }
@@ -274,6 +351,50 @@ fn windows_clipboard_snapshot_worker(
         drop(original);
         OleUninitialize();
     }
+}
+
+#[cfg(windows)]
+fn windows_revision_matches(expected_revision: Option<u64>) -> Result<bool, String> {
+    let Some(expected_revision) = expected_revision else {
+        return Ok(true);
+    };
+    clipboard_win::raw::seq_num()
+        .map(|revision| u64::from(revision.get()) == expected_revision)
+        .ok_or_else(|| "Windows clipboard sequence number is unavailable".to_string())
+}
+
+#[cfg(windows)]
+fn restore_empty_windows_clipboard(expected_revision: Option<u64>) -> Result<bool, String> {
+    if !windows_revision_matches(expected_revision)? {
+        return Ok(false);
+    }
+    let _clipboard = clipboard_win::Clipboard::new_attempts(10)
+        .map_err(|error| format!("Open empty clipboard: {error}"))?;
+    if !windows_revision_matches(expected_revision)? {
+        return Ok(false);
+    }
+    clipboard_win::raw::empty().map_err(|error| format!("Restore empty clipboard: {error}"))?;
+    Ok(true)
+}
+
+#[cfg(windows)]
+fn restore_windows_data_object_if_owned(
+    original: &windows::Win32::System::Com::IDataObject,
+    expected_revision: Option<u64>,
+) -> Result<bool, String> {
+    use windows::Win32::System::Ole::{OleFlushClipboard, OleSetClipboard};
+
+    // OleSetClipboard performs its own OpenClipboard/EmptyClipboard sequence,
+    // so check immediately before handing the original IDataObject back to OLE.
+    if !windows_revision_matches(expected_revision)? {
+        return Ok(false);
+    }
+    unsafe {
+        OleSetClipboard(original)
+            .and_then(|_| OleFlushClipboard())
+            .map_err(|error| format!("Restore OLE clipboard object: {error}"))?;
+    }
+    Ok(true)
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
@@ -300,6 +421,10 @@ impl NativeClipboardSnapshot {
         }
         Ok(())
     }
+
+    fn restore_if_owned(&mut self, _expected_revision: u64) -> Result<bool, String> {
+        Err("Clipboard revision tracking is unsupported on this platform".to_string())
+    }
 }
 
 #[derive(Debug)]
@@ -312,6 +437,10 @@ impl ClipboardSnapshot {
 
     pub(crate) fn restore(&mut self) -> Result<(), String> {
         self.0.restore()
+    }
+
+    pub(crate) fn restore_if_owned(&mut self, expected_revision: u64) -> Result<bool, String> {
+        self.0.restore_if_owned(expected_revision)
     }
 }
 
@@ -362,6 +491,60 @@ mod macos_tests {
             let restored =
                 NativeClipboardSnapshot::capture_from(pasteboard).expect("recapture formats");
             assert_eq!(restored, original);
+
+            let _: () = msg_send![pasteboard, releaseGlobally];
+            let _: () = msg_send![name, release];
+            pool.drain();
+        }
+    }
+
+    #[test]
+    fn conditional_restore_preserves_newer_pasteboard_contents() {
+        unsafe {
+            let pool = NSAutoreleasePool::new(nil);
+            let pasteboard_name = format!(
+                "com.press-insert.clipboard-ownership-test-{}",
+                uuid::Uuid::new_v4()
+            );
+            let name = NSString::alloc(nil).init_str(&pasteboard_name);
+            let pasteboard: id = msg_send![class!(NSPasteboard), pasteboardWithName: name];
+            let original = NativeClipboardSnapshot {
+                items: vec![vec![(
+                    "public.utf8-plain-text".to_string(),
+                    b"original".to_vec(),
+                )]],
+            };
+            original.restore_to(pasteboard).expect("write original");
+            let captured =
+                NativeClipboardSnapshot::capture_from(pasteboard).expect("capture original");
+
+            NativeClipboardSnapshot {
+                items: vec![vec![(
+                    "public.utf8-plain-text".to_string(),
+                    b"synthetic".to_vec(),
+                )]],
+            }
+            .restore_to(pasteboard)
+            .expect("write synthetic content");
+            let owned_revision: i64 = msg_send![pasteboard, changeCount];
+
+            let external = NativeClipboardSnapshot {
+                items: vec![vec![(
+                    "public.utf8-plain-text".to_string(),
+                    b"user copied this".to_vec(),
+                )]],
+            };
+            external
+                .restore_to(pasteboard)
+                .expect("write external content");
+
+            assert!(!captured
+                .restore_to_if_owned(pasteboard, Some(owned_revision))
+                .expect("skip stale restore"));
+            assert_eq!(
+                NativeClipboardSnapshot::capture_from(pasteboard).expect("capture final contents"),
+                external
+            );
 
             let _: () = msg_send![pasteboard, releaseGlobally];
             let _: () = msg_send![name, release];

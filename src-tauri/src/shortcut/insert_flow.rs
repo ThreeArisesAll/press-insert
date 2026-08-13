@@ -16,7 +16,7 @@ use crate::insert_session::{
     InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::clipboard_ops::{
-    copy_insert_part_to_clipboard_with_mode, wait_for_insert_part_clipboard_ready,
+    wait_for_insert_part_clipboard_ready, ClipboardMonitoringPauseGuard,
 };
 use crate::shortcut::foreground::{
     ensure_focus_on_target_application, has_target_application_focus, validate_insert_target,
@@ -46,7 +46,8 @@ pub enum InsertSequenceError {
     /// **intentionally aborted** to prevent content injection into the wrong
     /// window. Content IS in clipboard.
     FocusDriftAbort(String),
-    /// Clipboard copy failed or all parts skipped — content is NOT in clipboard.
+    /// Clipboard preparation failed, ownership was lost before paste, or all
+    /// parts were skipped. The caller must finalize the clipboard transaction.
     ClipboardCopy(String),
 }
 
@@ -532,7 +533,7 @@ async fn maybe_wait_for_focus_stability_for_part(
 /// operation fails.
 pub async fn execute_insert_sequence<R: Runtime>(
     sequence_parts: &[InsertPart],
-    app_handle: &AppHandle<R>,
+    clipboard_guard: &mut ClipboardMonitoringPauseGuard<R>,
     target_application: Option<&ForegroundWindowInfo>,
     log_prefix: &str,
     error_part_label: &str,
@@ -561,7 +562,7 @@ pub async fn execute_insert_sequence<R: Runtime>(
             InsertStep::Paste { part, part_index } => {
                 if let Err(error) = paste_sequence_part(
                     part,
-                    app_handle,
+                    clipboard_guard,
                     target_application,
                     log_prefix,
                     error_part_label,
@@ -674,7 +675,7 @@ async fn poll_focus_confirmation(
 
 async fn paste_sequence_part<R: Runtime>(
     part: &InsertPart,
-    _app_handle: &AppHandle<R>,
+    clipboard_guard: &mut ClipboardMonitoringPauseGuard<R>,
     target_application: &ForegroundWindowInfo,
     log_prefix: &str,
     error_part_label: &str,
@@ -683,7 +684,7 @@ async fn paste_sequence_part<R: Runtime>(
     let part_is_file = part.is_file();
     let part_thresholds = get_insert_flow_thresholds(part_is_file);
 
-    if let Err(error) = copy_insert_part_to_clipboard_with_mode(part) {
+    if let Err(error) = clipboard_guard.write_insert_part(part) {
         return Err(InsertSequenceError::ClipboardCopy(
             format_insert_sequence_part_error("copy", error_part_label, part_index, &error),
         ));
@@ -768,6 +769,12 @@ async fn paste_sequence_part<R: Runtime>(
                 ));
             }
         }
+    }
+
+    if let Err(error) = clipboard_guard.verify_insert_part_ownership() {
+        return Err(InsertSequenceError::ClipboardCopy(
+            format_insert_sequence_part_error("paste", error_part_label, part_index, &error),
+        ));
     }
 
     if let Err(error) = simulate_paste_for_app() {

@@ -24,7 +24,7 @@ mod insert_step;
 pub(crate) mod paste;
 pub mod types;
 
-pub use clipboard_ops::ClipboardMonitoringPauseGuard;
+pub use clipboard_ops::{emit_clipboard_restore_failed_event, ClipboardMonitoringPauseGuard};
 pub use commands::*;
 pub use foreground::{get_foreground_window_info_internal, restore_focus_to_target_application};
 pub use insert_flow::execute_insert_sequence;

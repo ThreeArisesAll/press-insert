@@ -14,6 +14,12 @@ pub const CLIPBOARD_NEW: &str = "clipboard://new";
 /// Source: `clipboard/manager/{macos.rs, windows.rs}`
 pub const CLIPBOARD_IMAGE_SKIPPED: &str = "clipboard://image-skipped";
 
+/// Emitted when an insert cleanup cannot safely restore the original
+/// clipboard, including cancellation paths where no command result remains.
+/// Payload: error message string.
+/// Source: `shortcut/clipboard_ops.rs`
+pub const CLIPBOARD_RESTORE_FAILED: &str = "clipboard://restore-failed";
+
 // ── Window ───────────────────────────────────────────────────────────
 /// Emitted when the window behavior mode changes (tray menu, settings).
 /// Source: `window/behavior.rs`

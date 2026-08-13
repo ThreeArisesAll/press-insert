@@ -15,11 +15,21 @@ import {
   EVENT_PI_DIRECT_INSERT_CLEARED,
   EVENT_PI_LISTENER_DIED,
   EVENT_CLIPBOARD_IMAGE_SKIPPED,
+  EVENT_CLIPBOARD_RESTORE_FAILED,
 } from "./constants/tauriEvents";
 
 interface AppInitializerProps {
   children: React.ReactNode;
   isSearchActive: boolean;
+}
+
+export function handleClipboardRestoreFailed(payload: unknown): void {
+  const message =
+    typeof payload === "string" && payload.trim().length > 0 ?
+      payload
+    : "Unable to restore the clipboard after insertion. The inserted content may still be on the clipboard.";
+  useNotificationStore.getState().enqueue({ message, type: "error" });
+  playSound("/sounds/cancel-2.mp3");
 }
 
 export function AppInitializer({ children, isSearchActive }: AppInitializerProps) {
@@ -143,6 +153,19 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
       enabled: isTauri,
       onError: (error) => {
         console.error("[AppInitializer] Failed to listen for EVENT_CLIPBOARD_IMAGE_SKIPPED:", error);
+      },
+    },
+  );
+
+  useTauriEventListener<string>(
+    EVENT_CLIPBOARD_RESTORE_FAILED,
+    (event) => {
+      handleClipboardRestoreFailed(event.payload);
+    },
+    {
+      enabled: isTauri,
+      onError: (error) => {
+        console.error("[AppInitializer] Failed to listen for EVENT_CLIPBOARD_RESTORE_FAILED:", error);
       },
     },
   );
