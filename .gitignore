@@ -59,6 +59,7 @@
 **/.devcontainer/
 
 # === AI 工具 ===
+.codex/skills/
 **/.cline/
 **/.claude/
 **/.serena/
