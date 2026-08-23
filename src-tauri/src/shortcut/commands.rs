@@ -16,20 +16,44 @@ use crate::shortcut::foreground::{
     get_foreground_window_info_internal, update_target_application_from_observed,
 };
 use crate::shortcut::insert_flow::{
-    activate_main_window_input_flow, execute_insert_sequence, prepare_main_window_insert,
-    InsertSequenceError,
+    activate_main_window_input_flow, execute_insert_transaction, prepare_main_window_insert,
+    InsertExecutionLifecycle, InsertSequenceError, InsertTransactionRequest, InsertWindowSession,
 };
 use crate::shortcut::types::{
-    get_insert_flow_thresholds, prepare_multi_token_insert_parts, CopyPasteResult,
-    FocusAnchorContext, InsertPartInput,
+    prepare_multi_token_insert_parts, CopyPasteResult, FocusAnchorContext, InsertPartInput,
 };
-use crate::shortcut::ClipboardMonitoringPauseGuard;
 use crate::ErrorContext;
 use std::collections::HashMap;
 use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{
     GlobalShortcutExt, Modifiers, Shortcut, ShortcutEvent, ShortcutState,
 };
+
+struct MainWindowInsertLifecycle<'a> {
+    app_handle: &'a AppHandle,
+    window_session: InsertWindowSession,
+}
+
+impl InsertExecutionLifecycle for MainWindowInsertLifecycle<'_> {
+    async fn prepare(&mut self) -> Result<(), InsertSequenceError> {
+        Ok(())
+    }
+
+    async fn finalize(self, post_paste_restore_delay_ms: u64) {
+        tracing::debug!(
+            context = "[multi_token_perform_insert]",
+            stage = "restore",
+            "Insert phase"
+        );
+        self.window_session
+            .restore_if_needed(
+                self.app_handle,
+                post_paste_restore_delay_ms,
+                "[multi_token_perform_insert]",
+            )
+            .await;
+    }
+}
 
 /// Ctrl+Alt+I (⌃⌥I) — alternative trigger for keyboards without an Insert key.
 ///
@@ -325,8 +349,6 @@ pub async fn multi_token_perform_insert(
         })?;
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
-    let thresholds = get_insert_flow_thresholds(has_file_part);
-
     let _session_guard =
         InsertSessionGuard::new(&state, InsertSessionOwner::MainWindow).map_err(|e| {
         tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
@@ -362,51 +384,22 @@ pub async fn multi_token_perform_insert(
     // here would cause plan_insert_sequence to apply them a second time,
     // duplicating the sentence-end suffix. Pass empty strings so the planner
     // only batches/skips parts without re-joining or re-suffixing.
-    let mut clipboard_monitor_guard =
-        ClipboardMonitoringPauseGuard::pause(&app_handle, "[multi_token_perform_insert]")?;
-    let paste_error = execute_insert_sequence(
-        &sequence_parts,
-        &mut clipboard_monitor_guard,
-        Some(target_application),
-        "[multi_token_perform_insert]",
-        "multi token part",
-        "",
-        "",
+    let insert_result = execute_insert_transaction(
+        &app_handle,
+        MainWindowInsertLifecycle {
+            app_handle: &app_handle,
+            window_session,
+        },
+        InsertTransactionRequest {
+            sequence_parts: &sequence_parts,
+            target_application: Some(target_application),
+            log_prefix: "[multi_token_perform_insert]",
+            error_part_label: "multi token part",
+            separator: "",
+            sentence_end: "",
+        },
     )
     .await;
-
-    tracing::debug!(
-        context = "[multi_token_perform_insert]",
-        stage = "restore",
-        "Insert phase"
-    );
-    window_session
-        .restore_if_needed(
-            &app_handle,
-            thresholds.post_paste_restore_delay_ms,
-            "[multi_token_perform_insert]",
-        )
-        .await;
-
-    let delay_before_clipboard_restore = matches!(
-        paste_error.as_ref(),
-        None | Some(InsertSequenceError::PasteSimulation(_))
-    );
-    let clipboard_restore_result = if delay_before_clipboard_restore {
-        clipboard_monitor_guard
-            .restore_clipboard_after_paste(thresholds.post_paste_restore_delay_ms)
-            .await
-    } else {
-        clipboard_monitor_guard.restore_clipboard()
-    };
-
-    if let Err(restore_error) = clipboard_restore_result {
-        let error = match paste_error.as_ref() {
-            Some(paste_error) => format!("{paste_error}; additionally, {restore_error}"),
-            None => restore_error,
-        };
-        return Err(error.into());
-    }
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",
@@ -414,11 +407,11 @@ pub async fn multi_token_perform_insert(
         "Insert phase"
     );
 
-    match paste_error {
-        None => Ok(CopyPasteResult {
+    match insert_result {
+        Ok(()) => Ok(CopyPasteResult {
             success: true,
             message: "Content inserted successfully".to_string(),
         }),
-        Some(error) => Err(format!("{}", error).into()),
+        Err(error) => Err(error.to_string().into()),
     }
 }

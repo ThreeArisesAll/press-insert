@@ -9,7 +9,7 @@
 //! 1. [`plan_insert_sequence`] — pure planning: batch consecutive text parts,
 //!    skip unavailable files.
 //! 2. Each [`InsertStep`] in the plan is executed by
-//!    [`crate::shortcut::insert_flow::execute_insert_sequence`].
+//!    [`crate::shortcut::insert_flow::execute_insert_transaction`].
 
 use crate::shortcut::types::{
     detect_skippable_file_payload_error, should_skip_insert_part_copy_error, InsertPart,
@@ -57,7 +57,7 @@ pub(crate) enum InsertStep {
 // Sequence planner (pure logic, no IO)
 // ---------------------------------------------------------------------------
 
-/// Pure-function planner for [`crate::shortcut::insert_flow::execute_insert_sequence`].
+/// Pure-function planner for [`crate::shortcut::insert_flow::execute_insert_transaction`].
 ///
 /// Walks `sequence_parts` and produces an ordered list of [`InsertStep`]
 /// values that describe what the executor should do:

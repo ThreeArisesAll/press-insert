@@ -1,5 +1,6 @@
-use super::{collect_direct_insert_template_variables, DirectInsertError};
+use super::{collect_direct_insert_template_variables, map_insert_failure, DirectInsertError};
 use crate::insert_types::{InsertPart, RapidToken};
+use crate::shortcut::insert_flow::InsertSequenceError;
 use crate::shortcut::types::prepare_insert_parts_from_contents;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -101,6 +102,27 @@ fn focus_drift_errors_are_suppressed() {
     // M3 fix: focus drift is common user behaviour (Alt-Tab during the
     // 20ms paste window) and should not produce a lookup_failed notification.
     assert!(DirectInsertError::FocusDrift.should_suppress_notification());
+}
+
+#[test]
+fn focus_drift_cleanup_failure_is_not_suppressed() {
+    let focus_drift = map_insert_failure(
+        InsertSequenceError::FocusDriftAbort("focus drift".to_string()),
+        false,
+        "test",
+    );
+    assert!(matches!(focus_drift, DirectInsertError::FocusDrift));
+
+    let cleanup_failure = map_insert_failure(
+        InsertSequenceError::FocusDriftAbort(
+            "focus drift; additionally, restore failed".to_string(),
+        ),
+        true,
+        "test",
+    );
+    assert!(matches!(cleanup_failure, DirectInsertError::Other(_)));
+    assert!(!cleanup_failure.should_suppress_notification());
+    assert!(cleanup_failure.to_string().contains("restore failed"));
 }
 
 #[test]

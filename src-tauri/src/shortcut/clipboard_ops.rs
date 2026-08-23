@@ -3,13 +3,13 @@ use crate::ErrorContext;
 use tauri::{AppHandle, Emitter, Runtime};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ClipboardRestoreOutcome {
+pub(crate) enum ClipboardRestoreOutcome {
     Restored,
     SkippedExternalChange,
     NotNeeded,
 }
 
-trait ClipboardBackend {
+pub(crate) trait ClipboardBackend {
     type Snapshot;
 
     fn revision(&mut self) -> Result<u64, String>;
@@ -26,7 +26,7 @@ trait ClipboardBackend {
     ) -> Result<ClipboardRestoreOutcome, String>;
 }
 
-enum ClipboardWriteOutcome {
+pub(crate) enum ClipboardWriteOutcome {
     Written { revision: u64 },
     FailedWithoutChange(String),
     FailedAfterChange { revision: u64, error: String },
@@ -34,7 +34,7 @@ enum ClipboardWriteOutcome {
     OwnershipUnknown(String),
 }
 
-struct NativeClipboardBackend;
+pub(crate) struct NativeClipboardBackend;
 
 impl ClipboardBackend for NativeClipboardBackend {
     type Snapshot = super::clipboard_snapshot::ClipboardSnapshot;
@@ -480,19 +480,26 @@ async fn wait_for_condition_with_poll(
     false
 }
 
-pub struct ClipboardMonitoringPauseGuard<R: Runtime> {
+pub(crate) struct ClipboardMonitoringPauseGuard<
+    R: Runtime,
+    B: ClipboardBackend = NativeClipboardBackend,
+> {
     resume_needed: bool,
     log_prefix: String,
     app_handle: AppHandle<R>,
-    clipboard: ClipboardTransaction<NativeClipboardBackend>,
+    clipboard: ClipboardTransaction<B>,
 }
 
-impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
-    pub(crate) fn pause(app_handle: &AppHandle<R>, log_prefix: &str) -> Result<Self, String> {
+impl<R: Runtime, B: ClipboardBackend> ClipboardMonitoringPauseGuard<R, B> {
+    pub(crate) fn pause_with_backend(
+        app_handle: &AppHandle<R>,
+        log_prefix: &str,
+        backend: B,
+    ) -> Result<Self, String> {
         use tauri::Manager;
         let mut resume_needed = false;
 
-        let clipboard = ClipboardTransaction::begin(NativeClipboardBackend).map_err(|error| {
+        let clipboard = ClipboardTransaction::begin(backend).map_err(|error| {
             tracing::warn!(
                 context = log_prefix,
                 error = %error,
@@ -539,7 +546,7 @@ impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
 
     /// Restore the clipboard to its state before `pause()` was called.
     ///
-    pub fn restore_clipboard(&mut self) -> Result<(), String> {
+    pub(crate) fn restore_clipboard(&mut self) -> Result<(), String> {
         match self.clipboard.restore() {
             Ok(ClipboardRestoreOutcome::Restored) => {
                 tracing::debug!(
@@ -568,16 +575,9 @@ impl<R: Runtime> ClipboardMonitoringPauseGuard<R> {
             }
         }
     }
-
-    /// Restore the original clipboard after the target consumes the synthetic
-    /// paste event.
-    pub async fn restore_clipboard_after_paste(&mut self, delay_ms: u64) -> Result<(), String> {
-        tokio::time::sleep(tokio::time::Duration::from_millis(delay_ms)).await;
-        self.restore_clipboard()
-    }
 }
 
-impl<R: Runtime> Drop for ClipboardMonitoringPauseGuard<R> {
+impl<R: Runtime, B: ClipboardBackend> Drop for ClipboardMonitoringPauseGuard<R, B> {
     fn drop(&mut self) {
         use tauri::Manager;
         if let Err(error) = self.restore_clipboard() {

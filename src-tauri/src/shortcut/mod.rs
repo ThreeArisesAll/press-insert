@@ -9,7 +9,7 @@
 //! * [`foreground`] — platform-specific foreground-window tracking and focus
 //!   restoration (Win32 events / macOS workspace notifications).
 //! * [`insert_flow`] — sequence planner (batching text, skipping unavailable media)
-//!   and the top-level [`execute_insert_sequence`] orchestrator.
+//!   and the finalized insert-transaction orchestrator.
 //! * [`paste`] — platform-specific keystroke simulation (Ctrl+V / Ctrl+Shift+V /
 //!   Alt+Tab).
 //! * [`types`] — shared enums, structs, constants, and helper functions used
@@ -24,10 +24,9 @@ mod insert_step;
 pub(crate) mod paste;
 pub mod types;
 
-pub use clipboard_ops::{emit_clipboard_restore_failed_event, ClipboardMonitoringPauseGuard};
+pub use clipboard_ops::emit_clipboard_restore_failed_event;
 pub use commands::*;
 pub use foreground::{get_foreground_window_info_internal, restore_focus_to_target_application};
-pub use insert_flow::execute_insert_sequence;
 
 /// Start native foreground-application tracking.
 ///

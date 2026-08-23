@@ -15,6 +15,10 @@ use tauri::{AppHandle, Manager, Runtime};
 use crate::insert_session::{
     ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
 };
+use crate::shortcut::insert_flow::{
+    execute_insert_transaction, InsertExecutionLifecycle, InsertSequenceError,
+    InsertTransactionRequest,
+};
 
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
@@ -45,7 +49,7 @@ pub struct PendingTemplateJob {
     /// Snapshot of the foreground window at trigger time.
     ///
     /// Phase 2 passes this immutable snapshot directly to
-    /// `execute_insert_sequence` so shared foreground tracking cannot redirect
+    /// `execute_insert_transaction` so shared foreground tracking cannot redirect
     /// the in-flight paste.
     pub target_application: Option<ForegroundWindowInfo>,
     /// Lookup results from Phase 1 (contents + multi-token separator).
@@ -350,88 +354,116 @@ where
     Ok(())
 }
 
-/// Execute paste via `execute_insert_sequence` and emit the result event.
+struct DirectInsertLifecycle<P> {
+    prepare: Option<P>,
+}
+
+impl<P> DirectInsertLifecycle<P> {
+    fn new(prepare: P) -> Self {
+        Self {
+            prepare: Some(prepare),
+        }
+    }
+}
+
+impl<P> InsertExecutionLifecycle for DirectInsertLifecycle<P>
+where
+    P: FnOnce() -> Result<(), InsertSequenceError>,
+{
+    async fn prepare(&mut self) -> Result<(), InsertSequenceError> {
+        let result = self
+            .prepare
+            .take()
+            .expect("direct insert preparation runs exactly once")();
+        if result.is_ok() {
+            thread::sleep(Duration::from_millis(20));
+        }
+        result
+    }
+
+    async fn finalize(self, _post_paste_restore_delay_ms: u64) {}
+}
+
+/// Execute a finalized insert transaction and emit the result event.
 ///
 /// Shared by the sync path and Phase 2. All paste failures are treated as
 /// errors — no degraded-success path. `FocusDriftAbort` maps to
 /// `DirectInsertError::FocusDrift` (suppressed notification); other failures
 /// map to `DirectInsertError::Other` (notification shown).
-fn execute_paste_and_emit<R: Runtime>(
+fn execute_paste_and_emit<R, P>(
     app_handle: &AppHandle<R>,
     target_application: Option<&ForegroundWindowInfo>,
     sequence_parts: &[InsertPart],
     separator: &str,
     sentence_end: &str,
-    clipboard_guard: &mut crate::shortcut::ClipboardMonitoringPauseGuard<R>,
     phase_label: &str,
-) -> Result<(), DirectInsertError> {
-    thread::sleep(Duration::from_millis(20));
-    let paste_error = tauri::async_runtime::block_on(crate::shortcut::execute_insert_sequence(
-        sequence_parts,
-        clipboard_guard,
-        target_application,
-        "[pi_trigger]",
-        "insert part",
-        separator,
-        sentence_end,
+    prepare: P,
+) -> Result<(), DirectInsertError>
+where
+    R: Runtime,
+    P: FnOnce() -> Result<(), InsertSequenceError>,
+{
+    let result = tauri::async_runtime::block_on(execute_insert_transaction(
+        app_handle,
+        DirectInsertLifecycle::new(prepare),
+        InsertTransactionRequest {
+            sequence_parts,
+            target_application,
+            log_prefix: "[pi_trigger]",
+            error_part_label: "insert part",
+            separator,
+            sentence_end,
+        },
     ));
 
-    let restore_delay_ms = crate::shortcut::types::get_insert_flow_thresholds(
-        sequence_parts.iter().any(InsertPart::is_file),
-    )
-    .post_paste_restore_delay_ms;
-
-    if let Some(error) = paste_error {
-        if matches!(
-            &error,
-            crate::shortcut::insert_flow::InsertSequenceError::PasteSimulation(_)
-        ) {
-            thread::sleep(Duration::from_millis(restore_delay_ms));
-        }
-
-        if let Err(restore_error) = clipboard_guard.restore_clipboard() {
-            return Err(DirectInsertError::Other(format!(
-                "{error}; additionally, {restore_error}"
-            )));
-        }
-
-        match error {
-            crate::shortcut::insert_flow::InsertSequenceError::TargetUnavailable(msg) => {
-                tracing::warn!(error = %msg, "[pi_trigger] {} target unavailable", phase_label);
-                return Err(DirectInsertError::Other(msg));
-            }
-            crate::shortcut::insert_flow::InsertSequenceError::FocusDriftAbort(msg) => {
-                tracing::warn!(error = %msg, "[pi_trigger] {} focus drift abort, clipboard transaction finalized", phase_label);
-                return Err(DirectInsertError::FocusDrift);
-            }
-            crate::shortcut::insert_flow::InsertSequenceError::PasteSimulation(msg) => {
-                tracing::error!(error = %msg, "[pi_trigger] {} paste simulation failed", phase_label);
-                return Err(DirectInsertError::Other(msg));
-            }
-            crate::shortcut::insert_flow::InsertSequenceError::ClipboardCopy(msg) => {
-                tracing::error!(error = %msg, "[pi_trigger] {} insert failed during clipboard preparation", phase_label);
-                return Err(DirectInsertError::Other(msg));
-            }
-        }
+    if let Err(error) = result {
+        let cleanup_failed = error.cleanup_failed();
+        let error = error.into_sequence_error();
+        return Err(map_insert_failure(error, cleanup_failed, phase_label));
     }
 
-    thread::sleep(Duration::from_millis(restore_delay_ms));
-    clipboard_guard
-        .restore_clipboard()
-        .map_err(DirectInsertError::Other)?;
     emit_insert_success_event(app_handle);
     Ok(())
 }
 
+fn map_insert_failure(
+    error: InsertSequenceError,
+    cleanup_failed: bool,
+    phase_label: &str,
+) -> DirectInsertError {
+    if cleanup_failed {
+        tracing::error!(error = %error, "[pi_trigger] {} clipboard transaction cleanup failed", phase_label);
+        return DirectInsertError::Other(error.to_string());
+    }
+
+    match error {
+        InsertSequenceError::TargetUnavailable(msg) => {
+            tracing::warn!(error = %msg, "[pi_trigger] {} target unavailable", phase_label);
+            DirectInsertError::Other(msg)
+        }
+        InsertSequenceError::FocusDriftAbort(msg) => {
+            tracing::warn!(error = %msg, "[pi_trigger] {} focus drift abort, clipboard transaction finalized", phase_label);
+            DirectInsertError::FocusDrift
+        }
+        InsertSequenceError::PasteSimulation(msg) => {
+            tracing::error!(error = %msg, "[pi_trigger] {} paste simulation failed", phase_label);
+            DirectInsertError::Other(msg)
+        }
+        InsertSequenceError::ClipboardCopy(msg) => {
+            tracing::error!(error = %msg, "[pi_trigger] {} insert failed during clipboard preparation", phase_label);
+            DirectInsertError::Other(msg)
+        }
+    }
+}
+
 /// Verify the foreground window still matches the trigger-time target on
-/// Windows. Aborts with [`DirectInsertError::FocusDrift`] and restores the
-/// clipboard if the foreground window has changed.
+/// Windows. Aborts before the first clipboard write if the foreground window
+/// has changed; the owning transaction restores the clipboard snapshot.
 #[cfg(windows)]
-fn check_windows_focus_drift<R: Runtime>(
+fn check_windows_focus_drift(
     target_application: &ForegroundWindowInfo,
-    clipboard_guard: &mut crate::shortcut::ClipboardMonitoringPauseGuard<R>,
     label: &str,
-) -> Result<(), DirectInsertError> {
+) -> Result<(), InsertSequenceError> {
     if let Some(handle) = target_application.window_handle.as_deref() {
         if let Ok(expected_hwnd) = isize::from_str_radix(handle.trim_start_matches("0x"), 16) {
             if crate::pi_trigger::windows_impl::is_same_foreground_window(expected_hwnd) {
@@ -439,15 +471,14 @@ fn check_windows_focus_drift<R: Runtime>(
             }
         }
     }
-    clipboard_guard
-        .restore_clipboard()
-        .map_err(DirectInsertError::Other)?;
     tracing::warn!(
         target = ?target_application.window_handle,
         "[pi_trigger] {}: aborting — focus drifted",
         label
     );
-    Err(DirectInsertError::FocusDrift)
+    Err(InsertSequenceError::FocusDriftAbort(
+        "Focus changed before paste; insert was cancelled".to_string(),
+    ))
 }
 
 /// Synchronous insert path for triggers without template variables.
@@ -484,45 +515,26 @@ where
         }
     };
 
-    let mut _clipboard_guard =
-        crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]")
-            .map_err(DirectInsertError::Other)?;
-
-    if let Err(e) =
-        restore_focus_and_backspace(target_application, token_length, simulate_backspace)
-    {
-        _clipboard_guard
-            .restore_clipboard()
-            .map_err(DirectInsertError::Other)?;
-        // restore_focus_and_backspace returns focus-restoration failures,
-        // not focus-drift or paste-simulation errors.
-        return Err(DirectInsertError::Other(e));
-    }
-
-    // Fail-closed on Windows sync path: verify the foreground window still
-    // matches the trigger-time target.
-    //
-    // This check is an early-out optimization: it fails fast before the paste
-    // attempt and restores the clipboard guard, avoiding a wasted paste cycle.
-    // paste_sequence_part's per-part check now also returns FocusDriftAbort
-    // (mapped to FocusDrift), so both paths produce the same user-facing
-    // result — but this check avoids the clipboard write + paste attempt
-    // entirely when focus is already wrong.
-    #[cfg(windows)]
-    {
-        if let Some(target_application) = target_application {
-            check_windows_focus_drift(target_application, &mut _clipboard_guard, "sync path")?;
-        }
-    }
-
     execute_paste_and_emit(
         app_handle,
         target_application,
         &sequence_parts,
         &lookup_context.separator,
         &lookup_context.sentence_end,
-        &mut _clipboard_guard,
         "sync",
+        || {
+            restore_focus_and_backspace(target_application, token_length, simulate_backspace)
+                .map_err(InsertSequenceError::ClipboardCopy)?;
+
+            // Fail closed before the first clipboard write if focus already
+            // differs from the immutable trigger-time target.
+            #[cfg(windows)]
+            if let Some(target_application) = target_application {
+                check_windows_focus_drift(target_application, "sync path")?;
+            }
+
+            Ok(())
+        },
     )
 }
 
@@ -588,55 +600,39 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     };
 
     // ── Execute paste (no backspace needed — token was cleaned in Phase 1) ──
-    let mut _clipboard_guard =
-        crate::shortcut::ClipboardMonitoringPauseGuard::pause(app_handle, "[pi_trigger]")
-            .map_err(DirectInsertError::Other)?;
-
-    // Verify the immutable trigger-time target immediately before paste. The
-    // user may have switched windows while entering template values.
-    //
-    // This check is an early-out optimization: it fails fast and restores
-    // the clipboard guard before any paste attempt. `paste_sequence_part`'s
-    // per-part check now also returns `FocusDriftAbort` (mapped to
-    // `FocusDrift`), so both paths produce the same user-facing result —
-    // but this check avoids the clipboard write + paste attempt entirely
-    // when focus is already wrong.
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(ref prev_window) = pending_job.target_application {
-            let current_fg = crate::shortcut::get_foreground_window_info_internal();
-            if !crate::insert_session::foreground_matches_target_application(
-                prev_window,
-                &current_fg,
-            ) {
-                _clipboard_guard
-                    .restore_clipboard()
-                    .map_err(DirectInsertError::Other)?;
-                tracing::warn!("Phase 2: focus drifted just before paste, aborting");
-                return Err(DirectInsertError::FocusDrift);
-            }
-        }
-    }
-
-    // Windows: verify the foreground window still matches the trigger-time
-    // target. Mirrors the sync path's pre-paste FocusDrift check (see
-    // `execute_trigger_job_sync`). FocusDrift is returned when the user
-    // Alt-Tabs during the template dialog.
-    #[cfg(windows)]
-    {
-        if let Some(ref target_application) = pending_job.target_application {
-            check_windows_focus_drift(target_application, &mut _clipboard_guard, "Phase 2")?;
-        }
-    }
-
+    let target_application = pending_job.target_application.as_ref();
     execute_paste_and_emit(
         app_handle,
-        pending_job.target_application.as_ref(),
+        target_application,
         &sequence_parts,
         &pending_job.lookup_context.separator,
         &pending_job.lookup_context.sentence_end,
-        &mut _clipboard_guard,
         "Phase 2",
+        || {
+            // Verify the immutable trigger-time target before the first
+            // clipboard write. The user may have switched windows while
+            // entering template values.
+            #[cfg(target_os = "macos")]
+            if let Some(prev_window) = target_application {
+                let current_fg = crate::shortcut::get_foreground_window_info_internal();
+                if !crate::insert_session::foreground_matches_target_application(
+                    prev_window,
+                    &current_fg,
+                ) {
+                    tracing::warn!("Phase 2: focus drifted just before paste, aborting");
+                    return Err(InsertSequenceError::FocusDriftAbort(
+                        "Focus changed before paste; insert was cancelled".to_string(),
+                    ));
+                }
+            }
+
+            #[cfg(windows)]
+            if let Some(target_application) = target_application {
+                check_windows_focus_drift(target_application, "Phase 2")?;
+            }
+
+            Ok(())
+        },
     )
 }
 

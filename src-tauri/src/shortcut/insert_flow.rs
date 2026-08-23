@@ -6,9 +6,10 @@
 //! 1. [`crate::shortcut::insert_step::plan_insert_sequence`] — pure planning.
 //! 2. For each [`crate::shortcut::insert_step::InsertStep`] in the plan: copy
 //!    to clipboard, confirm it's ready, paste, apply inter-part delay.
-//! 3. After the last part: restore focus to the previous foreground window.
+//! 3. Finalize the caller lifecycle, apply the restore delay, and restore the
+//!    original clipboard contents.
 //!
-//! The public entry point is [`execute_insert_sequence`].
+//! The subsystem entry point is [`execute_insert_transaction`].
 
 use super::insert_step::{plan_insert_sequence, InsertStep};
 use crate::insert_session::{
@@ -16,7 +17,8 @@ use crate::insert_session::{
     InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::clipboard_ops::{
-    wait_for_insert_part_clipboard_ready, ClipboardMonitoringPauseGuard,
+    wait_for_insert_part_clipboard_ready, ClipboardBackend, ClipboardMonitoringPauseGuard,
+    NativeClipboardBackend,
 };
 use crate::shortcut::foreground::{
     ensure_focus_on_target_application, has_target_application_focus, validate_insert_target,
@@ -31,7 +33,7 @@ use crate::shortcut::types::{
 use crate::ErrorContext;
 use tauri::{AppHandle, Manager, Runtime};
 
-/// Typed error from `execute_insert_sequence`.
+/// Typed error from a finalized insert transaction.
 #[derive(Debug)]
 pub enum InsertSequenceError {
     /// No restorable external application was captured for this insert.
@@ -47,7 +49,7 @@ pub enum InsertSequenceError {
     /// window. Content IS in clipboard.
     FocusDriftAbort(String),
     /// Clipboard preparation failed, ownership was lost before paste, or all
-    /// parts were skipped. The caller must finalize the clipboard transaction.
+    /// parts were skipped.
     ClipboardCopy(String),
 }
 
@@ -59,6 +61,177 @@ impl std::fmt::Display for InsertSequenceError {
             | Self::FocusDriftAbort(msg)
             | Self::ClipboardCopy(msg) => f.write_str(msg),
         }
+    }
+}
+
+impl InsertSequenceError {
+    fn replace_message(self, message: String) -> Self {
+        match self {
+            Self::TargetUnavailable(_) => Self::TargetUnavailable(message),
+            Self::PasteSimulation(_) => Self::PasteSimulation(message),
+            Self::FocusDriftAbort(_) => Self::FocusDriftAbort(message),
+            Self::ClipboardCopy(_) => Self::ClipboardCopy(message),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct InsertTransactionError {
+    sequence_error: InsertSequenceError,
+    cleanup_failed: bool,
+}
+
+impl InsertTransactionError {
+    fn new(sequence_error: InsertSequenceError) -> Self {
+        Self {
+            sequence_error,
+            cleanup_failed: false,
+        }
+    }
+
+    fn with_cleanup_failure(sequence_error: InsertSequenceError, cleanup_error: String) -> Self {
+        let message = format!("{sequence_error}; additionally, {cleanup_error}");
+        Self {
+            sequence_error: sequence_error.replace_message(message),
+            cleanup_failed: true,
+        }
+    }
+
+    pub(crate) fn cleanup_failed(&self) -> bool {
+        self.cleanup_failed
+    }
+
+    pub(crate) fn into_sequence_error(self) -> InsertSequenceError {
+        self.sequence_error
+    }
+
+    #[cfg(all(test, feature = "tauri-test"))]
+    fn sequence_error(&self) -> &InsertSequenceError {
+        &self.sequence_error
+    }
+}
+
+impl std::fmt::Display for InsertTransactionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.sequence_error.fmt(f)
+    }
+}
+
+pub(crate) trait InsertExecutionLifecycle {
+    async fn prepare(&mut self) -> Result<(), InsertSequenceError>;
+    async fn finalize(self, post_paste_restore_delay_ms: u64);
+}
+
+pub(crate) struct InsertTransactionRequest<'a> {
+    pub sequence_parts: &'a [InsertPart],
+    pub target_application: Option<&'a ForegroundWindowInfo>,
+    pub log_prefix: &'a str,
+    pub error_part_label: &'a str,
+    pub separator: &'a str,
+    pub sentence_end: &'a str,
+}
+
+trait InsertExecutionPlatform {
+    async fn wait_for_clipboard_ready(
+        &mut self,
+        part: &InsertPart,
+        thresholds: InsertFlowThresholds,
+    ) -> bool;
+
+    async fn wait_for_focus_stability(
+        &mut self,
+        target_application: &ForegroundWindowInfo,
+        part_is_file: bool,
+        thresholds: InsertFlowThresholds,
+        timeout_log: &str,
+    );
+
+    async fn ensure_target_focus(
+        &mut self,
+        target_application: &ForegroundWindowInfo,
+        log_prefix: &str,
+        part_index: usize,
+    ) -> bool;
+
+    fn simulate_paste(&mut self) -> Result<(), String>;
+    async fn delay(&mut self, delay_ms: u64);
+}
+
+struct NativeInsertExecutionPlatform;
+
+impl InsertExecutionPlatform for NativeInsertExecutionPlatform {
+    async fn wait_for_clipboard_ready(
+        &mut self,
+        part: &InsertPart,
+        thresholds: InsertFlowThresholds,
+    ) -> bool {
+        wait_for_insert_part_clipboard_ready(part, thresholds).await
+    }
+
+    async fn wait_for_focus_stability(
+        &mut self,
+        target_application: &ForegroundWindowInfo,
+        part_is_file: bool,
+        thresholds: InsertFlowThresholds,
+        timeout_log: &str,
+    ) {
+        maybe_wait_for_focus_stability_for_part(
+            target_application,
+            part_is_file,
+            thresholds,
+            timeout_log,
+            None,
+        )
+        .await;
+    }
+
+    async fn ensure_target_focus(
+        &mut self,
+        target_application: &ForegroundWindowInfo,
+        log_prefix: &str,
+        part_index: usize,
+    ) -> bool {
+        #[cfg(any(target_os = "macos", windows))]
+        {
+            if has_target_application_focus(target_application) {
+                return true;
+            }
+
+            tracing::warn!(
+                context = log_prefix,
+                part_index,
+                "focus not on target application before paste, restoring"
+            );
+            if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+                tracing::warn!(
+                    context = log_prefix,
+                    part_index,
+                    error = %error,
+                    "Target application focus restore failed before paste"
+                );
+            }
+
+            poll_focus_confirmation(
+                target_application,
+                PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
+                PER_PART_FOCUS_RESTORE_POLL_MS,
+            )
+            .await
+        }
+
+        #[cfg(not(any(target_os = "macos", windows)))]
+        {
+            let _ = (target_application, log_prefix, part_index);
+            true
+        }
+    }
+
+    fn simulate_paste(&mut self) -> Result<(), String> {
+        simulate_paste_for_app()
+    }
+
+    async fn delay(&mut self, delay_ms: u64) {
+        tokio::time::sleep(tokio::time::Duration::from_millis(delay_ms)).await;
     }
 }
 
@@ -516,6 +689,87 @@ async fn maybe_wait_for_focus_stability_for_part(
     }
 }
 
+/// Execute and finalize a complete clipboard-backed insert transaction.
+pub(crate) async fn execute_insert_transaction<R, L>(
+    app_handle: &AppHandle<R>,
+    lifecycle: L,
+    request: InsertTransactionRequest<'_>,
+) -> Result<(), InsertTransactionError>
+where
+    R: Runtime,
+    L: InsertExecutionLifecycle,
+{
+    let mut platform = NativeInsertExecutionPlatform;
+    execute_insert_transaction_with_adapters(
+        app_handle,
+        NativeClipboardBackend,
+        &mut platform,
+        lifecycle,
+        request,
+    )
+    .await
+}
+
+async fn execute_insert_transaction_with_adapters<R, B, P, L>(
+    app_handle: &AppHandle<R>,
+    clipboard_backend: B,
+    platform: &mut P,
+    mut lifecycle: L,
+    request: InsertTransactionRequest<'_>,
+) -> Result<(), InsertTransactionError>
+where
+    R: Runtime,
+    B: ClipboardBackend,
+    P: InsertExecutionPlatform,
+    L: InsertExecutionLifecycle,
+{
+    let mut clipboard_guard = ClipboardMonitoringPauseGuard::pause_with_backend(
+        app_handle,
+        request.log_prefix,
+        clipboard_backend,
+    )
+    .map_err(|error| InsertTransactionError::new(InsertSequenceError::ClipboardCopy(error)))?;
+
+    if let Err(error) = lifecycle.prepare().await {
+        return match clipboard_guard.restore_clipboard() {
+            Ok(()) => Err(InsertTransactionError::new(error)),
+            Err(cleanup_error) => Err(InsertTransactionError::with_cleanup_failure(
+                error,
+                cleanup_error,
+            )),
+        };
+    }
+
+    let insert_error =
+        execute_insert_sequence_with_platform(&mut clipboard_guard, platform, &request).await;
+
+    let post_paste_restore_delay_ms =
+        get_insert_flow_thresholds(request.sequence_parts.iter().any(InsertPart::is_file))
+            .post_paste_restore_delay_ms;
+    lifecycle.finalize(post_paste_restore_delay_ms).await;
+
+    if matches!(
+        insert_error.as_ref(),
+        None | Some(InsertSequenceError::PasteSimulation(_))
+    ) {
+        platform.delay(post_paste_restore_delay_ms).await;
+    }
+
+    let restore_result = clipboard_guard.restore_clipboard();
+    match (insert_error, restore_result) {
+        (None, Ok(())) => Ok(()),
+        (Some(error), Ok(())) => Err(InsertTransactionError::new(error)),
+        (None, Err(cleanup_error)) => Err(InsertTransactionError {
+            sequence_error: InsertSequenceError::ClipboardCopy(cleanup_error),
+            cleanup_failed: true,
+        }),
+        (Some(error), Err(cleanup_error)) => Err(InsertTransactionError::with_cleanup_failure(
+            error,
+            cleanup_error,
+        )),
+    }
+}
+
 /// Execute an insert sequence by iterating over the planned steps.
 ///
 /// Uses [`plan_insert_sequence`] to determine which parts to paste and which
@@ -531,20 +785,25 @@ async fn maybe_wait_for_focus_stability_for_part(
 ///
 /// Returns `None` on success, or `Some(error_message)` if a clipboard or paste
 /// operation fails.
-pub async fn execute_insert_sequence<R: Runtime>(
-    sequence_parts: &[InsertPart],
-    clipboard_guard: &mut ClipboardMonitoringPauseGuard<R>,
-    target_application: Option<&ForegroundWindowInfo>,
-    log_prefix: &str,
-    error_part_label: &str,
-    separator: &str,
-    sentence_end: &str,
-) -> Option<InsertSequenceError> {
-    let target_application = match validate_insert_target(target_application) {
+async fn execute_insert_sequence_with_platform<R, B, P>(
+    clipboard_guard: &mut ClipboardMonitoringPauseGuard<R, B>,
+    platform: &mut P,
+    request: &InsertTransactionRequest<'_>,
+) -> Option<InsertSequenceError>
+where
+    R: Runtime,
+    B: ClipboardBackend,
+    P: InsertExecutionPlatform,
+{
+    let target_application = match validate_insert_target(request.target_application) {
         Ok(target_application) => target_application,
         Err(error) => return Some(InsertSequenceError::TargetUnavailable(error)),
     };
-    let steps = plan_insert_sequence(sequence_parts, separator, sentence_end);
+    let steps = plan_insert_sequence(
+        request.sequence_parts,
+        request.separator,
+        request.sentence_end,
+    );
     let mut pasted_parts = 0usize;
     let mut skipped_parts = 0usize;
 
@@ -553,8 +812,8 @@ pub async fn execute_insert_sequence<R: Runtime>(
             InsertStep::Skip { part_index } => {
                 skipped_parts += 1;
                 tracing::warn!(
-                    context = log_prefix,
-                    label = error_part_label,
+                    context = request.log_prefix,
+                    label = request.error_part_label,
                     part_index = part_index,
                     "Skipping part due to unavailable file payload"
                 );
@@ -563,9 +822,10 @@ pub async fn execute_insert_sequence<R: Runtime>(
                 if let Err(error) = paste_sequence_part(
                     part,
                     clipboard_guard,
+                    platform,
                     target_application,
-                    log_prefix,
-                    error_part_label,
+                    request.log_prefix,
+                    request.error_part_label,
                     *part_index,
                 )
                 .await
@@ -578,20 +838,7 @@ pub async fn execute_insert_sequence<R: Runtime>(
                             "{} ({} of {} parts pasted successfully before failure)",
                             error, pasted_parts, total_parts
                         );
-                        match error {
-                            InsertSequenceError::TargetUnavailable(_) => {
-                                InsertSequenceError::TargetUnavailable(msg)
-                            }
-                            InsertSequenceError::PasteSimulation(_) => {
-                                InsertSequenceError::PasteSimulation(msg)
-                            }
-                            InsertSequenceError::FocusDriftAbort(_) => {
-                                InsertSequenceError::FocusDriftAbort(msg)
-                            }
-                            InsertSequenceError::ClipboardCopy(_) => {
-                                InsertSequenceError::ClipboardCopy(msg)
-                            }
-                        }
+                        error.replace_message(msg)
                     } else {
                         error
                     });
@@ -613,7 +860,7 @@ pub async fn execute_insert_sequence<R: Runtime>(
 
     if pasted_parts == 0 && skipped_parts > 0 {
         tracing::warn!(
-            context = log_prefix,
+            context = request.log_prefix,
             skipped = skipped_parts,
             "All parts were skipped due to unavailable file payloads"
         );
@@ -623,7 +870,7 @@ pub async fn execute_insert_sequence<R: Runtime>(
         )));
     } else if skipped_parts > 0 {
         tracing::info!(
-            context = log_prefix,
+            context = request.log_prefix,
             pasted = pasted_parts,
             skipped = skipped_parts,
             "Completed sequence with skipped parts"
@@ -673,14 +920,20 @@ async fn poll_focus_confirmation(
     has_target_application_focus(target_application)
 }
 
-async fn paste_sequence_part<R: Runtime>(
+async fn paste_sequence_part<R, B, P>(
     part: &InsertPart,
-    clipboard_guard: &mut ClipboardMonitoringPauseGuard<R>,
+    clipboard_guard: &mut ClipboardMonitoringPauseGuard<R, B>,
+    platform: &mut P,
     target_application: &ForegroundWindowInfo,
     log_prefix: &str,
     error_part_label: &str,
     part_index: usize,
-) -> Result<(), InsertSequenceError> {
+) -> Result<(), InsertSequenceError>
+where
+    R: Runtime,
+    B: ClipboardBackend,
+    P: InsertExecutionPlatform,
+{
     let part_is_file = part.is_file();
     let part_thresholds = get_insert_flow_thresholds(part_is_file);
 
@@ -698,7 +951,9 @@ async fn paste_sequence_part<R: Runtime>(
         "Clipboard payload strategy for part"
     );
 
-    let clipboard_ready = wait_for_insert_part_clipboard_ready(part, part_thresholds).await;
+    let clipboard_ready = platform
+        .wait_for_clipboard_ready(part, part_thresholds)
+        .await;
     if !clipboard_ready {
         tracing::warn!(
             context = log_prefix,
@@ -707,17 +962,17 @@ async fn paste_sequence_part<R: Runtime>(
         );
     }
 
-    maybe_wait_for_focus_stability_for_part(
-        target_application,
-        part_is_file,
-        part_thresholds,
-        &format!(
-            "{} Focus stability wait timed out for file part {}",
-            log_prefix, part_index
-        ),
-        None,
-    )
-    .await;
+    platform
+        .wait_for_focus_stability(
+            target_application,
+            part_is_file,
+            part_thresholds,
+            &format!(
+                "{} Focus stability wait timed out for file part {}",
+                log_prefix, part_index
+            ),
+        )
+        .await;
 
     // Per-part focus verification: before pasting each part, verify focus is
     // still on the target application. If not, attempt to restore it.
@@ -726,49 +981,23 @@ async fn paste_sequence_part<R: Runtime>(
     // identity. If focus cannot be confirmed after restoring that exact
     // snapshot, abort rather than sending paste to whichever app happens to
     // be foreground.
-    #[cfg(any(target_os = "macos", windows))]
+    if !platform
+        .ensure_target_focus(target_application, log_prefix, part_index)
+        .await
     {
-        let focus_on_target = has_target_application_focus(target_application);
-        if !focus_on_target {
-            tracing::warn!(
-                context = log_prefix,
-                part_index = part_index,
-                "focus not on target application before paste, restoring"
-            );
-            if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
-                tracing::warn!(
-                    context = log_prefix,
-                    part_index,
-                    error = %error,
-                    "Target application focus restore failed before paste"
-                );
-            }
-
-            // macOS application activation is asynchronous, so poll for the
-            // exact immutable target before sending the paste shortcut.
-            let restored = poll_focus_confirmation(
-                target_application,
-                PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
-                PER_PART_FOCUS_RESTORE_POLL_MS,
-            )
-            .await;
-
-            if !restored {
-                tracing::warn!(
-                    context = log_prefix,
-                    part_index = part_index,
-                    "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
-                );
-                return Err(InsertSequenceError::FocusDriftAbort(
-                    format_insert_sequence_part_error(
-                        "paste",
-                        error_part_label,
-                        part_index,
-                        "Focus changed during multi-part insert; aborted to prevent pasting into the wrong window",
-                    ),
-                ));
-            }
-        }
+        tracing::warn!(
+            context = log_prefix,
+            part_index,
+            "Focus drifted during multi-part insert, aborting paste to prevent content leakage"
+        );
+        return Err(InsertSequenceError::FocusDriftAbort(
+            format_insert_sequence_part_error(
+                "paste",
+                error_part_label,
+                part_index,
+                "Focus changed during multi-part insert; aborted to prevent pasting into the wrong window",
+            ),
+        ));
     }
 
     if let Err(error) = clipboard_guard.verify_insert_part_ownership() {
@@ -777,7 +1006,7 @@ async fn paste_sequence_part<R: Runtime>(
         ));
     }
 
-    if let Err(error) = simulate_paste_for_app() {
+    if let Err(error) = platform.simulate_paste() {
         return Err(InsertSequenceError::PasteSimulation(
             format_insert_sequence_part_error(
                 "paste",
@@ -789,4 +1018,390 @@ async fn paste_sequence_part<R: Runtime>(
     }
 
     Ok(())
+}
+
+#[cfg(all(test, feature = "tauri-test"))]
+mod execution_transaction_tests {
+    use super::*;
+    use crate::shortcut::clipboard_ops::{
+        ClipboardBackend, ClipboardRestoreOutcome, ClipboardWriteOutcome,
+    };
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+    use std::rc::Rc;
+
+    #[derive(Debug)]
+    enum TestWriteFailure {
+        BeforeChange(String),
+    }
+
+    #[derive(Debug)]
+    struct TestClipboardState {
+        content: String,
+        revision: u64,
+        restore_calls: usize,
+        restore_error: Option<String>,
+        write_failure: Option<TestWriteFailure>,
+    }
+
+    impl Default for TestClipboardState {
+        fn default() -> Self {
+            Self {
+                content: "original".to_string(),
+                revision: 1,
+                restore_calls: 0,
+                restore_error: None,
+                write_failure: None,
+            }
+        }
+    }
+
+    struct TestClipboardBackend(Rc<RefCell<TestClipboardState>>);
+
+    impl ClipboardBackend for TestClipboardBackend {
+        type Snapshot = String;
+
+        fn revision(&mut self) -> Result<u64, String> {
+            Ok(self.0.borrow().revision)
+        }
+
+        fn capture(&mut self) -> Result<Self::Snapshot, String> {
+            Ok(self.0.borrow().content.clone())
+        }
+
+        fn write_if_owned(
+            &mut self,
+            part: &InsertPart,
+            expected_revision: u64,
+        ) -> ClipboardWriteOutcome {
+            let mut state = self.0.borrow_mut();
+            assert_eq!(state.revision, expected_revision);
+            if let Some(TestWriteFailure::BeforeChange(error)) = state.write_failure.take() {
+                return ClipboardWriteOutcome::FailedWithoutChange(error);
+            }
+            state.content = match part {
+                InsertPart::Text(text) | InsertPart::FilePath(text) => text.clone(),
+            };
+            state.revision += 1;
+            ClipboardWriteOutcome::Written {
+                revision: state.revision,
+            }
+        }
+
+        fn restore_if_owned(
+            &mut self,
+            snapshot: &mut Self::Snapshot,
+            expected_revision: u64,
+        ) -> Result<ClipboardRestoreOutcome, String> {
+            let mut state = self.0.borrow_mut();
+            assert_eq!(state.revision, expected_revision);
+            state.restore_calls += 1;
+            if let Some(error) = state.restore_error.take() {
+                return Err(error);
+            }
+            state.content = snapshot.clone();
+            state.revision += 1;
+            Ok(ClipboardRestoreOutcome::Restored)
+        }
+    }
+
+    #[derive(Default)]
+    struct TestPlatformState {
+        delays: Vec<u64>,
+        paste_calls: usize,
+    }
+
+    struct TestPlatform {
+        state: Rc<RefCell<TestPlatformState>>,
+        focus_confirmed: bool,
+        paste_results: VecDeque<Result<(), String>>,
+    }
+
+    impl TestPlatform {
+        fn succeeding(state: Rc<RefCell<TestPlatformState>>) -> Self {
+            Self {
+                state,
+                focus_confirmed: true,
+                paste_results: VecDeque::new(),
+            }
+        }
+    }
+
+    impl InsertExecutionPlatform for TestPlatform {
+        async fn wait_for_clipboard_ready(
+            &mut self,
+            _part: &InsertPart,
+            _thresholds: InsertFlowThresholds,
+        ) -> bool {
+            true
+        }
+
+        async fn wait_for_focus_stability(
+            &mut self,
+            _target_application: &ForegroundWindowInfo,
+            _part_is_file: bool,
+            _thresholds: InsertFlowThresholds,
+            _timeout_log: &str,
+        ) {
+        }
+
+        async fn ensure_target_focus(
+            &mut self,
+            _target_application: &ForegroundWindowInfo,
+            _log_prefix: &str,
+            _part_index: usize,
+        ) -> bool {
+            self.focus_confirmed
+        }
+
+        fn simulate_paste(&mut self) -> Result<(), String> {
+            self.state.borrow_mut().paste_calls += 1;
+            self.paste_results.pop_front().unwrap_or(Ok(()))
+        }
+
+        async fn delay(&mut self, delay_ms: u64) {
+            self.state.borrow_mut().delays.push(delay_ms);
+        }
+    }
+
+    #[derive(Default)]
+    struct TestLifecycleState {
+        prepare_calls: usize,
+        finalize_delays: Vec<u64>,
+    }
+
+    struct TestLifecycle {
+        state: Rc<RefCell<TestLifecycleState>>,
+        prepare_error: Option<InsertSequenceError>,
+    }
+
+    impl TestLifecycle {
+        fn succeeding(state: Rc<RefCell<TestLifecycleState>>) -> Self {
+            Self {
+                state,
+                prepare_error: None,
+            }
+        }
+    }
+
+    impl InsertExecutionLifecycle for TestLifecycle {
+        async fn prepare(&mut self) -> Result<(), InsertSequenceError> {
+            self.state.borrow_mut().prepare_calls += 1;
+            match self.prepare_error.take() {
+                Some(error) => Err(error),
+                None => Ok(()),
+            }
+        }
+
+        async fn finalize(self, delay_ms: u64) {
+            self.state.borrow_mut().finalize_delays.push(delay_ms);
+        }
+    }
+
+    fn target_application() -> ForegroundWindowInfo {
+        ForegroundWindowInfo {
+            window_title: Some("Target".to_string()),
+            process_name: Some("PID: 424242".to_string()),
+            window_handle: Some("0x1234".to_string()),
+            focus_handle: Some("target-focus".to_string()),
+        }
+    }
+
+    async fn execute_test_transaction(
+        clipboard_state: Rc<RefCell<TestClipboardState>>,
+        platform: &mut TestPlatform,
+        lifecycle: TestLifecycle,
+        parts: &[InsertPart],
+    ) -> Result<(), InsertTransactionError> {
+        let app = tauri::test::mock_app();
+        let target_application = target_application();
+        execute_insert_transaction_with_adapters(
+            app.app_handle(),
+            TestClipboardBackend(clipboard_state),
+            platform,
+            lifecycle,
+            InsertTransactionRequest {
+                sequence_parts: parts,
+                target_application: Some(&target_application),
+                log_prefix: "[test]",
+                error_part_label: "test part",
+                separator: "",
+                sentence_end: "",
+            },
+        )
+        .await
+    }
+
+    #[tokio::test]
+    async fn successful_transaction_finalizes_then_restores_clipboard() {
+        let clipboard_state = Rc::new(RefCell::new(TestClipboardState::default()));
+        let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+        let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+        let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+
+        execute_test_transaction(
+            Rc::clone(&clipboard_state),
+            &mut platform,
+            TestLifecycle::succeeding(Rc::clone(&lifecycle_state)),
+            &[InsertPart::Text("inserted".to_string())],
+        )
+        .await
+        .expect("transaction succeeds");
+
+        let delay = get_insert_flow_thresholds(false).post_paste_restore_delay_ms;
+        assert_eq!(lifecycle_state.borrow().prepare_calls, 1);
+        assert_eq!(lifecycle_state.borrow().finalize_delays, vec![delay]);
+        assert_eq!(platform_state.borrow().delays, vec![delay]);
+        assert_eq!(clipboard_state.borrow().content, "original");
+        assert_eq!(clipboard_state.borrow().restore_calls, 1);
+    }
+
+    #[tokio::test]
+    async fn paste_and_restore_failures_keep_the_paste_error_kind() {
+        let clipboard_state = Rc::new(RefCell::new(TestClipboardState {
+            restore_error: Some("restore failed".to_string()),
+            ..TestClipboardState::default()
+        }));
+        let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+        let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+        let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+        platform
+            .paste_results
+            .push_back(Err("paste failed".to_string()));
+
+        let error = execute_test_transaction(
+            clipboard_state,
+            &mut platform,
+            TestLifecycle::succeeding(Rc::clone(&lifecycle_state)),
+            &[InsertPart::Text("inserted".to_string())],
+        )
+        .await
+        .expect_err("transaction fails");
+
+        assert!(matches!(
+            error.sequence_error(),
+            InsertSequenceError::PasteSimulation(_)
+        ));
+        assert!(error.cleanup_failed());
+        assert!(error.to_string().contains("paste failed"));
+        assert!(error.to_string().contains("restore failed"));
+        assert_eq!(platform_state.borrow().delays.len(), 1);
+        assert_eq!(lifecycle_state.borrow().finalize_delays.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn clipboard_write_failure_finalizes_without_restore_delay() {
+        let clipboard_state = Rc::new(RefCell::new(TestClipboardState {
+            write_failure: Some(TestWriteFailure::BeforeChange("write failed".to_string())),
+            ..TestClipboardState::default()
+        }));
+        let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+        let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+        let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+
+        let error = execute_test_transaction(
+            Rc::clone(&clipboard_state),
+            &mut platform,
+            TestLifecycle::succeeding(Rc::clone(&lifecycle_state)),
+            &[InsertPart::Text("inserted".to_string())],
+        )
+        .await
+        .expect_err("transaction fails");
+
+        assert!(matches!(
+            error.sequence_error(),
+            InsertSequenceError::ClipboardCopy(_)
+        ));
+        assert!(!error.cleanup_failed());
+        assert!(platform_state.borrow().delays.is_empty());
+        assert_eq!(lifecycle_state.borrow().finalize_delays.len(), 1);
+        assert_eq!(clipboard_state.borrow().restore_calls, 0);
+    }
+
+    #[tokio::test]
+    async fn lifecycle_prepare_failure_restores_without_finalizing() {
+        let clipboard_state = Rc::new(RefCell::new(TestClipboardState::default()));
+        let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+        let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+        let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+        let lifecycle = TestLifecycle {
+            state: Rc::clone(&lifecycle_state),
+            prepare_error: Some(InsertSequenceError::FocusDriftAbort(
+                "focus drift".to_string(),
+            )),
+        };
+
+        let error = execute_test_transaction(
+            clipboard_state,
+            &mut platform,
+            lifecycle,
+            &[InsertPart::Text("inserted".to_string())],
+        )
+        .await
+        .expect_err("transaction fails");
+
+        assert!(matches!(
+            error.sequence_error(),
+            InsertSequenceError::FocusDriftAbort(_)
+        ));
+        assert!(!error.cleanup_failed());
+        assert!(lifecycle_state.borrow().finalize_delays.is_empty());
+        assert_eq!(platform_state.borrow().paste_calls, 0);
+        assert!(platform_state.borrow().delays.is_empty());
+    }
+
+    #[tokio::test]
+    async fn focus_drift_restores_written_clipboard_without_pasting() {
+        let clipboard_state = Rc::new(RefCell::new(TestClipboardState::default()));
+        let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+        let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+        let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+        platform.focus_confirmed = false;
+
+        let error = execute_test_transaction(
+            Rc::clone(&clipboard_state),
+            &mut platform,
+            TestLifecycle::succeeding(lifecycle_state),
+            &[InsertPart::Text("inserted".to_string())],
+        )
+        .await
+        .expect_err("transaction fails");
+
+        assert!(matches!(
+            error.sequence_error(),
+            InsertSequenceError::FocusDriftAbort(_)
+        ));
+        assert!(!error.cleanup_failed());
+        assert_eq!(platform_state.borrow().paste_calls, 0);
+        assert_eq!(clipboard_state.borrow().content, "original");
+        assert_eq!(clipboard_state.borrow().restore_calls, 1);
+    }
+
+    #[tokio::test]
+    async fn focus_drift_and_restore_failure_remain_distinguishable() {
+        let clipboard_state = Rc::new(RefCell::new(TestClipboardState {
+            restore_error: Some("restore failed".to_string()),
+            ..TestClipboardState::default()
+        }));
+        let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+        let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+        let mut platform = TestPlatform::succeeding(platform_state);
+        platform.focus_confirmed = false;
+
+        let error = execute_test_transaction(
+            clipboard_state,
+            &mut platform,
+            TestLifecycle::succeeding(lifecycle_state),
+            &[InsertPart::Text("inserted".to_string())],
+        )
+        .await
+        .expect_err("transaction fails");
+
+        assert!(matches!(
+            error.sequence_error(),
+            InsertSequenceError::FocusDriftAbort(_)
+        ));
+        assert!(error.cleanup_failed());
+        assert!(error.to_string().contains("restore failed"));
+    }
 }
