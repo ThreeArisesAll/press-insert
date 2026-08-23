@@ -185,11 +185,11 @@ fix(template): preserve whitespace in variable values and improve dialog positio
 
 ### 同步追踪机制
 
-| 命令                       | 用途                 |
-| -------------------------- | -------------------- |
-| `npm run platform:compare` | 生成平台代码差异报告 |
-| `npm run platform:diff`    | 仅生成平台 diff      |
-| `npm run platform:report`  | 生成进度报告         |
+| 命令                       | 用途                                |
+| -------------------------- | ----------------------------------- |
+| `npm run platform:compare` | 校验顶层公共 API 契约并输出完整报告 |
+| `npm run platform:diff`    | 仅输出未登记的 API 差异             |
+| `npm run platform:report`  | 生成当前进度报告                    |
 
 ### 平台差异文件
 
@@ -214,17 +214,18 @@ fix(template): preserve whitespace in variable values and improve dialog positio
 
 **版本发布时**：
 
-- [ ] 运行 `npm run platform:compare` 确认平台代码同步
+- [ ] 运行 `npm run platform:compare` 确认无未登记的顶层公共 API 差异
 - [ ] 版本号已同步（`package.json` / `Cargo.toml` / `tauri.conf.json`）
 - [ ] 两个平台的构建命令均成功：
   - `npm run tauri:build:mac`
   - `npm run tauri:build:win`
 
-### 进度追踪文档
+### 报告与判定边界
 
-- 进度模板：`docs/platform-sync/progress-template.md`
-- 差异报告：`docs/platform-sync/platform-diff-report.md`
-- 当前报告：`docs/platform-sync/progress-report.md`
+- `platform:compare` 和 `platform:diff` 仅输出到终端；发现未登记的差异时返回非零状态
+- `platform:report` 按需生成 `docs/platform-sync/progress-report.md`
+- 预期的平台专属 API 登记在 `scripts/platform-compare.js` 的 `KNOWN_PAIRS` 中；变更登记时必须同步增加或更新脚本回归测试
+- 平台比较只校验顶层公共 API 契约，不替代 macOS 与 Windows 各自的原生测试和构建
 
 ---
 
