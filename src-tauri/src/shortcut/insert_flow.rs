@@ -3,15 +3,15 @@
 //! end-to-end sequence.
 //!
 //! The pipeline:
-//! 1. [`crate::shortcut::insert_step::plan_insert_sequence`] — pure planning.
-//! 2. For each [`crate::shortcut::insert_step::InsertStep`] in the plan: copy
+//! 1. [`crate::shortcut::insert_plan::create_insert_plan`] — pure planning.
+//! 2. For each planned part: validate execution-time availability, copy
 //!    to clipboard, confirm it's ready, paste, apply inter-part delay.
 //! 3. Finalize the caller lifecycle, apply the restore delay, and restore the
 //!    original clipboard contents.
 //!
 //! The subsystem entry point is [`execute_insert_transaction`].
 
-use super::insert_step::{plan_insert_sequence, InsertStep};
+use super::insert_plan::create_insert_plan;
 use crate::insert_session::{
     begin_insert_session_atomic, end_main_window_input_flow, ForegroundWindowInfo,
     InsertSessionOwner, ShortcutGlobalState,
@@ -26,9 +26,11 @@ use crate::shortcut::foreground::{
 };
 use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
 use crate::shortcut::types::{
-    build_focus_restore_plan, format_insert_sequence_part_error, get_insert_flow_thresholds,
-    FocusRestorePlan, InsertFlowThresholds, InsertPart, INTER_PART_FILE_DELAY_MS,
-    INTER_PART_TEXT_DELAY_MS, PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
+    build_focus_restore_plan, detect_skippable_file_payload_error,
+    format_insert_sequence_part_error, get_insert_flow_thresholds,
+    should_skip_insert_part_copy_error, FocusRestorePlan, InsertFlowThresholds, InsertPart,
+    INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS, PER_PART_FOCUS_RESTORE_POLL_MS,
+    PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
 };
 use crate::ErrorContext;
 use tauri::{AppHandle, Manager, Runtime};
@@ -770,12 +772,11 @@ where
     }
 }
 
-/// Execute an insert sequence by iterating over the planned steps.
+/// Execute an insert sequence by iterating over the planned parts.
 ///
-/// Uses [`plan_insert_sequence`] to determine which parts to paste and which
-/// to skip, then performs the actual clipboard copy and paste simulation for
-/// each paste step. Consecutive text parts are batched into a single clipboard
-/// write. Inter-part delays are applied between paste steps.
+/// Uses [`create_insert_plan`] to batch consecutive text parts. File payload
+/// availability is checked here because it can change between planning and
+/// execution. Inter-part delays are applied between planned parts.
 ///
 /// # Focus stability contract
 ///
@@ -799,7 +800,7 @@ where
         Ok(target_application) => target_application,
         Err(error) => return Some(InsertSequenceError::TargetUnavailable(error)),
     };
-    let steps = plan_insert_sequence(
+    let plan = create_insert_plan(
         request.sequence_parts,
         request.separator,
         request.sentence_end,
@@ -807,54 +808,56 @@ where
     let mut pasted_parts = 0usize;
     let mut skipped_parts = 0usize;
 
-    for (step_index, step) in steps.iter().enumerate() {
-        match step {
-            InsertStep::Skip { part_index } => {
+    for (plan_index, entry) in plan.iter().enumerate() {
+        let part = &entry.part;
+        let part_index = entry.source_index;
+
+        if let Some(error) = detect_skippable_file_payload_error(part) {
+            if should_skip_insert_part_copy_error(part, &error) {
                 skipped_parts += 1;
                 tracing::warn!(
                     context = request.log_prefix,
                     label = request.error_part_label,
-                    part_index = part_index,
+                    part_index,
                     "Skipping part due to unavailable file payload"
                 );
+                continue;
             }
-            InsertStep::Paste { part, part_index } => {
-                if let Err(error) = paste_sequence_part(
-                    part,
-                    clipboard_guard,
-                    platform,
-                    target_application,
-                    request.log_prefix,
-                    request.error_part_label,
-                    *part_index,
-                )
-                .await
-                {
-                    // Include context about how many parts were already
-                    // pasted so the user understands the partial state.
-                    let total_parts = steps.len();
-                    return Some(if pasted_parts > 0 {
-                        let msg = format!(
-                            "{} ({} of {} parts pasted successfully before failure)",
-                            error, pasted_parts, total_parts
-                        );
-                        error.replace_message(msg)
-                    } else {
-                        error
-                    });
-                }
-                pasted_parts += 1;
+        }
 
-                if step_index + 1 < steps.len() {
-                    let inter_part_delay_ms = if part.is_file() {
-                        INTER_PART_FILE_DELAY_MS
-                    } else {
-                        INTER_PART_TEXT_DELAY_MS
-                    };
-                    tokio::time::sleep(tokio::time::Duration::from_millis(inter_part_delay_ms))
-                        .await;
-                }
-            }
+        if let Err(error) = paste_sequence_part(
+            part,
+            clipboard_guard,
+            platform,
+            target_application,
+            request.log_prefix,
+            request.error_part_label,
+            part_index,
+        )
+        .await
+        {
+            // Include context about how many parts were already pasted so the
+            // user understands the partial state.
+            let total_parts = plan.len();
+            return Some(if pasted_parts > 0 {
+                let msg = format!(
+                    "{} ({} of {} parts pasted successfully before failure)",
+                    error, pasted_parts, total_parts
+                );
+                error.replace_message(msg)
+            } else {
+                error
+            });
+        }
+        pasted_parts += 1;
+
+        if plan_index + 1 < plan.len() {
+            let inter_part_delay_ms = if part.is_file() {
+                INTER_PART_FILE_DELAY_MS
+            } else {
+                INTER_PART_TEXT_DELAY_MS
+            };
+            tokio::time::sleep(tokio::time::Duration::from_millis(inter_part_delay_ms)).await;
         }
     }
 
@@ -1254,6 +1257,56 @@ mod execution_transaction_tests {
         assert_eq!(platform_state.borrow().delays, vec![delay]);
         assert_eq!(clipboard_state.borrow().content, "original");
         assert_eq!(clipboard_state.borrow().restore_calls, 1);
+    }
+
+    #[tokio::test]
+    async fn unavailable_file_is_skipped_during_execution() {
+        let clipboard_state = Rc::new(RefCell::new(TestClipboardState::default()));
+        let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+        let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+        let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+        let parts = [
+            InsertPart::FilePath("/definitely/missing/insert-plan.txt".to_string()),
+            InsertPart::Text("inserted".to_string()),
+        ];
+
+        execute_test_transaction(
+            Rc::clone(&clipboard_state),
+            &mut platform,
+            TestLifecycle::succeeding(lifecycle_state),
+            &parts,
+        )
+        .await
+        .expect("remaining text part succeeds");
+
+        assert_eq!(platform_state.borrow().paste_calls, 1);
+        assert_eq!(clipboard_state.borrow().content, "original");
+    }
+
+    #[tokio::test]
+    async fn all_unavailable_files_fail_during_execution() {
+        let clipboard_state = Rc::new(RefCell::new(TestClipboardState::default()));
+        let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+        let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+        let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+        let parts = [InsertPart::FilePath(
+            "/definitely/missing/insert-plan.txt".to_string(),
+        )];
+
+        let error = execute_test_transaction(
+            clipboard_state,
+            &mut platform,
+            TestLifecycle::succeeding(lifecycle_state),
+            &parts,
+        )
+        .await
+        .expect_err("all unavailable files fail");
+
+        assert!(matches!(
+            error.sequence_error(),
+            InsertSequenceError::ClipboardCopy(_)
+        ));
+        assert_eq!(platform_state.borrow().paste_calls, 0);
     }
 
     #[tokio::test]

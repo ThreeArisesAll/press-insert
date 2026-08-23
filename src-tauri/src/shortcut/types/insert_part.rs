@@ -2,7 +2,7 @@
 //!
 //! Functions for converting database content and multi_token-input payloads into
 //! [`InsertPart`] values, validating file availability, and determining
-//! whether an error should cause a skip or a hard failure.
+//! whether an execution-time error should cause a skip or a hard failure.
 
 use std::collections::HashMap;
 
@@ -31,10 +31,9 @@ pub(crate) fn renderable_text_for_content(content: &Content) -> Option<&str> {
 ///
 /// This is the direct-insert batch converter. For each `rapid_id`, looks up
 /// the corresponding `Content` and converts it. Template values are
-/// sanitized (terminal-aware) before rendering. Empty text results and
-/// unavailable file paths are silently skipped — the direct-insert path
-/// treats these as non-fatal. Returns an error only if **all** parts are
-/// skipped.
+/// sanitized (terminal-aware) before rendering. Empty text results and blank
+/// file paths are silently skipped. Filesystem availability is checked later
+/// by the executor. Returns an error only if **all** parts are filtered out.
 pub(crate) fn prepare_insert_parts_from_contents(
     tokens: &[RapidToken],
     contents: &[Content],

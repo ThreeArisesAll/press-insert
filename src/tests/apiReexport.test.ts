@@ -13,7 +13,7 @@ import type {
   FocusAnchorRect,
   FocusAnchorContext,
   CopyPasteResult,
-  MultiTokenInsertPart,
+  InsertPlanPart,
   TemplateValues,
   DirectInsertTemplateValuesRequest,
   ImportMode,

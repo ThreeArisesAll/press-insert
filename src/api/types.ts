@@ -26,8 +26,6 @@ export interface CopyPasteResult {
   message: string;
 }
 
-export type MultiTokenInsertPart = { kind: "text"; text: string } | { kind: "file"; filePath: string };
-
 export type TemplateValues = Record<string, string>;
 
 export interface DirectInsertTemplateValuesRequest {

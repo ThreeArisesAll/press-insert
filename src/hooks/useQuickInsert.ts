@@ -6,7 +6,7 @@ import { useQuickInsertStore, type QuickInsertFlowState, type QuickInsertError }
 import type { Content } from "../types";
 import { getContentPreviewText, isFileContent } from "../utils/contentType";
 import { buildContentTokenIndex, findContentByToken } from "../utils/contentRapidId";
-import { buildOrderedContentInsertPayload, executeOrderedContentInsert } from "../utils/insertExecution";
+import { executeOrderedContentInsert, prepareContentInsert } from "../utils/insertExecution";
 import {
   useAutoAppendMultiTokenSpace,
   useMultiTokenSeparator,
@@ -314,11 +314,11 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
       items.push({ token: inputBuffer, previewText, isFile, filePath });
     }
 
-    // ponytail: reuse the canonical insert-payload builder so the preview never drifts from
+    // ponytail: reuse the canonical Insert Plan preparation so the preview never drifts from
     // what actually gets inserted — text parts join per the separator group, files become placeholders.
     const multi =
       orderedContents.length > 1 ?
-        buildOrderedContentInsertPayload(
+        prepareContentInsert(
           orderedContents,
           autoAppendMultiTokenSpace ? multiTokenSeparator : "",
           autoAppendMultiTokenSpace ? multiTokenSentenceEnd : "",

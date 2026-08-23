@@ -190,10 +190,12 @@ describe("tauri API multi token insert operations", () => {
     it("passes text parts without templateValues", async () => {
       mockInvoke.mockResolvedValueOnce({ success: true, message: "Sequence done" });
 
-      await multiTokenPerformInsertSequence([{ kind: "text", text: "Hello" }]);
+      await multiTokenPerformInsertSequence([{ kind: "text", text: "Hello" }], " ", "");
 
       expect(mockInvoke).toHaveBeenCalledWith("multi_token_perform_insert", {
         parts: [{ kind: "text", text: "Hello" }],
+        separator: " ",
+        sentenceEnd: "",
       });
     });
 
@@ -205,6 +207,8 @@ describe("tauri API multi token insert operations", () => {
           { kind: "text", text: "Hello {{name}}" },
           { kind: "file", filePath: "/img.png" },
         ],
+        ", ",
+        "。",
         { name: "World" },
       );
 
@@ -213,6 +217,8 @@ describe("tauri API multi token insert operations", () => {
           { kind: "text", text: "Hello {{name}}" },
           { kind: "file", filePath: "/img.png" },
         ],
+        separator: ", ",
+        sentenceEnd: "。",
         templateValues: { name: "World" },
       });
     });

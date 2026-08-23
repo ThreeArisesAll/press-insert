@@ -19,10 +19,10 @@ export type {
   FocusAnchorRect,
   FocusAnchorContext,
   CopyPasteResult,
-  MultiTokenInsertPart,
   TemplateValues,
   DirectInsertTemplateValuesRequest,
 } from "./types";
+export type { InsertPlanPart } from "../utils/insertPlan";
 
 // ── Libraries ──
 export { getLibraries, createLibrary, updateLibrary, deleteLibrary, reorderLibraries } from "./libraries";

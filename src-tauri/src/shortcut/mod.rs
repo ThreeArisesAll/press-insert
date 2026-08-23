@@ -8,8 +8,8 @@
 //!   the copy-and-paste workflow.
 //! * [`foreground`] — platform-specific foreground-window tracking and focus
 //!   restoration (Win32 events / macOS workspace notifications).
-//! * [`insert_flow`] — sequence planner (batching text, skipping unavailable media)
-//!   and the finalized insert-transaction orchestrator.
+//! * [`insert_plan`] — pure ordered text/file planning shared by insert callers.
+//! * [`insert_flow`] — finalized insert-transaction orchestration and execution.
 //! * [`paste`] — platform-specific keystroke simulation (Ctrl+V / Ctrl+Shift+V /
 //!   Alt+Tab).
 //! * [`types`] — shared enums, structs, constants, and helper functions used
@@ -20,7 +20,7 @@ pub(crate) mod clipboard_snapshot;
 mod commands;
 pub(crate) mod foreground;
 pub(crate) mod insert_flow;
-mod insert_step;
+mod insert_plan;
 pub(crate) mod paste;
 pub mod types;
 

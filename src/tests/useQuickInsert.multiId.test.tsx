@@ -131,7 +131,12 @@ describe("useQuickInsert multi token insert chaining", () => {
     });
 
     expect(mockInvoke).toHaveBeenCalledWith("multi_token_perform_insert", {
-      parts: [{ kind: "text", text: "Alpha Beta" }],
+      parts: [
+        { kind: "text", text: "Alpha" },
+        { kind: "text", text: "Beta" },
+      ],
+      separator: " ",
+      sentenceEnd: "",
       templateValues: {},
     });
     expect(result.current.quickInsertState).toBe("normal");

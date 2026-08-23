@@ -4,9 +4,9 @@ import { createContent } from "./helpers/contentFactory";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import {
-  buildOrderedContentInsertPayload,
+  prepareContentInsert,
   executeOrderedContentInsert,
-  executeOrderedInsertPayload,
+  executePreparedContentInsert,
   resolveOrderedSelectionMiddleClickInsert,
 } from "../utils/insertExecution";
 
@@ -36,7 +36,7 @@ describe("insertExecution", () => {
     mockResolveTemplateValuesForText.mockResolvedValue({});
   });
 
-  it("builds ordered insert payloads in selection order", () => {
+  it("prepares ordered Insert Plan projections in selection order", () => {
     const first = createContent({ id: asContentId(1), rapid_id: asContentId(21), text_value: "Alpha" });
     const second = createContent({
       id: asContentId(2),
@@ -47,14 +47,16 @@ describe("insertExecution", () => {
     });
     const third = createContent({ id: asContentId(3), rapid_id: asContentId(23), text_value: "Beta" });
 
-    expect(buildOrderedContentInsertPayload([first, second, third])).toEqual({
+    expect(prepareContentInsert([first, second, third])).toEqual({
       text: "Alpha[File]Beta",
       templateText: "Alpha\nBeta",
-      parts: [
+      sourceParts: [
         { kind: "text", text: "Alpha" },
         { kind: "file", filePath: "/tmp/image.png" },
         { kind: "text", text: "Beta" },
       ],
+      separator: " ",
+      sentenceEnd: "",
     });
   });
 
@@ -69,10 +71,16 @@ describe("insertExecution", () => {
     });
     const third = createContent({ id: asContentId(3), rapid_id: asContentId(33), text_value: "Beta" });
 
-    expect(buildOrderedContentInsertPayload([first, url, third])).toEqual({
+    expect(prepareContentInsert([first, url, third])).toEqual({
       text: "Alpha https://example.com Beta",
       templateText: "Alpha https://example.com Beta",
-      parts: [{ kind: "text", text: "Alpha https://example.com Beta" }],
+      sourceParts: [
+        { kind: "text", text: "Alpha" },
+        { kind: "text", text: "https://example.com" },
+        { kind: "text", text: "Beta" },
+      ],
+      separator: " ",
+      sentenceEnd: "",
     });
   });
 
@@ -82,7 +90,7 @@ describe("insertExecution", () => {
     await executeOrderedContentInsert([content]);
 
     expect(mockResolveTemplateValuesForText).toHaveBeenCalledWith("Solo");
-    expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], {});
+    expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], " ", "", {});
     expect(mockPlaySound).toHaveBeenCalledOnce();
     expect(mockPlaySound).toHaveBeenCalledWith("/sounds/success-2.mp3");
   });
@@ -106,7 +114,39 @@ describe("insertExecution", () => {
         { kind: "file", filePath: "/tmp/image.png" },
         { kind: "text", text: "Beta" },
       ],
+      " ",
+      "",
       {},
+    );
+  });
+
+  it("sends raw text parts so empty template results cannot leave a separator", async () => {
+    const first = createContent({ id: asContentId(1), text_value: "{{first}}" });
+    const second = createContent({ id: asContentId(2), text_value: "Tail" });
+    const prepared = prepareContentInsert([first, second], " ", "");
+    mockResolveTemplateValuesForText.mockResolvedValue({ first: "" });
+
+    expect(prepared).toEqual({
+      text: "{{first}} Tail",
+      templateText: "{{first}} Tail",
+      sourceParts: [
+        { kind: "text", text: "{{first}}" },
+        { kind: "text", text: "Tail" },
+      ],
+      separator: " ",
+      sentenceEnd: "",
+    });
+
+    await executePreparedContentInsert(prepared);
+
+    expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith(
+      [
+        { kind: "text", text: "{{first}}" },
+        { kind: "text", text: "Tail" },
+      ],
+      " ",
+      "",
+      { first: "" },
     );
   });
 
@@ -125,10 +165,15 @@ describe("insertExecution", () => {
     mockMultiTokenPerformInsertSequence.mockRejectedValue(new Error("paste manually"));
 
     await expect(
-      executeOrderedInsertPayload({
+      executePreparedContentInsert({
         text: "Alpha Beta",
         templateText: "Alpha Beta",
-        parts: [{ kind: "text", text: "Alpha Beta" }],
+        sourceParts: [
+          { kind: "text", text: "Alpha" },
+          { kind: "text", text: "Beta" },
+        ],
+        separator: " ",
+        sentenceEnd: "",
       }),
     ).rejects.toThrow("paste manually");
   });
@@ -167,88 +212,5 @@ describe("insertExecution", () => {
     expect(
       resolveOrderedSelectionMiddleClickInsert(asContentId(2), [1, 3], (contentId) => contentById.get(contentId)),
     ).toEqual([]);
-  });
-
-  // -------------------------------------------------------------------
-  // sentence-end suffix tests
-  // -------------------------------------------------------------------
-
-  it("appends sentence-end to the last text block when the sequence ends with text", () => {
-    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
-    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
-    const second = createContent({ id: asContentId(2), text_value: "Beta" });
-
-    expect(buildOrderedContentInsertPayload([first, second])).toEqual({
-      text: "Alpha Beta。",
-      templateText: "Alpha Beta。",
-      parts: [{ kind: "text", text: "Alpha Beta。" }],
-    });
-  });
-
-  it("appends sentence-end to the text block before a trailing file", () => {
-    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
-    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
-    const file = createContent({
-      id: asContentId(2),
-      content_type: "file",
-      text_value: null,
-      file_path: "/tmp/image.png",
-    });
-
-    expect(buildOrderedContentInsertPayload([first, file])).toEqual({
-      text: "Alpha。[File]",
-      templateText: "Alpha。",
-      parts: [
-        { kind: "text", text: "Alpha。" },
-        { kind: "file", filePath: "/tmp/image.png" },
-      ],
-    });
-  });
-
-  it("appends sentence-end only to the last text block when a file is in the middle", () => {
-    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
-    const first = createContent({ id: asContentId(1), text_value: "A" });
-    const file = createContent({
-      id: asContentId(2),
-      content_type: "file",
-      text_value: null,
-      file_path: "/tmp/image.png",
-    });
-    const third = createContent({ id: asContentId(3), text_value: "B" });
-
-    expect(buildOrderedContentInsertPayload([first, file, third])).toEqual({
-      text: "A[File]B。",
-      templateText: "A\nB。",
-      parts: [
-        { kind: "text", text: "A" },
-        { kind: "file", filePath: "/tmp/image.png" },
-        { kind: "text", text: "B。" },
-      ],
-    });
-  });
-
-  it("does not append sentence-end when autoAppendMultiTokenSpace is disabled", () => {
-    useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(false);
-    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
-    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
-    const second = createContent({ id: asContentId(2), text_value: "Beta" });
-
-    expect(buildOrderedContentInsertPayload([first, second])).toEqual({
-      text: "AlphaBeta",
-      templateText: "AlphaBeta",
-      parts: [{ kind: "text", text: "AlphaBeta" }],
-    });
-  });
-
-  it("does not append sentence-end when it is empty", () => {
-    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("");
-    const first = createContent({ id: asContentId(1), text_value: "Alpha" });
-    const second = createContent({ id: asContentId(2), text_value: "Beta" });
-
-    expect(buildOrderedContentInsertPayload([first, second])).toEqual({
-      text: "Alpha Beta",
-      templateText: "Alpha Beta",
-      parts: [{ kind: "text", text: "Alpha Beta" }],
-    });
   });
 });

@@ -1,0 +1,87 @@
+[
+  {
+    "name": "returns an empty plan for empty input",
+    "parts": [],
+    "separator": " ",
+    "sentenceEnd": "。",
+    "expected": []
+  },
+  {
+    "name": "appends sentence end to a single text part",
+    "parts": [{ "kind": "text", "text": "Alpha" }],
+    "separator": " ",
+    "sentenceEnd": "。",
+    "expected": [{ "part": { "kind": "text", "text": "Alpha。" }, "sourceIndex": 1 }]
+  },
+  {
+    "name": "joins consecutive text parts",
+    "parts": [
+      { "kind": "text", "text": "Alpha" },
+      { "kind": "text", "text": "Beta" }
+    ],
+    "separator": " ",
+    "sentenceEnd": "",
+    "expected": [{ "part": { "kind": "text", "text": "Alpha Beta" }, "sourceIndex": 1 }]
+  },
+  {
+    "name": "supports an empty separator",
+    "parts": [
+      { "kind": "text", "text": "Alpha" },
+      { "kind": "text", "text": "Beta" }
+    ],
+    "separator": "",
+    "sentenceEnd": "",
+    "expected": [{ "part": { "kind": "text", "text": "AlphaBeta" }, "sourceIndex": 1 }]
+  },
+  {
+    "name": "supports a custom newline separator",
+    "parts": [
+      { "kind": "text", "text": "Alpha" },
+      { "kind": "text", "text": "Beta" }
+    ],
+    "separator": "\n---\n",
+    "sentenceEnd": "",
+    "expected": [{ "part": { "kind": "text", "text": "Alpha\n---\nBeta" }, "sourceIndex": 1 }]
+  },
+  {
+    "name": "preserves leading middle trailing and adjacent files",
+    "parts": [
+      { "kind": "file", "filePath": "/lead.png" },
+      { "kind": "text", "text": "Alpha" },
+      { "kind": "text", "text": "Beta" },
+      { "kind": "file", "filePath": "/middle-a.png" },
+      { "kind": "file", "filePath": "/middle-b.png" },
+      { "kind": "text", "text": "Gamma" },
+      { "kind": "file", "filePath": "/trail.png" }
+    ],
+    "separator": " | ",
+    "sentenceEnd": "!",
+    "expected": [
+      { "part": { "kind": "file", "filePath": "/lead.png" }, "sourceIndex": 1 },
+      { "part": { "kind": "text", "text": "Alpha | Beta" }, "sourceIndex": 2 },
+      { "part": { "kind": "file", "filePath": "/middle-a.png" }, "sourceIndex": 4 },
+      { "part": { "kind": "file", "filePath": "/middle-b.png" }, "sourceIndex": 5 },
+      { "part": { "kind": "text", "text": "Gamma!" }, "sourceIndex": 6 },
+      { "part": { "kind": "file", "filePath": "/trail.png" }, "sourceIndex": 7 }
+    ]
+  },
+  {
+    "name": "keeps unavailable file paths in the pure plan",
+    "parts": [{ "kind": "file", "filePath": "/definitely/missing/insert-plan.txt" }],
+    "separator": " ",
+    "sentenceEnd": "",
+    "expected": [{ "part": { "kind": "file", "filePath": "/definitely/missing/insert-plan.txt" }, "sourceIndex": 1 }]
+  },
+  {
+    "name": "drops zero-length text and preserves whitespace-only text",
+    "parts": [
+      { "kind": "text", "text": "" },
+      { "kind": "text", "text": "  " },
+      { "kind": "text", "text": "" },
+      { "kind": "text", "text": "Value" }
+    ],
+    "separator": "-",
+    "sentenceEnd": "",
+    "expected": [{ "part": { "kind": "text", "text": "  -Value" }, "sourceIndex": 2 }]
+  }
+]

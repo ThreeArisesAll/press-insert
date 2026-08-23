@@ -1,65 +1,28 @@
-import { multiTokenPerformInsertSequence, type MultiTokenInsertPart, type CopyPasteResult } from "../api";
+import { multiTokenPerformInsertSequence, type CopyPasteResult } from "../api";
 import { getEffectiveMultiTokenSeparator, getEffectiveMultiTokenSentenceEnd } from "../store/useUiPreferencesStore";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder, isFileContent } from "./contentType";
-import { joinMultiTokenTextParts } from "./multiTokenInsertText";
+import { createInsertPlan, type InsertPlanPart } from "./insertPlan";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues, resolveTemplateValuesForText } from "./templateInsert";
 import { playSound } from "./sound";
 
-export interface OrderedContentInsertPayload {
+export interface PreparedContentInsert {
   text: string;
   templateText: string;
-  parts: MultiTokenInsertPart[];
+  sourceParts: InsertPlanPart[];
+  separator: string;
+  sentenceEnd: string;
 }
 
-function flushPendingTextParts(
-  pendingTextParts: string[],
-  parts: MultiTokenInsertPart[],
-  previewParts: string[],
-  templateTextParts: string[],
-  separator: string,
-  sentenceEnd = "",
-): void {
-  if (pendingTextParts.length === 0) {
-    return;
-  }
-
-  const text = joinMultiTokenTextParts(pendingTextParts, separator, sentenceEnd);
-  pendingTextParts.length = 0;
-
-  parts.push({ kind: "text", text });
-  previewParts.push(text);
-  templateTextParts.push(text);
-}
-
-export function buildOrderedContentInsertPayload(
+export function prepareContentInsert(
   contents: Array<Content | null | undefined>,
   separator?: string,
   sentenceEnd?: string,
-): OrderedContentInsertPayload {
+): PreparedContentInsert {
   const effectiveSeparator = separator ?? getEffectiveMultiTokenSeparator();
   const effectiveSentenceEnd = sentenceEnd ?? getEffectiveMultiTokenSentenceEnd();
-  const parts: MultiTokenInsertPart[] = [];
-  const pendingTextParts: string[] = [];
-  const previewParts: string[] = [];
-  const templateTextParts: string[] = [];
-
-  // ponytail: the sentence-end suffix belongs to the LAST text block in the
-  // whole sequence. File-triggered flushes are never the last text block
-  // (more content may follow); only the final flush can be — so we pass the
-  // suffix only there. If the final flush is empty (sequence ends on a file),
-  // the last text block was already flushed earlier without the suffix, which
-  // is wrong for the "ends on file" case.
-  //
-  // To handle "ends on file" correctly, precompute whether any text follows
-  // the current position; if not, the current pending text IS the last block.
-  let textLikeRemaining = 0;
-  for (const c of contents) {
-    if (!c || isFileContent(c)) continue;
-    const val = c.content_type === CONTENT_TYPE.URL ? c.url_value : c.text_value;
-    if (val) textLikeRemaining++;
-  }
+  const sourceParts: InsertPlanPart[] = [];
 
   for (const content of contents) {
     if (!content) {
@@ -67,65 +30,52 @@ export function buildOrderedContentInsertPayload(
     }
 
     if (isFileContent(content)) {
-      // If no text follows this file, the pending text being flushed now is
-      // the last text block — append the sentence-end suffix to it.
-      flushPendingTextParts(
-        pendingTextParts,
-        parts,
-        previewParts,
-        templateTextParts,
-        effectiveSeparator,
-        textLikeRemaining === 0 ? effectiveSentenceEnd : "",
-      );
-
       const filePath = content.file_path?.trim();
       if (filePath) {
-        parts.push({ kind: "file", filePath });
-        previewParts.push(getContentPlaceholder(CONTENT_TYPE.FILE));
+        sourceParts.push({ kind: "file", filePath });
       }
-
       continue;
     }
 
     const textLikeValue = content.content_type === CONTENT_TYPE.URL ? content.url_value : content.text_value;
     if (textLikeValue) {
-      pendingTextParts.push(textLikeValue);
-      textLikeRemaining--;
+      sourceParts.push({ kind: "text", text: textLikeValue });
     }
   }
 
-  // Final flush — this is the last text block by definition.
-  flushPendingTextParts(
-    pendingTextParts,
-    parts,
-    previewParts,
-    templateTextParts,
-    effectiveSeparator,
-    effectiveSentenceEnd,
-  );
+  const plan = createInsertPlan(sourceParts, effectiveSeparator, effectiveSentenceEnd);
+  const text = plan
+    .map(({ part }) => (part.kind === "text" ? part.text : getContentPlaceholder(CONTENT_TYPE.FILE)))
+    .join("");
+  const templateText = plan.flatMap(({ part }) => (part.kind === "text" ? [part.text] : [])).join("\n");
 
-  return { text: previewParts.join(""), templateText: templateTextParts.join("\n"), parts };
+  return { text, templateText, sourceParts, separator: effectiveSeparator, sentenceEnd: effectiveSentenceEnd };
 }
 
-export async function executeOrderedInsertPayload(
-  payload: OrderedContentInsertPayload,
+export async function executePreparedContentInsert(
+  prepared: PreparedContentInsert,
   templateValuesOverride?: TemplateValues,
 ): Promise<CopyPasteResult | null> {
-  if (payload.parts.length === 0) {
+  if (prepared.sourceParts.length === 0) {
     return null;
   }
 
   const templateValues =
     templateValuesOverride ??
-    (payload.templateText.trim().length > 0 ?
-      await resolveTemplateValuesForText(payload.templateText)
+    (prepared.templateText.trim().length > 0 ?
+      await resolveTemplateValuesForText(prepared.templateText)
     : EMPTY_TEMPLATE_VALUES);
 
   if (templateValues === null) {
     return null;
   }
 
-  return multiTokenPerformInsertSequence(payload.parts, templateValues);
+  return multiTokenPerformInsertSequence(
+    prepared.sourceParts,
+    prepared.separator,
+    prepared.sentenceEnd,
+    templateValues,
+  );
 }
 
 export async function executeOrderedContentInsert(
@@ -136,8 +86,8 @@ export async function executeOrderedContentInsert(
     return null;
   }
 
-  const payload = buildOrderedContentInsertPayload(orderedContents);
-  const result = await executeOrderedInsertPayload(payload);
+  const prepared = prepareContentInsert(orderedContents);
+  const result = await executePreparedContentInsert(prepared);
   if (result?.success) {
     playSound("/sounds/success-2.mp3");
   }

@@ -300,6 +300,8 @@ pub async fn get_insert_target_focus_anchor_context(
 #[tauri::command]
 pub async fn multi_token_perform_insert(
     parts: Vec<InsertPartInput>,
+    separator: String,
+    sentence_end: String,
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
     template_values: Option<HashMap<String, String>>,
@@ -377,13 +379,6 @@ pub async fn multi_token_perform_insert(
         stage = "paste",
         "Insert phase"
     );
-    // ponytail: the frontend's buildOrderedContentInsertPayload already applied
-    // the separator group and sentence-end group to the text parts — it joins
-    // consecutive text parts with the separator and appends the sentence-end
-    // suffix to the last text block. Passing non-empty separator/sentence_end
-    // here would cause plan_insert_sequence to apply them a second time,
-    // duplicating the sentence-end suffix. Pass empty strings so the planner
-    // only batches/skips parts without re-joining or re-suffixing.
     let insert_result = execute_insert_transaction(
         &app_handle,
         MainWindowInsertLifecycle {
@@ -395,8 +390,8 @@ pub async fn multi_token_perform_insert(
             target_application: Some(target_application),
             log_prefix: "[multi_token_perform_insert]",
             error_part_label: "multi token part",
-            separator: "",
-            sentence_end: "",
+            separator: &separator,
+            sentence_end: &sentence_end,
         },
     )
     .await;

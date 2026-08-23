@@ -189,7 +189,7 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
     .expect("mixed sequence should assemble");
 
     // prepare_insert_parts_from_contents emits one part per content;
-    // consecutive text merging is plan_insert_sequence's job.
+    // consecutive text merging is create_insert_plan's job.
     assert_eq!(
         parts,
         vec![
@@ -314,7 +314,7 @@ fn build_direct_insert_parts_renders_template_variables() {
     .expect("template text should render");
 
     // Per-content rendering; the two rendered parts are merged later by
-    // plan_insert_sequence. Both orders produce the same final text since
+    // create_insert_plan. Both orders produce the same final text since
     // template variables don't span content boundaries.
     assert_eq!(
         parts,

@@ -8,7 +8,8 @@ use super::insert_flow::activate_main_window_input_flow;
 use super::types::{
     detect_skippable_file_payload_error, format_insert_sequence_part_error,
     is_file_path_unavailable_error, prepare_insert_part_from_multi_token_input,
-    should_skip_insert_part_copy_error, InsertPart, InsertPartInput,
+    prepare_multi_token_insert_parts, should_skip_insert_part_copy_error, InsertPart,
+    InsertPartInput,
 };
 use crate::insert_session::{
     begin_insert_session_atomic, build_macos_application_handle, build_macos_focus_handle,
@@ -103,6 +104,28 @@ fn prepare_multi_token_text_part_filters_empty_rendered_text() {
         .expect("empty multi token text should be filtered");
 
     assert_eq!(insert_part, None);
+}
+
+#[test]
+fn prepare_multi_token_parts_drops_empty_template_result_before_planning() {
+    let parts = vec![
+        InsertPartInput {
+            kind: "text".to_string(),
+            text: Some("{{first}}".to_string()),
+            file_path: None,
+        },
+        InsertPartInput {
+            kind: "text".to_string(),
+            text: Some("Tail".to_string()),
+            file_path: None,
+        },
+    ];
+    let template_values = make_template_values(&[("first", "")]);
+
+    let prepared = prepare_multi_token_insert_parts(parts, &template_values)
+        .expect("remaining rendered content should be insertable");
+
+    assert_eq!(prepared, vec![InsertPart::Text("Tail".to_string())]);
 }
 
 #[test]

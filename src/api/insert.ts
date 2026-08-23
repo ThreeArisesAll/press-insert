@@ -3,7 +3,8 @@
  */
 
 import { invoke } from "@tauri-apps/api/core";
-import type { FocusAnchorContext, CopyPasteResult, MultiTokenInsertPart, TemplateValues } from "./types";
+import type { InsertPlanPart } from "../utils/insertPlan";
+import type { FocusAnchorContext, CopyPasteResult, TemplateValues } from "./types";
 
 export async function registerGlobalShortcut(): Promise<boolean> {
   return invoke<boolean>("register_insert_shortcut");
@@ -26,8 +27,15 @@ export async function getInsertTargetFocusAnchorContext(): Promise<FocusAnchorCo
 }
 
 export async function multiTokenPerformInsertSequence(
-  parts: MultiTokenInsertPart[],
+  parts: InsertPlanPart[],
+  separator: string,
+  sentenceEnd: string,
   templateValues?: TemplateValues,
 ): Promise<CopyPasteResult> {
-  return invoke<CopyPasteResult>("multi_token_perform_insert", { parts, templateValues });
+  return invoke<CopyPasteResult>("multi_token_perform_insert", {
+    parts,
+    separator,
+    sentenceEnd,
+    ...(templateValues === undefined ? {} : { templateValues }),
+  });
 }
