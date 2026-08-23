@@ -5,6 +5,10 @@ use std::sync::OnceLock;
 
 static ENV_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
 
+fn validate_llm_endpoint(raw: &str) -> anyhow::Result<()> {
+    crate::provider_endpoint::validate_http_endpoint(raw, "LLM endpoint")
+}
+
 fn session_id(n: u128) -> SessionId {
     Uuid::from_u128(n)
 }
@@ -192,27 +196,6 @@ fn qa_asr_provider_kind_tracks_active_provider() {
     );
 }
 
-#[test]
-fn resolve_ark_endpoint_rejects_blank_key_without_custom_endpoint() {
-    assert_eq!(
-        resolve_ark_endpoint_with_policy("ark", "", None)
-            .unwrap_err()
-            .to_string(),
-        "API Key is empty"
-    );
-}
-
-#[test]
-fn resolve_ark_endpoint_allows_blank_key_with_custom_endpoint() {
-    let endpoint = resolve_ark_endpoint_with_policy(
-        "custom",
-        "",
-        Some("https://example.com/v1/chat/completions".to_string()),
-    )
-    .unwrap();
-    assert_eq!(endpoint, "https://example.com/v1/chat/completions");
-}
-
 // ───────── issue #609 F-01: SSRF endpoint validation ─────────
 
 #[test]
@@ -348,24 +331,6 @@ fn validate_llm_endpoint_rejects_unspecified_and_broadcast_ipv4() {
     assert!(validate_llm_endpoint("https://255.255.255.255/v1").is_err());
     // :: unspecified IPv6 → always reject.
     assert!(validate_llm_endpoint("http://[::]/v1").is_err());
-}
-
-// ── issue #609 H-01: Gemini base_url also subject to SSRF validation ──
-
-#[test]
-fn resolve_gemini_base_url_default_passes() {
-    let url = resolve_gemini_base_url(None).expect("Default Gemini endpoint must pass");
-    assert_eq!(url, "https://generativelanguage.googleapis.com/v1beta");
-}
-
-#[test]
-fn resolve_gemini_base_url_endpoint_policy() {
-    // F-01 relaxation: LAN (RFC1918) http allowed (user LAN self-hosted Gemini compatible gateway).
-    resolve_gemini_base_url(Some("http://192.168.1.1/v1beta".into()))
-        .expect("LAN http Gemini endpoint should be allowed");
-    // Metadata / public http → still must reject, prevent Key requests from being redirected to high-value targets or leaking plaintext.
-    assert!(resolve_gemini_base_url(Some("http://169.254.169.254/v1beta".into())).is_err());
-    assert!(resolve_gemini_base_url(Some("http://api.example.com/v1beta".into())).is_err());
 }
 
 // ── issue #609 F-01 twin gap: runtime dictation path ASR endpoint also goes through SSRF validation (fail-closed) ──

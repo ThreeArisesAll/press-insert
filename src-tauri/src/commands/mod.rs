@@ -13,13 +13,8 @@ pub(crate) use crate::net;
 pub(crate) use crate::permissions::{self, PermissionStatus};
 pub(crate) use crate::persistence::{
     sync_style_pack_preferences, CredentialAccount, CredentialsSnapshot, CredentialsVault,
-    PreferencesStore,
 };
-pub(crate) use crate::polish::{
-    http_client_builder, ActiveLLMProvider, CodexOAuthConfig, CodexOAuthCredentials,
-    CodexOAuthLLMProvider, LLMError, OpenAICompatibleConfig, OpenAICompatibleLLMProvider,
-    CODEX_DEFAULT_MODEL, CODEX_OAUTH_PROVIDER_ID,
-};
+pub(crate) use crate::polish::http_client_builder;
 pub(crate) use crate::recorder::{AudioConsumer, Recorder};
 pub(crate) use crate::types::{
     builtin_style_pack_id, default_active_style_pack_id, ComboBinding, CorrectionRule,
@@ -91,10 +86,9 @@ pub fn get_supported_language_variants() -> SupportedVariants {
 #[cfg(test)]
 mod tests {
     use super::is_valid_session_id;
-    use crate::commands::credentials::{asr_configured_for_provider, llm_configured_for_provider};
+    use crate::commands::credentials::asr_configured_for_provider;
     use crate::commands::providers::{
-        asr_transcriptions_url, fetch_provider_models, is_gemini_base_url, models_url,
-        parse_gemini_model_ids, parse_model_ids, ProviderConfig,
+        asr_transcriptions_url, fetch_provider_models, ProviderConfig,
     };
     use crate::commands::settings::{persist_settings, SettingsWriter};
     use crate::persistence::CredentialsSnapshot;
@@ -105,6 +99,9 @@ mod tests {
     use std::net::TcpListener;
     use std::sync::Mutex;
     use std::thread;
+
+    use crate::llm_provider::configured as llm_configured_for_provider;
+    use crate::provider_models::{models_url, parse_openai_model_ids as parse_model_ids};
 
     #[derive(Default)]
     struct FakeSettingsWriter {
@@ -331,58 +328,6 @@ mod tests {
             parse_model_ids(r#"{ "data": [{ "id": "b" }, { "id": "a" }, { "id": "b" }] }"#)
                 .unwrap();
         assert_eq!(models, vec!["a".to_string(), "b".to_string()]);
-    }
-
-    #[test]
-    fn parse_gemini_model_ids_strips_models_prefix_and_dedups() {
-        let body = r#"{"models":[
-            {"name":"models/gemini-2.5-pro"},
-            {"name":"models/gemini-2.5-flash"},
-            {"name":"models/gemini-2.5-flash"},
-            {"name":"models/gemini-3-flash-preview"}
-        ]}"#;
-        let ids = parse_gemini_model_ids(body).unwrap();
-        assert_eq!(
-            ids,
-            vec![
-                "gemini-2.5-flash".to_string(),
-                "gemini-2.5-pro".to_string(),
-                "gemini-3-flash-preview".to_string(),
-            ]
-        );
-    }
-
-    #[test]
-    fn parse_gemini_model_ids_filters_out_non_generate_content_families() {
-        let body = r#"{"models":[
-            {"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent","streamGenerateContent","countTokens"]},
-            {"name":"models/gemini-embedding-2","supportedGenerationMethods":["embedContent"]},
-            {"name":"models/text-embedding-004","supportedGenerationMethods":["embedContent","countTextTokens"]},
-            {"name":"models/gemini-2.5-pro-preview-tts","supportedGenerationMethods":["generateContent"]},
-            {"name":"models/gemini-2.5-flash-image","supportedGenerationMethods":["predict"]}
-        ]}"#;
-        let ids = parse_gemini_model_ids(body).unwrap();
-        assert_eq!(
-            ids,
-            vec![
-                "gemini-2.5-flash".to_string(),
-                "gemini-2.5-pro-preview-tts".to_string(),
-            ]
-        );
-    }
-
-    #[test]
-    fn is_gemini_base_url_matches_official_domain() {
-        assert!(is_gemini_base_url(
-            "https://generativelanguage.googleapis.com/v1beta"
-        ));
-        assert!(is_gemini_base_url(
-            "https://generativelanguage.googleapis.com/v1beta/"
-        ));
-        assert!(!is_gemini_base_url("https://api.openai.com/v1"));
-        assert!(!is_gemini_base_url(
-            "https://ark.cn-beijing.volces.com/api/v3"
-        ));
     }
 
     #[test]

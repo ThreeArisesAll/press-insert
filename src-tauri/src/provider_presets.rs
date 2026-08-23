@@ -75,13 +75,6 @@ pub(crate) fn llm_config(
     effective_config("llm", id, endpoint, model)
 }
 
-pub(crate) fn llm_endpoint(id: &str, endpoint: Option<String>) -> Option<String> {
-    override_or_default(
-        endpoint,
-        preset("llm", id).map_or("", |preset| &preset.base_url),
-    )
-}
-
 fn same_endpoint(a: &str, b: &str) -> bool {
     fn normalize(value: &str) -> &str {
         value

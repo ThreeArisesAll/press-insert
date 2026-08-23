@@ -43,7 +43,6 @@ pub(crate) async fn run_streaming_polish(
     hotwords: &[String],
     style_system_prompt: &str,
     output_language_variants: &HashMap<String, String>,
-    llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
 ) -> (String, Option<String>, bool) {
@@ -60,7 +59,6 @@ pub(crate) async fn run_streaming_polish(
                 hotwords,
                 style_system_prompt,
                 output_language_variants,
-                llm_thinking_enabled,
                 front_app,
                 prior_turns,
             )
@@ -113,7 +111,6 @@ pub(crate) async fn run_streaming_polish(
         hotwords,
         style_system_prompt,
         output_language_variants,
-        llm_thinking_enabled,
         front_app,
         prior_turns,
         move |delta: &str| {

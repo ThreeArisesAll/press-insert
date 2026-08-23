@@ -1,7 +1,7 @@
-//! LLM polish / translate / provider building / credential reading pipeline.
+//! LLM polish / translate and ASR credential reading pipeline.
 //!
 //! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted): streaming/one-shot
-//! polish, polish+translate unified, ASR/LLM provider credential reading and ActiveLLMProvider construction,
+//! polish, polish+translate unified, ASR provider credential reading,
 //! provider classifiers, Chinese script conversion, vocabulary phrases/hotwords reading.
 //! polish-translate marker constants preserved as-is (parent module tests reference via super::).
 
@@ -116,7 +116,6 @@ pub(crate) async fn polish_or_passthrough_streaming<F, C>(
     hotwords: &[String],
     style_system_prompt: &str,
     output_language_variants: &HashMap<String, String>,
-    llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
     on_delta: F,
@@ -130,44 +129,13 @@ where
         log::info!("[coord] streaming polish skipped: mode=Raw, fall back to one-shot");
         return StreamingPolishOutcome::UnsupportedFallback;
     }
-    let active_llm = CredentialsVault::get_active_llm();
-    if active_llm == "gemini" {
-        // Gemini uses native :streamGenerateContent?alt=sse, does not go through ActiveLLMProvider enum.
-        return match build_gemini_streaming_polish(
-            &raw.text,
-            mode,
-            hotwords,
-            style_system_prompt,
-            output_language_variants,
-            front_app,
-            prior_turns,
-            llm_thinking_enabled,
-            on_delta,
-            should_cancel,
-        )
-        .await
-        {
-            Ok(text) => StreamingPolishOutcome::Streamed(text),
-            Err(e) => {
-                let reason = e.to_string();
-                log::error!("[coord] gemini streaming polish FAILED: {reason}");
-                StreamingPolishOutcome::Failed(reason)
-            }
-        };
-    }
-    let provider = match build_active_llm_provider(llm_thinking_enabled) {
+    let provider = match llm_provider::active() {
         Ok(p) => p,
         Err(e) => {
             log::error!("[coord] streaming polish: build provider failed: {e}");
             return StreamingPolishOutcome::Failed(e.to_string());
         }
     };
-    if !provider.supports_streaming_polish() {
-        log::info!(
-            "[coord] streaming polish skipped: provider does not support streaming, fall back to one-shot"
-        );
-        return StreamingPolishOutcome::UnsupportedFallback;
-    }
     log::info!(
         "[coord] streaming polish START: mode={:?} raw_chars={} prior_turns={}",
         mode,
@@ -175,7 +143,7 @@ where
         prior_turns.len()
     );
     match provider
-        .polish_streaming(
+        .run(RuntimeRequest::streaming_polish(
             &raw.text,
             mode,
             hotwords,
@@ -183,17 +151,23 @@ where
             output_language_variants,
             front_app,
             prior_turns,
-            on_delta,
-            should_cancel,
-        )
+            &on_delta,
+            &should_cancel,
+        ))
         .await
     {
-        Ok(text) => {
+        Ok(CapabilityResult::Supported(text)) => {
             log::info!(
                 "[coord] streaming polish OK: final_chars={}",
                 text.chars().count()
             );
             StreamingPolishOutcome::Streamed(text)
+        }
+        Ok(CapabilityResult::Unsupported) => {
+            log::info!(
+                "[coord] streaming polish skipped: provider does not support streaming, fall back to one-shot"
+            );
+            StreamingPolishOutcome::UnsupportedFallback
         }
         Err(e) => {
             let reason = e.to_string();
@@ -209,7 +183,6 @@ pub(crate) async fn polish_or_passthrough(
     hotwords: &[String],
     style_system_prompt: &str,
     output_language_variants: &HashMap<String, String>,
-    llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
 ) -> (String, Option<String>) {
@@ -222,7 +195,6 @@ pub(crate) async fn polish_or_passthrough(
         hotwords,
         style_system_prompt,
         output_language_variants,
-        llm_thinking_enabled,
         front_app,
         prior_turns,
     )
@@ -243,28 +215,35 @@ pub(crate) async fn polish_text(
     hotwords: &[String],
     style_system_prompt: &str,
     output_language_variants: &HashMap<String, String>,
-    llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
 ) -> anyhow::Result<String> {
-    if CredentialsVault::get_active_llm() == "gemini" {
-        let provider = build_gemini_provider(llm_thinking_enabled)?;
-        return Ok(provider
-            .polish(
-                raw,
-                mode,
-                hotwords,
-                style_system_prompt,
-                output_language_variants,
-                front_app,
-                prior_turns,
-            )
-            .await?);
-    }
+    let provider = llm_provider::active()?;
+    polish_with_provider(
+        &provider,
+        raw,
+        mode,
+        hotwords,
+        style_system_prompt,
+        output_language_variants,
+        front_app,
+        prior_turns,
+    )
+    .await
+}
 
-    let provider = build_active_llm_provider(llm_thinking_enabled)?;
-    Ok(provider
-        .polish(
+async fn polish_with_provider(
+    provider: &ActiveLlmProvider,
+    raw: &str,
+    mode: PolishMode,
+    hotwords: &[String],
+    style_system_prompt: &str,
+    output_language_variants: &HashMap<String, String>,
+    front_app: Option<&str>,
+    prior_turns: &[(String, String)],
+) -> anyhow::Result<String> {
+    match provider
+        .run(RuntimeRequest::polish(
             raw,
             mode,
             hotwords,
@@ -272,30 +251,27 @@ pub(crate) async fn polish_text(
             output_language_variants,
             front_app,
             prior_turns,
-        )
-        .await?)
+        ))
+        .await?
+    {
+        CapabilityResult::Supported(text) => Ok(text),
+        CapabilityResult::Unsupported => anyhow::bail!("LLM polish is unsupported"),
+    }
 }
 
-/// Dedicated translation (translate only, no polish, single turn). Currently serves as fallback when
-/// "polish+translate" unified call parsing fails — when model doesn't output two-section format,
-/// falls back here to get one clean translation instead of inserting malformed output as translation.
-pub(crate) async fn translate_text(
+async fn translate_with_provider(
+    provider: &ActiveLlmProvider,
     raw: &str,
     target_language: &str,
-    llm_thinking_enabled: bool,
     front_app: Option<&str>,
 ) -> anyhow::Result<String> {
-    if CredentialsVault::get_active_llm() == "gemini" {
-        let provider = build_gemini_provider(llm_thinking_enabled)?;
-        return Ok(provider
-            .translate_to(raw, target_language, front_app)
-            .await?);
+    match provider
+        .run(RuntimeRequest::translate(raw, target_language, front_app))
+        .await?
+    {
+        CapabilityResult::Supported(text) => Ok(text),
+        CapabilityResult::Unsupported => anyhow::bail!("LLM translation is unsupported"),
     }
-
-    let provider = build_active_llm_provider(llm_thinking_enabled)?;
-    Ok(provider
-        .translate_to(raw, target_language, front_app)
-        .await?)
 }
 
 /// Two-section sentinel for "polish+translate" single call. Model outputs `SRC\npolished_source\nTGT\ntranslation`,
@@ -363,19 +339,26 @@ pub(crate) async fn polish_and_translate_or_passthrough(
     target_language: &str,
     mode: PolishMode,
     hotwords: &[String],
-    llm_thinking_enabled: bool,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
 ) -> (String, Option<String>, Option<String>) {
     let system_prompt = build_polish_translate_system_prompt(target_language);
     let no_output_language_overrides = HashMap::new();
-    match polish_text(
+    let provider = match llm_provider::active() {
+        Ok(provider) => provider,
+        Err(error) => {
+            let reason = error.to_string();
+            log::error!("[coord] polish+translate provider resolution failed, using raw: {reason}");
+            return (raw.text.clone(), None, Some(reason));
+        }
+    };
+    match polish_with_provider(
+        &provider,
         &raw.text,
         mode,
         hotwords,
         &system_prompt,
         &no_output_language_overrides,
-        llm_thinking_enabled,
         front_app,
         prior_turns,
     )
@@ -391,7 +374,7 @@ pub(crate) async fn polish_and_translate_or_passthrough(
                 log::warn!(
                     "[coord] polish+translate output missing markers; falling back to plain translate"
                 );
-                match translate_text(&raw.text, target_language, llm_thinking_enabled, front_app)
+                match translate_with_provider(&provider, &raw.text, target_language, front_app)
                     .await
                 {
                     Ok(translation) => (translation, None, None),
@@ -423,13 +406,13 @@ pub(crate) fn vault_get(account: CredentialAccount) -> Option<String> {
 /// value (Whisper uses empty string -> transcription_url parsing fails, request not sent; Mimo uses
 /// official DEFAULT_ENDPOINT), never points Key-carrying requests to rejected address.
 /// Note: after F-01 relaxation, LAN (RFC1918/ULA) http ASR endpoints are allowed through by
-/// `validate_llm_endpoint` (supporting LAN self-hosted Whisper gateway), so we also return as-is here
+/// the shared endpoint policy (supporting LAN self-hosted Whisper gateway), so we also return as-is here
 /// instead of falling back (see its doc security tradeoffs).
 pub(crate) fn guard_asr_http_endpoint(base_url: String, safe_fallback: &str) -> String {
     if base_url.trim().is_empty() {
         return base_url;
     }
-    match validate_llm_endpoint(&base_url) {
+    match crate::provider_endpoint::validate_http_endpoint(&base_url, "ASR endpoint") {
         Ok(()) => base_url,
         Err(e) => {
             log::error!(
@@ -447,7 +430,8 @@ pub(crate) fn guard_asr_websocket_endpoint(endpoint: String, safe_fallback: &str
     if endpoint.trim().is_empty() {
         return endpoint;
     }
-    match validate_asr_websocket_endpoint(&endpoint) {
+    match crate::provider_endpoint::validate_websocket_endpoint(&endpoint, "ASR WebSocket endpoint")
+    {
         Ok(()) => endpoint,
         Err(e) => {
             log::error!(
@@ -541,7 +525,6 @@ pub(crate) fn enabled_hotwords(inner: &Arc<Inner>) -> Vec<DictionaryHotword> {
 pub(crate) async fn answer_chat_dispatch<F, C>(
     messages: &[crate::types::QaChatMessage],
     output_language_variants: &HashMap<String, String>,
-    llm_thinking_enabled: bool,
     front_app: Option<&str>,
     on_delta: F,
     should_cancel: C,
@@ -550,326 +533,20 @@ where
     F: Fn(&str) + Send + Sync,
     C: Fn() -> bool + Send + Sync,
 {
-    if CredentialsVault::get_active_llm() == "gemini" {
-        let provider = build_gemini_provider(llm_thinking_enabled)?;
-        return Ok(provider
-            .answer_chat_streaming(
-                messages,
-                output_language_variants,
-                front_app,
-                on_delta,
-                should_cancel,
-            )
-            .await?);
-    }
-
-    let provider = build_active_llm_provider(llm_thinking_enabled)?;
-    Ok(provider
-        .answer_chat_streaming(
+    let provider = llm_provider::active()?;
+    match provider
+        .run(RuntimeRequest::answer_chat(
             messages,
             output_language_variants,
             front_app,
-            on_delta,
-            should_cancel,
-        )
-        .await?)
-}
-
-/// Gemini native streaming polish with START/OK logging.
-async fn build_gemini_streaming_polish<F, C>(
-    raw_text: &str,
-    mode: PolishMode,
-    hotwords: &[String],
-    style_system_prompt: &str,
-    output_language_variants: &HashMap<String, String>,
-    front_app: Option<&str>,
-    prior_turns: &[(String, String)],
-    llm_thinking_enabled: bool,
-    on_delta: F,
-    should_cancel: C,
-) -> anyhow::Result<String>
-where
-    F: Fn(&str) + Send + Sync,
-    C: Fn() -> bool + Send + Sync,
-{
-    let provider = build_gemini_provider(llm_thinking_enabled)?;
-    log::info!(
-        "[coord] streaming polish START: provider=gemini model={} mode={:?} raw_chars={} prior_turns={}",
-        provider.config().model,
-        mode,
-        raw_text.chars().count(),
-        prior_turns.len()
-    );
-    let text = provider
-        .polish_streaming(
-            raw_text,
-            mode,
-            hotwords,
-            style_system_prompt,
-            output_language_variants,
-            front_app,
-            prior_turns,
-            on_delta,
-            should_cancel,
-        )
-        .await?;
-    log::info!(
-        "[coord] streaming polish OK: provider=gemini final_chars={}",
-        text.chars().count()
-    );
-    Ok(text)
-}
-
-/// Read Gemini credentials from the active provider's scoped ark.* slots.
-/// Missing endpoint/model overrides resolve through the shared provider preset.
-///
-/// Strips trailing `/` from base_url for stable `llm_gemini::generate_content_url` concatenation.
-/// Does not strip `/chat/completions` suffix -- only OpenAI-compatible path has that suffix, native
-/// Gemini does not.
-pub(crate) fn read_gemini_credentials() -> anyhow::Result<(String, String, String)> {
-    let api_key = CredentialsVault::get(CredentialAccount::ArkApiKey)?.unwrap_or_default();
-    if api_key.trim().is_empty() {
-        anyhow::bail!("API Key is empty");
-    }
-    let config = crate::provider_presets::llm_config(
-        "gemini",
-        CredentialsVault::get(CredentialAccount::ArkEndpoint)?,
-        CredentialsVault::get(CredentialAccount::ArkModelId)?,
-    )
-    .ok_or_else(|| anyhow::anyhow!("Gemini endpoint or model is empty"))?;
-    let base_url = resolve_gemini_base_url(Some(config.endpoint))?;
-    Ok((api_key, config.model, base_url))
-}
-
-/// Normalize and validate Gemini base_url (pure function, convenient for unit tests).
-///
-/// issue #609 H-01: Gemini's base_url is also attacker-controlled (user can modify
-/// `ArkEndpoint` in credentials), must pass SSRF configuration validation same as ark/OpenAI path,
-/// otherwise API Key-carrying requests can be pointed to internal network / metadata service.
-pub(crate) fn resolve_gemini_base_url(endpoint: Option<String>) -> anyhow::Result<String> {
-    let base_url = endpoint
-        .unwrap_or_else(|| "https://generativelanguage.googleapis.com/v1beta".to_string())
-        .trim_end_matches('/')
-        .to_string();
-    validate_llm_endpoint(&base_url)?;
-    Ok(base_url)
-}
-
-/// Construct `GeminiProvider` from credentials. Gemini bypasses `ActiveLLMProvider` enum —
-/// uses native `generateContent` + `x-goog-api-key` auth instead of OpenAI-compatible Bearer.
-fn build_gemini_provider(llm_thinking_enabled: bool) -> anyhow::Result<GeminiProvider> {
-    let (api_key, model, base_url) = read_gemini_credentials()?;
-    Ok(GeminiProvider::new(
-        GeminiConfig::new(api_key, model, base_url).with_thinking_enabled(llm_thinking_enabled),
-    ))
-}
-
-pub(crate) fn build_active_llm_provider(
-    llm_thinking_enabled: bool,
-) -> anyhow::Result<ActiveLLMProvider> {
-    let active = CredentialsVault::get_active_llm();
-    let model = CredentialsVault::get(CredentialAccount::ArkModelId)?;
-    if active == CODEX_OAUTH_PROVIDER_ID {
-        let config = CodexOAuthConfig::new(
-            model
-                .filter(|model| !model.trim().is_empty())
-                .unwrap_or_else(|| CODEX_DEFAULT_MODEL.to_string()),
-        )
-        .with_thinking_enabled(llm_thinking_enabled);
-        return Ok(ActiveLLMProvider::Codex(CodexOAuthLLMProvider::new(config)));
-    }
-
-    let api_key = CredentialsVault::get(CredentialAccount::ArkApiKey)?.unwrap_or_default();
-    let config = crate::provider_presets::llm_config(
-        &active,
-        CredentialsVault::get(CredentialAccount::ArkEndpoint)?,
-        model,
-    )
-    .ok_or_else(|| anyhow::anyhow!("LLM endpoint or model is empty"))?;
-    let endpoint = resolve_ark_endpoint_with_policy(&active, &api_key, Some(config.endpoint))?;
-    let base_url = endpoint
-        .trim_end_matches("/chat/completions")
-        .trim_end_matches('/')
-        .to_string();
-    let config =
-        OpenAICompatibleConfig::new(active, "PressInsert LLM", base_url, api_key, config.model)
-            .with_thinking_enabled(llm_thinking_enabled);
-    Ok(ActiveLLMProvider::OpenAI(OpenAICompatibleLLMProvider::new(
-        config,
-    )))
-}
-
-pub(crate) fn resolve_ark_endpoint_with_policy(
-    provider: &str,
-    api_key: &str,
-    endpoint: Option<String>,
-) -> anyhow::Result<String> {
-    if api_key.trim().is_empty()
-        && crate::provider_presets::llm_requires_api_key(provider, endpoint.as_deref())
+            &on_delta,
+            &should_cancel,
+        ))
+        .await?
     {
-        anyhow::bail!("API Key is empty");
+        CapabilityResult::Supported(text) => Ok(text),
+        CapabilityResult::Unsupported => anyhow::bail!("LLM chat is unsupported"),
     }
-    let resolved = crate::provider_presets::llm_endpoint(provider, endpoint)
-        .ok_or_else(|| anyhow::anyhow!("Endpoint is empty"))?;
-    // issue #609 F-01 (SSRF): user custom endpoint is attacker-controlled; directly using it to send
-    // API Key-carrying requests equals pointing credentials wherever attacker wants. Here we validate
-    // host/IP segment + scheme at configuration time; default official endpoint also goes through
-    // (it's already legitimate). Note this only prevents "configuration is literal internal network address",
-    // **DNS rebinding** (hostname resolves to internal network IP after resolution) is a known
-    // residual, beyond this PR scope.
-    validate_llm_endpoint(&resolved)?;
-    Ok(resolved)
-}
-
-/// issue #609 F-01: SSRF configuration validation for LLM endpoint.
-///
-/// Rules:
-/// - Known cloud metadata hostnames/address substrings (`metadata.google.internal`, `169.254.169.254`): unconditionally reject.
-/// - loopback (`localhost` / `127.0.0.1` / `::1`) and **LAN** (RFC1918 private 10/8, 172.16/12,
-///   192.168/16; IPv6 ULA `fc00::/7`): allow http or https.
-/// - blocked reserved segments (link-local 169.254/16, fe80::/10; CGNAT 100.64.0.0/10 (RFC6598);
-///   unspecified 0.0.0.0, `::`; broadcast 255.255.255.255): always reject.
-/// - Public literal IP and public hostname: enforce `https` (reject if not https).
-/// - IPv4-mapped IPv6 (`::ffff:a.b.c.d`): unpack to inner v4 and judge by inner v4 rules.
-///
-/// **Intentional security trade-off (issue #609 F-01 relaxation, user product decision)**:
-/// This app supports "LAN self-hosted ASR/LLM service" as a real use case -- many users run
-/// ollama / LM Studio / self-built Whisper gateway on internal network machines; endpoint is
-/// `http://192.168.x.x` type LAN address. For this, we **actively allow through RFC1918 private
-/// network and IPv6 ULA http requests**. The cost is: this validator **no longer protects against
-/// "endpoint points to private network HTTP service" type SSRF**. This is acceptable because:
-/// 1. endpoint is entirely **manually configured by the user** in settings UI, not remote-injectable attacker-controlled input;
-/// 2. We still block **highest value** SSRF targets -- cloud metadata service (169.254.169.254 /
-///    metadata.google.internal, can steal cloud credentials), CGNAT, link-local, unspecified, broadcast;
-/// 3. Public addresses still enforce https, preventing credentials from leaking in plaintext on public network.
-///
-/// **Known residual**: this function only validates literal host/IP at configuration time, cannot
-/// prevent DNS rebinding (hostname resolves then lands on internal network IP). Complete protection
-/// requires resolving + validating before each request, not in this PR scope.
-pub(crate) fn validate_llm_endpoint(raw: &str) -> anyhow::Result<()> {
-    validate_endpoint(raw, "http", "https", "LLM endpoint")
-}
-
-/// WebSocket counterpart to [`validate_llm_endpoint`]. Bailian sends its API key
-/// in the WebSocket handshake, so its custom endpoint needs the same literal
-/// host/IP and public-transport checks as HTTP ASR providers.
-pub(crate) fn validate_asr_websocket_endpoint(raw: &str) -> anyhow::Result<()> {
-    validate_endpoint(raw, "ws", "wss", "ASR WebSocket endpoint")
-}
-
-fn validate_endpoint(
-    raw: &str,
-    insecure_scheme: &str,
-    secure_scheme: &str,
-    label: &str,
-) -> anyhow::Result<()> {
-    use std::net::IpAddr;
-
-    let url =
-        url::Url::parse(raw).map_err(|e| anyhow::anyhow!("{label} is not a valid URL: {e}"))?;
-    let scheme = url.scheme();
-    if scheme != insecure_scheme && scheme != secure_scheme {
-        anyhow::bail!("{label} must use {insecure_scheme} or {secure_scheme}: {raw}");
-    }
-
-    let host = url
-        .host_str()
-        .ok_or_else(|| anyhow::anyhow!("{label} missing hostname"))?
-        .to_ascii_lowercase();
-
-    // ── Judgment order: metadata blacklist → loopback/LAN allow → blocked segment reject → public enforce https ──
-
-    // 1) Known cloud metadata hostnames/address substrings: unconditionally reject (highest value SSRF target, always block).
-    const METADATA_HOSTS: [&str; 2] = ["metadata.google.internal", "169.254.169.254"];
-    if METADATA_HOSTS.iter().any(|m| host.contains(m)) {
-        anyhow::bail!("{label} points to cloud metadata service, rejected: {host}");
-    }
-
-    // `url::Host` preserves brackets for IPv6 literals (`host_str()` returns `[::1]`, `[fc00::1]`).
-    // Strip brackets once to get bare IP form; both hostname judgment and IpAddr parsing use it.
-    let bare_host = host
-        .strip_prefix('[')
-        .and_then(|h| h.strip_suffix(']'))
-        .unwrap_or(host.as_str());
-
-    // 2) host is not a literal IP (pure hostname): localhost allows the local scheme; other public hostnames enforce the secure scheme.
-    let Ok(ip) = bare_host.parse::<IpAddr>() else {
-        if bare_host == "localhost" {
-            return Ok(());
-        }
-        if scheme != secure_scheme {
-            anyhow::bail!("{label} must use {secure_scheme} (only localhost / LAN allows {insecure_scheme}): {raw}");
-        }
-        return Ok(());
-    };
-
-    // IPv4-mapped IPv6 (::ffff:a.b.c.d): unpack to inner v4, uniformly judge LAN/blocked by v4 rules.
-    let canonical = match ip {
-        IpAddr::V6(v6) => v6.to_ipv4_mapped().map(IpAddr::V4).unwrap_or(ip),
-        v4 => v4,
-    };
-
-    // 3) loopback / LAN (RFC1918, ULA): allow, regardless of scheme. User's own machine / LAN self-hosted service.
-    let is_lan = match canonical {
-        IpAddr::V4(v4) => ip_v4_is_lan(v4),
-        IpAddr::V6(v6) => ip_v6_is_lan(v6),
-    };
-    if is_lan {
-        return Ok(());
-    }
-
-    // 4) blocked reserved segments (link-local / CGNAT / unspecified / broadcast): always reject.
-    let is_blocked = match canonical {
-        IpAddr::V4(v4) => ip_v4_is_blocked(v4),
-        IpAddr::V6(v6) => ip_v6_is_blocked(v6),
-    };
-    if is_blocked {
-        anyhow::bail!(
-            "{label} points to reserved/dangerous address, rejected (SSRF prevention): {ip}"
-        );
-    }
-
-    // 5) Public literal IP: enforce secure transport, prevent credential plaintext leak.
-    if scheme != secure_scheme {
-        anyhow::bail!("{label} must use {secure_scheme} (only localhost / LAN allows {insecure_scheme}): {raw}");
-    }
-
-    Ok(())
-}
-
-/// Judge whether IPv4 belongs to "http-allowable" local/LAN segment:
-/// loopback (127/8), RFC1918 private (10/8, 172.16/12, 192.168/16).
-/// These are user's own machine/LAN, supporting LAN self-hosted services (see `validate_llm_endpoint` security trade-off).
-fn ip_v4_is_lan(ip: std::net::Ipv4Addr) -> bool {
-    ip.is_loopback() || ip.is_private()
-}
-
-/// Judge whether IPv4 belongs to "always reject" reserved/dangerous segment:
-/// link-local (169.254/16, including cloud metadata), CGNAT (100.64.0.0/10, RFC6598),
-/// unspecified (0.0.0.0), broadcast (255.255.255.255).
-fn ip_v4_is_blocked(ip: std::net::Ipv4Addr) -> bool {
-    // CGNAT 100.64.0.0/10 (RFC6598) -- std has no ready-made judgment, compute manually.
-    let octets = ip.octets();
-    let is_cgnat = octets[0] == 100 && (64..=127).contains(&octets[1]);
-    ip.is_link_local() || ip.is_unspecified() || ip.is_broadcast() || is_cgnat
-}
-
-/// Judge whether IPv6 belongs to "http-allowable" local/LAN segment:
-/// loopback (::1), ULA `fc00::/7`.
-fn ip_v6_is_lan(ip: std::net::Ipv6Addr) -> bool {
-    let segs = ip.segments();
-    // ULA fc00::/7: high 7 bits of first byte == 0b1111110.
-    let is_ula = (segs[0] & 0xfe00) == 0xfc00;
-    ip.is_loopback() || is_ula
-}
-
-/// Judge whether IPv6 belongs to "always reject" reserved/dangerous segment:
-/// link-local (fe80::/10), unspecified (::).
-fn ip_v6_is_blocked(ip: std::net::Ipv6Addr) -> bool {
-    let segs = ip.segments();
-    // link-local fe80::/10.
-    let is_link_local = (segs[0] & 0xffc0) == 0xfe80;
-    ip.is_unspecified() || is_link_local
 }
 
 pub(crate) fn enabled_phrases(inner: &Arc<Inner>) -> Vec<String> {

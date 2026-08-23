@@ -90,12 +90,15 @@ pub(crate) mod global_hotkey_runtime;
 pub(crate) mod hotkey;
 pub(crate) mod insertion;
 pub(crate) mod llm_gemini;
+pub(crate) mod llm_provider;
 pub(crate) mod machine_id;
 #[cfg(target_os = "macos")]
 pub(crate) mod macos_cg;
 pub(crate) mod net;
 pub(crate) mod persistence;
 pub(crate) mod polish;
+pub(crate) mod provider_endpoint;
+pub(crate) mod provider_models;
 pub(crate) mod provider_presets;
 pub(crate) mod recorder;
 pub(crate) mod secure_storage;

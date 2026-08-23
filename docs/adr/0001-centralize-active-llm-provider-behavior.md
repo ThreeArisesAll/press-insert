@@ -1,0 +1,3 @@
+# Centralize Active LLM Provider behavior behind an opaque handle
+
+Press Insert will resolve the selected LLM Provider, credentials, presets, endpoint policy, and protocol adapter into a short-lived opaque Active LLM Provider handle. Runtime execution, native validation, and model listing will share that seam, while coordinator retains product fallbacks and Tauri commands retain compatibility mapping. We chose named `run`, `validate`, and `list_models` operations over sealed generic dispatch and rejected a public provider registry because the named interface is clearer for current callers and no runtime extension requirement exists.

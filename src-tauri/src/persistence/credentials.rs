@@ -750,20 +750,26 @@ impl CredentialsVault {
         load_credentials().active.llm
     }
 
-    pub fn snapshot() -> CredentialsSnapshot {
+    /// Return the selected LLM provider and its scoped credential values from one vault read.
+    /// This prevents a provider switch from mixing one provider ID with another provider's slots.
+    pub(crate) fn active_llm_snapshot() -> (String, CredentialsSnapshot) {
         let _guard = credentials_lock().lock();
         let root = load_credentials();
-        CredentialsSnapshot {
-            volcengine_app_key: lookup_account(&root, CredentialAccount::VolcengineAppKey),
-            volcengine_access_key: lookup_account(&root, CredentialAccount::VolcengineAccessKey),
-            volcengine_resource_id: lookup_account(&root, CredentialAccount::VolcengineResourceId),
-            asr_api_key: lookup_account(&root, CredentialAccount::AsrApiKey),
-            asr_endpoint: lookup_account(&root, CredentialAccount::AsrEndpoint),
-            asr_model: lookup_account(&root, CredentialAccount::AsrModel),
-            ark_api_key: lookup_account(&root, CredentialAccount::ArkApiKey),
-            ark_model_id: lookup_account(&root, CredentialAccount::ArkModelId),
-            ark_endpoint: lookup_account(&root, CredentialAccount::ArkEndpoint),
-        }
+        (root.active.llm.clone(), snapshot_from_root(&root))
+    }
+}
+
+fn snapshot_from_root(root: &CredsRoot) -> CredentialsSnapshot {
+    CredentialsSnapshot {
+        volcengine_app_key: lookup_account(root, CredentialAccount::VolcengineAppKey),
+        volcengine_access_key: lookup_account(root, CredentialAccount::VolcengineAccessKey),
+        volcengine_resource_id: lookup_account(root, CredentialAccount::VolcengineResourceId),
+        asr_api_key: lookup_account(root, CredentialAccount::AsrApiKey),
+        asr_endpoint: lookup_account(root, CredentialAccount::AsrEndpoint),
+        asr_model: lookup_account(root, CredentialAccount::AsrModel),
+        ark_api_key: lookup_account(root, CredentialAccount::ArkApiKey),
+        ark_model_id: lookup_account(root, CredentialAccount::ArkModelId),
+        ark_endpoint: lookup_account(root, CredentialAccount::ArkEndpoint),
     }
 }
 

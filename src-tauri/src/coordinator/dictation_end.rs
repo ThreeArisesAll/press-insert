@@ -168,7 +168,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let mode = pack.base_mode;
     let hotword_strs = enabled_phrases(inner);
     let output_language_variants = prefs.output_language_variants.clone();
-    let llm_thinking_enabled = prefs.llm_thinking_enabled;
     let style_system_prompt = pack.prompt.clone();
     let raw_uses_llm = mode == PolishMode::Raw && super::raw_style_pack_uses_llm(&pack);
     let translation_target = prefs.translation_target_language.trim().to_string();
@@ -232,7 +231,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             &translation_target,
             mode,
             &hotword_strs,
-            llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
         )
@@ -247,7 +245,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             &hotword_strs,
             &style_system_prompt,
             &output_language_variants,
-            llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
         )
@@ -259,7 +256,6 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             &hotword_strs,
             &style_system_prompt,
             &output_language_variants,
-            llm_thinking_enabled,
             front_app.as_deref(),
             &prior_turns,
         )

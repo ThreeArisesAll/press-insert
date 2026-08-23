@@ -81,10 +81,6 @@ impl GeminiProvider {
         Self { config, client }
     }
 
-    pub fn config(&self) -> &GeminiConfig {
-        &self.config
-    }
-
     pub async fn polish(
         &self,
         raw_text: &str,

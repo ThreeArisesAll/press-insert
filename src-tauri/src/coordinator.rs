@@ -26,11 +26,7 @@ use crate::persistence::{
     PreferencesStore, StylePackStore,
 };
 
-use crate::llm_gemini::{GeminiConfig, GeminiProvider};
-use crate::polish::{
-    ActiveLLMProvider, CodexOAuthConfig, CodexOAuthLLMProvider, OpenAICompatibleConfig,
-    OpenAICompatibleLLMProvider, CODEX_DEFAULT_MODEL, CODEX_OAUTH_PROVIDER_ID,
-};
+use crate::llm_provider::{self, ActiveLlmProvider, CapabilityResult, RuntimeRequest};
 use crate::recorder::{Recorder, RecorderError};
 use crate::selection::capture_selection;
 use crate::types::{

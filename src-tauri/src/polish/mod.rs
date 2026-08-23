@@ -4,8 +4,7 @@
 //! - 解析并清洗模型返回文本；
 //! - 控制不同渠道（OpenAI / DeepSeek / MiniMax 等）的 thinking/reasoning 参数。
 //!
-//! 入口结构为 [`ActiveLLMProvider`]，上层（coordinator / commands）按 provider 类型
-//! 构造后统一调用 `polish` / `translate_to` / `answer_chat_streaming` 等方法。
+//! 这些协议客户端由 `crate::llm_provider::ActiveLlmProvider` 统一构造和分发。
 //! Prompt 文本统一通过 `crate::polish::prompts` 子模块访问。
 
 mod codex;
@@ -27,7 +26,7 @@ pub(crate) use prompt_assembly::{
     assemble_polish_system_prompt, compose_polish_prompts, compose_qa_system_prompt,
     compose_translate_prompts,
 };
-pub use providers::{ActiveLLMProvider, CodexOAuthLLMProvider, OpenAICompatibleLLMProvider};
+pub use providers::{CodexOAuthLLMProvider, OpenAICompatibleLLMProvider};
 pub(crate) use sse::{append_stream_text, ensure_sse_event_buffer_limit};
 pub use types::{
     CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig, CODEX_DEFAULT_MODEL,

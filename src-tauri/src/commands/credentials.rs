@@ -2,12 +2,11 @@ use super::*;
 
 #[tauri::command]
 pub fn get_credentials() -> CredentialsStatus {
-    let snap = CredentialsVault::snapshot();
+    let (active_llm_provider, snap) = CredentialsVault::active_llm_snapshot();
     let active_asr_provider = CredentialsVault::get_active_asr();
-    let active_llm_provider = CredentialsVault::get_active_llm();
     CredentialsStatus {
         asr_configured: asr_configured_for_provider(&active_asr_provider, &snap),
-        llm_configured: llm_configured_for_provider(&active_llm_provider, &snap),
+        llm_configured: crate::llm_provider::configured(&active_llm_provider, &snap),
         active_asr_provider,
         active_llm_provider,
     }
@@ -33,20 +32,6 @@ pub(crate) fn asr_configured_for_provider(provider: &str, snap: &CredentialsSnap
                 ) || configured(&snap.asr_api_key))
         }
     }
-}
-
-pub(crate) fn llm_configured_for_provider(provider: &str, snap: &CredentialsSnapshot) -> bool {
-    if provider == CODEX_OAUTH_PROVIDER_ID {
-        return CodexOAuthCredentials::load_default().is_ok();
-    }
-    let effective = crate::provider_presets::llm_config(
-        provider,
-        snap.ark_endpoint.clone(),
-        snap.ark_model_id.clone(),
-    );
-    effective.is_some()
-        && (!crate::provider_presets::llm_requires_api_key(provider, snap.ark_endpoint.as_deref())
-            || configured(&snap.ark_api_key))
 }
 
 fn configured(field: &Option<String>) -> bool {
