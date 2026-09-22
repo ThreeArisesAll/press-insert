@@ -59,6 +59,15 @@
 **/.devcontainer/
 
 # === AI 工具 ===
+**/.agents/
+**/.codex/
+**/.claude/
+**/.zcode/
+**/.qwen/
+**/.trae/
+**/.qoder/
+**/.workbuddy/
+**/.codebuddy/
 **/.serena/
 **/.sisyphus/
 **/auto-memory/

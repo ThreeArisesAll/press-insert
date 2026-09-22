@@ -17,7 +17,7 @@ The lead owns integration, verification, and final delivery. Routing does not ch
 
 ### Required Astra categories
 
-When a task involves creative work, design, copywriting, or Computer Use, assign that portion to a `gpt-6-astra` child agent (`astra-specialist`, initial effort `high`). This is mandatory even for small tasks or when the lead is already Astra. Creative ideation, visual/product/interaction design, drafting or substantively rewriting copy, and operating browser/native-app interfaces belong here. Mechanical formatting or factual documentation maintenance alone does not constitute creative copywriting. Merely discussing Computer Use as a topic is not operating a UI.
+When a task involves creative work, design, copywriting, or Computer Use, assign that portion to a `gpt-6-astra` child agent (`astra-specialist`, initial effort `medium`). This is mandatory even for small tasks or when the lead is already Astra. Creative ideation, visual/product/interaction design, drafting or substantively rewriting copy, and operating browser/native-app interfaces belong here. Mechanical formatting or factual documentation maintenance alone does not constitute creative copywriting. Merely discussing Computer Use as a topic is not operating a UI.
 
 For mixed tasks, give Astra ownership of the affected work and route separable engineering work normally. Do not perform the mandatory portion inline or send it to a cheaper model to save overhead. Category membership is sufficient justification; no failed attempt or difficult-bug evidence is needed. The lead should continue useful non-overlapping integration or verification work where available; if higher-priority runtime constraints prevent delegation, report the constraint rather than silently replacing the required Astra child. If Astra or required tools are unavailable, keep that portion pending and report what is missing.
 
@@ -30,9 +30,9 @@ Assess actual complexity, uncertainty, failure impact, context required, and rep
 | Work                                                                                            | Preferred model | Initial effort | Custom agent     |
 | ----------------------------------------------------------------------------------------------- | --------------- | -------------- | ---------------- |
 | Bounded repo search, log extraction, formatting, straightforward docs, mechanical edits         | gpt-5.6-luna    | medium         | luna-explorer    |
-| Well-specified routine implementation/refactor, release evidence assembly, simplicity review    | gpt-5.6-terra   | medium         | terra-worker     |
-| Main development, ordinary bugs, integration, cross-module implementation                       | gpt-5.6-sol     | high           | sol-engineer     |
-| Hard bugs, architectural code failures, unresolved reasoning after evidence-based investigation | gpt-6-astra     | high           | astra-specialist |
+| Well-specified routine implementation/refactor, release evidence assembly, simplicity review    | gpt-5.6-luna    | high           | luna-worker      |
+| Main development, ordinary bugs, integration, cross-module implementation                       | gpt-5.6-sol     | medium         | sol-engineer     |
+| Hard bugs, architectural code failures, unresolved reasoning after evidence-based investigation | gpt-6-astra     | medium         | astra-specialist |
 
 When neither a required Astra category nor a user-mandated model applies, INLINE is preferred for trivial work, tightly coupled tasks, when the current model already fits, or when delegation overhead exceeds its benefit. Do not manufacture parallel tasks to use cheaper models. Delegate only a concrete independent unit while the lead has useful non-overlapping work. For substantial independent work, this skill explicitly instructs delegation to the suitable model above.
 
@@ -58,4 +58,4 @@ Apply to every implementation, inline or delegated. Before implementation, reuse
 6. COMPRESS once: inspect the diff for unnecessary additions; delete or simplify only when correctness and readability remain intact. This pass must not become another hardening/refactoring round. A concrete correctness defect returns to the solve phase. Recheck affected behavior after changes.
 7. STOP when acceptance and required checks pass. Report remaining unverified external evidence honestly. Record unrelated debt briefly only if useful; do not implement it.
 
-Use a bounded Terra simplicity review only when independent review has concrete value and the lead has useful parallel work; otherwise perform the pass inline. No mandatory reviewer swarm or extra review loop.
+Use a bounded Luna simplicity review only when independent review has concrete value and the lead has useful parallel work; otherwise perform the pass inline. No mandatory reviewer swarm or extra review loop.
