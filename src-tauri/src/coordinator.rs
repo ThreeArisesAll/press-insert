@@ -3,6 +3,7 @@ use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::Instant;
 
+use anyhow::Context;
 use chrono::Utc;
 use ferrous_opencc::{config::BuiltinConfig, OpenCC};
 use parking_lot::Mutex;
@@ -129,7 +130,7 @@ pub(super) struct PersistedStores {
 pub(super) struct SessionRuntime {
     pub(super) state: Mutex<SessionState>,
     pub(super) asr: Mutex<Option<SessionResource<ActiveAsr>>>,
-    pub(super) recorder: Mutex<Option<SessionResource<Recorder>>>,
+    pub(super) recorder: Mutex<Option<SessionResource<(Recorder, bool)>>>,
     pub(super) audio_archive_active: AtomicBool,
     pub(super) recording_mute: Mutex<SharedRecordingMuteState>,
     pub(super) session_cooldown_until: Mutex<Option<std::time::Instant>>,
@@ -155,8 +156,8 @@ pub(super) struct QaRuntime {
     pub(super) last_capsule_state: Mutex<Option<CapsuleState>>,
     pub(super) qa_state: Mutex<QaSessionState>,
     pub(super) capsule_layout: Mutex<Option<CapsuleLayoutState>>,
-    pub(super) qa_asr: Mutex<Option<ActiveAsr>>,
-    pub(super) qa_recorder: Mutex<Option<Recorder>>,
+    pub(super) qa_asr: Mutex<Option<SessionResource<ActiveAsr>>>,
+    pub(super) qa_recorder: Mutex<Option<SessionResource<(Recorder, bool)>>>,
     pub(super) qa_stream_cancelled: Arc<AtomicBool>,
 }
 
@@ -180,21 +181,21 @@ struct PreparedWindowsImeSessionSlot {
     prepared: PreparedWindowsImeSession,
 }
 
-impl Default for Coordinator {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl Coordinator {
-    pub fn new() -> Self {
-        let history = HistoryStore::new().expect("history store init");
-        let prefs = PreferencesStore::new().expect("preferences store init");
-        let style_packs = StylePackStore::new(&prefs).expect("style pack store init");
-        let vocab = DictionaryStore::new().expect("dictionary store init");
-        let correction_rules = CorrectionRuleStore::new().expect("correction rule store init");
+    #[cfg(test)]
+    pub(crate) fn new() -> Self {
+        Self::try_new().expect("initialize isolated coordinator for test")
+    }
 
-        Self {
+    pub fn try_new() -> anyhow::Result<Self> {
+        let history = HistoryStore::new().context("initialize history store")?;
+        let prefs = PreferencesStore::new().context("initialize preferences store")?;
+        let style_packs = StylePackStore::new(&prefs).context("initialize style pack store")?;
+        let vocab = DictionaryStore::new().context("initialize dictionary store")?;
+        let correction_rules =
+            CorrectionRuleStore::new().context("initialize correction rule store")?;
+
+        Ok(Self {
             inner: Arc::new(Inner {
                 app: Mutex::new(None),
                 shutdown: AtomicBool::new(false),
@@ -237,7 +238,7 @@ impl Coordinator {
                 #[cfg(target_os = "windows")]
                 prepared_windows_ime_session: Arc::new(Mutex::new(Vec::new())),
             }),
-        }
+        })
     }
 
     pub fn bind_app(&self, handle: AppHandle) {

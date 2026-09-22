@@ -456,12 +456,10 @@ describe("tauri API AI engine operations", () => {
       expect(result).toEqual(DEFAULT_AI_ENGINE_CONFIG);
     });
 
-    it("returns default config when JSON parsing fails", async () => {
+    it("rejects invalid JSON instead of exposing defaults as persisted config", async () => {
       mockInvoke.mockResolvedValueOnce("{invalid json}");
 
-      const result = await getAiEngineConfig();
-
-      expect(result).toEqual(DEFAULT_AI_ENGINE_CONFIG);
+      await expect(getAiEngineConfig()).rejects.toThrow("AI engine config contains invalid JSON");
     });
 
     it("preserves providers array from serialized config", async () => {

@@ -29,6 +29,7 @@ pub struct ForegroundWindowInfo {
 pub enum InsertSessionOwner {
     MainWindow,
     DirectInsert,
+    Dictation,
 }
 
 pub(crate) fn trim_non_empty(value: Option<&str>) -> Option<String> {
@@ -91,11 +92,24 @@ pub(crate) fn begin_insert_session_atomic(
 ) -> Result<(), String> {
     let mut guard = lock_active_session(state)?;
     if let Some(active_owner) = guard.as_ref() {
-        if *active_owner != owner {
-            return Err(match owner {
-                InsertSessionOwner::MainWindow => MAIN_WINDOW_INSERT_CONFLICT_MESSAGE.to_string(),
-                InsertSessionOwner::DirectInsert => DIRECT_INSERT_CONFLICT_MESSAGE.to_string(),
-            });
+        if *active_owner != owner || owner == InsertSessionOwner::Dictation {
+            return Err(
+                if *active_owner == InsertSessionOwner::Dictation
+                    || owner == InsertSessionOwner::Dictation
+                {
+                    "Another insertion is active. Retry after it finishes.".to_string()
+                } else {
+                    match owner {
+                        InsertSessionOwner::MainWindow => {
+                            MAIN_WINDOW_INSERT_CONFLICT_MESSAGE.to_string()
+                        }
+                        InsertSessionOwner::DirectInsert => {
+                            DIRECT_INSERT_CONFLICT_MESSAGE.to_string()
+                        }
+                        InsertSessionOwner::Dictation => unreachable!(),
+                    }
+                },
+            );
         }
     }
     *guard = Some(owner);
@@ -174,4 +188,32 @@ pub(crate) fn foreground_matches_target_application(
     trim_non_empty(current_window.window_handle.as_deref())
         .map(|current_window_handle| current_window_handle == expected_window_handle)
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod dictation_tests {
+    use super::*;
+
+    #[test]
+    fn dictation_excludes_both_insert_flows_and_cannot_reenter() {
+        let state = ShortcutGlobalState::new();
+        let guard = InsertSessionGuard::new(&state, InsertSessionOwner::Dictation).unwrap();
+        for owner in [
+            InsertSessionOwner::MainWindow,
+            InsertSessionOwner::DirectInsert,
+            InsertSessionOwner::Dictation,
+        ] {
+            assert!(InsertSessionGuard::new(&state, owner).is_err());
+        }
+        drop(guard);
+        for owner in [
+            InsertSessionOwner::MainWindow,
+            InsertSessionOwner::DirectInsert,
+        ] {
+            let other = InsertSessionGuard::new(&state, owner).unwrap();
+            assert!(InsertSessionGuard::new(&state, InsertSessionOwner::Dictation).is_err());
+            drop(other);
+        }
+        assert!(InsertSessionGuard::new(&state, InsertSessionOwner::Dictation).is_ok());
+    }
 }

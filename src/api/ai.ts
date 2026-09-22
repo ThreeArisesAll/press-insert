@@ -58,8 +58,8 @@ export async function getAiEngineConfig(): Promise<AiEngineConfig> {
         : [],
       version: 1,
     };
-  } catch {
-    return DEFAULT_AI_ENGINE_CONFIG;
+  } catch (error) {
+    throw new Error("AI engine config contains invalid JSON", { cause: error });
   }
 }
 

@@ -53,8 +53,40 @@ pub(super) fn take_session_resource<T>(
     }
 }
 
-pub(super) fn store_asr_for_session(inner: &Arc<Inner>, session_id: SessionId, asr: ActiveAsr) {
-    *inner.session.asr.lock() = Some(SessionResource::new(session_id, asr));
+pub(super) fn store_session_resource<T>(
+    active_session_id: SessionId,
+    accepts_resources: bool,
+    slot: &mut Option<SessionResource<T>>,
+    session_id: SessionId,
+    resource: T,
+) -> Result<(), T> {
+    if active_session_id != session_id || !accepts_resources || slot.is_some() {
+        return Err(resource);
+    }
+    *slot = Some(SessionResource::new(session_id, resource));
+    Ok(())
+}
+
+pub(super) fn store_asr_for_session(
+    inner: &Arc<Inner>,
+    session_id: SessionId,
+    asr: ActiveAsr,
+) -> bool {
+    let result = {
+        let state = inner.session.state.lock();
+        store_session_resource(
+            state.session_id,
+            !state.cancelled && state.phase == SessionPhase::Starting,
+            &mut inner.session.asr.lock(),
+            session_id,
+            asr,
+        )
+    };
+    if let Err(asr) = result {
+        cancel_active_asr(asr);
+        return false;
+    }
+    true
 }
 
 pub(super) fn take_asr_for_session(inner: &Arc<Inner>, session_id: SessionId) -> Option<ActiveAsr> {
@@ -148,8 +180,34 @@ pub(super) fn store_recorder_for_session(
     inner: &Arc<Inner>,
     session_id: SessionId,
     recorder: Recorder,
-) {
-    *inner.session.recorder.lock() = Some(SessionResource::new(session_id, recorder));
+    mute_acquired: bool,
+    archive_active: bool,
+) -> bool {
+    let result = {
+        let state = inner.session.state.lock();
+        let result = store_session_resource(
+            state.session_id,
+            !state.cancelled && state.phase == SessionPhase::Starting,
+            &mut inner.session.recorder.lock(),
+            session_id,
+            (recorder, mute_acquired),
+        );
+        if result.is_ok() {
+            inner
+                .session
+                .audio_archive_active
+                .store(archive_active, std::sync::atomic::Ordering::Relaxed);
+        }
+        result
+    };
+    if let Err((recorder, mute_acquired)) = result {
+        recorder.stop();
+        if mute_acquired {
+            release_recording_mute(inner, "dictation");
+        }
+        return false;
+    }
+    true
 }
 
 pub(super) fn selected_microphone_device_name(inner: &Arc<Inner>) -> Option<String> {
@@ -188,9 +246,9 @@ pub(super) fn stop_microphone_preview_monitor(inner: &Arc<Inner>, owner: &str) {
 /// activate + bookkeeping in `spawn_blocking` so the tokio worker is freed
 /// while the shell-out runs. Parking-lot `Mutex` guards never cross an await
 /// (they live entirely inside the blocking task). Audit 3.2.4.
-pub(super) async fn acquire_recording_mute(inner: &Arc<Inner>, owner: &'static str) {
+pub(super) async fn acquire_recording_mute(inner: &Arc<Inner>, owner: &'static str) -> bool {
     if !inner.stores.prefs.get().mute_during_recording {
-        return;
+        return false;
     }
     let inner = Arc::clone(inner);
     let join_result = tokio::task::spawn_blocking(move || {
@@ -203,23 +261,21 @@ pub(super) async fn acquire_recording_mute(inner: &Arc<Inner>, owner: &'static s
                 }
                 Err(err) => {
                     log::warn!("[audio-mute] failed to mute output for {owner}: {err}");
-                    return;
+                    return false;
                 }
             }
         }
         mute.holders = mute.holders.saturating_add(1);
         log::info!("[audio-mute] acquired by {owner}; holders={}", mute.holders);
+        true
     })
     .await;
-    // Explicitly record spawn_blocking task panic (previously `let _ = .await` silently swallowed).
-    // holders/guard state remains consistent in panic path — panic can only occur from
-    // activate() throwing / lock throwing; the former leaves holders unchanged + guard still None,
-    // the latter never reaches the mutate stage; but if user encounters system audio leaking
-    // during recording with no [audio-mute] logs to debug, that's unhelpful. pr_agent feedback on PR #391.
-    if let Err(join_err) = join_result {
-        log::error!(
-            "[audio-mute] acquire task panicked for {owner}: {join_err}; mute did not activate"
-        );
+    match join_result {
+        Ok(acquired) => acquired,
+        Err(join_err) => {
+            log::error!("[audio-mute] acquire task panicked for {owner}: {join_err}");
+            false
+        }
     }
 }
 
@@ -279,25 +335,30 @@ pub(super) fn release_recording_mute(inner: &Arc<Inner>, owner: &'static str) {
     }
 }
 
-pub(super) fn stop_qa_recorder(inner: &Arc<Inner>) {
-    if let Some(rec) = inner.qa.qa_recorder.lock().take() {
+pub(super) fn stop_qa_recorder(inner: &Arc<Inner>, session_id: SessionId) {
+    let recorder = take_session_resource(&mut inner.qa.qa_recorder.lock(), session_id);
+    if let Some((rec, mute_acquired)) = recorder {
         rec.stop();
-        release_recording_mute(inner, "qa");
+        if mute_acquired {
+            release_recording_mute(inner, "qa");
+        }
     }
 }
 
 pub(super) fn take_recorder_for_session(
     inner: &Arc<Inner>,
     session_id: SessionId,
-) -> Option<Recorder> {
+) -> Option<(Recorder, bool)> {
     let mut slot = inner.session.recorder.lock();
     take_session_resource(&mut slot, session_id)
 }
 
 pub(super) fn stop_recorder_for_session(inner: &Arc<Inner>, session_id: SessionId) {
-    if let Some(recorder) = take_recorder_for_session(inner, session_id) {
+    if let Some((recorder, mute_acquired)) = take_recorder_for_session(inner, session_id) {
         recorder.stop();
-        release_recording_mute(inner, "dictation");
+        if mute_acquired {
+            release_recording_mute(inner, "dictation");
+        }
     }
 }
 
@@ -306,21 +367,24 @@ pub(super) fn discard_startup_resources_for_session(inner: &Arc<Inner>, session_
     cancel_asr_for_session(inner, session_id);
 }
 
-pub(super) fn stop_recorder_if_pending_start_stop(inner: &Arc<Inner>) {
-    let (should_stop, session_id) = {
+pub(super) fn stop_recorder_if_pending_start_stop(inner: &Arc<Inner>, session_id: SessionId) {
+    let (should_stop, elapsed) = {
         let state = inner.session.state.lock();
         (
-            state.phase == SessionPhase::Starting && state.pending_stop,
-            state.session_id,
+            state.session_id == session_id
+                && state.phase == SessionPhase::Starting
+                && state.pending_stop,
+            state.started_at.elapsed().as_millis() as u64,
         )
     };
     if !should_stop {
         return;
     }
-    if let Some(rec) = take_recorder_for_session(inner, session_id) {
+    if let Some((rec, mute_acquired)) = take_recorder_for_session(inner, session_id) {
         rec.stop();
-        release_recording_mute(inner, "dictation");
-        let elapsed = inner.session.state.lock().started_at.elapsed().as_millis() as u64;
+        if mute_acquired {
+            release_recording_mute(inner, "dictation");
+        }
         emit_capsule(inner, CapsuleState::Transcribing, 0.0, elapsed, None, None);
         log::info!("[coord] stopped recorder while ASR is still connecting");
     }
@@ -344,6 +408,73 @@ mod tests {
 
     fn sid(n: u128) -> Uuid {
         Uuid::from_u128(n)
+    }
+
+    #[tokio::test]
+    async fn late_startup_resource_cannot_replace_new_session_after_await() {
+        use crate::coordinator_state::{
+            begin_cancel_session_state, begin_session_state, finish_cancel_session_state,
+            SessionState,
+        };
+        let state = std::sync::Arc::new(parking_lot::Mutex::new(SessionState::default()));
+        let slot = std::sync::Arc::new(parking_lot::Mutex::new(None));
+        let old = begin_session_state(&mut state.lock(), None, None).unwrap();
+        let (resume, paused) = tokio::sync::oneshot::channel();
+        let task_state = state.clone();
+        let task_slot = slot.clone();
+        let task = tokio::spawn(async move {
+            paused.await.unwrap();
+            super::store_session_resource(
+                task_state.lock().session_id,
+                true,
+                &mut task_slot.lock(),
+                old,
+                ("old recorder", true),
+            )
+        });
+        let new = {
+            let mut state = state.lock();
+            let decision = begin_cancel_session_state(&mut state).unwrap();
+            finish_cancel_session_state(&mut state, decision);
+            begin_session_state(&mut state, None, None).unwrap()
+        };
+        super::store_session_resource(
+            state.lock().session_id,
+            true,
+            &mut slot.lock(),
+            new,
+            ("new recorder", false),
+        )
+        .unwrap();
+        resume.send(()).unwrap();
+        // Returned resource retains its own mute acquisition for paired cleanup.
+        assert_eq!(task.await.unwrap(), Err(("old recorder", true)));
+        assert!(take_session_resource(&mut slot.lock(), old).is_none());
+        assert_eq!(
+            take_session_resource(&mut slot.lock(), new),
+            Some(("new recorder", false))
+        );
+    }
+
+    #[test]
+    fn cancelled_startup_resource_is_returned_without_installation() {
+        let state = crate::coordinator_state::SessionState {
+            phase: crate::coordinator_state::SessionPhase::Starting,
+            cancelled: true,
+            ..Default::default()
+        };
+        let mut slot = None;
+        assert_eq!(
+            super::store_session_resource(
+                state.session_id,
+                !state.cancelled,
+                &mut slot,
+                state.session_id,
+                "recorder"
+            ),
+            Err("recorder")
+        );
+        assert!(slot.is_none());
     }
 
     #[test]

@@ -11,6 +11,58 @@ pub(crate) const HISTORY_CAP: usize = 200;
 
 // ───────────────────────── path helpers ─────────────────────────
 
+const DESKTOP_E2E_ENV: &str = "PRESSINSERT_DESKTOP_E2E";
+const E2E_DATA_DIR_ENV: &str = "PRESSINSERT_E2E_DATA_DIR";
+const E2E_CREDENTIAL_NAMESPACE_ENV: &str = "PRESSINSERT_E2E_CREDENTIAL_NAMESPACE";
+
+fn required_e2e_value(name: &str, value: Option<&str>) -> Result<String> {
+    value
+        .filter(|value| !value.is_empty())
+        .map(str::to_string)
+        .with_context(|| {
+            format!(
+                "{name} must be set when {DESKTOP_E2E_ENV}=1; refusing to use production storage"
+            )
+        })
+}
+
+fn e2e_settings(
+    desktop_e2e: Option<&str>,
+    data_dir: Option<&str>,
+    credential_namespace: Option<&str>,
+) -> Result<Option<(PathBuf, String)>> {
+    if desktop_e2e != Some("1") {
+        return Ok(None);
+    }
+    Ok(Some((
+        PathBuf::from(required_e2e_value(E2E_DATA_DIR_ENV, data_dir)?),
+        required_e2e_value(E2E_CREDENTIAL_NAMESPACE_ENV, credential_namespace)?,
+    )))
+}
+
+fn current_e2e_settings() -> Result<Option<(PathBuf, String)>> {
+    e2e_settings(
+        std::env::var(DESKTOP_E2E_ENV).ok().as_deref(),
+        std::env::var(E2E_DATA_DIR_ENV).ok().as_deref(),
+        std::env::var(E2E_CREDENTIAL_NAMESPACE_ENV).ok().as_deref(),
+    )
+}
+
+/// Returns the isolated desktop-E2E data root. E2E mode fails closed when the
+/// harness did not provide one, so persistence cannot fall back to production.
+pub(crate) fn e2e_data_dir_override() -> Result<Option<PathBuf>> {
+    Ok(current_e2e_settings()?.map(|(data_dir, _)| data_dir))
+}
+
+/// Applies the desktop-E2E namespace to a credential service name. Production
+/// service names remain byte-for-byte unchanged.
+pub(crate) fn credential_service_name(service: &str) -> Result<String> {
+    Ok(match current_e2e_settings()? {
+        Some((_, namespace)) => format!("{service}.e2e.{namespace}"),
+        None => service.to_string(),
+    })
+}
+
 #[cfg(test)]
 pub(crate) fn data_dir() -> Result<PathBuf> {
     static TEST_DATA_DIR: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
@@ -25,6 +77,9 @@ pub(crate) fn data_dir() -> Result<PathBuf> {
 
 #[cfg(all(not(test), target_os = "macos"))]
 pub(crate) fn data_dir() -> Result<PathBuf> {
+    if let Some(dir) = e2e_data_dir_override()? {
+        return Ok(dir);
+    }
     let home = std::env::var("HOME").context("HOME not set")?;
     Ok(PathBuf::from(home)
         .join("Library")
@@ -34,12 +89,18 @@ pub(crate) fn data_dir() -> Result<PathBuf> {
 
 #[cfg(all(not(test), target_os = "windows"))]
 pub(crate) fn data_dir() -> Result<PathBuf> {
+    if let Some(dir) = e2e_data_dir_override()? {
+        return Ok(dir);
+    }
     let appdata = std::env::var("APPDATA").context("APPDATA not set")?;
     Ok(PathBuf::from(appdata).join("PressInsert"))
 }
 
 #[cfg(all(not(test), unix, not(target_os = "macos")))]
 pub(crate) fn data_dir() -> Result<PathBuf> {
+    if let Some(dir) = e2e_data_dir_override()? {
+        return Ok(dir);
+    }
     if let Ok(xdg) = std::env::var("XDG_DATA_HOME") {
         if !xdg.is_empty() {
             return Ok(PathBuf::from(xdg).join("PressInsert"));
@@ -217,7 +278,9 @@ fn restrict_file_permissions_best_effort(path: &Path) {
 
 #[cfg(test)]
 mod tests {
-    use super::data_dir;
+    use std::path::PathBuf;
+
+    use super::{data_dir, e2e_settings};
 
     #[test]
     fn persistence_tests_use_an_isolated_temporary_data_directory() {
@@ -227,5 +290,22 @@ mod tests {
             .file_name()
             .and_then(|name| name.to_str())
             .is_some_and(|name| name.starts_with("press-insert-tests-")));
+    }
+
+    #[test]
+    fn desktop_e2e_storage_override_fails_closed() {
+        let error = e2e_settings(Some("1"), None, Some("run-1")).unwrap_err();
+        assert!(error
+            .to_string()
+            .contains("refusing to use production storage"));
+        let error = e2e_settings(Some("1"), Some("/tmp/e2e"), None).unwrap_err();
+        assert!(error
+            .to_string()
+            .contains("PRESSINSERT_E2E_CREDENTIAL_NAMESPACE"));
+        assert_eq!(e2e_settings(None, None, None).unwrap(), None);
+        assert_eq!(
+            e2e_settings(Some("1"), Some("/tmp/e2e"), Some("run-1")).unwrap(),
+            Some((PathBuf::from("/tmp/e2e"), "run-1".to_string()))
+        );
     }
 }

@@ -13,7 +13,7 @@
  */
 
 import React, { Suspense } from "react";
-import type { LibraryId } from "./types";
+import type { AiEngineConfig, AiProviderConfig, AiValidateProviderResult, LibraryId } from "./types";
 import { asLibraryId } from "./types";
 import { useIsPro, useAppLibraryViewData, useModalStore } from "./store";
 import { useLibraryStore } from "./store/useLibraryStore";
@@ -49,6 +49,10 @@ type ModalPropsMap = {
 };
 
 export interface ModalManagerProps {
+  aiEngineConfig: AiEngineConfig;
+  isAiEngineConfigLoaded: boolean;
+  handleAiEngineConfigChange: (config: AiEngineConfig) => void;
+  handleValidateAiProvider: (provider: AiProviderConfig) => Promise<AiValidateProviderResult>;
   handleCreateLibrary: (name: string) => Promise<void>;
   handleRenameLibrary: (libraryId: number, name: string) => Promise<void>;
   handleDeleteLibrary: (libraryId: number) => Promise<void>;
@@ -60,6 +64,10 @@ export interface ModalManagerProps {
 }
 
 export function ModalManager({
+  aiEngineConfig,
+  isAiEngineConfigLoaded,
+  handleAiEngineConfigChange,
+  handleValidateAiProvider,
   handleCreateLibrary,
   handleRenameLibrary,
   handleDeleteLibrary,
@@ -94,6 +102,10 @@ export function ModalManager({
     switch (id) {
       case "settingsCenter":
         return {
+          aiEngineConfig,
+          isAiEngineConfigLoaded,
+          onAiEngineConfigChange: handleAiEngineConfigChange,
+          onValidateAiProvider: handleValidateAiProvider,
           isOpen: true,
           onClose: () => closeModal("settingsCenter"),
           onOpenImportExportWizard: () => openModal("importExportWizard"),

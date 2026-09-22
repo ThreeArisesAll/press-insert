@@ -20,7 +20,7 @@ pub mod types;
 #[cfg(test)]
 pub(crate) use codex::unix_now_secs;
 pub use http::http_client_builder;
-pub(crate) use http::{read_response_text_with_limit, safe_str_slice};
+pub(crate) use http::read_response_text_with_limit;
 pub(crate) use output::clean_polish_output;
 pub(crate) use prompt_assembly::{
     assemble_polish_system_prompt, compose_polish_prompts, compose_qa_system_prompt,
@@ -1241,6 +1241,46 @@ mod tests {
             .unwrap();
         assert_eq!(output, "最终文本。");
 
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn provider_http_error_does_not_expose_response_body() {
+        const SENSITIVE_SENTINEL: &str = "SENSITIVE_RESPONSE_SENTINEL";
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = read_http_request(&mut stream);
+            let body = format!(r#"{{"error":"{SENSITIVE_SENTINEL}"}}"#);
+            let response = format!(
+                "HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            );
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+
+        let provider = OpenAICompatibleLLMProvider::new(OpenAICompatibleConfig::new(
+            "test",
+            "Test",
+            format!("http://{}", addr),
+            "",
+            "test-model",
+        ));
+        let error = provider
+            .polish("原文", PolishMode::Raw, &[], "", &HashMap::new(), None, &[])
+            .await
+            .expect_err("provider should surface HTTP failure");
+        let displayed = error.to_string();
+
+        assert!(matches!(
+            error,
+            LLMError::InvalidResponse { status: 401, .. }
+        ));
+        assert!(displayed.contains("provider error response omitted"));
+        assert!(!displayed.contains(SENSITIVE_SENTINEL));
         server.join().unwrap();
     }
 

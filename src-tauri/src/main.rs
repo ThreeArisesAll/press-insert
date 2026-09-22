@@ -76,15 +76,13 @@ fn cleanup_on_exit(app_handle: &tauri::AppHandle, event_name: &str, context: &st
 /// Resolve (and create) the app-data directory, initialise logging and back up
 /// the database if required. Must run before anything that writes logs or
 /// touches the database.
-fn bootstrap_observability(app: &tauri::App) {
-    let app_data_dir = app
-        .path()
-        .app_data_dir()
-        .expect("Failed to resolve app data dir");
-    std::fs::create_dir_all(&app_data_dir).ok();
-    observability::init_logging();
+fn bootstrap_observability(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    observability::init_logging()?;
+    let app_data_dir = app.path().app_data_dir()?;
+    std::fs::create_dir_all(&app_data_dir)?;
     observability::maybe_backup_database(&app_data_dir);
     log::info!("=== PressInsert started (with PressInsert engine) ===");
+    Ok(())
 }
 
 /// Install the macOS Edit menu (cut/copy/paste) so standard text shortcuts work
@@ -326,7 +324,6 @@ fn main() {
     let shortcut_state = insert_session::ShortcutGlobalState::new();
     let pending_template_job_store = pi_trigger::PendingTemplateJobStore::new();
 
-    let coordinator = Arc::new(coordinator::Coordinator::new());
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
@@ -388,7 +385,6 @@ fn main() {
         .manage(pending_template_job_store)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
-        .manage(coordinator.clone())
         .manage(pressinsert_commands::MicrophoneMonitorState::new(None))
         .manage(pressinsert_commands::TrayMicrophoneMenuState::new(
             Vec::new(),
@@ -397,9 +393,13 @@ fn main() {
     let app = app
         .setup(move |app| {
             // ── Boot sequence ───────────────────────────────────────────────
-            bootstrap_observability(app);
+            bootstrap_observability(app)?;
             init_edit_menu(app);
 
+            let coordinator = Arc::new(coordinator::Coordinator::try_new().map_err(|error| {
+                std::io::Error::other(format!("Failed to initialize voice storage: {error:#}"))
+            })?);
+            app.manage(Arc::clone(&coordinator));
             coordinator.bind_app(app.handle().clone());
             if let Err(error) = coordinator.sync_active_providers_from_preferences() {
                 log::warn!("[startup] failed to reconcile active providers: {error}");

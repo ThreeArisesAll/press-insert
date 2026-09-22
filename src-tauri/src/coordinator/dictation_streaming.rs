@@ -1,5 +1,12 @@
+use crate::insert_session::{
+    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
+};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
+use tauri::Manager;
 
 use crate::correction::apply_correction_rules;
 
@@ -20,9 +27,9 @@ const STREAMING_INSERT_FLUSH_INTERVAL: std::time::Duration = std::time::Duration
 /// 1. `switch_to_ascii` (macOS) / no-op (others); if it fails, fall back to one-shot `polish_or_passthrough`.
 /// 2. Spawn a `spawn_blocking` background task to receive SSE deltas from mpsc, merge by 12ms flush
 ///    window, then call `type_unicode_chunk` to simulate keyboard events to the cursor. Serial and
-///    ordered, no race conditions.
+///    ordered, with session and target checks between bounded native batches.
 /// 3. Call `polish_or_passthrough_streaming`, `on_delta` pushes chunks into mpsc.
-/// 4. Stream end / failure / cancel → drop mpsc sender → typer task drains remaining deltas and exits
+/// 4. Stream end → drain pending deltas; cancellation / target drift → discard pending deltas
 ///    → `restore_input_source` restores user's original input source (only meaningful on macOS,
 ///    no-op on other platforms).
 /// 5. Return `(polished, polish_error, already_streamed)`:
@@ -38,6 +45,7 @@ const STREAMING_INSERT_FLUSH_INTERVAL: std::time::Duration = std::time::Duration
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn run_streaming_polish(
     inner: &Arc<Inner>,
+    session_id: SessionId,
     raw: &RawTranscript,
     mode: PolishMode,
     hotwords: &[String],
@@ -73,6 +81,26 @@ pub(crate) async fn run_streaming_polish(
         return (p, e, false);
     };
 
+    let target = inner.session.state.lock().streaming_target.clone();
+    let insert_state = app.state::<ShortcutGlobalState>();
+    let _insert_guard = match InsertSessionGuard::new(&insert_state, InsertSessionOwner::Dictation)
+    {
+        Ok(guard) => guard,
+        Err(reason) => return (String::new(), Some(reason), true),
+    };
+    if !streaming_session_is_active(&inner.session.state.lock(), session_id)
+        || !streaming_target_matches(
+            target.as_ref(),
+            &crate::shortcut::get_foreground_window_info_internal(),
+        )
+    {
+        return (
+            String::new(),
+            Some("Streaming insertion target is no longer active".into()),
+            true,
+        );
+    }
+
     // 1. Switch to ABC input source. On failure, degrade — on the streaming path CJK IME
     // interception is not a recoverable error.
     log::info!("[coord] streaming_insert: switching input source to ABC");
@@ -98,13 +126,39 @@ pub(crate) async fn run_streaming_polish(
     // between history and what user actually sees when SSE fails mid-stream; (b) pr-agent #412
     // feedback "saved output diverges from what the user actually sees".
     let (tx, rx) = std::sync::mpsc::channel::<String>();
+    let interrupted = Arc::new(AtomicBool::new(false));
+    let interrupted_for_typer = Arc::clone(&interrupted);
+    let inner_for_typer = Arc::clone(inner);
     let typer_handle = tokio::task::spawn_blocking(move || {
-        drain_streaming_insert_deltas(rx, STREAMING_INSERT_FLUSH_INTERVAL)
+        drain_streaming_insert_deltas_with(rx, STREAMING_INSERT_FLUSH_INTERVAL, |pending, typed| {
+            flush_guarded_streaming_buffer(
+                pending,
+                typed,
+                || {
+                    let active = streaming_session_is_active(
+                        &inner_for_typer.session.state.lock(),
+                        session_id,
+                    ) && streaming_target_matches(
+                        target.as_ref(),
+                        &crate::shortcut::get_foreground_window_info_internal(),
+                    );
+                    if !active {
+                        interrupted_for_typer.store(true, Ordering::SeqCst);
+                    }
+                    active
+                },
+                crate::unicode_keystroke::type_unicode_chunk,
+            )
+        })
     });
 
     // 3. Call streaming polish, on_delta pushes to mpsc; should_cancel checks dictation cancel flag.
     let inner_for_cancel = Arc::clone(inner);
-    let should_cancel = move || inner_for_cancel.session.state.lock().cancelled;
+    let interrupted_for_cancel = Arc::clone(&interrupted);
+    let should_cancel = move || {
+        interrupted_for_cancel.load(Ordering::SeqCst)
+            || !streaming_session_is_active(&inner_for_cancel.session.state.lock(), session_id)
+    };
     let outcome = polish_or_passthrough_streaming(
         raw,
         mode,
@@ -136,6 +190,12 @@ pub(crate) async fn run_streaming_polish(
         log::warn!("[coord] streaming_insert: restore_input_source failed: {e}");
     } else {
         log::info!("[coord] streaming_insert: input source restored");
+    }
+
+    // A safety stop never retries the full text through the one-shot inserter, even if
+    // it happened before the first character. History retains exactly the sent prefix.
+    if interrupted.load(Ordering::SeqCst) {
+        return (typed_text, typer_failure, true);
     }
 
     // 6. Translate outcome to (polished, polish_error, already_streamed).
@@ -218,11 +278,63 @@ pub(crate) async fn run_streaming_polish(
     }
 }
 
-fn drain_streaming_insert_deltas(
-    rx: std::sync::mpsc::Receiver<String>,
-    flush_interval: std::time::Duration,
-) -> (String, Option<String>) {
-    drain_streaming_insert_deltas_with(rx, flush_interval, flush_streaming_insert_buffer)
+fn streaming_session_is_active(
+    state: &crate::coordinator_state::SessionState,
+    id: SessionId,
+) -> bool {
+    state.session_id == id && !state.cancelled && state.phase == SessionPhase::Processing
+}
+
+fn streaming_target_matches(
+    target: Option<&ForegroundWindowInfo>,
+    current: &ForegroundWindowInfo,
+) -> bool {
+    let Some(target) = target else {
+        return false;
+    };
+    // Unlike application activation, streaming must not follow a switch to another
+    // window of the same app. macOS focus_handle includes its window number.
+    #[cfg(target_os = "macos")]
+    if target.focus_handle.is_none() {
+        return false;
+    }
+    let expected = target
+        .focus_handle
+        .as_deref()
+        .or(target.window_handle.as_deref());
+    let actual = if target.focus_handle.is_some() {
+        current.focus_handle.as_deref()
+    } else {
+        current.window_handle.as_deref()
+    };
+    expected.is_some_and(|handle| !handle.trim().is_empty() && Some(handle) == actual)
+}
+
+fn flush_guarded_streaming_buffer(
+    pending: &mut String,
+    typed: &mut String,
+    mut allowed: impl FnMut() -> bool,
+    mut type_chunk: impl FnMut(&str) -> Result<usize, crate::unicode_keystroke::TypeError>,
+) -> Option<String> {
+    // Bound the uninterruptible native call even when a provider sends one large delta.
+    let remaining = std::mem::take(pending);
+    let mut rest = remaining.as_str();
+    while !rest.is_empty() {
+        if !allowed() {
+            return Some("Streaming insertion stopped: session cancelled or target changed".into());
+        }
+        let end = rest
+            .char_indices()
+            .nth(8)
+            .map_or(rest.len(), |(index, _)| index);
+        let mut batch = rest[..end].to_string();
+        if let Some(error) = flush_streaming_insert_buffer_with(&mut batch, typed, &mut type_chunk)
+        {
+            return Some(error);
+        }
+        rest = &rest[end..];
+    }
+    None
 }
 
 pub(crate) fn drain_streaming_insert_deltas_with<F>(
@@ -255,9 +367,8 @@ where
         }
         first_failure = flush_pending(&mut pending, &mut typed_text);
         if first_failure.is_some() {
-            // Once the typing pipeline errors (e.g., Secure Input enabled), discard all subsequent
-            // deltas, but still drain the mpsc to avoid blocking the sender.
-            while rx.recv().is_ok() {}
+            // Dropping this unbounded receiver discards queued work without waiting for
+            // the provider to finish. The producer observes the safety-stop flag.
             break;
         }
     }
@@ -265,14 +376,6 @@ where
         first_failure = flush_pending(&mut pending, &mut typed_text);
     }
     (typed_text, first_failure)
-}
-
-fn flush_streaming_insert_buffer(pending: &mut String, typed_text: &mut String) -> Option<String> {
-    flush_streaming_insert_buffer_with(
-        pending,
-        typed_text,
-        crate::unicode_keystroke::type_unicode_chunk,
-    )
 }
 
 pub(crate) fn flush_streaming_insert_buffer_with<F>(
@@ -408,6 +511,76 @@ mod tests {
             enabled: true,
             created_at: String::new(),
         }
+    }
+
+    #[test]
+    fn streaming_cancel_discards_large_delta_and_queued_work() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        tx.send("你🙂abcdef剩余字符".to_string()).unwrap();
+        tx.send("queued".to_string()).unwrap();
+        // Keep the producer alive: safety stop must not wait for stream completion.
+        let active = std::cell::Cell::new(true);
+        let (typed, failure) =
+            drain_streaming_insert_deltas_with(rx, std::time::Duration::ZERO, |pending, typed| {
+                super::flush_guarded_streaming_buffer(
+                    pending,
+                    typed,
+                    || active.get(),
+                    |batch| {
+                        assert!(batch.chars().count() <= 8);
+                        active.set(false);
+                        Ok(batch.chars().count())
+                    },
+                )
+            });
+        assert_eq!(typed, "你🙂abcdef");
+        assert!(failure.is_some());
+        assert!(tx.send("late".into()).is_err());
+    }
+
+    #[test]
+    fn streaming_focus_drift_stops_before_second_batch_even_in_same_app() {
+        let target = crate::insert_session::ForegroundWindowInfo {
+            window_title: Some("document".into()),
+            process_name: None,
+            window_handle: Some("bundle:editor".into()),
+            focus_handle: Some("bundle:editor#wid:1".into()),
+        };
+        let current = std::cell::RefCell::new(target.clone());
+        let mut pending = "1234567890".to_string();
+        let mut typed = String::new();
+        let error = super::flush_guarded_streaming_buffer(
+            &mut pending,
+            &mut typed,
+            || super::streaming_target_matches(Some(&target), &current.borrow()),
+            |batch| {
+                current.borrow_mut().focus_handle = Some("bundle:editor#wid:2".into());
+                Ok(batch.chars().count())
+            },
+        );
+        assert!(error.is_some());
+        assert_eq!(typed, "12345678");
+        assert!(pending.is_empty());
+    }
+
+    #[test]
+    fn streaming_stale_session_sends_nothing() {
+        let mut state = crate::coordinator_state::SessionState {
+            phase: crate::coordinator_state::SessionPhase::Processing,
+            ..Default::default()
+        };
+        let old = state.session_id;
+        state.session_id = crate::coordinator_state::new_session_id();
+        let mut pending = "must not send".into();
+        let mut typed = String::new();
+        let failure = super::flush_guarded_streaming_buffer(
+            &mut pending,
+            &mut typed,
+            || super::streaming_session_is_active(&state, old),
+            |_| panic!("stale session must not call native input"),
+        );
+        assert!(failure.is_some());
+        assert!(typed.is_empty());
     }
 
     #[test]

@@ -166,10 +166,7 @@ where
                 let v: Value = match serde_json::from_str(payload) {
                     Ok(v) => v,
                     Err(e) => {
-                        log::warn!(
-                            "[llm] {log_label} SSE parse skip: {e}; payload preview: {}",
-                            crate::polish::http::safe_str_slice(payload, 80)
-                        );
+                        log::warn!("[llm] {log_label} SSE parse skip: {e}");
                         continue;
                     }
                 };

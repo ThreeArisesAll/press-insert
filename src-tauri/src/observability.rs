@@ -45,48 +45,51 @@ const MAX_LOG_RETENTION_DAYS: u64 = 30;
 /// - Windows: `%LOCALAPPDATA%/PressInsert/Logs`
 /// - Linux:   `~/.local/share/PressInsert/logs`
 /// - Fallback: system temp dir
-pub fn log_dir_path() -> PathBuf {
+pub fn log_dir_path() -> anyhow::Result<PathBuf> {
+    if let Some(root) = crate::persistence::e2e_data_dir_override()? {
+        return Ok(root.join("logs"));
+    }
     #[cfg(target_os = "macos")]
     {
         if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home)
+            return Ok(PathBuf::from(home)
                 .join("Library")
                 .join("Logs")
-                .join("PressInsert");
+                .join("PressInsert"));
         }
     }
     #[cfg(target_os = "windows")]
     {
         if let Ok(local) = std::env::var("LOCALAPPDATA") {
-            return PathBuf::from(local).join("PressInsert").join("Logs");
+            return Ok(PathBuf::from(local).join("PressInsert").join("Logs"));
         }
     }
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home)
+            return Ok(PathBuf::from(home)
                 .join(".local")
                 .join("share")
                 .join("PressInsert")
-                .join("logs");
+                .join("logs"));
         }
     }
-    std::env::temp_dir().join("PressInsert")
+    Ok(std::env::temp_dir().join("PressInsert"))
 }
 
 /// Initialize the tracing subscriber with file and console layers.
 ///
-/// Log file is written to `<app_data_dir>/logs/pi.log` with daily rotation.
+/// Log file is written to [`log_dir_path`] with daily rotation.
 /// - Release builds: INFO level
 /// - Debug builds: DEBUG level
 ///
 /// The `PI_LOG` environment variable can override the log level
 /// (e.g., `PI_LOG=debug`).
-pub fn init_logging() {
+pub fn init_logging() -> Result<(), Box<dyn std::error::Error>> {
     // `.init()` bridges `log` crate macros into tracing automatically
     // (tracing-subscriber's "tracing-log" default feature).
-    let log_dir = log_dir_path();
-    fs::create_dir_all(&log_dir).ok();
+    let log_dir = log_dir_path()?;
+    fs::create_dir_all(&log_dir)?;
 
     // Determine default log level based on build profile
     let default_level = if cfg!(debug_assertions) {
@@ -100,7 +103,10 @@ pub fn init_logging() {
         EnvFilter::try_from_env("PI_LOG").unwrap_or_else(|_| EnvFilter::new(default_level));
 
     // File layer — daily rotation (old files pruned to 30 days below)
-    let file_appender = rolling::daily(&log_dir, "pi.log");
+    let file_appender = rolling::RollingFileAppender::builder()
+        .rotation(rolling::Rotation::DAILY)
+        .filename_prefix("pi.log")
+        .build(&log_dir)?;
     let (non_blocking, guard) = tracing_appender::non_blocking(file_appender);
     // Store the guard so `flush_logs()` can drain the channel before an
     // abrupt `std::process::exit()`.  The guard lives for the process
@@ -125,7 +131,8 @@ pub fn init_logging() {
         .with(env_filter)
         .with(file_layer)
         .with(console_layer)
-        .init();
+        .try_init()
+        .map_err(|error| std::io::Error::other(format!("Initialize logging: {error}")))?;
 
     tracing::info!(
         log_dir = %log_dir.display(),
@@ -135,6 +142,7 @@ pub fn init_logging() {
 
     // Prune log files older than the retention window.
     prune_old_logs(&log_dir);
+    Ok(())
 }
 
 /// Flush all pending non-blocking log writes to the log file.

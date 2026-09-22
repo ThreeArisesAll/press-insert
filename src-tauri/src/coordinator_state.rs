@@ -43,6 +43,7 @@ pub(crate) struct SessionState {
     /// polish/insert checkpoint + skips history.append. issue #52.
     pub(crate) cancelled: bool,
     pub(crate) focus_target: Option<usize>,
+    pub(crate) streaming_target: Option<crate::insert_session::ForegroundWindowInfo>,
     /// New UUID session id generated each time begin_session is called.
     /// recorder error monitor holds captured id; when processing, if it doesn't match current id,
     /// it's a late-arriving error from the previous session and must be dropped, not abort
@@ -61,6 +62,7 @@ impl Default for SessionState {
             pending_stop: false,
             cancelled: false,
             focus_target: None,
+            streaming_target: None,
             session_id: initial_session_id(),
             front_app: None,
         }
@@ -81,6 +83,7 @@ pub(crate) fn begin_session_state(
     state.pending_stop = false;
     state.cancelled = false;
     state.focus_target = focus_target;
+    state.streaming_target = None;
     state.session_id = new_session_id();
     state.front_app = front_app;
     Some(state.session_id)
@@ -196,8 +199,10 @@ pub(crate) struct RecordingAbort {
 
 pub(crate) fn begin_recording_abort_before_restore(
     state: &mut SessionState,
+    session_id: SessionId,
 ) -> Option<RecordingAbort> {
-    if state.cancelled
+    if state.session_id != session_id
+        || state.cancelled
         || !matches!(
             state.phase,
             SessionPhase::Starting | SessionPhase::Listening
@@ -224,6 +229,19 @@ mod tests {
 
     fn session_id(n: u128) -> SessionId {
         Uuid::from_u128(n)
+    }
+
+    #[test]
+    fn recorder_error_from_old_session_cannot_abort_new_recording() {
+        let mut state = SessionState::default();
+        let old = begin_session_state(&mut state, None, None).unwrap();
+        let decision = begin_cancel_session_state(&mut state).unwrap();
+        finish_cancel_session_state(&mut state, decision);
+        let new = begin_session_state(&mut state, None, None).unwrap();
+        assert!(begin_recording_abort_before_restore(&mut state, old).is_none());
+        assert_eq!(state.session_id, new);
+        assert_eq!(state.phase, SessionPhase::Starting);
+        assert!(!state.cancelled);
     }
 
     #[test]
@@ -470,7 +488,8 @@ mod tests {
             ..Default::default()
         };
 
-        let abort = begin_recording_abort_before_restore(&mut state).unwrap();
+        let captured_session_id = state.session_id;
+        let abort = begin_recording_abort_before_restore(&mut state, captured_session_id).unwrap();
 
         assert_eq!(abort.session_id, session_id(7));
         assert!(state.cancelled);
@@ -496,7 +515,10 @@ mod tests {
                 ..Default::default()
             };
 
-            assert!(begin_recording_abort_before_restore(&mut state).is_none());
+            let captured_session_id = state.session_id;
+            assert!(
+                begin_recording_abort_before_restore(&mut state, captured_session_id).is_none()
+            );
             assert_eq!(state.phase, phase);
             assert_eq!(state.cancelled, cancelled);
         }

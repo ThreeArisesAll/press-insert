@@ -11,9 +11,6 @@ use crate::polish::types::LLMError;
 
 const MAX_LLM_RESPONSE_BODY_BYTES: usize = 1024 * 1024;
 
-pub(crate) fn safe_str_slice(s: &str, end: usize) -> &str {
-    &s[..s.floor_char_boundary(end)]
-}
 pub(crate) fn chat_completions_url(base_url: &str) -> String {
     let trimmed = base_url.trim();
     if trimmed.ends_with("/chat/completions") {

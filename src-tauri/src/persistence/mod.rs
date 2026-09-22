@@ -26,6 +26,7 @@ pub use credentials::{CredentialAccount, CredentialsSnapshot, CredentialsVault};
 pub use dictionary::DictionaryStore;
 pub use history::HistoryStore;
 pub use preferences::PreferencesStore;
+pub(crate) use shared::{credential_service_name, e2e_data_dir_override};
 pub use shared::{prune_recordings, recording_path_for_session};
 pub use style_packs::{sync_style_pack_preferences, StylePackStore};
 pub use vocab_presets::{list_vocab_presets, save_vocab_presets};

@@ -38,6 +38,7 @@ function clearListenerRef(unlistenRef: MutableRefObject<(() => void) | null>): v
 export interface UseDataLoaderReturn {
   isLoading: boolean;
   error: string | null;
+  retry: () => Promise<void>;
 }
 
 export function useDataLoader(): UseDataLoaderReturn {
@@ -48,6 +49,8 @@ export function useDataLoader(): UseDataLoaderReturn {
   const isInitializedRef = useRef(false);
   const reloadRequestIdRef = useRef(0);
   const librarySwitchRequestIdRef = useRef(0);
+  const pendingClipboardRefreshRef = useRef(false);
+  const isAnyModalOpen = useModalStore((state) => state.openModals.size > 0 || state.externalDialogOpenCount > 0);
 
   const loadAllData = useCallback(async (): Promise<void> => {
     if (globalDataLoaded && hasStoreData()) {
@@ -86,6 +89,7 @@ export function useDataLoader(): UseDataLoaderReturn {
                 allContents.push(...contents);
               } catch (err) {
                 console.error(`[useDataLoader] Failed to load contents for library ${library.id}:`, err);
+                throw err;
               }
             }
           }
@@ -157,11 +161,13 @@ export function useDataLoader(): UseDataLoaderReturn {
 
   const reloadClipboardLibrary = useCallback(async (): Promise<void> => {
     if (useModalStore.getState().isAnyModalOpen()) {
+      pendingClipboardRefreshRef.current = true;
       return;
     }
 
     const libraries = useLibraryStore.getState().libraries;
     const selectedLibraryId = useLibraryStore.getState().selectedLibraryId;
+
     const clipboardLibrary = libraries.find((library) => library.library_type === LIBRARY_TYPE_CLIPBOARD);
 
     if (!clipboardLibrary) {
@@ -173,6 +179,15 @@ export function useDataLoader(): UseDataLoaderReturn {
       trackNewClipboardContent: selectedLibraryId === clipboardLibrary.id,
     });
   }, [loadAllData, reloadLibraryContents]);
+
+  useEffect(() => {
+    if (isAnyModalOpen || !pendingClipboardRefreshRef.current) {
+      return;
+    }
+
+    pendingClipboardRefreshRef.current = false;
+    void reloadClipboardLibrary();
+  }, [isAnyModalOpen, reloadClipboardLibrary]);
 
   useEffect(() => {
     if (isInitializedRef.current) {
@@ -262,5 +277,5 @@ export function useDataLoader(): UseDataLoaderReturn {
     };
   }, [selectedLibraryId]);
 
-  return { isLoading, error };
+  return { isLoading, error, retry: loadAllData };
 }

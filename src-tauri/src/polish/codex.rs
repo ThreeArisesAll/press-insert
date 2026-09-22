@@ -9,7 +9,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use base64::Engine as _;
 use serde_json::{json, Value};
 
-use crate::polish::http::safe_str_slice;
 use crate::polish::output::clean_polish_output;
 use crate::polish::sse::append_stream_text;
 use crate::polish::types::{LLMError, CODEX_DEFAULT_MODEL};
@@ -112,10 +111,7 @@ where
         let v: Value = match serde_json::from_str(payload) {
             Ok(v) => v,
             Err(e) => {
-                log::warn!(
-                    "[llm] codex SSE parse skip: {e}; payload preview: {}",
-                    safe_str_slice(payload, 80)
-                );
+                log::warn!("[llm] codex SSE parse skip: {e}");
                 continue;
             }
         };

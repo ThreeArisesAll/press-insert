@@ -7,13 +7,14 @@
 use serde_json::{json, Value};
 
 use std::collections::HashMap;
+use std::time::Instant;
 
 use crate::polish::codex::{
     codex_input_from_chat_messages, codex_responses_url, default_codex_auth_path,
     handle_codex_sse_event, normalize_codex_model,
 };
 use crate::polish::http::{
-    chat_completions_url, http_client_builder, read_response_text_with_limit, safe_str_slice,
+    chat_completions_url, http_client_builder, read_response_text_with_limit,
     send_with_transient_retry,
 };
 use crate::polish::output::{clean_polish_output, extract_assistant_content};
@@ -24,7 +25,7 @@ use crate::polish::prompt_assembly::{
 use crate::polish::sse::{append_utf8_sse_chunk, find_sse_event_end, finish_utf8_sse_chunks};
 use crate::polish::thinking::apply_openai_compatible_thinking_control;
 use crate::polish::types::{
-    CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig, BODY_PREVIEW_LIMIT,
+    CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig,
     CODEX_OAUTH_PROVIDER_ID,
 };
 use crate::types::{PolishMode, QaChatMessage};
@@ -259,19 +260,26 @@ impl OpenAICompatibleLLMProvider {
         body: &serde_json::Value,
     ) -> Result<String, LLMError> {
         let request = self.build_post_request(url, body, false);
+        let started_at = Instant::now();
         let response = send_with_transient_retry(request).await?;
 
         let status = response.status();
         let body_text = read_response_text_with_limit(response).await?;
 
-        let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
-        let preview = safe_str_slice(&body_text, preview_end);
-        log::info!("[llm] HTTP {} body={}", status.as_u16(), preview);
+        log::info!(
+            "[llm] HTTP {} response_bytes={} elapsed_ms={}",
+            status.as_u16(),
+            body_text.len(),
+            started_at.elapsed().as_millis()
+        );
 
         if !status.is_success() {
             return Err(LLMError::InvalidResponse {
                 status: status.as_u16(),
-                body: preview.to_string(),
+                body: format!(
+                    "provider error response omitted ({} bytes)",
+                    body_text.len()
+                ),
             });
         }
 
@@ -295,32 +303,41 @@ impl OpenAICompatibleLLMProvider {
         let body = self.chat_body(true, messages);
         let request = self.build_post_request(&url, &body, true);
 
+        let started_at = Instant::now();
         let response = send_with_transient_retry(request).await?;
 
         let status = response.status();
         if !status.is_success() {
             let body_text = read_response_text_with_limit(response).await?;
-            let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
-            let preview = safe_str_slice(&body_text, preview_end);
             log::error!(
-                "[llm] {log_label} streaming HTTP {} body={}",
+                "[llm] {log_label} streaming HTTP {} response_bytes={} elapsed_ms={}",
                 status.as_u16(),
-                preview
+                body_text.len(),
+                started_at.elapsed().as_millis()
             );
             return Err(LLMError::InvalidResponse {
                 status: status.as_u16(),
-                body: preview.to_string(),
+                body: format!(
+                    "provider error response omitted ({} bytes)",
+                    body_text.len()
+                ),
             });
         }
 
         let mut response = response;
-        crate::polish::sse::drain_openai_sse_stream(
+        let result = crate::polish::sse::drain_openai_sse_stream(
             &mut response,
             log_label,
             on_delta,
             should_cancel,
         )
-        .await
+        .await;
+        log::info!(
+            "[llm] {log_label} streaming request finished status={} elapsed_ms={}",
+            status.as_u16(),
+            started_at.elapsed().as_millis()
+        );
+        result
     }
 
     /// Multi-turn QA streaming. Builds system + history messages, then delegates
@@ -524,6 +541,7 @@ impl CodexOAuthLLMProvider {
             .header("OpenAI-Beta", "responses=experimental")
             .header("originator", "codex_cli_rs")
             .json(&body);
+        let started_at = Instant::now();
         let response = match request.send().await {
             Ok(r) => r,
             Err(e) => {
@@ -537,12 +555,18 @@ impl CodexOAuthLLMProvider {
         let status = response.status();
         if !status.is_success() {
             let body_text = read_response_text_with_limit(response).await?;
-            let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
-            let preview = safe_str_slice(&body_text, preview_end);
-            log::error!("[llm] codex HTTP {} body={}", status.as_u16(), preview);
+            log::error!(
+                "[llm] codex HTTP {} response_bytes={} elapsed_ms={}",
+                status.as_u16(),
+                body_text.len(),
+                started_at.elapsed().as_millis()
+            );
             return Err(LLMError::InvalidResponse {
                 status: status.as_u16(),
-                body: preview.to_string(),
+                body: format!(
+                    "provider error response omitted ({} bytes)",
+                    body_text.len()
+                ),
             });
         }
 
@@ -582,8 +606,9 @@ impl CodexOAuthLLMProvider {
             full_text = final_text;
         }
         log::info!(
-            "[llm] codex HTTP 200 stream done; total chars={}",
-            full_text.chars().count()
+            "[llm] codex HTTP 200 stream done; total_chars={} elapsed_ms={}",
+            full_text.chars().count(),
+            started_at.elapsed().as_millis()
         );
         if full_text.is_empty() {
             return Err(LLMError::InvalidResponse {

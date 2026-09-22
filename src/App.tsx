@@ -22,7 +22,7 @@ const App = () => {
   // ========================================================================
 
   useAppInitialization();
-  const { isLoading: isDataLoading, error: dataLoadError } = useDataLoader();
+  const { isLoading: isDataLoading, error: dataLoadError, retry: retryDataLoad } = useDataLoader();
   const { showOnboarding, dismiss: dismissOnboarding } = useOnboarding();
 
   // ========================================================================
@@ -46,7 +46,22 @@ const App = () => {
   if (isDataLoading) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
-        <LoadingState type="spinner" message={dataLoadError ? `Error: ${dataLoadError}` : t("loading.spinner")} />
+        <LoadingState type="spinner" message={t("loading.spinner")} />
+      </div>
+    );
+  }
+
+  if (dataLoadError) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 p-4 text-center">
+        <p className="text-foreground">{dataLoadError}</p>
+        <button
+          type="button"
+          onClick={() => void retryDataLoad()}
+          className="p-4 bg-secondary text-lg uppercase text-foreground rounded-xl hover:bg-primary transition-colors duration-200 perfect-flat"
+        >
+          {t("common.retry")}
+        </button>
       </div>
     );
   }

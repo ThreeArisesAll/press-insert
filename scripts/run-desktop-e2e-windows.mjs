@@ -140,6 +140,8 @@ async function main() {
     app = launch(executablePath, [], {
       ...process.env,
       PRESSINSERT_DESKTOP_E2E: "1",
+      PRESSINSERT_E2E_DATA_DIR: appDataDirectory,
+      PRESSINSERT_E2E_CREDENTIAL_NAMESPACE: runId,
       PRESSINSERT_SHOW_MAIN_ON_START: "1",
       PRESSINSERT_E2E_ENABLE_DIRECT_INSERT: "1",
       PRESSINSERT_E2E_TARGET_WINDOW_HANDLE: targetWindowHandle,

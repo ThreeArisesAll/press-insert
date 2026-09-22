@@ -330,12 +330,14 @@ function readClipboardText() {
   return run("/usr/bin/pbpaste", [], { capture: true });
 }
 
-function launchApp(executablePath, insertionTargetProcessId, targetStatePath) {
+function launchApp(executablePath, insertionTargetProcessId, targetStatePath, credentialNamespace) {
   const child = spawn(executablePath, [], {
     cwd: projectRoot,
     env: {
       ...process.env,
       PRESSINSERT_DESKTOP_E2E: "1",
+      PRESSINSERT_E2E_DATA_DIR: appDataDirectory,
+      PRESSINSERT_E2E_CREDENTIAL_NAMESPACE: credentialNamespace,
       PRESSINSERT_SHOW_MAIN_ON_START: "1",
       PRESSINSERT_SKIP_ACCESSIBILITY_PROMPT: "1",
       ...(skipDirectInsert ? {} : { PRESSINSERT_E2E_ENABLE_DIRECT_INSERT: "1" }),
@@ -474,7 +476,7 @@ async function main() {
     prepareInsertionTarget(insertionTarget.pid);
     writeInsertionTargetState(targetStatePath, insertionTarget.pid);
 
-    app = launchApp(executablePath, insertionTarget.pid, targetStatePath);
+    app = launchApp(executablePath, insertionTarget.pid, targetStatePath, runId);
     await waitFor("the E2E database", () => existsSync(databasePath));
     assertAppRunning(app);
     await sleep(1_500);
@@ -525,7 +527,7 @@ async function main() {
       databasePath,
       "INSERT OR REPLACE INTO settings (key, value) VALUES ('window_behavior', 'always-on-top'); SELECT changes();",
     );
-    app = launchApp(executablePath, insertionTarget.pid, targetStatePath);
+    app = launchApp(executablePath, insertionTarget.pid, targetStatePath, runId);
     await waitFor("the restarted desktop app", () => {
       assertAppRunning(app);
       return existsSync(databasePath);

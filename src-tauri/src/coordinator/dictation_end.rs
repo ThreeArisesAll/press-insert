@@ -11,6 +11,9 @@ pub(crate) fn abort_dictation_with_error(
     elapsed: u64,
     message: String,
 ) {
+    if inner.session.state.lock().session_id != session_id {
+        return;
+    }
     emit_capsule(
         inner,
         CapsuleState::Error,
@@ -20,7 +23,7 @@ pub(crate) fn abort_dictation_with_error(
         None,
     );
     restore_prepared_windows_ime_session(inner, session_id);
-    inner.session.state.lock().phase = SessionPhase::Idle;
+    set_phase_idle_if_session_matches(inner, session_id);
     schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
 }
 
@@ -36,9 +39,11 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let elapsed = inner.session.state.lock().started_at.elapsed().as_millis() as u64;
     emit_capsule(inner, CapsuleState::Transcribing, 0.0, elapsed, None, None);
 
-    if let Some(rec) = take_recorder_for_session(inner, current_session_id) {
+    if let Some((rec, mute_acquired)) = take_recorder_for_session(inner, current_session_id) {
         rec.stop();
-        release_recording_mute(inner, "dictation");
+        if mute_acquired {
+            release_recording_mute(inner, "dictation");
+        }
     }
 
     let asr = match take_asr_for_session(inner, current_session_id) {
@@ -240,6 +245,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     } else if streaming_eligible {
         run_streaming_polish(
             inner,
+            current_session_id,
             &raw,
             mode,
             &hotword_strs,
@@ -274,6 +280,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     );
     let proceed_to_insert = {
         let mut state = inner.session.state.lock();
+        if state.session_id != current_session_id {
+            return Ok(());
+        }
         if state.cancelled && !already_streamed {
             state.phase = SessionPhase::Idle;
             false
@@ -292,7 +301,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     }
 
     let focus_target = inner.session.state.lock().focus_target;
-    let focus_ready_for_paste = restore_focus_target_if_possible(focus_target);
+    let focus_ready_for_paste = already_streamed || restore_focus_target_if_possible(focus_target);
     let prefs = inner.stores.prefs.get();
     let allow_non_tsf_insertion_fallback = prefs.allow_non_tsf_insertion_fallback;
     let status = if already_streamed {
@@ -301,7 +310,11 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             polished.chars().count(),
             polish_error
         );
-        InsertStatus::Inserted
+        if polished.is_empty() {
+            InsertStatus::Failed
+        } else {
+            InsertStatus::Inserted
+        }
     } else if focus_ready_for_paste {
         #[cfg(target_os = "windows")]
         {
@@ -381,7 +394,16 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     ) {
         log::error!("[coord] history append failed: {e}");
     }
-    let done_message = if tsf_required_insert_failed {
+    let done_message = if already_streamed && polish_error.is_some() {
+        Some(
+            if polished.is_empty() {
+                "Insertion stopped before any text was sent"
+            } else {
+                "Insertion stopped; partial text was sent"
+            }
+            .to_string(),
+        )
+    } else if tsf_required_insert_failed {
         Some("TSF insertion failed, non-TSF fallback disabled".to_string())
     } else {
         default_done_message(status, polish_error.is_some())

@@ -27,7 +27,8 @@ impl ShortcutGlobalState {
         }
     }
 
-    /// Cancel any active session — used by panic recovery paths.
+    /// Cancel Quick/Direct Insert — used by their panic recovery paths.
+    /// Dictation keeps ownership until its guarded streaming consumer exits.
     pub fn cancel(&self) {
         let _ = clear_insert_session(self, InsertSessionOwner::DirectInsert);
         let _ = clear_insert_session(self, InsertSessionOwner::MainWindow);

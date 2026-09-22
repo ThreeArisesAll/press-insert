@@ -161,6 +161,8 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - 录音时自动静音系统输出，避免扬声器干扰
 - 翻译模式：按住 Shift 键录音可触发翻译；翻译目标语言由用户显式选择，源文可为任意语言
 - 热词管理：支持自定义词汇表，提升特定场景下的识别准确率
+- 流式输入在有界字符批次之间检查会话、取消状态和目标窗口；目标改变时停止后续输入，不再把全文作为降级结果重新插入，并与 Rapid Insert 共用输出互斥
+- 录音启动和取消后的异步任务只能更新所属会话的资源，旧任务不会覆盖新录音
 
 ---
 
@@ -195,6 +197,7 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 - 支持用户自定义内置 `AI Actions` 的系统提示词
 - 支持创建自定义 `AI Actions`
+- AI 配置由主窗口统一加载和保存；加载完成前禁止编辑，读取损坏配置时不会以默认配置覆盖原数据
 
 ### 音效反馈
 
@@ -213,6 +216,7 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 ### 自动化测试
 
+- 本地完整校验：`npm run check`，依次执行版本、i18n、API 分层、平台 API 契约、TypeScript、脚本测试、前端业务测试、前端构建和 Rust 测试；不会递增版本，也不启动桌面 E2E
 - 前端业务逻辑：`npm run test:run`
 - Rust 后端：`cargo test --manifest-path src-tauri/Cargo.toml --features tauri-test`
 - macOS 桌面 E2E：`npm run e2e:desktop:mac`
@@ -224,10 +228,17 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 ### 结构化日志
 
-- **日志文件**：`<app_data_dir>/logs/pi.log`（每日轮转，保留 30 天）
+- **日志文件**：macOS 为 `~/Library/Logs/PressInsert/pi.log.*`，Windows 为 `%LOCALAPPDATA%/PressInsert/Logs/pi.log.*`（每日轮转，保留 30 天）
 - **日志级别**：release = INFO，debug = DEBUG
 - **环境变量覆盖**：`PI_LOG=debug` 可临时调整日志级别
-- **敏感数据保护**：剪贴板数据不会出现在日志中
+- **敏感数据保护**：不记录剪贴板内容或 LLM 响应正文；网络诊断使用状态码和受控错误类别
+- **启动失败**：日志先于语音存储初始化；数据目录和日志目录错误返回具体原因，不以空数据替代初始化失败
+
+### 凭据与数据隔离
+
+- macOS 使用原生 Keychain，Windows 使用原生 Credential Manager；普通业务测试使用内存凭据，不访问正式凭据库
+- 旧凭据迁移在写入后通过独立 Entry 回读验证，验证失败保留迁移源；已经丢失且没有备份的旧密钥需要重新填写
+- 桌面 E2E 使用独立 Bundle ID、语音数据目录和凭据命名空间；隔离参数缺失时拒绝回落到正式存储，详见桌面 E2E 文档
 
 ### 数据库自动备份
 
@@ -236,6 +247,7 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - **备份路径**：`<app_data_dir>/backups/`
 - **备份间隔**：1 天（最近一次备份超过 1 天才触发新备份）
 - **保留数量**：最多 5 个备份，超出自动清理最旧的
+- **覆盖边界**：只备份 `pi.db`；语音 JSON、音频归档、系统凭据库及内容所引用的外部原文件不在此备份中
 
 ---
 

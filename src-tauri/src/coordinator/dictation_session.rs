@@ -7,14 +7,15 @@ use super::resources::*;
 use super::*;
 
 pub(crate) fn request_stop_during_starting(inner: &Arc<Inner>, reason: &str) {
-    {
+    let session_id = {
         let mut state = inner.session.state.lock();
         if !request_stop_during_starting_state(&mut state) {
             return;
         }
-    }
+        state.session_id
+    };
     log::info!("[coord] {reason} during Starting — queued");
-    stop_recorder_if_pending_start_stop(inner);
+    stop_recorder_if_pending_start_stop(inner, session_id);
 }
 
 /// Handle `open_session()` result for streaming ASR providers (Bailian, Volcengine).
@@ -97,6 +98,7 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         else {
             return Ok(());
         };
+        state.streaming_target = Some(crate::shortcut::get_foreground_window_info_internal());
         if let Some(label) = state.front_app.as_deref() {
             log::info!("[coord] front_app captured: {label}");
         }
@@ -136,14 +138,19 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
     }
 
     let asr_start = build_asr_start(inner, &active_asr);
-    store_asr_for_session(inner, current_session_id, asr_start.active_asr());
-    start_recorder_for_starting(
+    if !store_asr_for_session(inner, current_session_id, asr_start.active_asr()) {
+        return Ok(());
+    }
+    if !start_recorder_for_starting(
         inner,
         current_session_id,
         &active_asr,
         asr_start.recorder_consumer(),
     )
-    .await?;
+    .await?
+    {
+        return Ok(());
+    }
 
     if let Some(label) = asr_start.streaming_label() {
         let open_result = asr_start.open_streaming_session("").await;
@@ -168,15 +175,23 @@ pub(crate) async fn start_recorder_for_starting(
     session_id: SessionId,
     active_asr: &str,
     consumer: Arc<dyn crate::recorder::AudioConsumer>,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     let inner_for_level = Arc::clone(inner);
     let last_emit_at = Arc::new(Mutex::new(None::<Instant>));
     const LEVEL_EMIT_MIN_INTERVAL_MS: u64 = 33;
     let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
-        let phase = inner_for_level.session.state.lock().phase;
-        if phase != SessionPhase::Listening && phase != SessionPhase::Starting {
+        let state = inner_for_level.session.state.lock();
+        if state.session_id != session_id
+            || state.cancelled
+            || !matches!(
+                state.phase,
+                SessionPhase::Listening | SessionPhase::Starting
+            )
+        {
             return;
         }
+        let elapsed = state.started_at.elapsed().as_millis() as u64;
+        drop(state);
         let now = Instant::now();
         {
             let mut last = last_emit_at.lock();
@@ -187,13 +202,6 @@ pub(crate) async fn start_recorder_for_starting(
             }
             *last = Some(now);
         }
-        let elapsed = inner_for_level
-            .session
-            .state
-            .lock()
-            .started_at
-            .elapsed()
-            .as_millis() as u64;
         emit_capsule(
             &inner_for_level,
             CapsuleState::Recording,
@@ -204,10 +212,24 @@ pub(crate) async fn start_recorder_for_starting(
         );
     });
 
+    if startup_race_status_for_starting(inner, session_id) != StartupRaceStatus::ActiveStarting {
+        return Ok(false);
+    }
     let microphone_device_name = selected_microphone_device_name(inner);
     stop_microphone_preview_monitor(inner, "dictation recorder");
     play_recording_start_cue(inner).await;
-    acquire_recording_mute(inner, "dictation").await;
+    if startup_race_status_for_starting(inner, session_id) != StartupRaceStatus::ActiveStarting {
+        discard_startup_resources_for_session(inner, session_id);
+        return Ok(false);
+    }
+    let mute_acquired = acquire_recording_mute(inner, "dictation").await;
+    if startup_race_status_for_starting(inner, session_id) != StartupRaceStatus::ActiveStarting {
+        if mute_acquired {
+            release_recording_mute(inner, "dictation");
+        }
+        discard_startup_resources_for_session(inner, session_id);
+        return Ok(false);
+    }
     let audio_archive_path = if inner.stores.prefs.get().record_audio_for_debug {
         let prefs = inner.stores.prefs.get();
         let _ = crate::persistence::prune_recordings(
@@ -225,39 +247,38 @@ pub(crate) async fn start_recorder_for_starting(
         audio_archive_path,
     ) {
         Ok((rec, runtime_errors, archive_active)) => {
-            inner
-                .session
-                .audio_archive_active
-                .store(archive_active, std::sync::atomic::Ordering::Relaxed);
-            store_recorder_for_session(inner, session_id, rec);
-            spawn_recorder_error_monitor(inner, runtime_errors);
-            stop_recorder_if_pending_start_stop(inner);
+            if !store_recorder_for_session(inner, session_id, rec, mute_acquired, archive_active) {
+                discard_startup_resources_for_session(inner, session_id);
+                return Ok(false);
+            }
+            spawn_recorder_error_monitor(inner, session_id, runtime_errors);
+            stop_recorder_if_pending_start_stop(inner, session_id);
             log::info!("[coord] recorder started (asr={active_asr}, phase=Starting)");
         }
         Err(e) => {
             log::error!("[coord] recorder start failed: {e}");
-            cancel_asr_for_session(inner, session_id);
-            emit_capsule(
-                inner,
-                CapsuleState::Error,
-                0.0,
-                0,
-                Some(format!("Recording start failed: {e}")),
-                None,
-            );
-            restore_prepared_windows_ime_session(inner, session_id);
-            release_recording_mute(inner, "dictation");
-            inner.session.state.lock().phase = SessionPhase::Idle;
-            schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
+            if mute_acquired {
+                release_recording_mute(inner, "dictation");
+            }
+            if startup_race_status_for_starting(inner, session_id)
+                != StartupRaceStatus::ActiveStarting
+            {
+                discard_startup_resources_for_session(inner, session_id);
+                return Ok(false);
+            }
+            abort_recording_with_error(inner, session_id, format!("Recording start failed: {e}"));
             return Err(e.to_string());
         }
     }
 
-    Ok(())
+    Ok(true)
 }
 
-pub(crate) fn spawn_recorder_error_monitor(inner: &Arc<Inner>, rx: mpsc::Receiver<RecorderError>) {
-    let captured_session_id = inner.session.state.lock().session_id;
+pub(crate) fn spawn_recorder_error_monitor(
+    inner: &Arc<Inner>,
+    captured_session_id: SessionId,
+    rx: mpsc::Receiver<RecorderError>,
+) {
     let inner = Arc::clone(inner);
     std::thread::Builder::new()
         .name("press-insert-recorder-error-monitor".into())
@@ -274,16 +295,24 @@ pub(crate) fn spawn_recorder_error_monitor(inner: &Arc<Inner>, rx: mpsc::Receive
                     return;
                 }
                 log::error!("[coord] recorder runtime error: {err}");
-                abort_recording_with_error(&inner, format!("Recording interrupted: {err}"));
+                abort_recording_with_error(
+                    &inner,
+                    captured_session_id,
+                    format!("Recording interrupted: {err}"),
+                );
             }
         })
         .ok();
 }
 
-pub(crate) fn abort_recording_with_error(inner: &Arc<Inner>, message: String) {
+pub(crate) fn abort_recording_with_error(
+    inner: &Arc<Inner>,
+    session_id: SessionId,
+    message: String,
+) {
     let Some(abort) = ({
         let mut state = inner.session.state.lock();
-        begin_recording_abort_before_restore(&mut state)
+        begin_recording_abort_before_restore(&mut state, session_id)
     }) else {
         return;
     };

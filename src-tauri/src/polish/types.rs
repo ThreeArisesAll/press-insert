@@ -15,7 +15,6 @@ use crate::polish::codex::{
 
 pub(crate) const DEFAULT_TEMPERATURE: f32 = 0.3;
 pub(crate) const DEFAULT_REQUEST_TIMEOUT_SECS: u64 = 30;
-pub(crate) const BODY_PREVIEW_LIMIT: usize = 200;
 pub const CODEX_OAUTH_PROVIDER_ID: &str = "codex_oauth";
 pub const CODEX_DEFAULT_BASE_URL: &str = "https://chatgpt.com/backend-api";
 pub const CODEX_DEFAULT_MODEL: &str = "gpt-5.3-codex-spark";
@@ -73,7 +72,7 @@ pub enum LLMError {
     Network(String),
     #[error("timeout")]
     Timeout,
-    #[error("invalid response: status {status}, body: {body}")]
+    #[error("invalid response: status {status}, detail: {body}")]
     InvalidResponse { status: u16, body: String },
     #[error("parse error: {0}")]
     ParseError(String),

@@ -169,6 +169,10 @@ export function AppShell() {
               onCreateContent={handleCreateContent}
             />
             <ModalManager
+              aiEngineConfig={data.aiEngineConfig}
+              isAiEngineConfigLoaded={data.isAiEngineConfigLoaded}
+              handleAiEngineConfigChange={data.handleAiEngineConfigChange}
+              handleValidateAiProvider={data.handleValidateAiProvider}
               handleCreateLibrary={handleCreateLibrary}
               handleRenameLibrary={handleRenameLibrary}
               handleDeleteLibrary={handleDeleteLibrary}

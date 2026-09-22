@@ -44,7 +44,7 @@ tauri-plugin-autostart = "2"
 image = "0.25"
 fast_image_resize = { version = "5", features = ["image"] }
 jpeg-decoder = "0.3"
-keyring = "3.6.3"
+keyring = { version = "3.6.3", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }
 thiserror = "2"
 anyhow = "1"
@@ -71,6 +71,7 @@ env_logger = "0.11"
 # Clipboard and system dependencies - platform specific
 [target.'cfg(windows)'.dependencies]
 clipboard-win = "5"
+keyring = { version = "3.6.3", default-features = false, features = ["windows-native"] }
 # Windows API bindings (upgraded to 0.61 for WebView2 compatibility)
 # Used by:
 # - clipboard/manager.rs: GetClipboardSequenceNumber
@@ -128,6 +129,7 @@ webview2-com = "0.38"
 winreg = "0.52"
 
 [target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", default-features = false, features = ["apple-native"] }
 objc = { version = "0.2", features = ["exception"] }
 cocoa = "0.25"
 rdev = { version = "0.5.3", features = ["unstable_grab"] }

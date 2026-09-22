@@ -522,7 +522,12 @@ fn recorder_runtime_error_aborts_active_session() {
         state.cancelled = false;
     }
 
-    abort_recording_with_error(&coordinator.inner, "录音中断: stream failed".to_string());
+    let session_id = coordinator.inner.session.state.lock().session_id;
+    abort_recording_with_error(
+        &coordinator.inner,
+        session_id,
+        "录音中断: stream failed".to_string(),
+    );
 
     let state = coordinator.inner.session.state.lock();
     assert_eq!(state.phase, SessionPhase::Idle);
@@ -540,7 +545,8 @@ fn abort_recording_keeps_session_non_idle_until_restore_can_run() {
         ..Default::default()
     };
 
-    let abort = begin_recording_abort_before_restore(&mut state).unwrap();
+    let captured_session_id = state.session_id;
+    let abort = begin_recording_abort_before_restore(&mut state, captured_session_id).unwrap();
 
     assert_eq!(abort.session_id, session_id(7));
     assert!(state.cancelled);
@@ -764,7 +770,8 @@ fn begin_recording_abort_is_noop_after_prior_cancel_or_idle() {
             ..Default::default()
         };
 
-        assert!(begin_recording_abort_before_restore(&mut state).is_none());
+        let captured_session_id = state.session_id;
+        assert!(begin_recording_abort_before_restore(&mut state, captured_session_id).is_none());
         assert_eq!(state.phase, phase);
         assert_eq!(state.cancelled, cancelled);
     }

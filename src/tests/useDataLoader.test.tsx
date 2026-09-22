@@ -10,10 +10,14 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInv
 vi.mock("@tauri-apps/api/event", () => ({ listen: (...args: unknown[]) => mockListen(...args) }));
 
 type DataLoaderModules = {
-  useDataLoader: () => { isLoading: boolean; error: string | null };
+  useDataLoader: () => { isLoading: boolean; error: string | null; retry: () => Promise<void> };
   useContentUiStore: { getState: () => { lastAddedContentId: number | null } };
   useContentDataStore: {
-    getState: () => { contents: Array<{ id: number; library_id: number }>; selectedContentId: number | null };
+    getState: () => {
+      contents: Array<{ id: number; library_id: number }>;
+      selectedContentId: number | null;
+      setContents: (contents: Array<{ id: number; library_id: number }>) => void;
+    };
   };
   useLibraryStore: {
     getState: () => {
@@ -22,17 +26,22 @@ type DataLoaderModules = {
       setSelectedLibraryId: (id: number | null) => void;
     };
   };
+  useModalStore: {
+    getState: () => { openModal: (id: "createContent") => void; closeModal: (id: "createContent") => void };
+  };
 };
 
 async function loadFreshModules(): Promise<DataLoaderModules> {
-  const [{ useDataLoader }, { useContentUiStore }, { useContentDataStore }, { useLibraryStore }] = await Promise.all([
-    import("../hooks/useDataLoader"),
-    import("../store/useContentStore"),
-    import("../store/useContentDataStore"),
-    import("../store/useLibraryStore"),
-  ]);
+  const [{ useDataLoader }, { useContentUiStore }, { useContentDataStore }, { useLibraryStore }, { useModalStore }] =
+    await Promise.all([
+      import("../hooks/useDataLoader"),
+      import("../store/useContentStore"),
+      import("../store/useContentDataStore"),
+      import("../store/useLibraryStore"),
+      import("../store/useModalStore"),
+    ]);
 
-  return { useDataLoader, useContentUiStore, useContentDataStore, useLibraryStore };
+  return { useDataLoader, useContentUiStore, useContentDataStore, useLibraryStore, useModalStore };
 }
 
 describe("useDataLoader", () => {
@@ -628,6 +637,127 @@ describe("useDataLoader", () => {
     } finally {
       nowSpy.mockRestore();
     }
+  });
+
+  it("coalesces clipboard events while a modal is open and refreshes after it closes", async () => {
+    const libraries = [
+      {
+        id: asContentId(10),
+        name: "Clipboard History",
+        library_type: "clipboard" as const,
+        position: 0,
+        created_at: 1,
+        updated_at: 1,
+      },
+    ];
+    let clipboardReloadCalls = 0;
+    mockInvoke.mockImplementation((command: string, args?: { libraryId?: number }) => {
+      if (command === "get_libraries") return Promise.resolve(libraries);
+      if (command === "get_contents_bulk") return Promise.resolve([]);
+      if (command === "get_contents" && args?.libraryId === 10) {
+        clipboardReloadCalls += 1;
+        return Promise.resolve([]);
+      }
+      return Promise.resolve([]);
+    });
+
+    let clipboardEventHandler: (() => Promise<void>) | null = null;
+    mockListen.mockImplementation(async (_eventName: string, handler: () => Promise<void>) => {
+      clipboardEventHandler = handler;
+      return () => {};
+    });
+
+    const { useDataLoader, useModalStore } = await loadFreshModules();
+    renderHook(() => useDataLoader());
+
+    await waitFor(() => expect(clipboardEventHandler).not.toBeNull());
+    await waitFor(() => expect(clipboardReloadCalls).toBe(1));
+    clipboardReloadCalls = 0;
+    act(() => useModalStore.getState().openModal("createContent"));
+
+    await act(async () => {
+      await clipboardEventHandler?.();
+      await clipboardEventHandler?.();
+    });
+    expect(clipboardReloadCalls).toBe(0);
+
+    act(() => useModalStore.getState().closeModal("createContent"));
+
+    await waitFor(() => expect(clipboardReloadCalls).toBe(1));
+  });
+
+  it("preserves the existing snapshot when per-library fallback loading is incomplete", async () => {
+    const libraries = [
+      {
+        id: asContentId(10),
+        name: "Clipboard History",
+        library_type: "clipboard" as const,
+        position: 0,
+        created_at: 1,
+        updated_at: 1,
+      },
+      {
+        id: asContentId(20),
+        name: "Custom",
+        library_type: "custom" as const,
+        position: 1,
+        created_at: 1,
+        updated_at: 1,
+      },
+    ];
+    let shouldFail = true;
+    const recoveredContents = [
+      {
+        id: asContentId(100),
+        library_id: asLibraryId(10),
+        content_type: "text" as const,
+        text_value: "recovered",
+        file_path: null,
+        position: 0,
+        is_starred: false,
+        created_at: 1,
+        updated_at: 1,
+      },
+    ];
+    mockInvoke.mockImplementation((command: string, args?: { libraryId?: number }) => {
+      if (command === "get_video_extension_config") return Promise.resolve({ image: [], video: [] });
+      if (command === "get_libraries") return Promise.resolve(libraries);
+      if (command === "get_contents_bulk") {
+        return shouldFail ? Promise.reject(new Error("bulk failed")) : Promise.resolve(recoveredContents);
+      }
+      if (command === "get_contents" && args?.libraryId === 10) return Promise.resolve([]);
+      if (command === "get_contents" && args?.libraryId === 20 && shouldFail) {
+        return Promise.reject(new Error("library failed"));
+      }
+      return Promise.resolve([]);
+    });
+    mockListen.mockResolvedValue(() => {});
+
+    const { useDataLoader, useContentDataStore } = await loadFreshModules();
+    const existing = {
+      id: asContentId(99),
+      library_id: asLibraryId(99),
+      content_type: "text" as const,
+      text_value: "existing",
+      file_path: null,
+      position: 0,
+      is_starred: false,
+      created_at: 1,
+      updated_at: 1,
+    };
+    useContentDataStore.getState().setContents([existing]);
+
+    const { result } = renderHook(() => useDataLoader());
+
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBe("library failed");
+    expect(useContentDataStore.getState().contents).toEqual([existing]);
+
+    shouldFail = false;
+    await act(async () => result.current.retry());
+
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(useContentDataStore.getState().contents).toEqual(recoveredContents);
   });
 
   it("cleans up late clipboard listener registration after unmount", async () => {

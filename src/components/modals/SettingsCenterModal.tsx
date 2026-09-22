@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState, useRef } from "react";
-import type { ThemeMode, WindowBehavior, AiEngineConfig } from "../../types";
+import type {
+  ThemeMode,
+  WindowBehavior,
+  AiEngineConfig,
+  AiProviderConfig,
+  AiValidateProviderResult,
+} from "../../types";
 import {
   UserGuide,
   KeyIcon,
@@ -43,7 +49,6 @@ import {
 } from "../../store";
 import { MAX_MULTI_TOKEN_SEPARATOR_LENGTH, MAX_MULTI_TOKEN_SENTENCE_END_LENGTH } from "../../constants/limits";
 import { separatorToDisplay, commitSeparatorInput } from "../../utils/multiTokenInsertText";
-import { useAiEngineConfig } from "../../hooks/useAiEngineConfig";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
 import {
   AiActionProviders,
@@ -69,6 +74,10 @@ const SETTINGS_TABS = [
 type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];
 
 export interface SettingsCenterModalProps {
+  aiEngineConfig: AiEngineConfig;
+  isAiEngineConfigLoaded: boolean;
+  onAiEngineConfigChange: (config: AiEngineConfig) => void;
+  onValidateAiProvider: (provider: AiProviderConfig) => Promise<AiValidateProviderResult>;
   isOpen: boolean;
   onClose: () => void;
   onOpenImportExportWizard: () => void;
@@ -77,6 +86,10 @@ export interface SettingsCenterModalProps {
 }
 
 export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
+  aiEngineConfig,
+  isAiEngineConfigLoaded,
+  onAiEngineConfigChange,
+  onValidateAiProvider,
   isOpen,
   onClose,
   onOpenImportExportWizard,
@@ -136,7 +149,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     return () => window.removeEventListener("autostart:changed", handler);
   }, [isOpen]);
 
-  const { aiEngineConfig, handleAiEngineConfigChange, handleValidateAiProvider } = useAiEngineConfig();
   const isMac = useMemo(() => detectOS() === "mac", []);
   const windowBehaviorOptions = useMemo((): Array<{ value: WindowBehavior; label: string }> => {
     const options: Array<{ value: WindowBehavior; label: string }> = [
@@ -156,46 +168,32 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     ],
     [t],
   );
-  const [draftConfig, setDraftConfig] = useState<AiEngineConfig>(aiEngineConfig);
   const [activeTab, setActiveTab] = useState<SettingsTabId>("general");
-  useEffect(() => {
-    if (!isOpen) return;
-
-    setDraftConfig({
+  const editorConfig = useMemo(
+    () => ({
       ...aiEngineConfig,
       custom_functions: normalizeCustomAiActionsAuthoringState(aiEngineConfig.custom_functions),
-    });
-    // ponytail: intentionally only on isOpen — including aiEngineConfig creates a feedback loop
-    // (draftConfig → handleAiEngineConfigChange → aiEngineConfig → this effect → draftConfig → …)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen]);
+    }),
+    [aiEngineConfig],
+  );
 
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const timer = setTimeout(() => {
-      handleAiEngineConfigChange(draftConfig);
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [draftConfig, isOpen, handleAiEngineConfigChange]);
-
-  const handleDismiss = useCallback(() => {
-    handleAiEngineConfigChange(draftConfig);
-    onClose();
-  }, [handleAiEngineConfigChange, draftConfig, onClose]);
+  const handleEditorConfigChange = useCallback(
+    (config: AiEngineConfig) => {
+      if (isAiEngineConfigLoaded) onAiEngineConfigChange(config);
+    },
+    [isAiEngineConfigLoaded, onAiEngineConfigChange],
+  );
 
   const handleSaveAndClose = useCallback(() => {
-    handleAiEngineConfigChange(draftConfig);
     playSound("/sounds/success-3.mp3");
     markSuccess();
     onClose();
-  }, [handleAiEngineConfigChange, draftConfig, onClose, markSuccess]);
+  }, [onClose, markSuccess]);
 
   return (
     <ModalTemplate
       isOpen={isOpen}
-      onClose={handleDismiss}
+      onClose={onClose}
       successRef={successRef}
       onCloseButtonClick={handleSaveAndClose}
       fullscreen
@@ -436,17 +434,19 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "aiActions" && (
           <ModalSection>
-            <AiActionProviders
-              config={draftConfig}
-              onConfigChange={setDraftConfig}
-              onValidateProvider={handleValidateAiProvider}
-            />
+            <fieldset disabled={!isAiEngineConfigLoaded} className="contents">
+              <AiActionProviders
+                config={editorConfig}
+                onConfigChange={handleEditorConfigChange}
+                onValidateProvider={onValidateAiProvider}
+              />
 
-            <AiActionSystemPrompts config={draftConfig} onConfigChange={setDraftConfig} />
+              <AiActionSystemPrompts config={editorConfig} onConfigChange={handleEditorConfigChange} />
 
-            <AiActionParams config={draftConfig} onConfigChange={setDraftConfig} />
+              <AiActionParams config={editorConfig} onConfigChange={handleEditorConfigChange} />
 
-            <CustomAiActions config={draftConfig} onConfigChange={setDraftConfig} />
+              <CustomAiActions config={editorConfig} onConfigChange={handleEditorConfigChange} />
+            </fieldset>
           </ModalSection>
         )}
       </div>

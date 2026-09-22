@@ -74,7 +74,7 @@ fn store_credentials_cache(root: &CredsRoot) {
     *credentials_cache().lock() = Some(root.clone());
 }
 
-#[derive(Debug, Serialize, Deserialize, Default, Clone)]
+#[derive(Debug, Serialize, Deserialize, Default, Clone, PartialEq)]
 #[allow(non_snake_case)]
 struct CredsRoot {
     #[serde(default = "credsroot_default_version")]
@@ -89,7 +89,7 @@ fn credsroot_default_version() -> u32 {
     1
 }
 
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 struct CredsActive {
     #[serde(default = "creds_default_asr")]
     asr: String,
@@ -113,7 +113,7 @@ fn creds_default_llm() -> String {
     "ark".into()
 }
 
-#[derive(Debug, Serialize, Deserialize, Default, Clone)]
+#[derive(Debug, Serialize, Deserialize, Default, Clone, PartialEq)]
 struct CredsProviders {
     #[serde(default)]
     asr: HashMap<String, CredsAsrEntry>,
@@ -121,7 +121,7 @@ struct CredsProviders {
     llm: HashMap<String, CredsLlmEntry>,
 }
 
-#[derive(Debug, Serialize, Deserialize, Default, Clone)]
+#[derive(Debug, Serialize, Deserialize, Default, Clone, PartialEq)]
 #[allow(non_snake_case)]
 struct CredsAsrEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -152,7 +152,7 @@ impl CredsAsrEntry {
     }
 }
 
-#[derive(Debug, Serialize, Deserialize, Default, Clone)]
+#[derive(Debug, Serialize, Deserialize, Default, Clone, PartialEq)]
 #[allow(non_snake_case)]
 struct CredsLlmEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -185,6 +185,9 @@ impl CredsLlmEntry {
 }
 
 fn credentials_path() -> Result<PathBuf> {
+    if let Some(dir) = super::shared::e2e_data_dir_override()? {
+        return Ok(dir.join("legacy-credentials.json"));
+    }
     // macOS: ~/.pressinsert/credentials.json (same origin as Swift)
     // Windows: %APPDATA%\PressInsert\credentials.json (Windows has no standard HOME env var)
     #[cfg(target_os = "windows")]
@@ -208,8 +211,20 @@ fn keyring_entry() -> Result<keyring::Entry> {
 }
 
 fn keyring_entry_for(account: &str) -> Result<keyring::Entry> {
-    keyring::Entry::new(CredentialsVault::SERVICE_NAME, account)
-        .context("open system credential vault")
+    let service = super::shared::credential_service_name(CredentialsVault::SERVICE_NAME)?;
+    create_keyring_entry(&service, account).context("open system credential vault")
+}
+
+#[cfg(not(test))]
+fn create_keyring_entry(service: &str, account: &str) -> keyring::Result<keyring::Entry> {
+    keyring::Entry::new(service, account)
+}
+
+#[cfg(test)]
+fn create_keyring_entry(_service: &str, _account: &str) -> keyring::Result<keyring::Entry> {
+    Ok(keyring::Entry::new_with_credential(Box::new(
+        keyring::mock::MockCredential::default(),
+    )))
 }
 
 fn clean_credentials(root: &CredsRoot) -> CredsRoot {
@@ -248,12 +263,6 @@ fn remove_legacy_credentials_file() -> Result<()> {
             .with_context(|| format!("remove legacy credentials file {}", path.display()))?;
     }
     Ok(())
-}
-
-fn remove_legacy_credentials_file_best_effort() {
-    if let Err(e) = remove_legacy_credentials_file() {
-        log::warn!("[vault] remove legacy credentials file failed: {e}");
-    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -384,6 +393,19 @@ fn legacy_vault_has_credentials(root: &CredsRoot) -> bool {
     !root.providers.asr.is_empty() || !root.providers.llm.is_empty()
 }
 
+fn remove_matching_legacy_file(persisted: &CredsRoot) {
+    let Some(legacy) = load_legacy_credentials() else {
+        return;
+    };
+    if clean_credentials(&legacy) != clean_credentials(persisted) {
+        log::warn!("[vault] preserving legacy credentials file because vault contents differ");
+        return;
+    }
+    if let Err(error) = remove_legacy_credentials_file() {
+        log::warn!("[vault] remove verified legacy credentials file failed: {error}");
+    }
+}
+
 fn load_legacy_sources_without_migration() -> CredsRoot {
     if let Some(legacy) = load_legacy_credentials() {
         return legacy;
@@ -409,19 +431,50 @@ fn migrate_legacy_sources() -> CredsRoot {
 
 fn migrate_legacy_sources_for_update() -> Result<CredsRoot> {
     if let Some(legacy) = load_legacy_credentials() {
-        save_credentials(&legacy)?;
-        remove_legacy_keyring_credentials();
-        return Ok(legacy);
+        return migrate_legacy_root(
+            legacy,
+            save_credentials,
+            load_keyring_credentials,
+            remove_legacy_credentials_file,
+        );
     }
 
     let legacy_vault = load_legacy_keyring_credentials_for_update()?;
     if legacy_vault_has_credentials(&legacy_vault) {
-        save_credentials(&legacy_vault)?;
-        remove_legacy_keyring_credentials();
-        return Ok(legacy_vault);
+        return migrate_legacy_root(
+            legacy_vault,
+            save_credentials,
+            load_keyring_credentials,
+            || {
+                remove_legacy_keyring_credentials();
+                Ok(())
+            },
+        );
     }
 
     Ok(CredsRoot::default())
+}
+
+fn migrate_legacy_root<Save, Reload, Remove>(
+    legacy: CredsRoot,
+    save: Save,
+    reload: Reload,
+    remove_source: Remove,
+) -> Result<CredsRoot>
+where
+    Save: FnOnce(&CredsRoot) -> Result<()>,
+    Reload: FnOnce() -> Result<Option<CredsRoot>>,
+    Remove: FnOnce() -> Result<()>,
+{
+    save(&legacy)?;
+    let persisted = reload()?.context("credential vault was empty after legacy migration write")?;
+    if clean_credentials(&persisted) != clean_credentials(&legacy) {
+        return Err(anyhow!(
+            "credential vault verification mismatch after legacy migration write"
+        ));
+    }
+    remove_source()?;
+    Ok(legacy)
 }
 
 fn load_credentials() -> CredsRoot {
@@ -435,8 +488,7 @@ fn load_credentials() -> CredsRoot {
             // on macOS Keychain. On first successful load, legacy entries have usually already
             // been cleaned up by migrate_legacy_sources_for_update; running it again here
             // would only repeatedly trigger "PressInsert wants to delete X" popups dozens of times.
-            // File-based legacy (plaintext JSON) doesn't need ACL — continue best-effort deletion.
-            remove_legacy_credentials_file_best_effort();
+            remove_matching_legacy_file(&root);
             store_credentials_cache(&root);
             root
         }
@@ -469,7 +521,7 @@ fn load_credentials_for_update() -> Result<CredsRoot> {
         Ok(Some(root)) => {
             // Same as load_credentials: no longer trying to delete legacy keyring entries
             // on every update, to avoid repeatedly triggering macOS Keychain ACL popups.
-            remove_legacy_credentials_file_best_effort();
+            remove_matching_legacy_file(&root);
             store_credentials_cache(&root);
             Ok(root)
         }
@@ -536,7 +588,6 @@ fn save_credentials(root: &CredsRoot) -> Result<()> {
         }
     }
 
-    remove_legacy_credentials_file_best_effort();
     // Immediately refresh process cache after successful write — subsequent reads in same process
     // no longer go to Keychain. See CREDENTIALS_CACHE doc.
     store_credentials_cache(&cleaned);
@@ -776,8 +827,8 @@ fn snapshot_from_root(root: &CredsRoot) -> CredentialsSnapshot {
 #[cfg(test)]
 mod tests {
     use super::{
-        chunk_json_payload, lookup_account_for_provider, write_account_for_provider,
-        CredentialAccount, CredsRoot, KEYRING_CHUNK_MAX_UTF16_UNITS,
+        chunk_json_payload, lookup_account_for_provider, migrate_legacy_root,
+        write_account_for_provider, CredentialAccount, CredsRoot, KEYRING_CHUNK_MAX_UTF16_UNITS,
     };
 
     #[test]
@@ -794,6 +845,44 @@ mod tests {
         assert!(chunks
             .iter()
             .all(|chunk| chunk.encode_utf16().count() <= KEYRING_CHUNK_MAX_UTF16_UNITS));
+    }
+
+    #[test]
+    fn legacy_source_is_retained_when_vault_readback_is_empty() {
+        let source = tempfile::NamedTempFile::new().expect("create legacy source");
+        let source_path = source.path().to_path_buf();
+        let result = migrate_legacy_root(
+            CredsRoot::default(),
+            |_| Ok(()),
+            || Ok(None),
+            || {
+                std::fs::remove_file(&source_path)?;
+                Ok(())
+            },
+        );
+
+        assert!(result.is_err());
+        assert!(source.path().exists());
+    }
+
+    #[test]
+    fn legacy_source_is_removed_after_verified_vault_readback() {
+        let source = tempfile::NamedTempFile::new().expect("create legacy source");
+        let source_path = source.path().to_path_buf();
+        let expected = CredsRoot::default();
+        let persisted = expected.clone();
+        let result = migrate_legacy_root(
+            expected,
+            |_| Ok(()),
+            move || Ok(Some(persisted)),
+            || {
+                std::fs::remove_file(&source_path)?;
+                Ok(())
+            },
+        );
+
+        assert!(result.is_ok());
+        assert!(!source.path().exists());
     }
 
     #[test]

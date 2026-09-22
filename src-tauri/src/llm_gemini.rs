@@ -16,20 +16,19 @@
 #![allow(clippy::too_many_arguments)]
 
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
 use crate::polish::{
     append_stream_text, clean_polish_output, compose_polish_prompts, compose_qa_system_prompt,
     compose_translate_prompts, ensure_sse_event_buffer_limit, read_response_text_with_limit,
-    safe_str_slice, LLMError,
+    LLMError,
 };
 use crate::types::{PolishMode, QaChatMessage};
 
 const DEFAULT_TEMPERATURE: f32 = 0.3;
 const DEFAULT_REQUEST_TIMEOUT_SECS: u64 = 30;
-const BODY_PREVIEW_LIMIT: usize = 200;
 
 #[derive(Clone, Debug)]
 pub struct GeminiConfig {
@@ -250,19 +249,26 @@ impl GeminiProvider {
 
     async fn send_unary(&self, url: &str, body: &Value) -> Result<String, LLMError> {
         let request = self.build_request(url, body, false);
+        let started_at = Instant::now();
         let response = request.send().await.map_err(map_send_err)?;
 
         let status = response.status();
         let body_text = read_response_text_with_limit(response).await?;
 
-        let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
-        let preview = safe_str_slice(&body_text, preview_end);
-        log::info!("[llm] HTTP {} body={}", status.as_u16(), preview);
+        log::info!(
+            "[llm] HTTP {} response_bytes={} elapsed_ms={}",
+            status.as_u16(),
+            body_text.len(),
+            started_at.elapsed().as_millis()
+        );
 
         if !status.is_success() {
             return Err(LLMError::InvalidResponse {
                 status: status.as_u16(),
-                body: preview.to_string(),
+                body: format!(
+                    "provider error response omitted ({} bytes)",
+                    body_text.len()
+                ),
             });
         }
 
@@ -281,17 +287,24 @@ impl GeminiProvider {
         C: Fn() -> bool + Send + Sync,
     {
         let request = self.build_request(url, body, true);
+        let started_at = Instant::now();
         let response = request.send().await.map_err(map_send_err)?;
 
         let status = response.status();
         if !status.is_success() {
             let body_text = read_response_text_with_limit(response).await?;
-            let preview_end = BODY_PREVIEW_LIMIT.min(body_text.len());
-            let preview = safe_str_slice(&body_text, preview_end);
-            log::error!("[llm] HTTP {} body={}", status.as_u16(), preview);
+            log::error!(
+                "[llm] HTTP {} response_bytes={} elapsed_ms={}",
+                status.as_u16(),
+                body_text.len(),
+                started_at.elapsed().as_millis()
+            );
             return Err(LLMError::InvalidResponse {
                 status: status.as_u16(),
-                body: preview.to_string(),
+                body: format!(
+                    "provider error response omitted ({} bytes)",
+                    body_text.len()
+                ),
             });
         }
 
@@ -333,10 +346,7 @@ impl GeminiProvider {
                     let v: Value = match serde_json::from_str(payload) {
                         Ok(v) => v,
                         Err(e) => {
-                            log::warn!(
-                                "[llm] gemini SSE parse skip: {e}; payload preview: {}",
-                                safe_str_slice(payload, 80)
-                            );
+                            log::warn!("[llm] gemini SSE parse skip: {e}");
                             continue;
                         }
                     };
@@ -356,8 +366,9 @@ impl GeminiProvider {
         }
 
         log::info!(
-            "[llm] HTTP 200 gemini stream done; total chars={}",
-            full_text.chars().count()
+            "[llm] HTTP 200 gemini stream done; total_chars={} elapsed_ms={}",
+            full_text.chars().count(),
+            started_at.elapsed().as_millis()
         );
 
         if full_text.is_empty() {
@@ -530,6 +541,9 @@ fn extract_assistant_content(body: &str) -> Result<String, LLMError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::thread;
 
     #[test]
     fn disabled_thinking_config_uses_channel_level_budget_zero() {
@@ -642,6 +656,47 @@ mod tests {
             body["generationConfig"].get("thinkingConfig").is_none(),
             // When thinking mode enabled, do not send thinkingConfig to disable thinking
         );
+    }
+
+    #[tokio::test]
+    async fn gemini_http_error_does_not_expose_response_body() {
+        const SENSITIVE_SENTINEL: &str = "GEMINI_SENSITIVE_RESPONSE_SENTINEL";
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0_u8; 4096];
+            let _ = stream.read(&mut request).unwrap();
+            let body = format!(r#"{{"error":"{SENSITIVE_SENTINEL}"}}"#);
+            let response = format!(
+                "HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            );
+            stream.write_all(response.as_bytes()).unwrap();
+        });
+        let provider = GeminiProvider::new(GeminiConfig::new(
+            "",
+            "test-model",
+            format!("http://{}", addr),
+        ));
+
+        let error = provider
+            .send_unary(
+                &format!("http://{}/models/test:generateContent", addr),
+                &json!({}),
+            )
+            .await
+            .expect_err("provider should surface HTTP failure");
+        let displayed = error.to_string();
+
+        assert!(matches!(
+            error,
+            LLMError::InvalidResponse { status: 403, .. }
+        ));
+        assert!(displayed.contains("provider error response omitted"));
+        assert!(!displayed.contains(SENSITIVE_SENTINEL));
+        server.join().unwrap();
     }
 
     #[test]

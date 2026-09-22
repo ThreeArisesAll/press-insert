@@ -59,6 +59,57 @@ describe("useAiEngineConfig", () => {
     });
   });
 
+  it("does not persist the hydrated config before the user changes it", async () => {
+    const customConfig = {
+      ...DEFAULT_AI_ENGINE_CONFIG,
+      providers: [
+        {
+          id: "persisted-provider",
+          name: "Persisted Provider",
+          provider_type: "openai" as const,
+          api_base_url: "https://api.openai.com/v1",
+          api_key: "persisted-key",
+          model: "gpt-4",
+          max_tokens: 1000,
+          temperature: 0.7,
+          timeout_ms: 30000,
+        },
+      ],
+    };
+    mockGetAiEngineConfig.mockResolvedValue(customConfig);
+
+    const { result } = renderHook(() => useAiEngineConfig());
+
+    await waitFor(() => {
+      expect(result.current.aiEngineConfig).toEqual(customConfig);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(mockSetAiEngineConfig).not.toHaveBeenCalled();
+  });
+
+  it("does not allow a failed load to turn the default config into a pending save", async () => {
+    const loadError = new Error("load failed");
+    mockGetAiEngineConfig.mockRejectedValue(loadError);
+    const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const { result } = renderHook(() => useAiEngineConfig());
+
+      await waitFor(() => {
+        expect(consoleSpy).toHaveBeenCalledWith("[useAiEngineConfig] Failed to load AI engine config:", loadError);
+      });
+      expect(result.current.isAiEngineConfigLoaded).toBe(false);
+
+      act(() => result.current.handleAiEngineConfigChange(DEFAULT_AI_ENGINE_CONFIG));
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      expect(mockSetAiEngineConfig).not.toHaveBeenCalled();
+    } finally {
+      consoleSpy.mockRestore();
+    }
+  });
+
   it("should update config locally when handleAiEngineConfigChange is called", async () => {
     const { result } = renderHook(() => useAiEngineConfig());
 
