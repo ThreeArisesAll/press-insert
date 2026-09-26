@@ -1,0 +1,22 @@
+Generated using the built-in imagegen tool.
+
+A
+
+Design one bespoke app icon for PressInsert, a desktop content-insertion tool.
+Explore a custom PI ligature as a single integrated typographic emblem. Redraw the letterforms from first principles: shared strokes, distinctive counters, and carefully balanced widths. The initials may emerge on a second reading; the first impression should be a memorable, coherent silhouette. Seek the precision and individuality of a custom publisher's monogram, with a contemporary desktop-product character. Avoid a stock bold P with a slit, adjacent typeset letters, or ornamental calligraphy.
+Use flat terracotta orange #D76742 on a near-black #090909 rounded-square tile. Give the emblem generous breathing room. Let your typographic judgment determine the construction; prioritize optical balance, open counters, and clear recognition at small sizes.
+Only two colors. No gradients, shadows, texture, 3D effects, arrows, or decorative fragments. Deliver one resolved icon, front-facing, on a transparent exterior background. No captions, mockup, or alternatives.
+
+B
+
+Design one original app icon for PressInsert, a tool that inserts prepared content at the user's active text position.
+Build an editorial, abstract composition in which a text insertion cursor is discovered in negative space. Use a small number of precisely proportioned orange planes to define an unmistakable black insertion point. Explore a composed, slightly wider-than-tall silhouette with an intentional asymmetry and a disciplined rhythm of solid area and open space. The surrounding forms should feel like a designed unit, not scattered text lines or two puzzle pieces. Make the negative-space gesture carry the identity.
+Use flat terracotta orange #D76742 on a near-black #090909 rounded-square tile, with generous margins. Refine the geometry freely; preserve clear gaps at small sizes.
+No literal text field, brackets, login arrow, ordinary letter monogram, gradients, shadows, or 3D effects. Deliver one finished icon only, front-facing, with a transparent exterior background and no captions.
+
+C
+
+Design one distinctive app icon for PressInsert, a desktop tool that moves prepared content into the user's current work.
+Explore a single continuous strip that makes one deliberate fold inward. Distill the fold into a compact, asymmetrical graphic silhouette with a restrained diagonal orientation. Express the change of direction through contour and one clear negative-space separation, never through shading. Balance a broad calm surface with a narrower returning section. The fold should feel precise and purposeful, suggesting content being placed, without becoming an arrow or an illustration of paper.
+Use your judgment to create an original, economical construction that survives as a small one-color mark. Avoid generic ribbon initials, infinity loops, chain links, origami birds, chevrons, and chunky interlocking blocks.
+Flat terracotta orange #D76742 on a near-black #090909 rounded-square tile. Generous margins; no gradients, shadows, texture, or 3D effects. Deliver one finished icon, front-facing, on a transparent exterior background. No text or mockup.

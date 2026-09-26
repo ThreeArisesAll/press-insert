@@ -225,6 +225,7 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - Windows 桌面 E2E：`npm run e2e:desktop:win`
   - 通过 Windows UI Automation 驱动真实 WebView2 窗口，覆盖相同的 Quick Insert / Direct Insert 原生按键、`CF_HDROP` 文件列表、目标拒绝及失效文件跳过路径，并向独立 WinForms 目标窗口执行插入
 - 两个平台都会验证目标焦点恢复和原文本剪贴板恢复；详细设置、隔离边界和当前限制见 [`docs/testing/desktop-e2e.md`](docs/testing/desktop-e2e.md)
+- macOS 原生语音验收及 CLI 调度回归记录见 [`docs/testing/native-voice-acceptance.md`](docs/testing/native-voice-acceptance.md)；单实例 CLI 指令经主线程分发，避免录音或 QA 任务被接收线程阻塞
 
 ### 结构化日志
 

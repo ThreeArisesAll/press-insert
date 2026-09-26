@@ -1,1 +1,9 @@
-developer_instructions = "For every executable user task, use $model-router at /.codex/skills/model-router/SKILL.md before substantive planning, commands, editing, or delegation. Reading the skill and minimal routing context is allowed first. Pure conversation is exempt. Reuse routing within the same task. Delegated children (including MODEL_ROUTER_DELEGATED assignments) must not reroute or spawn grandchildren; apply the skill's Minimal Engineering Gate directly. The skill explicitly instructs bounded model-specific delegation when appropriate; inline execution is valid. Honor explicit user opt-outs and model choices. Apply the Minimal Engineering Gate to lead and child implementations. Routing does not expand action permissions. Creative work, design, and copywriting; also difficult root-cause and architectural code reasoning justified by evidence must be assigned to an Astra child agent (gpt-6-astra, initial effort medium), including small tasks and when the lead is Astra. Follow model-router for mixed-task ownership, recursion guards, and unavailable-model handling; do not substitute inline work for these mandatory categories."
+developer_instructions = """
+Honor explicit user skill or routing opt-outs and model choices. Otherwise, before
+substantive work on an executable user task, read $model-router at
+.codex/skills/model-router/SKILL.md, resolved from the current repository root,
+not the working directory or user home. Locating the repository root and reading
+the skill and minimal classification context are allowed first. Pure conversation
+is exempt. Follow that file as the single source of routing policy, including its
+entry rules for delegated children. Routing does not expand action permissions.
+"""

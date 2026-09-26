@@ -333,7 +333,15 @@ fn main() {
                 log::info!(
                     "[single-instance] another instance launched with intent={intent:?}, dispatching"
                 );
-                cli::dispatch_cli_intent(app, intent);
+                // The macOS single-instance listener blocks its Tokio worker in
+                // accept after this callback. Spawn CLI work from the main thread
+                // so it cannot remain stranded in that worker's local task slot.
+                let handle = app.clone();
+                if let Err(error) = app.run_on_main_thread(move || {
+                    cli::dispatch_cli_intent(&handle, intent);
+                }) {
+                    log::error!("[single-instance] failed to dispatch CLI intent: {error}");
+                }
                 return;
             }
             if let Some(coord) = app
