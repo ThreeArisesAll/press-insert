@@ -1,9 +1,0 @@
-developer_instructions = """
-Honor explicit user skill or routing opt-outs and model choices. Otherwise, before
-substantive work on an executable user task, read $model-router at
-.codex/skills/model-router/SKILL.md, resolved from the current repository root,
-not the working directory or user home. Locating the repository root and reading
-the skill and minimal classification context are allowed first. Pure conversation
-is exempt. Follow that file as the single source of routing policy, including its
-entry rules for delegated children. Routing does not expand action permissions.
-"""
