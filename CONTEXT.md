@@ -4,6 +4,14 @@ Press Insert turns selected or dictated content into text delivered to the user'
 
 ## Language
 
+**ASR Provider**:
+A user-configurable connection that turns recorded audio into a transcript.
+_Avoid_: ASR engine, speech backend, Whisper provider
+
+**Active ASR Provider**:
+The ASR Provider selected for a new dictation or QA recording session.
+_Avoid_: Current Whisper, active engine
+
 **LLM Provider**:
 A user-configurable connection that supplies language-model behavior to Press Insert.
 _Avoid_: LLM backend, LLM engine, Ark provider
