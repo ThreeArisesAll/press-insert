@@ -4,7 +4,6 @@ use parking_lot::Mutex;
 use tauri::State;
 
 pub(crate) use serde::Serialize;
-pub(crate) use serde_json::Value;
 pub(crate) use tauri::{AppHandle, Emitter, Manager, Window};
 
 pub(crate) use crate::coordinator::Coordinator;
@@ -12,9 +11,8 @@ pub(crate) use crate::error::PressInsertError;
 pub(crate) use crate::net;
 pub(crate) use crate::permissions::{self, PermissionStatus};
 pub(crate) use crate::persistence::{
-    sync_style_pack_preferences, CredentialAccount, CredentialsSnapshot, CredentialsVault,
+    sync_style_pack_preferences, CredentialAccount, CredentialsVault,
 };
-pub(crate) use crate::polish::http_client_builder;
 pub(crate) use crate::recorder::{AudioConsumer, Recorder};
 pub(crate) use crate::types::{
     builtin_style_pack_id, default_active_style_pack_id, ComboBinding, CorrectionRule,
@@ -86,10 +84,7 @@ pub fn get_supported_language_variants() -> SupportedVariants {
 #[cfg(test)]
 mod tests {
     use super::is_valid_session_id;
-    use crate::commands::credentials::asr_configured_for_provider;
-    use crate::commands::providers::{
-        asr_transcriptions_url, fetch_provider_models, ProviderConfig,
-    };
+    use crate::asr_provider::{active_from_snapshot, configured as asr_configured_for_provider};
     use crate::commands::settings::{persist_settings, SettingsWriter};
     use crate::persistence::CredentialsSnapshot;
     use crate::types::{
@@ -291,34 +286,6 @@ mod tests {
         assert_eq!(
             models_url("https://api.openai.com/v1/chat/completions"),
             "https://api.openai.com/v1/models"
-        );
-    }
-
-    #[test]
-    fn asr_transcriptions_url_accepts_base_or_transcriptions_endpoint() {
-        assert_eq!(
-            asr_transcriptions_url("https://api.openai.com/v1").unwrap(),
-            "https://api.openai.com/v1/audio/transcriptions"
-        );
-        assert_eq!(
-            asr_transcriptions_url("https://api.openai.com/v1/chat/completions").unwrap(),
-            "https://api.openai.com/v1/audio/transcriptions"
-        );
-        assert_eq!(
-            asr_transcriptions_url("https://api.openai.com/v1/audio").unwrap(),
-            "https://api.openai.com/v1/audio/transcriptions"
-        );
-        assert_eq!(
-            asr_transcriptions_url("https://api.openai.com/v1/audio/transcriptions").unwrap(),
-            "https://api.openai.com/v1/audio/transcriptions"
-        );
-        assert_eq!(
-            asr_transcriptions_url("https://api.openai.com/v1?api-version=2024-12-01").unwrap(),
-            "https://api.openai.com/v1/audio/transcriptions?api-version=2024-12-01"
-        );
-        assert_eq!(
-            asr_transcriptions_url("http://192.168.1.10:8000/v1").unwrap(),
-            "http://192.168.1.10:8000/v1/audio/transcriptions"
         );
     }
 
@@ -778,7 +745,10 @@ mod tests {
                 }
             }
             let request_text = String::from_utf8_lossy(&request);
-            assert!(!request_text.contains("Authorization: Bearer"));
+            assert!(request_text.starts_with("GET /v1/models HTTP/1.1\r\n"));
+            assert!(!request_text
+                .to_ascii_lowercase()
+                .contains("\r\nauthorization:"));
 
             let body = r#"{"data":[{"id":"m1"},{"id":"m2"}]}"#;
             let response = format!(
@@ -789,13 +759,16 @@ mod tests {
             stream.write_all(response.as_bytes()).unwrap();
         });
 
-        let models = fetch_provider_models(&ProviderConfig {
-            base_url: format!("http://{}", addr),
-            api_key: String::new(),
-            model: String::new(),
-        })
-        .await
+        let provider = active_from_snapshot(
+            "whisper".into(),
+            &CredentialsSnapshot {
+                asr_endpoint: Some(format!("http://{addr}/v1/audio/transcriptions")),
+                asr_model: Some("whisper-1".into()),
+                ..snapshot()
+            },
+        )
         .unwrap();
+        let models = provider.list_models().await.unwrap();
 
         assert_eq!(models, vec!["m1".to_string(), "m2".to_string()]);
         server.join().unwrap();
@@ -809,11 +782,18 @@ mod tests {
         let server = thread::spawn(move || {
             let (mut stream, _) = listener.accept().unwrap();
             let mut buf = [0u8; 8192];
-            while stream.read(&mut buf).unwrap() > 0 {
-                if buf.windows(4).any(|w| w == b"\r\n\r\n") {
+            let mut request = Vec::new();
+            loop {
+                let n = stream.read(&mut buf).unwrap();
+                if n == 0 {
+                    break;
+                }
+                request.extend_from_slice(&buf[..n]);
+                if request.windows(4).any(|w| w == b"\r\n\r\n") {
                     break;
                 }
             }
+            assert!(String::from_utf8_lossy(&request).starts_with("GET /v1/models HTTP/1.1\r\n"));
             stream
                 .write_all(
                     b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1048577\r\nConnection: close\r\n\r\n",
@@ -821,13 +801,16 @@ mod tests {
                 .unwrap();
         });
 
-        let error = fetch_provider_models(&ProviderConfig {
-            base_url: format!("http://{addr}"),
-            api_key: String::new(),
-            model: String::new(),
-        })
-        .await
-        .unwrap_err();
+        let provider = active_from_snapshot(
+            "whisper".into(),
+            &CredentialsSnapshot {
+                asr_endpoint: Some(format!("http://{addr}/v1/audio/transcriptions")),
+                asr_model: Some("whisper-1".into()),
+                ..snapshot()
+            },
+        )
+        .unwrap();
+        let error = provider.list_models().await.unwrap_err();
 
         assert_eq!(error, "providerResponseTooLarge");
         server.join().unwrap();

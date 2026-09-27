@@ -2,40 +2,14 @@ use super::*;
 
 #[tauri::command]
 pub fn get_credentials() -> CredentialsStatus {
-    let (active_llm_provider, snap) = CredentialsVault::active_llm_snapshot();
-    let active_asr_provider = CredentialsVault::get_active_asr();
+    let (active_asr_provider, asr_snapshot) = CredentialsVault::active_asr_snapshot();
+    let (active_llm_provider, llm_snapshot) = CredentialsVault::active_llm_snapshot();
     CredentialsStatus {
-        asr_configured: asr_configured_for_provider(&active_asr_provider, &snap),
-        llm_configured: crate::llm_provider::configured(&active_llm_provider, &snap),
+        asr_configured: crate::asr_provider::configured(&active_asr_provider, &asr_snapshot),
+        llm_configured: crate::llm_provider::configured(&active_llm_provider, &llm_snapshot),
         active_asr_provider,
         active_llm_provider,
     }
-}
-
-fn volcengine_configured(snap: &CredentialsSnapshot) -> bool {
-    configured(&snap.volcengine_app_key) && configured(&snap.volcengine_access_key)
-}
-
-pub(crate) fn asr_configured_for_provider(provider: &str, snap: &CredentialsSnapshot) -> bool {
-    match provider {
-        "volcengine" => volcengine_configured(snap),
-        _ => {
-            let effective = crate::provider_presets::asr_config(
-                provider,
-                snap.asr_endpoint.clone(),
-                snap.asr_model.clone(),
-            );
-            effective.is_some()
-                && (!crate::provider_presets::asr_requires_api_key(
-                    provider,
-                    snap.asr_endpoint.as_deref(),
-                ) || configured(&snap.asr_api_key))
-        }
-    }
-}
-
-fn configured(field: &Option<String>) -> bool {
-    field.as_ref().is_some_and(|s| !s.trim().is_empty())
 }
 
 #[tauri::command]

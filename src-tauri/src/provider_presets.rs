@@ -105,7 +105,32 @@ pub(crate) fn asr_requires_api_key(id: &str, endpoint: Option<&str>) -> bool {
     ) {
         return true;
     }
-    requires_api_key("asr", id, endpoint)
+    let Some(default) = preset("asr", id)
+        .map(|preset| preset.base_url.as_str())
+        .filter(|default| !default.is_empty())
+    else {
+        return false;
+    };
+    let Some(endpoint) = endpoint.filter(|endpoint| !endpoint.trim().is_empty()) else {
+        return true;
+    };
+    // The setting accepts a base URL, /audio, or the full transcriptions URL.
+    // Compare the resulting request targets so spelling the preset differently
+    // cannot turn its required API Key into an optional field.
+    match (
+        crate::asr::whisper::transcription_url(endpoint),
+        crate::asr::whisper::transcription_url(default),
+    ) {
+        (Ok(endpoint), Ok(default)) => {
+            let endpoint = reqwest::Url::parse(&endpoint).expect("normalized ASR URL");
+            let default = reqwest::Url::parse(&default).expect("normalized preset URL");
+            endpoint.scheme() == default.scheme()
+                && endpoint.host_str() == default.host_str()
+                && endpoint.port_or_known_default() == default.port_or_known_default()
+                && endpoint.path() == default.path()
+        }
+        _ => true,
+    }
 }
 
 pub(crate) fn llm_requires_api_key(id: &str, endpoint: Option<&str>) -> bool {
@@ -166,7 +191,7 @@ mod tests {
         assert_eq!(bailian.model, crate::asr::bailian::DEFAULT_MODEL);
 
         let mimo = asr_config(crate::asr::mimo::PROVIDER_ID, None, None).unwrap();
-        assert_eq!(mimo.endpoint, crate::asr::mimo::DEFAULT_ENDPOINT);
+        assert_eq!(mimo.endpoint, "https://api.xiaomimimo.com/v1");
         assert_eq!(mimo.model, crate::asr::mimo::DEFAULT_MODEL);
         assert_eq!(volcengine_resource_id(None), "volc.bigasr.sauc.duration");
         assert_eq!(
@@ -175,5 +200,42 @@ mod tests {
                 .model,
             crate::polish::CODEX_DEFAULT_MODEL
         );
+    }
+
+    #[test]
+    fn asr_key_policy_compares_the_actual_transcription_target() {
+        assert!(asr_requires_api_key("whisper", None));
+        assert!(asr_requires_api_key(
+            "whisper",
+            Some("https://api.openai.com/v1/audio/transcriptions")
+        ));
+        assert!(asr_requires_api_key(
+            "whisper",
+            Some("https://api.openai.com/v1/audio/")
+        ));
+        assert!(asr_requires_api_key(
+            "whisper",
+            Some("https://api.openai.com/v1/chat/completions")
+        ));
+        assert!(asr_requires_api_key(
+            "whisper",
+            Some("HTTPS://API.OPENAI.COM:443/v1/audio/transcriptions#ignored")
+        ));
+        assert!(asr_requires_api_key(
+            "whisper",
+            Some("https://api.openai.com/v1/audio/transcriptions?api-version=2024-12-01")
+        ));
+        assert!(asr_requires_api_key(
+            "groq",
+            Some("https://api.groq.com/openai/v1/audio/transcriptions")
+        ));
+        assert!(!asr_requires_api_key(
+            "whisper",
+            Some("http://localhost:8080/v1/audio/transcriptions")
+        ));
+        assert!(!asr_requires_api_key(
+            "groq",
+            Some("https://private.example/v1")
+        ));
     }
 }

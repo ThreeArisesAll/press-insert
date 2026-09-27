@@ -19,7 +19,6 @@ use crate::asr::RawTranscript;
 // JSON/data-url prefix and vendor MB calculation differences.
 const MIMO_MAX_CHUNK_DURATION_MS: u64 = 180_000;
 pub const PROVIDER_ID: &str = "xiaomi-mimo-asr";
-pub const DEFAULT_ENDPOINT: &str = "https://api.xiaomimimo.com/v1";
 pub const DEFAULT_MODEL: &str = "mimo-v2.5-asr";
 
 pub struct MimoBatchASR {
@@ -81,7 +80,10 @@ impl MimoBatchASR {
         let wav = encode_wav_16k_mono(&samples);
         let body = mimo_chat_body(&self.model, &wav);
         let url = mimo_chat_completions_url(&self.base_url)?;
-        let client = reqwest::Client::new();
+        let client = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .context("initialize MiMo ASR HTTP client")?;
         let resp = client
             .post(&url)
             .header("Authorization", format!("Bearer {}", self.api_key.trim()))
@@ -279,6 +281,54 @@ mod tests {
         assert_eq!(transcript.text, "mimo ok");
         assert_eq!(transcript.duration_ms, 1_000);
         server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn mimo_rejects_redirects_without_contacting_destination() {
+        for status in [307, 308] {
+            let destination = TcpListener::bind("127.0.0.1:0").unwrap();
+            destination.set_nonblocking(true).unwrap();
+            let destination_addr = destination.local_addr().unwrap();
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            let server = thread::spawn(move || {
+                let (mut stream, _) = listener.accept().unwrap();
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(5)))
+                    .unwrap();
+                let request = read_http_request(&mut stream);
+                let request_text = String::from_utf8_lossy(&request);
+                assert!(request_text.starts_with("POST /chat/completions HTTP/1.1"));
+                assert!(request_text.contains("data:audio/wav;base64,"));
+                write!(
+                    stream,
+                    "HTTP/1.1 {status} Redirect\r\nLocation: http://{destination_addr}/chat/completions\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                )
+                .unwrap();
+            });
+
+            let asr = MimoBatchASR::new(
+                "key".to_string(),
+                format!("http://{addr}"),
+                DEFAULT_MODEL.to_string(),
+            );
+            let pcm = vec![0u8; 32_000];
+            asr.consume_pcm_chunk(&pcm);
+            let error = tokio::time::timeout(Duration::from_secs(3), asr.transcribe())
+                .await
+                .expect("MiMo must return the original redirect response")
+                .unwrap_err();
+
+            assert!(error
+                .to_string()
+                .contains(&format!("MiMo ASR API error {status}")));
+            assert_eq!(*asr.buffer.lock(), pcm);
+            assert!(matches!(
+                destination.accept(),
+                Err(error) if error.kind() == std::io::ErrorKind::WouldBlock
+            ));
+            server.join().unwrap();
+        }
     }
 
     #[tokio::test]

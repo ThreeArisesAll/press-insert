@@ -2,7 +2,7 @@
 //! handling loop.
 //!
 //! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted).
-//! All free functions/types still access the parent module's `Inner` / `ActiveAsr` / sibling
+//! All free functions/types still access the parent module's `Inner` / session resources / sibling
 //! helpers through `use super::*`.
 
 use super::*;

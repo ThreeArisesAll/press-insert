@@ -81,6 +81,7 @@ pub mod window;
 // ── Internal modules (crate-private) ──
 
 pub(crate) mod asr;
+pub(crate) mod asr_provider;
 pub(crate) mod audio_mute;
 pub(crate) mod combo_hotkey;
 pub(crate) mod coordinator_state;

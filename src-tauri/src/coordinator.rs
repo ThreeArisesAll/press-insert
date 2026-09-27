@@ -10,10 +10,8 @@ use parking_lot::Mutex;
 use tauri::{async_runtime, AppHandle, Emitter, Manager};
 use uuid::Uuid;
 
-use crate::asr::{
-    BailianCredentials, BailianRealtimeASR, DictionaryHotword, MimoBatchASR, RawTranscript,
-    VolcengineCredentials, VolcengineStreamingASR, WhisperBatchASR,
-};
+use crate::asr::{DictionaryHotword, RawTranscript};
+use crate::asr_provider::{self, AsrSession};
 use crate::combo_hotkey::{ComboHotkeyError, ComboHotkeyEvent, ComboHotkeyMonitor};
 use crate::coordinator_state::{
     begin_cancel_session_state, begin_recording_abort_before_restore, begin_session_state,
@@ -23,8 +21,8 @@ use crate::coordinator_state::{
 };
 use crate::hotkey::{HotkeyEvent, HotkeyMonitor};
 use crate::persistence::{
-    CorrectionRuleStore, CredentialAccount, CredentialsVault, DictionaryStore, HistoryStore,
-    PreferencesStore, StylePackStore,
+    CorrectionRuleStore, CredentialsVault, DictionaryStore, HistoryStore, PreferencesStore,
+    StylePackStore,
 };
 
 use crate::llm_provider::{self, ActiveLlmProvider, CapabilityResult, RuntimeRequest};
@@ -39,7 +37,6 @@ use crate::windows_ime_ipc::ImeSubmitTarget;
 #[cfg(target_os = "windows")]
 use crate::windows_ime_session::{PreparedWindowsImeSession, WindowsImeSessionController};
 
-mod asr_setup;
 mod capsule;
 mod dictation;
 mod dictation_end;
@@ -48,11 +45,11 @@ mod dictation_streaming;
 mod hotkey_supervisors;
 mod ime_insertion;
 mod llm_pipeline;
+mod microphone_permission;
 mod qa;
 mod qa_session;
 mod resources;
 
-pub(crate) use asr_setup::*;
 pub(crate) use capsule::*;
 pub(crate) use dictation_end::*;
 pub(crate) use dictation_session::*;
@@ -60,6 +57,7 @@ pub(crate) use dictation_streaming::*;
 pub(crate) use hotkey_supervisors::*;
 pub(crate) use ime_insertion::*;
 pub(crate) use llm_pipeline::*;
+pub(crate) use microphone_permission::*;
 pub(crate) use qa_session::*;
 
 #[cfg(any(debug_assertions, test))]
@@ -72,45 +70,9 @@ use qa::{close_qa_panel, handle_qa_hotkey_pressed, QaPhase, QaSessionState};
 #[cfg(test)]
 use resources::discard_startup_resources_for_session;
 use resources::{
-    acquire_recording_mute, cancel_active_asr, release_recording_mute,
-    selected_microphone_device_name, stop_microphone_preview_monitor, stop_qa_recorder,
-    SessionResource, SharedRecordingMuteState,
+    acquire_recording_mute, release_recording_mute, selected_microphone_device_name,
+    stop_microphone_preview_monitor, stop_qa_recorder, SessionResource, SharedRecordingMuteState,
 };
-
-#[derive(Clone)]
-pub(crate) enum ActiveAsr {
-    Volcengine(Arc<VolcengineStreamingASR>),
-    Whisper(Arc<WhisperBatchASR>),
-    Mimo(Arc<MimoBatchASR>),
-    Bailian(Arc<BailianRealtimeASR>),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum ActiveAsrProviderKind {
-    Bailian,
-    Mimo,
-    WhisperCompatible,
-    Volcengine,
-}
-
-fn active_asr_provider_kind(id: &str) -> ActiveAsrProviderKind {
-    if is_bailian_provider(id) {
-        ActiveAsrProviderKind::Bailian
-    } else if is_mimo_provider(id) {
-        ActiveAsrProviderKind::Mimo
-    } else if is_whisper_compatible_provider(id) {
-        ActiveAsrProviderKind::WhisperCompatible
-    } else {
-        ActiveAsrProviderKind::Volcengine
-    }
-}
-
-fn batch_asr_chunk_limit_ms(provider_id: &str) -> Option<u64> {
-    match provider_id {
-        "zhipu" | "openrouter" => Some(30_000),
-        _ => None,
-    }
-}
 
 pub struct Coordinator {
     inner: Arc<Inner>,
@@ -129,7 +91,7 @@ pub(super) struct PersistedStores {
 /// cooldown, and translation-mode flag.
 pub(super) struct SessionRuntime {
     pub(super) state: Mutex<SessionState>,
-    pub(super) asr: Mutex<Option<SessionResource<ActiveAsr>>>,
+    pub(super) asr: Mutex<Option<SessionResource<Arc<AsrSession>>>>,
     pub(super) recorder: Mutex<Option<SessionResource<(Recorder, bool)>>>,
     pub(super) audio_archive_active: AtomicBool,
     pub(super) recording_mute: Mutex<SharedRecordingMuteState>,
@@ -156,7 +118,7 @@ pub(super) struct QaRuntime {
     pub(super) last_capsule_state: Mutex<Option<CapsuleState>>,
     pub(super) qa_state: Mutex<QaSessionState>,
     pub(super) capsule_layout: Mutex<Option<CapsuleLayoutState>>,
-    pub(super) qa_asr: Mutex<Option<SessionResource<ActiveAsr>>>,
+    pub(super) qa_asr: Mutex<Option<SessionResource<Arc<AsrSession>>>>,
     pub(super) qa_recorder: Mutex<Option<SessionResource<(Recorder, bool)>>>,
     pub(super) qa_stream_cancelled: Arc<AtomicBool>,
 }

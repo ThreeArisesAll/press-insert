@@ -743,6 +743,7 @@ pub struct CredentialsSnapshot {
     pub asr_api_key: Option<String>,
     pub asr_endpoint: Option<String>,
     pub asr_model: Option<String>,
+    pub asr_vocabulary_id: Option<String>,
     pub ark_api_key: Option<String>,
     pub ark_model_id: Option<String>,
     pub ark_endpoint: Option<String>,
@@ -754,11 +755,6 @@ pub struct CredentialsVault;
 impl CredentialsVault {
     /// System credential vault service name; on macOS corresponds to Keychain service.
     pub const SERVICE_NAME: &'static str = "com.pressinsert.app";
-
-    pub fn get(account: CredentialAccount) -> Result<Option<String>> {
-        let _guard = credentials_lock().lock();
-        Ok(lookup_account(&load_credentials(), account))
-    }
 
     pub fn get_for_provider(account: CredentialAccount, provider: &str) -> Result<Option<String>> {
         let _guard = credentials_lock().lock();
@@ -788,6 +784,14 @@ impl CredentialsVault {
         load_credentials().active.asr
     }
 
+    /// Return the selected ASR provider and its scoped credential values from one vault read.
+    /// This prevents a provider switch from mixing one provider ID with another provider's slots.
+    pub(crate) fn active_asr_snapshot() -> (String, CredentialsSnapshot) {
+        let _guard = credentials_lock().lock();
+        let root = load_credentials();
+        active_asr_snapshot_from_root(&root)
+    }
+
     pub fn set_active_providers(asr: &str, llm: &str) -> Result<()> {
         let _guard = credentials_lock().lock();
         let mut root = load_credentials_for_update()?;
@@ -810,6 +814,10 @@ impl CredentialsVault {
     }
 }
 
+fn active_asr_snapshot_from_root(root: &CredsRoot) -> (String, CredentialsSnapshot) {
+    (root.active.asr.clone(), snapshot_from_root(root))
+}
+
 fn snapshot_from_root(root: &CredsRoot) -> CredentialsSnapshot {
     CredentialsSnapshot {
         volcengine_app_key: lookup_account(root, CredentialAccount::VolcengineAppKey),
@@ -818,6 +826,7 @@ fn snapshot_from_root(root: &CredsRoot) -> CredentialsSnapshot {
         asr_api_key: lookup_account(root, CredentialAccount::AsrApiKey),
         asr_endpoint: lookup_account(root, CredentialAccount::AsrEndpoint),
         asr_model: lookup_account(root, CredentialAccount::AsrModel),
+        asr_vocabulary_id: lookup_account(root, CredentialAccount::AsrVocabularyId),
         ark_api_key: lookup_account(root, CredentialAccount::ArkApiKey),
         ark_model_id: lookup_account(root, CredentialAccount::ArkModelId),
         ark_endpoint: lookup_account(root, CredentialAccount::ArkEndpoint),
@@ -827,8 +836,9 @@ fn snapshot_from_root(root: &CredsRoot) -> CredentialsSnapshot {
 #[cfg(test)]
 mod tests {
     use super::{
-        chunk_json_payload, lookup_account_for_provider, migrate_legacy_root,
-        write_account_for_provider, CredentialAccount, CredsRoot, KEYRING_CHUNK_MAX_UTF16_UNITS,
+        active_asr_snapshot_from_root, chunk_json_payload, lookup_account_for_provider,
+        migrate_legacy_root, write_account_for_provider, CredentialAccount, CredsRoot,
+        KEYRING_CHUNK_MAX_UTF16_UNITS,
     };
 
     #[test]
@@ -904,6 +914,64 @@ mod tests {
             lookup_account_for_provider(&root, CredentialAccount::AsrModel, Some("groq")),
             None
         );
+    }
+
+    #[test]
+    fn active_asr_snapshot_keeps_provider_and_scoped_credentials_together() {
+        let mut root = CredsRoot::default();
+        for (provider, key, endpoint, model, vocabulary_id) in [
+            (
+                "whisper",
+                "whisper-key",
+                "https://whisper.example/v1",
+                "whisper-1",
+                "whisper-vocabulary",
+            ),
+            (
+                "groq",
+                "groq-key",
+                "https://groq.example/v1",
+                "whisper-large-v3",
+                "groq-vocabulary",
+            ),
+        ] {
+            for (account, value) in [
+                (CredentialAccount::AsrApiKey, key),
+                (CredentialAccount::AsrEndpoint, endpoint),
+                (CredentialAccount::AsrModel, model),
+                (CredentialAccount::AsrVocabularyId, vocabulary_id),
+            ] {
+                write_account_for_provider(&mut root, account, Some(value.into()), Some(provider));
+            }
+        }
+
+        for (provider, key, endpoint, model, vocabulary_id) in [
+            (
+                "whisper",
+                "whisper-key",
+                "https://whisper.example/v1",
+                "whisper-1",
+                "whisper-vocabulary",
+            ),
+            (
+                "groq",
+                "groq-key",
+                "https://groq.example/v1",
+                "whisper-large-v3",
+                "groq-vocabulary",
+            ),
+        ] {
+            root.active.asr = provider.into();
+            let (selected, credentials) = active_asr_snapshot_from_root(&root);
+            assert_eq!(selected, provider);
+            assert_eq!(credentials.asr_api_key.as_deref(), Some(key));
+            assert_eq!(credentials.asr_endpoint.as_deref(), Some(endpoint));
+            assert_eq!(credentials.asr_model.as_deref(), Some(model));
+            assert_eq!(
+                credentials.asr_vocabulary_id.as_deref(),
+                Some(vocabulary_id)
+            );
+        }
     }
 
     #[test]

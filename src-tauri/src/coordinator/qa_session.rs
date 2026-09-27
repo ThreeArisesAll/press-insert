@@ -1,8 +1,6 @@
-use super::resources::{
-    finalize_asr, play_recording_start_cue, store_session_resource, take_session_resource,
-    AsrFinalizeError,
-};
+use super::resources::{play_recording_start_cue, store_session_resource, take_session_resource};
 use super::*;
+use crate::asr_provider::FinalizeError as AsrFinalizeError;
 
 fn emit_qa_state(inner: &Arc<Inner>, payload: serde_json::Value) {
     if let Some(app) = inner.app.lock().clone() {
@@ -13,7 +11,7 @@ fn emit_qa_state(inner: &Arc<Inner>, payload: serde_json::Value) {
 fn cancel_qa_asr(inner: &Arc<Inner>, session_id: SessionId) {
     let asr = take_session_resource(&mut inner.qa.qa_asr.lock(), session_id);
     if let Some(asr) = asr {
-        cancel_active_asr(asr);
+        asr.cancel();
     }
 }
 
@@ -112,17 +110,15 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }),
     );
 
-    if let Err(message) = ensure_asr_credentials() {
-        log::warn!("[coord] QA: active ASR credentials missing: {message}");
-        finish_qa_with_error(
-            inner,
-            session_id,
-            format!("Missing ASR credentials: {message}"),
-        );
-        return Err(message);
-    }
-
-    let active_asr = CredentialsVault::get_active_asr();
+    let provider = match asr_provider::active() {
+        Ok(provider) => provider,
+        Err(error) => {
+            let message = error.to_string();
+            log::warn!("[coord] QA: active ASR configuration failed: {message}");
+            finish_qa_with_error(inner, session_id, message.clone());
+            return Err(message);
+        }
+    };
 
     if let Err(message) = ensure_microphone_permission() {
         log::warn!("[coord] QA: microphone permission gate failed: {message}");
@@ -130,9 +126,9 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Err(message);
     }
 
-    let qa_asr = build_asr_start(inner, &active_asr);
-    let consumer = qa_asr.recorder_consumer();
-    let asr = qa_asr.active_asr();
+    let qa_asr = provider.begin(enabled_hotwords(inner));
+    let consumer = Arc::clone(&qa_asr) as Arc<dyn crate::recorder::AudioConsumer>;
+    let asr = Arc::clone(&qa_asr);
     let stored = {
         let state = inner.qa.qa_state.lock();
         store_session_resource(
@@ -144,7 +140,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         )
     };
     if let Err(asr) = stored {
-        cancel_active_asr(asr);
+        asr.cancel();
         return Ok(());
     }
 
@@ -229,9 +225,9 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
-    let open_result = qa_asr.open_streaming_session("QA ").await;
+    let open_result = qa_asr.connect().await;
     if !qa_session_is_recording(inner, session_id) {
-        cancel_active_asr(qa_asr.active_asr());
+        qa_asr.cancel();
         cancel_qa_asr(inner, session_id);
         stop_qa_recorder(inner, session_id);
         return Ok(());
@@ -276,7 +272,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
 
-    let raw = match finalize_asr(asr).await {
+    let raw = match asr.finish().await {
         Ok(r) => r,
         Err(AsrFinalizeError::Failed(e)) => {
             finish_qa_with_error(inner, session_id, format!("Recognition failed: {e}"));

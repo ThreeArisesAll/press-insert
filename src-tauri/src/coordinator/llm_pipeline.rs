@@ -1,8 +1,7 @@
-//! LLM polish / translate and ASR credential reading pipeline.
+//! LLM polish / translate and recording vocabulary context.
 //!
 //! Mechanically extracted from `coordinator.rs` (behavior preserved, only visibility promoted): streaming/one-shot
-//! polish, polish+translate unified, ASR provider credential reading,
-//! provider classifiers, Chinese script conversion, vocabulary phrases/hotwords reading.
+//! polish, polish+translate unified, Chinese script conversion, and vocabulary reading.
 //! polish-translate marker constants preserved as-is (parent module tests reference via super::).
 
 #![allow(clippy::too_many_arguments)]
@@ -19,50 +18,6 @@ pub(crate) fn raw_style_pack_uses_llm(pack: &crate::types::StylePack) -> bool {
 
 pub(crate) fn raw_mode_uses_llm(style_system_prompt: &str) -> bool {
     style_system_prompt != crate::types::StyleSystemPrompts::default().raw
-}
-
-/// `whisper` is OpenAI native; `siliconflow` / `zhipu` / `groq` all expose
-/// OpenAI-compatible `/audio/transcriptions`, unified through `WhisperBatchASR`.
-/// Adding a new OpenAI-compatible ASR only requires adding an entry here.
-///
-/// Note: DashScope's Qwen3-ASR-Flash is not in this category — it uses MultiModalConversation
-/// (messages=[{content:[{audio:...}]}]) protocol, not Whisper multipart, requires
-/// a separate ASR client, deferred to V2.
-pub(crate) fn is_whisper_compatible_provider(id: &str) -> bool {
-    matches!(
-        id,
-        "whisper" | "siliconflow" | "zhipu" | "groq" | "openrouter"
-    )
-}
-
-/// Request body encoding for this provider. OpenRouter's `/audio/transcriptions` is
-/// `application/json` + base64 audio (issue #582), other compatible providers use multipart.
-pub(crate) fn whisper_request_format(provider_id: &str) -> crate::asr::whisper::AsrRequestFormat {
-    match provider_id {
-        "openrouter" => crate::asr::whisper::AsrRequestFormat::OpenRouterJson,
-        _ => crate::asr::whisper::AsrRequestFormat::Multipart,
-    }
-}
-
-/// Whether this provider's `/audio/transcriptions` supports `response_format=verbose_json`
-/// and returns segments with `no_speech_prob` / `avg_logprob` / `compression_ratio`,
-/// used for hallucination filtering.
-///
-/// - `whisper` (OpenAI) / `groq`: native Whisper, full support, filtering effective.
-/// - `siliconflow`: models are SenseVoice / TeleSpeech, docs have no `response_format`,
-///   sending verbose_json may be rejected, **kept off** using legacy `json`.
-/// - `zhipu` (GLM-ASR): accepts verbose_json but doesn't produce the above metrics, filtering is no-op;
-///   to minimize behavior change, also **kept off** here, only enabled for whisper/groq where benefit is confirmed.
-pub(crate) fn whisper_supports_verbose_json(provider_id: &str) -> bool {
-    matches!(provider_id, "whisper" | "groq")
-}
-
-pub(crate) fn is_bailian_provider(id: &str) -> bool {
-    id == crate::asr::bailian::PROVIDER_ID
-}
-
-pub(crate) fn is_mimo_provider(id: &str) -> bool {
-    id == crate::asr::mimo::PROVIDER_ID
 }
 
 pub(crate) fn apply_chinese_script_variant(text: &str, variant_key: Option<&str>) -> String {
@@ -391,120 +346,6 @@ pub(crate) async fn polish_and_translate_or_passthrough(
             log::error!("[coord] polish+translate failed, falling back to raw: {reason}");
             (raw.text.clone(), None, Some(reason))
         }
-    }
-}
-
-/// Infallible credential read — swallows keyring errors, returns `None` for missing.
-pub(crate) fn vault_get(account: CredentialAccount) -> Option<String> {
-    CredentialsVault::get(account).ok().flatten()
-}
-
-/// issue #609 F-01 twin gap: ASR custom endpoints also carry API Key in requests; runtime dictation path
-/// (not "Test Connection" button) previously bypassed SSRF validation entirely. Performs literal host/IP
-/// validation on http/https Whisper-compatible / Mimo endpoints consistent with LLM path; when hitting
-/// rejected addresses like metadata/CGNAT/link-local, **fail-closed** -- returns provided safe fallback
-/// value (Whisper uses empty string -> transcription_url parsing fails, request not sent; Mimo uses
-/// official DEFAULT_ENDPOINT), never points Key-carrying requests to rejected address.
-/// Note: after F-01 relaxation, LAN (RFC1918/ULA) http ASR endpoints are allowed through by
-/// the shared endpoint policy (supporting LAN self-hosted Whisper gateway), so we also return as-is here
-/// instead of falling back (see its doc security tradeoffs).
-pub(crate) fn guard_asr_http_endpoint(base_url: String, safe_fallback: &str) -> String {
-    if base_url.trim().is_empty() {
-        return base_url;
-    }
-    match crate::provider_endpoint::validate_http_endpoint(&base_url, "ASR endpoint") {
-        Ok(()) => base_url,
-        Err(e) => {
-            log::error!(
-                "[asr] Custom ASR endpoint rejected by SSRF validation, falling back to safe default (prevent credential leak): {e}"
-            );
-            safe_fallback.to_string()
-        }
-    }
-}
-
-/// Applies the same literal host/IP policy to Bailian's WebSocket endpoint.
-/// Public endpoints must use `wss`; `ws` remains available for explicitly configured
-/// localhost/LAN deployments, matching the HTTP ASR policy above.
-pub(crate) fn guard_asr_websocket_endpoint(endpoint: String, safe_fallback: &str) -> String {
-    if endpoint.trim().is_empty() {
-        return endpoint;
-    }
-    match crate::provider_endpoint::validate_websocket_endpoint(&endpoint, "ASR WebSocket endpoint")
-    {
-        Ok(()) => endpoint,
-        Err(e) => {
-            log::error!(
-                "[asr] Custom ASR WebSocket endpoint rejected by SSRF validation, falling back to safe default (prevent credential leak): {e}"
-            );
-            safe_fallback.to_string()
-        }
-    }
-}
-
-pub(crate) fn read_whisper_credentials(provider: &str) -> (String, String, String) {
-    let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
-    let config = crate::provider_presets::asr_config(
-        provider,
-        vault_get(CredentialAccount::AsrEndpoint),
-        vault_get(CredentialAccount::AsrModel),
-    )
-    .unwrap_or_else(|| crate::provider_presets::EffectiveProviderConfig {
-        endpoint: String::new(),
-        model: String::new(),
-    });
-    let base_url = guard_asr_http_endpoint(
-        config.endpoint,
-        crate::provider_presets::asr_config(provider, None, None)
-            .as_ref()
-            .map_or("", |default| default.endpoint.as_str()),
-    );
-    (api_key, base_url, config.model)
-}
-
-pub(crate) fn read_mimo_credentials() -> (String, String, String) {
-    let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
-    let config = crate::provider_presets::asr_config(
-        crate::asr::mimo::PROVIDER_ID,
-        vault_get(CredentialAccount::AsrEndpoint),
-        vault_get(CredentialAccount::AsrModel),
-    )
-    .expect("Mimo preset must define endpoint and model");
-    let base_url = guard_asr_http_endpoint(config.endpoint, crate::asr::mimo::DEFAULT_ENDPOINT);
-    (api_key, base_url, config.model)
-}
-
-pub(crate) fn read_bailian_credentials() -> BailianCredentials {
-    let api_key = vault_get(CredentialAccount::AsrApiKey).unwrap_or_default();
-    let config = crate::provider_presets::asr_config(
-        crate::asr::bailian::PROVIDER_ID,
-        vault_get(CredentialAccount::AsrEndpoint),
-        vault_get(CredentialAccount::AsrModel),
-    )
-    .expect("Bailian preset must define endpoint and model");
-    let vocabulary_id =
-        vault_get(CredentialAccount::AsrVocabularyId).filter(|s| !s.trim().is_empty());
-    BailianCredentials {
-        api_key,
-        endpoint: guard_asr_websocket_endpoint(
-            config.endpoint,
-            crate::asr::bailian::DEFAULT_ENDPOINT,
-        ),
-        model: config.model,
-        vocabulary_id,
-    }
-}
-
-pub(crate) fn read_volc_credentials() -> VolcengineCredentials {
-    let app_id = vault_get(CredentialAccount::VolcengineAppKey).unwrap_or_default();
-    let access_token = vault_get(CredentialAccount::VolcengineAccessKey).unwrap_or_default();
-    let resource_id = crate::provider_presets::volcengine_resource_id(vault_get(
-        CredentialAccount::VolcengineResourceId,
-    ));
-    VolcengineCredentials {
-        app_id,
-        access_token,
-        resource_id,
     }
 }
 

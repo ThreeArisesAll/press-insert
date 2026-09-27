@@ -21,7 +21,7 @@ const PROMPT_SEPARATOR: &str = ", ";
 /// `/audio/transcriptions` request body encoding.
 ///
 /// OpenAI official and most compatible providers use `multipart/form-data` (file + model).
-/// OpenRouter has the same path and Bearer auth, but request body is `application/json`:
+/// This client uses OpenRouter's `application/json` body option:
 /// `{model, input_audio:{data:<base64 wav>, format:"wav"}}` (issue #582).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum AsrRequestFormat {
@@ -72,7 +72,7 @@ impl WhisperBatchASR {
         }
     }
 
-    /// Set request body encoding (default `Multipart`). OpenRouter needs `OpenRouterJson`.
+    /// Set request body encoding (default `Multipart`). The OpenRouter preset uses `OpenRouterJson`.
     /// Use builder instead of modifying `new()` signature to avoid breaking existing call sites.
     pub fn with_request_format(mut self, request_format: AsrRequestFormat) -> Self {
         self.request_format = request_format;
@@ -107,17 +107,13 @@ impl WhisperBatchASR {
     }
 
     async fn transcribe_inner(&self, pcm: &[u8]) -> Result<RawTranscript> {
-        if self.api_key.is_empty() {
-            anyhow::bail!("Whisper API key missing");
-        }
-
         let duration_ms = super::pcm::pcm_duration_ms(pcm);
         let chunks =
             super::pcm::split_pcm_by_duration(pcm, self.max_chunk_duration_ms.unwrap_or(0));
         let mut texts = Vec::with_capacity(chunks.len());
 
         for chunk in chunks {
-            texts.push(self.transcribe_chunk(chunk).await?);
+            texts.push(self.transcribe_chunk(chunk, false).await?);
         }
 
         Ok(RawTranscript {
@@ -126,14 +122,55 @@ impl WhisperBatchASR {
         })
     }
 
-    async fn transcribe_chunk(&self, pcm: &[u8]) -> Result<String> {
+    /// Check the configured model with the same request and response path used
+    /// for a recording. The short probe has a separate network bound so an
+    /// unreachable provider cannot leave the settings action pending forever.
+    pub(crate) async fn validate(&self) -> std::result::Result<(), String> {
+        let silence = [0u8; 8_000]; // 250 ms, 16 kHz, mono, 16-bit PCM.
+        let mut attempt = 0;
+        loop {
+            attempt += 1;
+            match self.transcribe_chunk(&silence, true).await {
+                Ok(_) => return Ok(()),
+                Err(error) if error.to_string() == "providerNetworkError" && attempt < 6 => {
+                    let backoff = (200u64 * 2u64.pow((attempt - 1).min(3))).min(900);
+                    tokio::time::sleep(std::time::Duration::from_millis(backoff)).await;
+                }
+                Err(error) => return Err(error.to_string()),
+            }
+        }
+    }
+
+    async fn transcribe_chunk(&self, pcm: &[u8], validation: bool) -> Result<String> {
         let samples: Vec<i16> = pcm
             .chunks_exact(2)
             .map(|chunk| i16::from_le_bytes([chunk[0], chunk[1]]))
             .collect();
         let wav = encode_wav_16k_mono(&samples);
-        let url = transcription_url(&self.base_url)?;
-        let client = reqwest::Client::new();
+        let url = transcription_url(&self.base_url).map_err(|error| {
+            if validation {
+                anyhow::anyhow!("endpointInvalid")
+            } else {
+                error
+            }
+        })?;
+        let client = if validation {
+            crate::polish::http_client_builder(&url, 20)
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .map_err(|_| anyhow::anyhow!("providerClientInitFailed"))?
+        } else {
+            let builder = reqwest::Client::builder();
+            let builder = if crate::polish::should_bypass_proxy_for_base_url(&url) {
+                builder.no_proxy()
+            } else {
+                builder
+            };
+            builder
+                .redirect(reqwest::redirect::Policy::none())
+                .build()
+                .context("initialize Whisper HTTP client")?
+        };
 
         let request = match self.request_format {
             AsrRequestFormat::Multipart => {
@@ -165,10 +202,7 @@ impl WhisperBatchASR {
                     }
                 }
 
-                client
-                    .post(&url)
-                    .header("Authorization", format!("Bearer {}", self.api_key))
-                    .multipart(form)
+                client.post(&url).multipart(form)
             }
             AsrRequestFormat::OpenRouterJson => {
                 // OpenRouter /audio/transcriptions: application/json, audio uses standard
@@ -181,26 +215,62 @@ impl WhisperBatchASR {
                         "format": "wav",
                     },
                 });
-                client
-                    .post(&url)
-                    .header("Authorization", format!("Bearer {}", self.api_key))
-                    .json(&body)
+                client.post(&url).json(&body)
             }
         };
 
-        let resp = request
-            .send()
-            .await
-            .context("Whisper HTTP request failed")?;
+        let request = if self.api_key.trim().is_empty() {
+            request
+        } else {
+            request.header("Authorization", format!("Bearer {}", self.api_key))
+        };
 
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let body = resp.text().await.unwrap_or_default();
-            anyhow::bail!("Whisper API error {}: {}", status, body);
+        let resp = request.send().await.map_err(|error| {
+            if validation {
+                if error.is_timeout() {
+                    anyhow::anyhow!("providerRequestTimeout")
+                } else {
+                    anyhow::anyhow!("providerNetworkError")
+                }
+            } else {
+                anyhow::Error::new(error).context("Whisper HTTP request failed")
+            }
+        })?;
+
+        let status = resp.status();
+        if validation && !status.is_success() {
+            anyhow::bail!("providerHttpStatus:{}", status.as_u16());
+        }
+        let body = if validation {
+            read_response_with_limit(resp, 1024 * 1024).await?
+        } else {
+            resp.bytes()
+                .await
+                .context("read Whisper response")?
+                .to_vec()
+        };
+        if !status.is_success() {
+            anyhow::bail!(
+                "Whisper API error {}: {}",
+                status,
+                String::from_utf8_lossy(&body)
+            );
         }
 
-        let json: serde_json::Value = resp.json().await.context("parse Whisper response")?;
-        extract_whisper_text(&json, self.verbose_json)
+        let json: serde_json::Value = serde_json::from_slice(&body).map_err(|error| {
+            if validation {
+                anyhow::anyhow!("asrInvalidJson")
+            } else {
+                anyhow::Error::new(error).context("parse Whisper response")
+            }
+        })?;
+        extract_whisper_text(&json, self.verbose_json).map_err(|error| {
+            if validation {
+                anyhow::anyhow!("asrMissingTextField")
+            } else {
+                error
+            }
+        })
     }
 
     pub fn cancel(&self) {
@@ -303,7 +373,7 @@ fn extract_whisper_text(json: &serde_json::Value, verbose_json: bool) -> Result<
         .context("Whisper response missing text")
 }
 
-fn transcription_url(base_url: &str) -> Result<String> {
+pub(crate) fn transcription_url(base_url: &str) -> Result<String> {
     let mut url = reqwest::Url::parse(base_url.trim()).context("parse Whisper base URL")?;
     let path = url.path().trim_end_matches('/');
     let next_path = if path.ends_with("/audio/transcriptions") {
@@ -316,7 +386,28 @@ fn transcription_url(base_url: &str) -> Result<String> {
         format!("{path}/audio/transcriptions")
     };
     url.set_path(&next_path);
+    url.set_fragment(None);
     Ok(url.to_string())
+}
+
+async fn read_response_with_limit(response: reqwest::Response, limit: usize) -> Result<Vec<u8>> {
+    if response
+        .content_length()
+        .is_some_and(|len| len > limit as u64)
+    {
+        anyhow::bail!("providerResponseTooLarge");
+    }
+    use futures_util::StreamExt;
+    let mut body = Vec::new();
+    let mut chunks = response.bytes_stream();
+    while let Some(chunk) = chunks.next().await {
+        let chunk = chunk.map_err(|_| anyhow::anyhow!("providerReadResponseFailed"))?;
+        if body.len().saturating_add(chunk.len()) > limit {
+            anyhow::bail!("providerResponseTooLarge");
+        }
+        body.extend_from_slice(&chunk);
+    }
+    Ok(body)
 }
 
 pub(crate) fn join_transcript_chunks(chunks: &[String]) -> String {
@@ -593,6 +684,10 @@ mod tests {
             "https://open.bigmodel.cn/api/paas/v4/audio/transcriptions"
         );
         assert_eq!(
+            transcription_url("https://api.openai.com/v1/chat/completions").unwrap(),
+            "https://api.openai.com/v1/audio/transcriptions"
+        );
+        assert_eq!(
             transcription_url("https://open.bigmodel.cn/api/paas/v4/audio").unwrap(),
             "https://open.bigmodel.cn/api/paas/v4/audio/transcriptions"
         );
@@ -795,6 +890,190 @@ mod tests {
         let transcript = asr.transcribe().await.unwrap();
         assert_eq!(transcript.text, "openrouter ok");
         server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn keyless_custom_endpoint_validates_and_transcribes_without_authorization() {
+        for (api_key, request_format) in [
+            ("", AsrRequestFormat::Multipart),
+            (" \t ", AsrRequestFormat::OpenRouterJson),
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            let server = thread::spawn(move || {
+                for _ in 0..2 {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    stream
+                        .set_read_timeout(Some(Duration::from_secs(5)))
+                        .unwrap();
+                    let request = read_http_request(&mut stream);
+                    let request_text = String::from_utf8_lossy(&request);
+                    let headers = request_text.split("\r\n\r\n").next().unwrap();
+                    assert!(headers.starts_with("POST /audio/transcriptions HTTP/1.1"));
+                    assert!(!headers.to_ascii_lowercase().contains("authorization:"));
+                    match request_format {
+                        AsrRequestFormat::Multipart => {
+                            assert!(headers.to_ascii_lowercase().contains("multipart/form-data"));
+                        }
+                        AsrRequestFormat::OpenRouterJson => {
+                            assert!(headers.to_ascii_lowercase().contains("application/json"));
+                            assert!(request_text.contains("input_audio"));
+                        }
+                    }
+                    write_json_response(&mut stream, r#"{"text":"keyless ok"}"#);
+                }
+            });
+            let asr = WhisperBatchASR::new(
+                api_key.to_string(),
+                format!("http://{addr}"),
+                "model".to_string(),
+                None,
+                None,
+                false,
+            )
+            .with_request_format(request_format);
+            asr.consume_pcm_chunk(&vec![0u8; 32_000]);
+
+            asr.validate().await.unwrap();
+            let transcript = asr.transcribe().await.unwrap();
+
+            assert_eq!(transcript.text, "keyless ok");
+            assert_eq!(transcript.duration_ms, 1_000);
+            server.join().unwrap();
+        }
+    }
+
+    #[tokio::test]
+    async fn validation_rejects_a_success_response_without_string_text() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _request = read_http_request(&mut stream);
+            write_json_response(&mut stream, r#"{"text":null}"#);
+        });
+        let asr = WhisperBatchASR::new(
+            String::new(),
+            format!("http://{addr}"),
+            "model".to_string(),
+            None,
+            None,
+            false,
+        );
+
+        assert_eq!(asr.validate().await.unwrap_err(), "asrMissingTextField");
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn validation_rejects_an_oversized_response() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _request = read_http_request(&mut stream);
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1048577\r\nConnection: close\r\n\r\n"
+            )
+            .unwrap();
+        });
+        let asr = WhisperBatchASR::new(
+            String::new(),
+            format!("http://{addr}"),
+            "model".to_string(),
+            None,
+            None,
+            false,
+        );
+
+        assert_eq!(
+            asr.validate().await.unwrap_err(),
+            "providerResponseTooLarge"
+        );
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn validation_retries_a_disconnected_request_then_succeeds() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut first, _) = listener.accept().unwrap();
+            first
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let request = read_http_request(&mut first);
+            assert!(request.starts_with(b"POST /audio/transcriptions HTTP/1.1"));
+            drop(first); // Simulate a transient disconnect before the HTTP response.
+
+            let (mut second, _) = listener.accept().unwrap();
+            second
+                .set_read_timeout(Some(Duration::from_secs(5)))
+                .unwrap();
+            let request = read_http_request(&mut second);
+            assert!(request.starts_with(b"POST /audio/transcriptions HTTP/1.1"));
+            write_json_response(&mut second, r#"{"text":"retry ok"}"#);
+        });
+        let asr = WhisperBatchASR::new(
+            "key".to_string(),
+            format!("http://{addr}"),
+            "model".to_string(),
+            None,
+            None,
+            false,
+        );
+
+        asr.validate().await.unwrap();
+        server.join().unwrap();
+    }
+
+    #[tokio::test]
+    async fn validation_and_recording_do_not_follow_redirects_to_metadata() {
+        for status in [307, 308] {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            let server = thread::spawn(move || {
+                for _ in 0..2 {
+                    let (mut stream, _) = listener.accept().unwrap();
+                    stream
+                        .set_read_timeout(Some(Duration::from_secs(5)))
+                        .unwrap();
+                    let request = read_http_request(&mut stream);
+                    assert!(request.starts_with(b"POST /audio/transcriptions HTTP/1.1"));
+                    write!(
+                        stream,
+                        "HTTP/1.1 {status} Redirect\r\nLocation: http://169.254.169.254/latest/meta-data/\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                    )
+                    .unwrap();
+                }
+            });
+            let asr = WhisperBatchASR::new(
+                "key".to_string(),
+                format!("http://{addr}"),
+                "model".to_string(),
+                None,
+                None,
+                false,
+            );
+            asr.consume_pcm_chunk(&vec![0u8; 32_000]);
+
+            let validation = tokio::time::timeout(Duration::from_secs(3), asr.validate())
+                .await
+                .expect("validation should stop at redirect");
+            assert_eq!(
+                validation.unwrap_err(),
+                format!("providerHttpStatus:{status}")
+            );
+            let transcription = tokio::time::timeout(Duration::from_secs(3), asr.transcribe())
+                .await
+                .expect("recording should stop at redirect")
+                .unwrap_err();
+            assert!(transcription
+                .to_string()
+                .contains(&format!("Whisper API error {status}")));
+            server.join().unwrap();
+        }
     }
 
     #[tokio::test]

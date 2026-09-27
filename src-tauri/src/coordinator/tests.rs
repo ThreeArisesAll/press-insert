@@ -145,57 +145,6 @@ async fn begin_session_ignores_non_idle_phase() {
     assert_eq!(state.session_id, old_session_id);
 }
 
-#[test]
-fn verbose_json_enabled_only_for_whisper_family() {
-    // verbose_json + hallucination filtering only enabled for providers that return full Whisper metrics.
-    assert!(whisper_supports_verbose_json("whisper"));
-    assert!(whisper_supports_verbose_json("groq"));
-    // SiliconFlow(SenseVoice/TeleSpeech) / Zhipu(GLM-ASR) keep the old json behavior.
-    assert!(!whisper_supports_verbose_json("siliconflow"));
-    assert!(!whisper_supports_verbose_json("zhipu"));
-}
-
-#[test]
-fn openrouter_is_whisper_compatible_json_provider() {
-    use crate::asr::whisper::AsrRequestFormat;
-    // issue #582: OpenRouter uses whisper-compatible route but request body is JSON+base64.
-    assert!(is_whisper_compatible_provider("openrouter"));
-    assert_eq!(
-        whisper_request_format("openrouter"),
-        AsrRequestFormat::OpenRouterJson
-    );
-    // Other compatible providers keep multipart.
-    assert_eq!(
-        whisper_request_format("whisper"),
-        AsrRequestFormat::Multipart
-    );
-    assert_eq!(whisper_request_format("groq"), AsrRequestFormat::Multipart);
-    // OpenRouter's JSON protocol does not respect response_format, verbose_json stays off.
-    assert!(!whisper_supports_verbose_json("openrouter"));
-    // base64 inflation, conservative 30s chunking for long recordings.
-    assert_eq!(batch_asr_chunk_limit_ms("openrouter"), Some(30_000));
-}
-
-#[test]
-fn qa_asr_provider_kind_tracks_active_provider() {
-    assert_eq!(
-        active_asr_provider_kind(crate::asr::bailian::PROVIDER_ID),
-        ActiveAsrProviderKind::Bailian
-    );
-    assert_eq!(
-        active_asr_provider_kind("whisper"),
-        ActiveAsrProviderKind::WhisperCompatible
-    );
-    assert_eq!(
-        active_asr_provider_kind(crate::asr::mimo::PROVIDER_ID),
-        ActiveAsrProviderKind::Mimo
-    );
-    assert_eq!(
-        active_asr_provider_kind("volcengine"),
-        ActiveAsrProviderKind::Volcengine
-    );
-}
-
 // ───────── issue #609 F-01: SSRF endpoint validation ─────────
 
 #[test]
@@ -331,123 +280,6 @@ fn validate_llm_endpoint_rejects_unspecified_and_broadcast_ipv4() {
     assert!(validate_llm_endpoint("https://255.255.255.255/v1").is_err());
     // :: unspecified IPv6 → always reject.
     assert!(validate_llm_endpoint("http://[::]/v1").is_err());
-}
-
-// ── issue #609 F-01 twin gap: runtime dictation path ASR endpoint also goes through SSRF validation (fail-closed) ──
-
-#[test]
-fn guard_asr_http_endpoint_passes_public_https() {
-    // Public https / default official endpoint: return as-is.
-    assert_eq!(
-        guard_asr_http_endpoint("https://api.openai.com/v1".into(), "FALLBACK"),
-        "https://api.openai.com/v1"
-    );
-    assert_eq!(
-        guard_asr_http_endpoint(crate::asr::mimo::DEFAULT_ENDPOINT.into(), "FALLBACK"),
-        crate::asr::mimo::DEFAULT_ENDPOINT
-    );
-}
-
-#[test]
-fn guard_asr_http_endpoint_passes_localhost_and_lan_http() {
-    // Local Whisper service: localhost / 127.0.0.1 http allowed.
-    assert_eq!(
-        guard_asr_http_endpoint("http://localhost:9000/v1".into(), "FALLBACK"),
-        "http://localhost:9000/v1"
-    );
-    assert_eq!(
-        guard_asr_http_endpoint("http://127.0.0.1:9000/v1".into(), "FALLBACK"),
-        "http://127.0.0.1:9000/v1"
-    );
-    // F-01 relaxation: LAN (RFC1918) http ASR gateway passed through as-is, no longer fallback.
-    assert_eq!(
-        guard_asr_http_endpoint("http://192.168.1.50:9000/v1".into(), "FALLBACK"),
-        "http://192.168.1.50:9000/v1"
-    );
-    assert_eq!(
-        guard_asr_http_endpoint("http://10.0.0.5/v1".into(), "FALLBACK"),
-        "http://10.0.0.5/v1"
-    );
-}
-
-#[test]
-fn guard_asr_http_endpoint_rejects_metadata_and_public_http_falls_back() {
-    // Metadata / non-https public: fail-closed fallback to safe default, don't point Key requests to rejected address.
-    assert_eq!(
-        guard_asr_http_endpoint("http://169.254.169.254/v1".into(), "FALLBACK"),
-        "FALLBACK"
-    );
-    assert_eq!(
-        guard_asr_http_endpoint("http://api.example.com/v1".into(), "FALLBACK"),
-        "FALLBACK"
-    );
-    // CGNAT always reject. Whisper has no official default: fallback to empty string → transcription_url parsing fails, request not sent.
-    assert_eq!(
-        guard_asr_http_endpoint("http://100.64.0.1/v1".into(), ""),
-        ""
-    );
-}
-
-#[test]
-fn guard_asr_http_endpoint_empty_is_unchanged() {
-    // Empty endpoint (not configured) passes through as-is, let downstream handle, don't false positive.
-    assert_eq!(guard_asr_http_endpoint(String::new(), "FALLBACK"), "");
-}
-
-#[test]
-fn guard_asr_websocket_endpoint_passes_secure_public_and_local_ws() {
-    assert_eq!(
-        guard_asr_websocket_endpoint(
-            "wss://asr.example.com/api-ws/v1/inference".into(),
-            "FALLBACK"
-        ),
-        "wss://asr.example.com/api-ws/v1/inference"
-    );
-    assert_eq!(
-        guard_asr_websocket_endpoint("ws://127.0.0.1:9000/inference".into(), "FALLBACK"),
-        "ws://127.0.0.1:9000/inference"
-    );
-}
-
-#[test]
-fn guard_asr_websocket_endpoint_rejects_metadata_and_public_ws() {
-    assert_eq!(
-        guard_asr_websocket_endpoint("ws://169.254.169.254/inference".into(), "FALLBACK"),
-        "FALLBACK"
-    );
-    assert_eq!(
-        guard_asr_websocket_endpoint("ws://asr.example.com/inference".into(), "FALLBACK"),
-        "FALLBACK"
-    );
-    assert_eq!(
-        guard_asr_websocket_endpoint("https://asr.example.com/inference".into(), "FALLBACK"),
-        "FALLBACK"
-    );
-}
-
-#[test]
-fn deferred_asr_bridge_flushes_startup_audio_before_live_chunks() {
-    #[derive(Default)]
-    struct RecordingConsumer {
-        bytes: Mutex<Vec<u8>>,
-    }
-
-    impl crate::recorder::AudioConsumer for RecordingConsumer {
-        fn consume_pcm_chunk(&self, pcm: &[u8]) {
-            self.bytes.lock().extend_from_slice(pcm);
-        }
-    }
-
-    let bridge = DeferredAsrBridge::new();
-    crate::recorder::AudioConsumer::consume_pcm_chunk(&bridge, &[1, 2]);
-    crate::recorder::AudioConsumer::consume_pcm_chunk(&bridge, &[3, 4]);
-
-    let target = Arc::new(RecordingConsumer::default());
-    let target_for_attach: Arc<dyn crate::recorder::AudioConsumer> = target.clone();
-    assert_eq!(bridge.attach(target_for_attach), 4);
-
-    crate::recorder::AudioConsumer::consume_pcm_chunk(&bridge, &[5, 6]);
-    assert_eq!(&*target.bytes.lock(), &[1, 2, 3, 4, 5, 6]);
 }
 
 #[tokio::test]
@@ -780,18 +612,18 @@ fn begin_recording_abort_is_noop_after_prior_cancel_or_idle() {
 #[test]
 fn stale_startup_cleanup_keeps_newer_asr_resource() {
     let coordinator = Coordinator::new();
-    let newer_asr = Arc::new(WhisperBatchASR::new(
-        "key".to_string(),
-        "http://localhost".to_string(),
-        "model".to_string(),
-        None,
-        None,
-        false,
-    ));
-    *coordinator.inner.session.asr.lock() = Some(SessionResource::new(
-        session_id(2),
-        ActiveAsr::Whisper(newer_asr),
-    ));
+    let newer_asr = asr_provider::active_from_snapshot(
+        "whisper".into(),
+        &crate::persistence::CredentialsSnapshot {
+            asr_api_key: Some("key".into()),
+            asr_endpoint: Some("http://localhost".into()),
+            asr_model: Some("model".into()),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+    .begin(Vec::new());
+    *coordinator.inner.session.asr.lock() = Some(SessionResource::new(session_id(2), newer_asr));
 
     discard_startup_resources_for_session(&coordinator.inner, session_id(1));
 
@@ -836,14 +668,4 @@ fn apply_chinese_script_variant_noop_for_none() {
 fn apply_chinese_script_variant_noop_for_non_chinese_variant() {
     let result = apply_chinese_script_variant("hello", Some("en-US"));
     assert_eq!(result, "hello");
-}
-
-#[test]
-fn batch_asr_chunk_limit_applies_to_zhipu_and_openrouter() {
-    assert_eq!(batch_asr_chunk_limit_ms("zhipu"), Some(30_000));
-    assert_eq!(batch_asr_chunk_limit_ms("openrouter"), Some(30_000));
-    assert_eq!(batch_asr_chunk_limit_ms("whisper"), None);
-    assert_eq!(batch_asr_chunk_limit_ms("siliconflow"), None);
-    assert_eq!(batch_asr_chunk_limit_ms("groq"), None);
-    assert_eq!(batch_asr_chunk_limit_ms("volcengine"), None);
 }

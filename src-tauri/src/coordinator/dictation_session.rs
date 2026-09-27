@@ -123,13 +123,15 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
-    if let Err(message) = ensure_asr_credentials() {
-        log::warn!("[coord] ASR credential gate failed: {message}");
-        abort_dictation_with_error(inner, current_session_id, 0, message.clone());
-        return Err(message);
-    }
-
-    let active_asr = CredentialsVault::get_active_asr();
+    let provider = match asr_provider::active() {
+        Ok(provider) => provider,
+        Err(error) => {
+            let message = error.to_string();
+            log::warn!("[coord] ASR configuration failed: {message}");
+            abort_dictation_with_error(inner, current_session_id, 0, message.clone());
+            return Err(message);
+        }
+    };
 
     if let Err(message) = ensure_microphone_permission() {
         log::warn!("[coord] microphone permission gate failed: {message}");
@@ -137,29 +139,29 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Err(message);
     }
 
-    let asr_start = build_asr_start(inner, &active_asr);
-    if !store_asr_for_session(inner, current_session_id, asr_start.active_asr()) {
+    let asr = provider.begin(enabled_hotwords(inner));
+    if !store_asr_for_session(inner, current_session_id, Arc::clone(&asr)) {
         return Ok(());
     }
     if !start_recorder_for_starting(
         inner,
         current_session_id,
-        &active_asr,
-        asr_start.recorder_consumer(),
+        provider.id(),
+        Arc::clone(&asr) as Arc<dyn crate::recorder::AudioConsumer>,
     )
     .await?
     {
         return Ok(());
     }
 
-    if let Some(label) = asr_start.streaming_label() {
-        let open_result = asr_start.open_streaming_session("").await;
-        let asr_to_cancel = asr_start.active_asr();
+    if let Some(label) = asr.streaming_label() {
+        let open_result = asr.connect().await;
+        let asr_to_cancel = Arc::clone(&asr);
         if !handle_streaming_open_session(
             inner,
             current_session_id,
             open_result,
-            move || cancel_active_asr(asr_to_cancel),
+            move || asr_to_cancel.cancel(),
             label,
         )? {
             return Ok(());

@@ -1,5 +1,6 @@
 use super::resources::*;
 use super::*;
+use crate::asr_provider::FinalizeError as AsrFinalizeError;
 use crate::correction::apply_correction_rules;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -55,7 +56,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     };
 
-    let mut raw = match finalize_asr(asr).await {
+    let mut raw = match asr.finish().await {
         Ok(r) => r,
         Err(AsrFinalizeError::Failed(e)) => {
             abort_dictation_with_error(
