@@ -5,9 +5,7 @@ use pi_lib::tray::TRAY_MICROPHONE_WATCHER_STOPPING;
 use pi_lib::window::apply_windows_caption_color;
 #[cfg(target_os = "macos")]
 use pi_lib::window::make_qa_window_draggable_macos;
-use pi_lib::window::{
-    hide_main_window, position_capsule_bottom_center, position_qa_window, show_main_window_full,
-};
+use pi_lib::window::{position_capsule_bottom_center, position_qa_window, show_main_window_full};
 use pi_lib::{
     ai_config, ai_engine, cli, clipboard, commands as pressinsert_commands, constants, coordinator,
     data_exchange, database, insert_session, license, media_protocol, observability, performance,
@@ -643,14 +641,6 @@ fn main() {
             ..
         } if !has_visible_windows => {
             let _ = window::restore_main_window_for_interaction(app_handle, "Reopen");
-        }
-        tauri::RunEvent::WindowEvent {
-            label,
-            event: tauri::WindowEvent::CloseRequested { ref api, .. },
-            ..
-        } if label == "main" => {
-            api.prevent_close();
-            hide_main_window(app_handle);
         }
         _ => {}
     });

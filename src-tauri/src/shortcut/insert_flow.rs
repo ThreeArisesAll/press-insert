@@ -389,6 +389,22 @@ pub(crate) async fn prepare_main_window_insert(
 ) -> Result<InsertWindowSession, String> {
     validate_insert_target(Some(target_application))?;
     let window_session = InsertWindowSession::begin(app_handle, log_prefix)?;
+    let transition_complete = match window_session.behavior_mode() {
+        crate::window::WindowBehaviorMode::Normal => window_session.window.is_minimized(),
+        crate::window::WindowBehaviorMode::Minimize
+        | crate::window::WindowBehaviorMode::AlwaysOnTop => {
+            window_session.window.is_visible().map(|visible| !visible)
+        }
+    };
+    let transition_error = match transition_complete {
+        Ok(true) => None,
+        Ok(false) => Some("Main window did not hide or minimize before insert".to_string()),
+        Err(error) => Some(format!("Failed to confirm main window transition: {error}")),
+    };
+    if let Some(error) = transition_error {
+        window_session.restore_after_abort(log_prefix);
+        return Err(error);
+    }
     let focus_restore_plan =
         build_focus_restore_plan(window_session.behavior_mode(), has_file_payload);
     let focus_restore_started_at = std::time::Instant::now();

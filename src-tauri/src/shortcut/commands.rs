@@ -145,6 +145,7 @@ pub async fn show_insert_window(
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<(), PressInsertError> {
     tracing::info!("Starting show_insert_window operation");
+    let _transition = state.lock_main_window_transition().await;
     let observed_foreground = get_foreground_window_info_internal();
     let window = app_handle
         .get_webview_window("main")
@@ -171,16 +172,33 @@ pub async fn show_insert_window(
             "[show_insert_window]",
         )?;
         tracing::debug!(title = ?foreground_info.window_title, "Target application captured");
-        crate::window::restore_main_window_for_interaction(&app_handle, "[show_insert_window]")?;
-
         if should_always_on_top {
             window
                 .set_always_on_top(true)
                 .context("Failed to set always on top")?;
         }
+        crate::window::restore_main_window_for_interaction(&app_handle, "[show_insert_window]")?;
 
         Ok(())
     })?;
+
+    // Native show/restore is queued on the UI thread. These getters confirm
+    // the transition after the flow has committed, so a failed observation
+    // cannot release a window that may already be visible.
+    if !window
+        .is_visible()
+        .context("Failed to confirm main window visibility")?
+    {
+        end_main_window_input_flow(&state)?;
+        return Err("Main window did not become visible".into());
+    }
+    if window
+        .is_minimized()
+        .context("Failed to confirm main window restore")?
+    {
+        end_main_window_input_flow(&state)?;
+        return Err("Main window remained minimized".into());
+    }
 
     tracing::info!("Window shown successfully");
 
@@ -193,6 +211,7 @@ pub async fn hide_insert_window(
     app_handle: AppHandle,
     state: State<'_, ShortcutGlobalState>,
 ) -> Result<bool, PressInsertError> {
+    let _transition = state.lock_main_window_transition().await;
     let window = app_handle
         .get_webview_window("main")
         .ok_or("Main window not found")?;
@@ -215,25 +234,42 @@ pub async fn hide_insert_window(
         }
     }
 
-    match behavior_mode {
+    let did_hide = match behavior_mode {
         crate::window::WindowBehaviorMode::Normal => {
             tracing::info!("Minimizing window to taskbar");
             window.minimize().context("Failed to minimize window")?;
+            if !window
+                .is_minimized()
+                .context("Failed to confirm main window minimize")?
+            {
+                return Err("Main window did not minimize".into());
+            }
             tracing::info!("Window minimized to taskbar");
+            true
         }
         crate::window::WindowBehaviorMode::Minimize => {
             tracing::info!("Hiding window to tray");
             window.hide().context("Failed to hide window")?;
+            if window
+                .is_visible()
+                .context("Failed to confirm main window hide")?
+            {
+                return Err("Main window remained visible after hide".into());
+            }
             tracing::info!("Window hidden to tray");
+            true
         }
         crate::window::WindowBehaviorMode::AlwaysOnTop => {
             tracing::warn!("Called in always-on-top mode, skipping hide");
+            false
         }
+    };
+
+    if did_hide {
+        end_main_window_input_flow(&state)?;
     }
 
-    end_main_window_input_flow(&state)?;
-
-    Ok(true)
+    Ok(did_hide)
 }
 
 /// Get the focus anchor context (rect + monitor work area) from the target application.
@@ -364,21 +400,25 @@ pub async fn multi_token_perform_insert(
         stage = "focus_prepare",
         "Insert phase"
     );
-    let window_session = prepare_main_window_insert(
-        &app_handle,
-        target_application,
-        has_file_part,
-        "[multi_token_perform_insert]",
-    )
-    .await
-    .map_err(|e| {
-        tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
-        e
-    })?;
+    let window_session = {
+        let _transition = state.lock_main_window_transition().await;
+        let window_session = prepare_main_window_insert(
+            &app_handle,
+            target_application,
+            has_file_part,
+            "[multi_token_perform_insert]",
+        )
+        .await
+        .map_err(|e| {
+            tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
+            e
+        })?;
 
-    // The input window is now hidden or minimized. The execution guard keeps
-    // the claim through paste and cleanup after the window reservation ends.
-    end_main_window_input_flow(&state)?;
+        // The input window is now hidden or minimized. The execution guard keeps
+        // the claim through paste and cleanup after the window reservation ends.
+        end_main_window_input_flow(&state)?;
+        window_session
+    };
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",

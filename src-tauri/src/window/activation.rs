@@ -96,14 +96,18 @@ fn activate_app<R: Runtime>(_app: &AppHandle<R>) {}
 
 // ── Main Window Hide / Show ──
 
-pub fn hide_main_window<R: Runtime>(app: &AppHandle<R>) {
+pub fn hide_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     if let Some(w) = app.get_webview_window("main") {
-        let _ = w.hide();
+        w.hide().map_err(|error| error.to_string())?;
+        if w.is_visible().map_err(|error| error.to_string())? {
+            return Err("Main window remained visible after hide".to_string());
+        }
     }
     if let Some(state) = app.try_state::<crate::insert_session::ShortcutGlobalState>() {
-        let _ = crate::insert_session::end_main_window_input_flow(state.inner());
+        crate::insert_session::end_main_window_input_flow(state.inner())?;
     }
     activate_menu_bar_mode(app);
+    Ok(())
 }
 
 pub fn show_main_window_full<R: Runtime>(app: &AppHandle<R>) {

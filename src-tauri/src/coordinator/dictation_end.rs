@@ -228,6 +228,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     );
 
     let mut polish_source: Option<String> = None;
+    let mut streaming_insert_session_error = None;
     let (polished, polish_error, already_streamed) = if translation_active {
         log::info!(
             "[coord] translation mode → target=\u{300C}{}\u{300D} front_app={:?}",
@@ -246,7 +247,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         polish_source = src;
         (p, e, false)
     } else if streaming_eligible {
-        run_streaming_polish(
+        match run_streaming_polish(
             inner,
             current_session_id,
             &raw,
@@ -258,6 +259,13 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             &prior_turns,
         )
         .await
+        {
+            Ok(result) => result,
+            Err(reason) => {
+                streaming_insert_session_error = Some(reason);
+                (String::new(), None, true)
+            }
+        }
     } else {
         let (p, e) = polish_or_passthrough(
             &raw,
@@ -375,6 +383,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     if already_streamed || insert_session_error.is_some() {
         restore_prepared_windows_ime_session(inner, current_session_id);
     }
+    let insert_session_error = insert_session_error.or(streaming_insert_session_error);
     let inserted_chars = if insert_session_error.is_some() {
         0
     } else {
@@ -394,17 +403,14 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
-    let error_code = if insert_session_error.is_some() {
-        Some("insertSessionUnavailable".to_string())
-    } else {
-        dictation_error_code(
-            status,
-            polish_error.is_some(),
-            focus_ready_for_paste,
-            allow_non_tsf_insertion_fallback,
-        )
-        .map(str::to_string)
-    };
+    let error_code = dictation_error_code(
+        status,
+        polish_error.is_some(),
+        focus_ready_for_paste,
+        allow_non_tsf_insertion_fallback,
+        insert_session_error.is_some(),
+    )
+    .map(str::to_string);
     let tsf_required_insert_failed = error_code.as_deref() == Some("windowsImeTsfRequired");
 
     let history_session_id = current_session_id.to_string();

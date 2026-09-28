@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use std::sync::Mutex;
+use tokio::sync::{Mutex as AsyncMutex, MutexGuard as AsyncMutexGuard};
 
 pub(crate) const DIRECT_INSERT_CONFLICT_MESSAGE: &str =
     "Main window input flow is active. Finish or cancel it, then re-enter the *-, -- or =- trigger.";
@@ -51,6 +52,7 @@ struct ActiveInsertSession {
 /// Shared insertion state registered with Tauri.
 pub struct ShortcutGlobalState {
     state: Mutex<InsertSessionState>,
+    main_window_transition: AsyncMutex<()>,
 }
 
 impl Default for ShortcutGlobalState {
@@ -63,7 +65,15 @@ impl ShortcutGlobalState {
     pub fn new() -> Self {
         Self {
             state: Mutex::new(InsertSessionState::default()),
+            main_window_transition: AsyncMutex::new(()),
         }
+    }
+
+    /// Serialize native main-window transitions with their session updates.
+    /// Keep this separate from `state` so window APIs never run under the
+    /// insertion state lock.
+    pub(crate) async fn lock_main_window_transition(&self) -> AsyncMutexGuard<'_, ()> {
+        self.main_window_transition.lock().await
     }
 
     /// Explicit target capture used by native window-show paths and desktop

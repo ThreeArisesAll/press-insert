@@ -29,17 +29,31 @@ pub async fn get_window_behavior(app_handle: AppHandle) -> Result<String, PressI
 /// Show the main window
 #[tauri::command]
 pub async fn show_main_window(app_handle: AppHandle) -> Result<(), PressInsertError> {
+    let shortcut_state: State<ShortcutGlobalState> = app_handle.state();
+    let _transition = shortcut_state.lock_main_window_transition().await;
     restore_main_window_for_interaction(&app_handle, "[show_main_window]")?;
+    let window = app_handle
+        .get_webview_window("main")
+        .ok_or("Main window not found")?;
+    if !window.is_visible().map_err(|error| error.to_string())?
+        || window.is_minimized().map_err(|error| error.to_string())?
+    {
+        return Err("Main window did not become visible".into());
+    }
     Ok(())
 }
 
 /// Hide the main window
 #[tauri::command]
 pub async fn hide_main_window(app_handle: AppHandle) -> Result<(), PressInsertError> {
+    let shortcut_state: State<ShortcutGlobalState> = app_handle.state();
+    let _transition = shortcut_state.lock_main_window_transition().await;
     if let Some(window) = app_handle.get_webview_window("main") {
         window.hide().map_err(|e| e.to_string())?;
+        if window.is_visible().map_err(|error| error.to_string())? {
+            return Err("Main window remained visible after hide".into());
+        }
     }
-    let shortcut_state: State<ShortcutGlobalState> = app_handle.state();
     end_main_window_input_flow(shortcut_state.inner())?;
     Ok(())
 }

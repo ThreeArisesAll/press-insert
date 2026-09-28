@@ -21,7 +21,7 @@ describe("useQuickInsertWindow Escape handling", () => {
       if (command === "show_insert_window") {
         return Promise.resolve({ window_title: "prev", process_name: "app", window_handle: "handle" });
       }
-      return Promise.resolve(undefined);
+      return Promise.resolve(true);
     });
     act(() => {
       useInputModeStore.getState().setInputMode("normal");

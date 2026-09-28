@@ -507,7 +507,7 @@ fn prepared_windows_ime_sessions_keep_overlapping_snapshots() {
 #[test]
 fn focus_restore_failure_uses_specific_error_code_when_insert_fails() {
     assert_eq!(
-        dictation_error_code(InsertStatus::Failed, false, false, false),
+        dictation_error_code(InsertStatus::Failed, false, false, false, false),
         Some("focusRestoreFailed")
     );
 }
@@ -516,8 +516,16 @@ fn focus_restore_failure_uses_specific_error_code_when_insert_fails() {
 #[cfg(target_os = "windows")]
 fn tsf_required_failure_keeps_tsf_error_when_focus_was_ready() {
     assert_eq!(
-        dictation_error_code(InsertStatus::Failed, false, true, false),
+        dictation_error_code(InsertStatus::Failed, false, true, false, false),
         Some("windowsImeTsfRequired")
+    );
+}
+
+#[test]
+fn insert_session_conflict_takes_precedence_over_windows_tsf_failure() {
+    assert_eq!(
+        dictation_error_code(InsertStatus::Failed, false, true, false, true),
+        Some("insertSessionUnavailable")
     );
 }
 

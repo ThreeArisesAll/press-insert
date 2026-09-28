@@ -31,11 +31,12 @@ export function useQuickInsertWindow(): UseQuickInsertWindowReturn {
 
   const hideWindow = useCallback(async (): Promise<void> => {
     try {
-      await hideInsertWindow();
-      setIsVisible(false);
+      const hidden = await hideInsertWindow();
+      if (hidden) {
+        setIsVisible(false);
+      }
     } catch (error) {
       console.error("Failed to hide insert window:", error);
-      setIsVisible(false);
     }
   }, []);
 

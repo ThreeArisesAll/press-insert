@@ -68,6 +68,35 @@ describe("useQuickInsertWindow behavior", () => {
     expect(result.current.isVisible).toBe(false);
   });
 
+  it("keeps the input flow visible when the native window stays open", async () => {
+    mockInvoke.mockImplementation((command) => Promise.resolve(command !== "hide_insert_window"));
+    const { result } = renderHook(() => useQuickInsertWindow());
+
+    await act(async () => {
+      await result.current.showWindow();
+      await result.current.hideWindow();
+    });
+
+    expect(result.current.isVisible).toBe(true);
+  });
+
+  it("keeps the input flow visible when native hide fails", async () => {
+    const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockInvoke.mockImplementation((command) =>
+      command === "hide_insert_window" ? Promise.reject(new Error("hide failed")) : Promise.resolve(),
+    );
+    const { result } = renderHook(() => useQuickInsertWindow());
+
+    await act(async () => {
+      await result.current.showWindow();
+      await result.current.hideWindow();
+    });
+
+    expect(result.current.isVisible).toBe(true);
+    expect(consoleErrorSpy).toHaveBeenCalled();
+    consoleErrorSpy.mockRestore();
+  });
+
   it("insert-key listener shows window", async () => {
     let insertHandler: (() => Promise<void>) | null = null;
 

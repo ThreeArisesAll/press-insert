@@ -1,6 +1,8 @@
 use tauri::{AppHandle, Manager, State};
 
-use crate::insert_session::{end_main_window_input_flow, ShortcutGlobalState};
+#[cfg(windows)]
+use crate::insert_session::end_main_window_input_flow;
+use crate::insert_session::ShortcutGlobalState;
 use crate::window::behavior::{
     get_startup_window_presentation, parse_persisted_window_behavior, WindowState,
     WINDOW_BEHAVIOR_SETTING_KEY,
@@ -82,26 +84,28 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
                     return;
                 }
 
-                let mode = get_stored_window_behavior(&app_handle_clone).unwrap_or_default();
-
                 // Always send close action to tray instead of exiting the app.
                 api.prevent_close();
-                if let Some(w) = app_handle_clone.get_webview_window("main") {
-                    // For non-AlwaysOnTop modes, disable always-on-top so the
-                    // window does not stay topmost while hidden in the tray.
-                    // AlwaysOnTop mode preserves its flag since topmost is
-                    // the expected behavior when the window is shown again.
-                    if mode != WindowBehaviorMode::AlwaysOnTop {
-                        if let Err(e) = w.set_always_on_top(false) {
-                            tracing::error!(error = %e, "Failed to disable always-on-top on close-to-tray");
+                let app = app_handle_clone.clone();
+                tauri::async_runtime::spawn(async move {
+                    let shortcut_state: State<ShortcutGlobalState> = app.state();
+                    let _transition = shortcut_state.lock_main_window_transition().await;
+                    let mode = get_stored_window_behavior(&app).unwrap_or_default();
+                    if let Some(w) = app.get_webview_window("main") {
+                        // For non-AlwaysOnTop modes, disable always-on-top so the
+                        // window does not stay topmost while hidden in the tray.
+                        // AlwaysOnTop mode preserves its flag since topmost is
+                        // the expected behavior when the window is shown again.
+                        if mode != WindowBehaviorMode::AlwaysOnTop {
+                            if let Err(e) = w.set_always_on_top(false) {
+                                tracing::error!(error = %e, "Failed to disable always-on-top on close-to-tray");
+                            }
                         }
                     }
-                    let _ = w.hide();
-                }
-                let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
-                if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
-                    tracing::error!(error = %error, "Failed to clear main window input flow on tray close");
-                }
+                    if let Err(error) = crate::window::hide_main_window(&app) {
+                        tracing::error!(error = %error, "Failed to hide main window on tray close");
+                    }
+                });
             }
         });
 
@@ -113,22 +117,44 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
             let app_handle_clone = app_handle.clone();
             let window_clone = window.clone();
             tauri::async_runtime::spawn(async move {
-                let mut was_minimized = false;
                 loop {
                     tokio::time::sleep(tokio::time::Duration::from_millis(500)).await;
-                    if let Ok(true) = window_clone.is_minimized() {
-                        let mode =
-                            get_stored_window_behavior(&app_handle_clone).unwrap_or_default();
-                        if mode == WindowBehaviorMode::Minimize && !was_minimized {
-                            let _ = window_clone.hide();
-                            let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
-                            if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
-                                tracing::error!(error = %error, "Failed to clear main window input flow on tray minimize");
-                            }
-                            was_minimized = true;
+                    if !window_clone.is_minimized().unwrap_or(false)
+                        || !window_clone.is_visible().unwrap_or(false)
+                        || get_stored_window_behavior(&app_handle_clone).unwrap_or_default()
+                            != WindowBehaviorMode::Minimize
+                    {
+                        continue;
+                    }
+
+                    let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
+                    let _transition = shortcut_state.lock_main_window_transition().await;
+                    if !window_clone.is_minimized().unwrap_or(false)
+                        || !window_clone.is_visible().unwrap_or(false)
+                        || get_stored_window_behavior(&app_handle_clone).unwrap_or_default()
+                            != WindowBehaviorMode::Minimize
+                    {
+                        continue;
+                    }
+                    if let Err(error) = window_clone.hide() {
+                        tracing::error!(error = %error, "Failed to hide main window on tray minimize");
+                        continue;
+                    }
+                    match window_clone.is_visible() {
+                        Ok(false) => {}
+                        Ok(true) => {
+                            tracing::error!(
+                                "Main window remained visible after tray minimize hide"
+                            );
+                            continue;
                         }
-                    } else {
-                        was_minimized = false;
+                        Err(error) => {
+                            tracing::error!(error = %error, "Failed to confirm main window hide on tray minimize");
+                            continue;
+                        }
+                    }
+                    if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
+                        tracing::error!(error = %error, "Failed to clear main window input flow on tray minimize");
                     }
                 }
             });

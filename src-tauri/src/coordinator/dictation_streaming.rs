@@ -32,12 +32,13 @@ const STREAMING_INSERT_FLUSH_INTERVAL: std::time::Duration = std::time::Duration
 /// 4. Stream end → drain pending deltas; cancellation / target drift → discard pending deltas
 ///    → `restore_input_source` restores user's original input source (only meaningful on macOS,
 ///    no-op on other platforms).
-/// 5. Return `(polished, polish_error, already_streamed)`:
+/// 5. Return `Ok((polished, polish_error, already_streamed))`:
 ///    - Success: `(text, None, true)` — characters are already on screen, caller should skip
 ///      `inserter.insert`
 ///    - Failure: `(raw_text, Some(reason), false)` — streaming process error, caller falls back
 ///      to raw one-shot
 ///    - Unsupported: `run_streaming_polish` internally calls `polish_or_passthrough` transparently
+///    - Session conflict: return `Err(reason)` without touching focus or clipboard
 ///
 /// **Not done in streaming path**: `apply_chinese_script_variant` / `apply_correction_rules`
 /// were skipped in v1 — characters are already flowing and landing, hard to roll back. If needed,
@@ -53,7 +54,7 @@ pub(crate) async fn run_streaming_polish(
     output_language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
-) -> (String, Option<String>, bool) {
+) -> Result<(String, Option<String>, bool), String> {
     log::info!(
         "[coord] streaming_insert path ENTER (raw_chars={})",
         raw.text.chars().count()
@@ -78,7 +79,7 @@ pub(crate) async fn run_streaming_polish(
     let Some(app) = app else {
         log::warn!("[coord] streaming_insert: no AppHandle in Inner; fall back to one-shot");
         let (p, e) = one_shot!();
-        return (p, e, false);
+        return Ok((p, e, false));
     };
 
     let target = inner.session.state.lock().streaming_target.clone();
@@ -86,7 +87,7 @@ pub(crate) async fn run_streaming_polish(
     let _insert_guard = match InsertSessionGuard::new(&insert_state, InsertSessionOwner::Dictation)
     {
         Ok(guard) => guard,
-        Err(reason) => return (String::new(), Some(reason), true),
+        Err(reason) => return Err(reason),
     };
     if !streaming_session_is_active(&inner.session.state.lock(), session_id)
         || !streaming_target_matches(
@@ -94,11 +95,12 @@ pub(crate) async fn run_streaming_polish(
             &crate::shortcut::get_foreground_window_info_internal(),
         )
     {
-        return (
+        restore_prepared_windows_ime_session(inner, session_id);
+        return Ok((
             String::new(),
             Some("Streaming insertion target is no longer active".into()),
             true,
-        );
+        ));
     }
 
     // 1. Switch to ABC input source. On failure, degrade — on the streaming path CJK IME
@@ -117,7 +119,7 @@ pub(crate) async fn run_streaming_polish(
                 "[coord] streaming_insert: switch_to_ascii failed: {e}; fall back to one-shot"
             );
             let (p, err) = one_shot!();
-            return (p, err, false);
+            return Ok((p, err, false));
         }
     };
 
@@ -195,11 +197,12 @@ pub(crate) async fn run_streaming_polish(
     // A safety stop never retries the full text through the one-shot inserter, even if
     // it happened before the first character. History retains exactly the sent prefix.
     if interrupted.load(Ordering::SeqCst) {
-        return (typed_text, typer_failure, true);
+        restore_prepared_windows_ime_session(inner, session_id);
+        return Ok((typed_text, typer_failure, true));
     }
 
     // 6. Translate outcome to (polished, polish_error, already_streamed).
-    match outcome {
+    let result = match outcome {
         StreamingPolishOutcome::Streamed(text) => {
             log::info!(
                 "[coord] streaming_insert SUCCESS: polished_chars={} typed_chars={} typer_err={:?}",
@@ -218,7 +221,7 @@ pub(crate) async fn run_streaming_polish(
                     log::warn!(
                         "[coord] streaming_insert: zero chars typed despite polish success ({reason}); falling back to one-shot inserter"
                     );
-                    return (text, Some(reason), false);
+                    return Ok((text, Some(reason), false));
                 }
             }
             // First determine final_text — when typer fails mid-stream, screen only has typed_text;
@@ -275,7 +278,11 @@ pub(crate) async fn run_streaming_polish(
                 (raw.text.clone(), Some(reason), false)
             }
         }
+    };
+    if result.2 {
+        restore_prepared_windows_ime_session(inner, session_id);
     }
+    Ok(result)
 }
 
 fn streaming_session_is_active(
