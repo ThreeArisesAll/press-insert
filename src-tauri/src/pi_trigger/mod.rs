@@ -34,10 +34,7 @@ use tauri::{AppHandle, Emitter, Runtime};
 
 use crate::error::PressInsertError;
 use crate::events::{PI_DIRECT_INSERT_CLEARED, PI_INSERT_SUCCESS, PI_LOOKUP_FAILED};
-use types::{
-    validate_resolve_input, DirectInsertTemplateValuesRequest,
-    ResolveDirectInsertTemplateValuesInput,
-};
+use types::{DirectInsertTemplateValuesRequest, ResolveDirectInsertTemplateValuesInput};
 
 pub fn emit_lookup_failed_event<R: Runtime>(app_handle: &AppHandle<R>, error: DirectInsertError) {
     tracing::warn!(message = %error, "lookup_failed");
@@ -165,104 +162,16 @@ pub async fn resolve_pi_direct_insert_template_values(
     pending_store: tauri::State<'_, PendingTemplateJobStore>,
     app_handle: AppHandle,
 ) -> Result<(), PressInsertError> {
-    use insert::execute_trigger_job_phase2;
-
-    // H-1: Validate frontend input at the IPC trust boundary before any state
-    // mutation. If validation fails, the pending job stays in the store with
-    // its capture guard — the guard drops when the job is eventually evicted.
-    if let Err(e) = validate_resolve_input(&input) {
-        return Err(e.into());
-    }
-
-    let pending_job = match pending_store.remove(&input.request_id)? {
-        Some(job) => job,
-        None => {
-            // Job not found or expired — it was already evicted, and its
-            // capture guard already dropped. No manual resume needed.
-            return Err("Template request not found or already resolved.".into());
-        }
-    };
-
-    let has_values = input.values.is_some();
-
-    if !has_values {
-        // No values — either the user cancelled the template dialog or
-        // a system error occurred while collecting values.
-        //
-        // The pending job (with its capture guard) was just removed from the
-        // store above. It goes out of scope here, dropping the guard and
-        // automatically resuming capture. No manual resume needed.
-
-        if let Some(error_message) = input
-            .error
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-        {
-            // System error: the frontend failed to collect template values
-            // (e.g. detached dialog crash, IPC failure). Log the error for
-            // backend diagnostics and emit `lookup_failed` so the frontend
-            // shows a user-facing notification with the error context.
-            tracing::warn!(
-                request_id = %input.request_id,
-                error = %error_message,
-                "Template values resolution failed"
-            );
-            emit_lookup_failed_event(
-                &app_handle,
-                DirectInsertError::Other(error_message.to_string()),
-            );
-        } else {
-            // User cancelled — emit `direct_insert_cleared` for audible
-            // feedback without a notification popup.
-            emit_direct_insert_cleared_event(&app_handle);
-        }
-        return Ok(());
-    }
-
-    let values = input
-        .values
-        .expect("guarded by !has_values early-return above");
-
-    // Spawn Phase 2 on a background thread so the IPC handler returns
-    // immediately. Phase 2 re-acquires the session lock and may fail if
-    // another insert has taken over.
-    let app = app_handle.clone();
-    std::thread::spawn(move || {
-        // Catch panics from Phase 2 so a failure inside `execute_trigger_job_phase2`
-        // (e.g. `block_on` called from within a tokio context, or an unexpected
-        // panic in platform FFI) does not silently terminate the thread without
-        // user feedback.  The `_capture_guard` and `_session_guard` inside
-        // Phase 2 use RAII, so they are still cleaned up during unwind.
-        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            execute_trigger_job_phase2(&app, pending_job, values)
-        }));
-
-        match result {
-            Ok(Ok(())) => {}
-            Ok(Err(error)) => {
-                emit_lookup_failed_event(&app, error);
-            }
-            Err(panic_payload) => {
-                tracing::error!(
-                    panic = ?panic_payload,
-                    "Phase 2 panicked during template insert execution"
-                );
-                recover_from_panic(&app);
-            }
-        }
-    });
-
-    Ok(())
+    template::resolve_template_request(&app_handle, pending_store.inner(), input)
 }
 
 /// Check for pending template-value requests that were emitted before the
 /// frontend event listener was registered (race-condition fix).
 ///
-/// Called by the frontend on mount. Returns all non-expired pending requests
-/// without removing them from the store — the frontend processes each one via
-/// `handleDirectInsertTemplateValuesRequest`, which eventually calls
-/// `resolve_pi_direct_insert_template_values` to consume the job.
+/// Called by the frontend after its request listeners are ready and when a
+/// request event prompts a refresh. Returns non-expired requests without
+/// removing them; the frontend later calls
+/// `resolve_pi_direct_insert_template_values` to consume the current job.
 #[tauri::command]
 pub fn check_pending_template_requests(
     pending_store: tauri::State<'_, PendingTemplateJobStore>,

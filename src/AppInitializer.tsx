@@ -2,15 +2,13 @@ import { useEffect } from "react";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
 import { useDesktopSettings } from "./hooks/useDesktopSettings";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
-import { useSelectionStore, useTemplateVariablesStore, useNotificationStore } from "./store";
+import { useSelectionStore, useNotificationStore } from "./store";
 import i18n from "./i18n";
-import { checkPendingTemplateRequests } from "./api";
 import { checkTauriInternals } from "./utils/tauriEnvironment";
-import { handleDirectInsertTemplateValuesRequest } from "./utils/directInsertTemplateBridge";
+import { startDirectInsertTemplateRequests } from "./utils/directInsertTemplateBridge";
 import { playSound } from "./utils/sound";
 import {
   EVENT_PI_LOOKUP_FAILED,
-  EVENT_PI_TEMPLATE_VALUES_REQUESTED,
   EVENT_PI_INSERT_SUCCESS,
   EVENT_PI_DIRECT_INSERT_CLEARED,
   EVENT_PI_LISTENER_DIED,
@@ -52,17 +50,25 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     if (!isTauri) {
       return;
     }
-    void (async () => {
-      try {
-        const pendingRequests = await checkPendingTemplateRequests();
-        for (const request of pendingRequests) {
-          void handleDirectInsertTemplateValuesRequest(request);
+    let disposed = false;
+    let stop: (() => void) | null = null;
+    void startDirectInsertTemplateRequests().then(
+      (cleanup) => {
+        if (disposed) {
+          cleanup();
+        } else {
+          stop = cleanup;
         }
-      } catch (error) {
-        console.error("[AppInitializer] Failed to check pending template requests:", error);
-      }
-    })();
-  }, []);
+      },
+      (error) => {
+        console.error("[AppInitializer] Failed to start Direct Insert template requests:", error);
+      },
+    );
+    return () => {
+      disposed = true;
+      stop?.();
+    };
+  }, [isTauri]);
 
   useTauriEventListener<string>(
     EVENT_PI_LOOKUP_FAILED,
@@ -73,7 +79,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
         : "Unable to resolve *-/--/=- trigger content.";
       useNotificationStore.getState().enqueue({ message, type: "error" });
       playSound("/sounds/cancel-2.mp3");
-      useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
       enabled: isTauri,
@@ -87,7 +92,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     EVENT_PI_DIRECT_INSERT_CLEARED,
     () => {
       playSound("/sounds/cancel-2.mp3");
-      useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
       enabled: isTauri,
@@ -97,24 +101,10 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
     },
   );
 
-  useTauriEventListener<{ requestId: string; variables: string[] }>(
-    EVENT_PI_TEMPLATE_VALUES_REQUESTED,
-    (event) => {
-      void handleDirectInsertTemplateValuesRequest(event.payload);
-    },
-    {
-      enabled: isTauri,
-      onError: (error) => {
-        console.error("[AppInitializer] Failed to listen for EVENT_PI_TEMPLATE_VALUES_REQUESTED:", error);
-      },
-    },
-  );
-
   useTauriEventListener(
     EVENT_PI_INSERT_SUCCESS,
     () => {
       playSound("/sounds/success-2.mp3");
-      useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
       enabled: isTauri,
@@ -134,7 +124,6 @@ export function AppInitializer({ children, isSearchActive }: AppInitializerProps
           type: "error",
         });
       playSound("/sounds/cancel-2.mp3");
-      useTemplateVariablesStore.getState().cancelInflightDetached();
     },
     {
       enabled: isTauri,

@@ -120,13 +120,13 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 **两阶段异步模板插入（Direct Insert 专属）**
 
 - 当 `Rapid 表达式` 引用的内容含模板变量时，Direct Insert 采用两阶段异步流程：
-  - **Phase 1**：查找内容 → 收集模板变量 → 清除触发前缀（退格）→ 将上下文存入 `PendingTemplateJobStore` → 向前端发送 `template_values_requested` 事件 → 释放会话锁
+  - **Phase 1**：查找内容 → 收集模板变量 → 清除触发前缀（退格）→ 将上下文存入 `PendingTemplateJobStore` → 释放会话锁 → 向前端发送 `template_values_requested` 事件
   - **Phase 2**：前端提交模板值后触发 → 重新获取会话锁 → 重新验证焦点 → 构建插入部分 → 执行粘贴
-- `PendingTemplateJobStore` 通过两种机制清理待处理任务（无后台定时器）：
-  - **新触发清理**：`insert()` 在插入新 job 前清空所有现有 job，旧 job 的 `capture_guard` 自动 drop 恢复键盘捕获
-  - **TTL 懒驱逐**：`remove()` 和 `peek_pending_requests()` 在操作前驱逐超过 5 分钟 TTL 的 job
-  - 正常使用中至多 1 个待处理任务
-- 请求 ID 使用 UUID v4（122 位熵），防止恶意 webview 枚举或伪造 IPC 调用
+- 主窗口先注册模板请求与到期事件监听，再读取待处理请求快照；独立窗口只回传填写结果或显式取消，由主窗口按同一请求 ID 向后端提交
+- `PendingTemplateJobStore` 同时至多保留 1 个待处理任务；新的模板请求取代旧请求，旧请求的 `capture_guard` 自动 drop，新请求继续持有自己的捕获挂起
+- 请求存入后启动一次性 5 分钟到期任务；若尚未提交模板值，到期会结束对应请求、恢复键盘捕获，并按请求 ID 通知主窗口关闭对应窗口和显示错误
+- 独立窗口意外消失按系统错误处理；只有显式取消才静默清除
+- 请求 ID 使用 UUID v4，避免盲猜并区分交错到达的请求和结果
 - 键盘捕获挂起通过引用计数的 `InputCaptureSuspendGuard`（RAII）管理：Phase 1 创建，存入 Pending Job；Phase 2 消费后 Drop 自动恢复捕获
 
 **错误处理与降级模式**

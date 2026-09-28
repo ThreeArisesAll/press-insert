@@ -6,6 +6,13 @@ import { getInsertTargetFocusAnchorContext, type FocusAnchorContext } from "../a
 import type { TemplateValues } from "../store/useTemplateVariablesStore";
 
 const TEMPLATE_VARIABLES_WINDOW_LABEL = "template-variables-dialog";
+const closingWindows = new Map<string, Promise<void>>();
+const DIALOG_CLOSE_TIMEOUT_MS = 3000;
+export class TemplateVariablesWindowCloseError extends Error {
+  constructor(cause?: unknown) {
+    super("Template variables window did not close.", { cause });
+  }
+}
 export const TEMPLATE_VARIABLES_RESOLVED_EVENT = "template-variables://resolved";
 export const TEMPLATE_VARIABLES_CANCELLED_EVENT = "template-variables://cancelled";
 
@@ -23,13 +30,6 @@ export interface TemplateVariablesResolvedPayload {
 export interface TemplateVariablesCancelledPayload {
   requestId: string;
 }
-
-const createRequestId = (): string => {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
-  return `template-vars-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-};
 
 const calculateDialogHeight = (variablesCount: number, maxDialogHeight: number): number => {
   const normalizedMaxHeight = Math.max(1, maxDialogHeight);
@@ -63,25 +63,124 @@ const buildDialogUrl = (
   )}&initialValues=${encodedInitialValues}`;
 };
 
-export const closeExistingDialogWindow = async (): Promise<void> => {
-  const existing = await WebviewWindow.getByLabel(TEMPLATE_VARIABLES_WINDOW_LABEL);
-  if (existing) {
-    await existing.close();
+const closeWindowAndConfirm = async (dialogWindow: WebviewWindow, destroyed?: Promise<void>): Promise<void> => {
+  let timeout: ReturnType<typeof setTimeout>;
+  let unlisten: (() => void) | undefined;
+  let finished = false;
+  let confirmClosed!: () => void;
+  const confirmed = new Promise<void>((resolve) => {
+    confirmClosed = resolve;
+  });
+  if (destroyed) {
+    void destroyed.then(confirmClosed);
+  }
+  try {
+    await Promise.race([
+      (async () => {
+        if (!destroyed) {
+          unlisten = await dialogWindow.once(TauriEvent.WINDOW_DESTROYED, () => confirmClosed());
+        }
+        if (finished) {
+          unlisten?.();
+          return;
+        }
+        void dialogWindow.close().then(
+          async () => {
+            try {
+              if (!(await WebviewWindow.getByLabel(TEMPLATE_VARIABLES_WINDOW_LABEL))) {
+                confirmClosed();
+              }
+            } catch {
+              // The destruction event can still confirm closure.
+            }
+          },
+          () => {},
+        );
+        await confirmed;
+      })(),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new TemplateVariablesWindowCloseError()), DIALOG_CLOSE_TIMEOUT_MS);
+      }),
+    ]);
+  } catch (error) {
+    if (error instanceof TemplateVariablesWindowCloseError) {
+      throw error;
+    }
+    throw new TemplateVariablesWindowCloseError(error);
+  } finally {
+    finished = true;
+    unlisten?.();
+    clearTimeout(timeout!);
   }
 };
 
-export async function requestTemplateVariablesDetached(
-  variables: string[],
-  initialValues: TemplateValues = {},
-): Promise<TemplateValues | null> {
+export const closeExistingDialogWindow = async (): Promise<void> => {
+  let existing: WebviewWindow | null;
+  let timeout: ReturnType<typeof setTimeout>;
+  try {
+    existing = await Promise.race([
+      WebviewWindow.getByLabel(TEMPLATE_VARIABLES_WINDOW_LABEL),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new TemplateVariablesWindowCloseError()), DIALOG_CLOSE_TIMEOUT_MS);
+      }),
+    ]);
+  } catch (error) {
+    if (error instanceof TemplateVariablesWindowCloseError) {
+      throw error;
+    }
+    throw new TemplateVariablesWindowCloseError(error);
+  } finally {
+    clearTimeout(timeout!);
+  }
+  if (existing) {
+    await closeWindowAndConfirm(existing);
+  }
+};
+
+export const waitForDetachedWindowClose = async (requestId: string): Promise<void> => {
+  const closing = closingWindows.get(requestId);
+  try {
+    await closing;
+  } finally {
+    if (closingWindows.get(requestId) === closing) {
+      closingWindows.delete(requestId);
+    }
+  }
+};
+
+interface DetachedTemplateRequest {
+  requestId: string;
+  variables: string[];
+  initialValues: TemplateValues;
+  signal: AbortSignal;
+}
+
+const requestEndedError = (): Error => Object.assign(new Error("Template request ended."), { name: "AbortError" });
+
+export async function requestTemplateVariablesDetached({
+  requestId,
+  variables,
+  initialValues,
+  signal,
+}: DetachedTemplateRequest): Promise<TemplateValues | null> {
   if (variables.length === 0) {
     return {};
   }
+  if (signal.aborted) {
+    throw requestEndedError();
+  }
 
+  // A main-window reload can leave its old detached window alive. The fixed
+  // label must be free before this request creates another one.
   await closeExistingDialogWindow();
+  if (signal.aborted) {
+    throw requestEndedError();
+  }
 
   const anchorContext = await getInsertTargetFocusAnchorContext().catch(() => null);
-  const requestId = createRequestId();
+  if (signal.aborted) {
+    throw requestEndedError();
+  }
   const maxDialogHeight = getMaxDialogHeight(anchorContext);
   const dialogHeight = calculateDialogHeight(variables.length, maxDialogHeight);
 
@@ -113,14 +212,26 @@ export async function requestTemplateVariablesDetached(
     rejectPromise = reject;
   });
 
+  const lifecycleUnlistens: (() => void)[] = [];
+  let dialogWindow: WebviewWindow | null = null;
   let settled = false;
+  let closing = false;
+  let closePromise: Promise<void> | null = null;
+  let confirmDestroyed!: () => void;
+  const destroyed = new Promise<void>((resolve) => {
+    confirmDestroyed = resolve;
+  });
+  const cleanup = (): void => {
+    signal.removeEventListener("abort", onAbort);
+    lifecycleUnlistens.forEach((unlisten) => unlisten());
+    lifecycleUnlistens.length = 0;
+  };
   const settle = (value: TemplateValues | null, error?: unknown): void => {
     if (settled) {
       return;
     }
     settled = true;
-    lifecycleUnlistens.forEach((unlisten) => unlisten());
-    lifecycleUnlistens.length = 0;
+    cleanup();
 
     if (error) {
       rejectPromise(error);
@@ -129,46 +240,96 @@ export async function requestTemplateVariablesDetached(
     resolvePromise(value);
   };
 
-  const lifecycleUnlistens: (() => void)[] = [];
-
-  lifecycleUnlistens.push(
-    await listen<TemplateVariablesResolvedPayload>(TEMPLATE_VARIABLES_RESOLVED_EVENT, (event) => {
-      if (!event.payload || event.payload.requestId !== requestId) {
-        return;
-      }
-      settle(event.payload.values);
-    }),
-  );
-
-  lifecycleUnlistens.push(
-    await listen<TemplateVariablesCancelledPayload>(TEMPLATE_VARIABLES_CANCELLED_EVENT, (event) => {
-      if (!event.payload || event.payload.requestId !== requestId) {
-        return;
-      }
-      settle(null);
-    }),
-  );
-
-  const dialogWindow = new WebviewWindow(TEMPLATE_VARIABLES_WINDOW_LABEL, windowOptions);
-  dialogWindow.once(TauriEvent.WINDOW_CREATED, async () => {
-    if (!anchorContext) {
+  const beginClose = (): Promise<void> => {
+    if (closePromise) {
+      return closePromise;
+    }
+    closing = true;
+    closePromise = dialogWindow ? closeWindowAndConfirm(dialogWindow, destroyed) : Promise.resolve();
+    closingWindows.set(requestId, closePromise);
+    return closePromise;
+  };
+  const closeAndSettle = (value: TemplateValues | null, error?: unknown): void => {
+    if (closing || settled) {
       return;
     }
-
-    const repositioned = await centerDialogOnMonitor(dialogWindow, anchorContext);
-    await dialogWindow.show();
-    if (repositioned) {
-      await dialogWindow.setFocus();
+    void beginClose().then(
+      () => settle(value, error),
+      (closeError) => settle(null, error ?? closeError),
+    );
+  };
+  const onAbort = (): void => {
+    if (dialogWindow) {
+      void beginClose().catch(() => {});
+      settle(null, requestEndedError());
     }
-  });
-  dialogWindow.once(TauriEvent.WINDOW_DESTROYED, () => {
-    settle(null);
-  });
-  dialogWindow.once("tauri://error", (event) => {
-    const errorMessage =
-      typeof event.payload === "string" ? event.payload : "Failed to create template variables window.";
-    settle(null, new Error(errorMessage));
-  });
+  };
+  signal.addEventListener("abort", onAbort, { once: true });
+
+  try {
+    lifecycleUnlistens.push(
+      await listen<TemplateVariablesResolvedPayload>(TEMPLATE_VARIABLES_RESOLVED_EVENT, (event) => {
+        if (event.payload?.requestId === requestId) {
+          closeAndSettle(event.payload.values);
+        }
+      }),
+    );
+    if (signal.aborted) {
+      throw requestEndedError();
+    }
+
+    lifecycleUnlistens.push(
+      await listen<TemplateVariablesCancelledPayload>(TEMPLATE_VARIABLES_CANCELLED_EVENT, (event) => {
+        if (event.payload?.requestId === requestId) {
+          closeAndSettle(null);
+        }
+      }),
+    );
+    if (signal.aborted) {
+      throw requestEndedError();
+    }
+
+    lifecycleUnlistens.push(
+      await listen(
+        TauriEvent.WINDOW_DESTROYED,
+        () => {
+          confirmDestroyed();
+          if (!closing) {
+            settle(null, new Error("Template variables window closed unexpectedly."));
+          }
+        },
+        { target: { kind: "WebviewWindow", label: TEMPLATE_VARIABLES_WINDOW_LABEL } },
+      ),
+    );
+    if (signal.aborted) {
+      throw requestEndedError();
+    }
+
+    dialogWindow = new WebviewWindow(TEMPLATE_VARIABLES_WINDOW_LABEL, windowOptions);
+    dialogWindow.once(TauriEvent.WINDOW_CREATED, async () => {
+      if (!anchorContext || signal.aborted) {
+        return;
+      }
+      const repositioned = await centerDialogOnMonitor(dialogWindow!, anchorContext);
+      if (signal.aborted) {
+        return;
+      }
+      await dialogWindow!.show();
+      if (repositioned) {
+        await dialogWindow!.setFocus();
+      }
+    });
+    dialogWindow.once("tauri://error", (event) => {
+      const message = typeof event.payload === "string" ? event.payload : "Failed to create template variables window.";
+      settle(null, new Error(message));
+    });
+    if (signal.aborted) {
+      onAbort();
+    }
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
 
   return resultPromise;
 }

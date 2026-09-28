@@ -78,17 +78,33 @@ vi.mock("../api", () => ({
 }));
 
 import {
-  requestTemplateVariablesDetached,
+  requestTemplateVariablesDetached as requestDetached,
   TEMPLATE_VARIABLES_CANCELLED_EVENT,
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
 } from "../utils/templateVariablesDetachedDialog";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 
-async function resolveWithDestroyed() {
-  await vi.waitFor(() => {
-    expect(mockWindowInstance.once).toHaveBeenCalledWith("tauri://destroyed", expect.any(Function));
+function requestTemplateVariablesDetached(
+  variables: string[],
+  initialValues: Record<string, string> = {},
+  signal?: AbortSignal,
+) {
+  return requestDetached({
+    requestId: "backend-request-1",
+    variables,
+    initialValues,
+    signal: signal ?? new AbortController().signal,
   });
-  mockWindowInstance._fire("tauri://destroyed");
+}
+
+async function cancelAndDestroy() {
+  await vi.waitFor(() => {
+    expect(mockListen).toHaveBeenCalledWith("tauri://destroyed", expect.any(Function), {
+      target: { kind: "WebviewWindow", label: "template-variables-dialog" },
+    });
+  });
+  fireEvent(TEMPLATE_VARIABLES_CANCELLED_EVENT, { requestId: getCurrentRequestId() });
+  fireEvent("tauri://destroyed");
 }
 
 function getCurrentRequestId(): string {
@@ -117,10 +133,10 @@ describe("templateVariablesDetachedDialog", () => {
 
     it("closes existing dialog window before opening a new one", async () => {
       const existingWindow = createMockWebviewWindow();
-      mockGetByLabel.mockResolvedValue(existingWindow);
+      mockGetByLabel.mockResolvedValueOnce(existingWindow).mockResolvedValue(null);
 
       const promise = requestTemplateVariablesDetached(["name"]);
-      await resolveWithDestroyed();
+      await cancelAndDestroy();
 
       expect(existingWindow.close).toHaveBeenCalled();
       await promise;
@@ -130,7 +146,7 @@ describe("templateVariablesDetachedDialog", () => {
       mockGetByLabel.mockResolvedValue(null);
 
       const promise = requestTemplateVariablesDetached(["name"]);
-      await resolveWithDestroyed();
+      await cancelAndDestroy();
 
       expect(mockGetByLabel).toHaveBeenCalledWith("template-variables-dialog");
       await promise;
@@ -160,7 +176,7 @@ describe("templateVariablesDetachedDialog", () => {
       expect(options.url).toContain("variables=");
       expect(options.url).toContain("initialValues=");
 
-      await resolveWithDestroyed();
+      await cancelAndDestroy();
       await promise;
     });
 
@@ -174,7 +190,7 @@ describe("templateVariablesDetachedDialog", () => {
       expect(options.center).toBe(true);
       expect(options.visible).toBe(true);
 
-      await resolveWithDestroyed();
+      await cancelAndDestroy();
       await promise;
     });
 
@@ -191,7 +207,7 @@ describe("templateVariablesDetachedDialog", () => {
       expect(options.center).toBe(false);
       expect(options.visible).toBe(false);
 
-      await resolveWithDestroyed();
+      await cancelAndDestroy();
       await promise;
     });
 
@@ -203,17 +219,21 @@ describe("templateVariablesDetachedDialog", () => {
         expect(mockListen).toHaveBeenCalledWith(TEMPLATE_VARIABLES_CANCELLED_EVENT, expect.any(Function));
       });
 
-      await resolveWithDestroyed();
+      await cancelAndDestroy();
       await promise;
     });
 
-    it("resolves with null when window is destroyed", async () => {
+    it("rejects when the window is destroyed without an explicit result", async () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
-      await resolveWithDestroyed();
+      await vi.waitFor(() => {
+        expect(mockListen).toHaveBeenCalledWith("tauri://destroyed", expect.any(Function), {
+          target: { kind: "WebviewWindow", label: "template-variables-dialog" },
+        });
+      });
+      fireEvent("tauri://destroyed");
 
-      const result = await promise;
-      expect(result).toBeNull();
+      await expect(promise).rejects.toThrow("closed unexpectedly");
     });
 
     it("rejects with error on tauri error event with string payload", async () => {
@@ -244,37 +264,35 @@ describe("templateVariablesDetachedDialog", () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(2);
+        expect(mockListen).toHaveBeenCalledTimes(3);
       });
 
       const requestId = getCurrentRequestId();
-      mockWindowInstance._fire("tauri://destroyed");
+      fireEvent("tauri://destroyed");
       fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId, values: { name: "Late" } });
 
-      const result = await promise;
-      expect(result).toBeNull();
+      await expect(promise).rejects.toThrow("closed unexpectedly");
     });
 
     it("ignores resolved events with null payload", async () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(2);
+        expect(mockListen).toHaveBeenCalledTimes(3);
       });
 
       fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, null);
 
-      await resolveWithDestroyed();
+      fireEvent("tauri://destroyed");
 
-      const result = await promise;
-      expect(result).toBeNull();
+      await expect(promise).rejects.toThrow("closed unexpectedly");
     });
 
     it("resolves with values on resolved event", async () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(2);
+        expect(mockListen).toHaveBeenCalledTimes(3);
       });
 
       fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId: getCurrentRequestId(), values: { name: "Alice" } });
@@ -287,7 +305,7 @@ describe("templateVariablesDetachedDialog", () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(2);
+        expect(mockListen).toHaveBeenCalledTimes(3);
       });
 
       fireEvent(TEMPLATE_VARIABLES_CANCELLED_EVENT, { requestId: getCurrentRequestId() });
@@ -300,7 +318,7 @@ describe("templateVariablesDetachedDialog", () => {
       const promise = requestTemplateVariablesDetached(["name"]);
 
       await vi.waitFor(() => {
-        expect(mockListen).toHaveBeenCalledTimes(2);
+        expect(mockListen).toHaveBeenCalledTimes(3);
       });
 
       fireEvent(TEMPLATE_VARIABLES_RESOLVED_EVENT, { requestId: "other", values: { name: "Alice" } });
@@ -322,7 +340,7 @@ describe("templateVariablesDetachedDialog", () => {
       const options = (WebviewWindow as any).mock.calls[0][1];
       expect(options.center).toBe(true);
 
-      await resolveWithDestroyed();
+      await cancelAndDestroy();
       await promise;
     });
   });

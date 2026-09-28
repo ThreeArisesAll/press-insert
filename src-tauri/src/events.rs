@@ -47,6 +47,10 @@ pub const PI_LOOKUP_FAILED: &str = "pi://lookup_failed";
 /// Frontend is requested to supply template variable values.
 /// Source: `pi_trigger/template.rs`
 pub const PI_TEMPLATE_VALUES_REQUESTED: &str = "pi://template_values_requested";
+/// A pending direct-insert template request reached its deadline. The payload
+/// carries its request ID so the frontend does not close a newer dialog.
+/// Source: `pi_trigger/template.rs`
+pub const PI_TEMPLATE_REQUEST_EXPIRED: &str = "pi://template_request_expired";
 /// Direct insert completed successfully.
 /// Source: `pi_trigger/mod.rs`
 pub const PI_INSERT_SUCCESS: &str = "pi://insert_success";

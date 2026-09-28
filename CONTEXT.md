@@ -30,3 +30,14 @@ application's focus, clipboard, or text. Quick Insert reserves it while its inpu
 window is open and retains it through insertion cleanup; Direct Insert releases it
 while awaiting template values. Dictation claims it before output.
 _Avoid_: global insert lock, paste mutex
+
+**Direct Insert Template Request**:
+A pending Direct Insert action that needs template values before insertion. The same
+request is tracked from its trigger through the main window and template window to
+its final outcome. Only one request may be pending; a new request replaces the old
+one. It releases the Insert Session while waiting for values and claims it again
+before insertion. Only an explicit cancel action counts as user cancellation;
+unexpected loss of the template window is a system failure. A request without
+a result expires five minutes after it is stored; expiry is a system failure
+and releases keyboard capture.
+_Avoid_: template popup, dialog request, pending template job

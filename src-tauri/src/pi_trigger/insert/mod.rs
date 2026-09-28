@@ -22,7 +22,7 @@ use crate::shortcut::insert_flow::{
 
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
-use super::template::{emit_template_values_request, PendingTemplateJobStore};
+use super::template::{publish_template_request, PendingTemplateJobStore};
 use super::types::{
     MULTI_TOKEN_SENTENCE_END_DEFAULT, MULTI_TOKEN_SENTENCE_END_SETTING_KEY,
     MULTI_TOKEN_SEPARATOR_DEFAULT, MULTI_TOKEN_SEPARATOR_SETTING_KEY,
@@ -67,8 +67,8 @@ pub struct PendingTemplateJob {
     /// after paste. If Phase 2 never runs, the guard drops when the
     /// job is evicted or cancelled — automatically resuming capture.
     pub capture_guard: crate::pi_trigger::InputCaptureSuspendGuard,
-    /// When the job was created. Used by [`PendingTemplateJobStore`] for
-    /// TTL-based lazy eviction.
+    /// When the job was created. Used by [`PendingTemplateJobStore`] for its
+    /// one-shot expiration deadline.
     pub created_at: Instant,
 }
 
@@ -320,8 +320,6 @@ where
         return Err(DirectInsertError::Other(clear_error));
     }
 
-    // Insert into the pending store BEFORE emitting the event.
-    // If the emit fails, we roll back the store.
     let request_id = format!("direct-insert-template-{}", Uuid::new_v4());
 
     let pending_job = PendingTemplateJob {
@@ -333,17 +331,13 @@ where
         capture_guard: _capture_guard,
         created_at: Instant::now(),
     };
-    pending_store.insert(pending_job);
-
-    // Phase 2 may start as soon as the request is emitted. Release Phase 1's
-    // claim first so an immediate resolution can re-acquire the session.
-    drop(_session_guard);
-
-    if let Err(e) = emit_template_values_request(app_handle, &request_id, variables) {
-        // Roll back the store insert so the pending job doesn't linger.
-        let _ = pending_store.remove(&request_id);
-        return Err(DirectInsertError::Other(e));
-    }
+    publish_template_request(
+        app_handle,
+        pending_store.inner(),
+        pending_job,
+        _session_guard,
+    )
+    .map_err(DirectInsertError::Other)?;
 
     // NOTE: Do NOT emit `direct_insert_cleared` here. That event triggers a
     // cancel sound in the frontend; Phase 1's backspace cleanup is a normal

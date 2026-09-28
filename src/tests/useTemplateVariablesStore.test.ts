@@ -1,22 +1,15 @@
 import { act } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { closeExistingDialogWindow, requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
+import { requestTemplateVariablesDetached, waitForDetachedWindowClose } from "../utils/templateVariablesDetachedDialog";
 import { useTemplateVariablesStore } from "../store/useTemplateVariablesStore";
 
 vi.mock("../utils/templateVariablesDetachedDialog", () => ({
   requestTemplateVariablesDetached: vi.fn(),
-  closeExistingDialogWindow: vi.fn(),
+  waitForDetachedWindowClose: vi.fn().mockResolvedValue(undefined),
 }));
 
 const resetTemplateVariablesStore = () => {
-  useTemplateVariablesStore.setState({
-    isOpen: false,
-    variables: [],
-    values: {},
-    recentValues: {},
-    resolver: null,
-    inflightDetached: false,
-  });
+  useTemplateVariablesStore.setState({ isOpen: false, variables: [], values: {}, recentValues: {}, resolver: null });
 };
 
 describe("useTemplateVariablesStore", () => {
@@ -27,6 +20,7 @@ describe("useTemplateVariablesStore", () => {
       resetTemplateVariablesStore();
     });
     vi.mocked(requestTemplateVariablesDetached).mockReset();
+    vi.mocked(waitForDetachedWindowClose).mockResolvedValue(undefined);
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -125,9 +119,16 @@ describe("useTemplateVariablesStore", () => {
 
     vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ tone: "  Formal  ", name: "Alice" });
 
-    const detached = useTemplateVariablesStore.getState().requestVariables(["tone"], "detached");
+    const detached = useTemplateVariablesStore
+      .getState()
+      .requestVariables(["tone"], { requestId: "req-1", signal: new AbortController().signal });
 
-    expect(vi.mocked(requestTemplateVariablesDetached)).toHaveBeenCalledWith(["tone"], { tone: " Friendly " });
+    expect(vi.mocked(requestTemplateVariablesDetached)).toHaveBeenCalledWith({
+      requestId: "req-1",
+      variables: ["tone"],
+      initialValues: { tone: " Friendly " },
+      signal: expect.any(AbortSignal),
+    });
     await expect(detached).resolves.toEqual({ tone: "  Formal  " });
   });
 
@@ -144,7 +145,9 @@ describe("useTemplateVariablesStore", () => {
 
     vi.mocked(requestTemplateVariablesDetached).mockRejectedValueOnce(new Error("detached failed"));
 
-    const failedPending = useTemplateVariablesStore.getState().requestVariables(["tone", "name"], "detached");
+    const failedPending = useTemplateVariablesStore
+      .getState()
+      .requestVariables(["tone", "name"], { requestId: "req-2", signal: new AbortController().signal });
 
     await expect(failedPending).rejects.toThrow("detached failed");
 
@@ -155,9 +158,24 @@ describe("useTemplateVariablesStore", () => {
     // No inline modal opens during direct-insert (main window hidden); the
     // error propagates to the bridge, which reports it to the backend.
     expect(useTemplateVariablesStore.getState().isOpen).toBe(false);
-    expect(useTemplateVariablesStore.getState().inflightDetached).toBe(false);
     // recentValues must be preserved (failed request doesn't corrupt state).
     expect(useTemplateVariablesStore.getState().recentValues).toEqual({ tone: " Friendly " });
+  });
+
+  it("propagates failed close confirmation after a detached request is aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    vi.mocked(requestTemplateVariablesDetached).mockRejectedValueOnce(
+      Object.assign(new Error("Template request ended."), { name: "AbortError" }),
+    );
+    vi.mocked(waitForDetachedWindowClose).mockRejectedValueOnce(new Error("Template variables window did not close."));
+
+    await expect(
+      useTemplateVariablesStore
+        .getState()
+        .requestVariables(["name"], { requestId: "req-close", signal: controller.signal }),
+    ).rejects.toThrow("Template variables window did not close.");
+    expect(waitForDetachedWindowClose).toHaveBeenCalledWith("req-close");
   });
 
   it("accepts whitespace-only values from detached dialog - they are preserved as-is", async () => {
@@ -174,7 +192,9 @@ describe("useTemplateVariablesStore", () => {
     // P2-1 fix: whitespace-only values are preserved, not trimmed.
     vi.mocked(requestTemplateVariablesDetached).mockResolvedValueOnce({ tone: "  Formal  ", name: "   " });
 
-    const detached = useTemplateVariablesStore.getState().requestVariables(["tone", "name"], "detached");
+    const detached = useTemplateVariablesStore
+      .getState()
+      .requestVariables(["tone", "name"], { requestId: "req-3", signal: new AbortController().signal });
     await Promise.resolve();
 
     // No error - whitespace values are allowed
@@ -197,16 +217,5 @@ describe("useTemplateVariablesStore", () => {
     });
 
     await expect(second).resolves.toEqual({ second: "value" });
-  });
-
-  it("cancelInflightDetached closes the detached popup when backend gives up", async () => {
-    vi.mocked(closeExistingDialogWindow).mockResolvedValue(undefined);
-    useTemplateVariablesStore.setState({ inflightDetached: false });
-    useTemplateVariablesStore.getState().cancelInflightDetached();
-    expect(vi.mocked(closeExistingDialogWindow)).not.toHaveBeenCalled();
-
-    useTemplateVariablesStore.setState({ inflightDetached: true });
-    useTemplateVariablesStore.getState().cancelInflightDetached();
-    expect(vi.mocked(closeExistingDialogWindow)).toHaveBeenCalledTimes(1);
   });
 });

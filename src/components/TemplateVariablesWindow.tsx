@@ -8,8 +8,6 @@ import type { TemplateValues } from "../store/useTemplateVariablesStore";
 import { X } from "./Icon";
 import { MODAL_CLOSE_BUTTON_CLASS, MODAL_FOOTER_BUTTON_CLASS } from "./modals/common/modalStyles";
 import { ModalActions, ModalButton } from "./modals/common/ModalTemplate";
-import { resolveDirectInsertTemplateValues } from "../api";
-import { errorMessage } from "../utils/errors";
 import {
   TEMPLATE_VARIABLES_CANCELLED_EVENT,
   TEMPLATE_VARIABLES_RESOLVED_EVENT,
@@ -97,9 +95,8 @@ const closeCurrentWindow = async (): Promise<void> => {
 // runs in a separate OS window with its own WebView/JS context, so it cannot
 // call the main window's useModalStore.registerExternalDialog (different JS
 // realm). Registration from the main-window side is unnecessary here because
-// direct-insert runs with the main window hidden (no main-window shortcuts can
-// fire without focus) and the backend InsertSessionGuard serializes insert
-// operations. Escape is handled locally via useGlobalKeydown below.
+// direct-insert runs with the main window hidden and this window handles
+// Escape locally via useGlobalKeydown below.
 export const TemplateVariablesWindow: React.FC = () => {
   const { t } = useI18n();
   const { requestId, variables, maxHeight, initialValues } = useMemo(() => parseWindowQuery(), []);
@@ -113,7 +110,7 @@ export const TemplateVariablesWindow: React.FC = () => {
   const firstInputRef = useRef<HTMLInputElement | null>(null);
   // Guards against duplicate emit when confirm/cancel/Escape fire in quick
   // succession (e.g. user clicks Insert then presses Escape before the
-  // window finishes closing). The store-side settle also deduplicates, but
+  // main window closes this window). The store-side settle also deduplicates, but
   // skipping the second emit avoids a wasted IPC round-trip.
   const settledRef = useRef(false);
 
@@ -122,21 +119,7 @@ export const TemplateVariablesWindow: React.FC = () => {
   // true — canSubmit is effectively a constant.
   const canSubmit = !!requestId && variables.length > 0;
 
-  const reportFailureToBackend = useCallback(
-    async (errorMessage: string): Promise<void> => {
-      if (!requestId) {
-        return;
-      }
-      try {
-        await resolveDirectInsertTemplateValues(requestId, null, errorMessage);
-      } catch {
-        // Backend will time out; window closure is the only other signal we can give.
-      }
-    },
-    [requestId],
-  );
-
-  const resolveAndClose = useCallback(
+  const reportResult = useCallback(
     async (resolvedValues: TemplateValues | null) => {
       if (settledRef.current) {
         return;
@@ -153,9 +136,7 @@ export const TemplateVariablesWindow: React.FC = () => {
         try {
           await emit(TEMPLATE_VARIABLES_CANCELLED_EVENT, payload);
         } catch (error) {
-          const message = errorMessage(error);
-          await reportFailureToBackend(`Template variables window cancelled event failed: ${message}`);
-        } finally {
+          console.error("[TemplateVariablesWindow] Failed to emit cancellation:", error);
           await closeCurrentWindow();
         }
         return;
@@ -165,19 +146,16 @@ export const TemplateVariablesWindow: React.FC = () => {
       try {
         await emit(TEMPLATE_VARIABLES_RESOLVED_EVENT, payload);
       } catch (error) {
-        const message = errorMessage(error);
         console.error("[TemplateVariablesWindow] Failed to emit resolved values:", error);
-        await reportFailureToBackend(`Template variables window resolved event failed: ${message}`);
-      } finally {
         await closeCurrentWindow();
       }
     },
-    [requestId, reportFailureToBackend],
+    [requestId],
   );
 
   useEffect(() => {
     if (!requestId || variables.length === 0) {
-      void resolveAndClose(null);
+      void reportResult(null);
       return;
     }
 
@@ -185,11 +163,11 @@ export const TemplateVariablesWindow: React.FC = () => {
       firstInputRef.current.focus();
       firstInputRef.current.select();
     }
-  }, [requestId, resolveAndClose, variables.length]);
+  }, [requestId, reportResult, variables.length]);
 
   const handleCancel = useCallback(() => {
-    void resolveAndClose(null);
-  }, [resolveAndClose]);
+    void reportResult(null);
+  }, [reportResult]);
 
   useGlobalKeydown(
     (event) => {
@@ -255,8 +233,8 @@ export const TemplateVariablesWindow: React.FC = () => {
   }, [resizeWindowToContent, variables.length]);
 
   const handleConfirm = useCallback(async () => {
-    await resolveAndClose(values);
-  }, [resolveAndClose, values]);
+    await reportResult(values);
+  }, [reportResult, values]);
 
   return (
     <div

@@ -1,22 +1,23 @@
 import { create } from "zustand";
-import { closeExistingDialogWindow, requestTemplateVariablesDetached } from "../utils/templateVariablesDetachedDialog";
+import { requestTemplateVariablesDetached, waitForDetachedWindowClose } from "../utils/templateVariablesDetachedDialog";
 import { EMPTY_TEMPLATE_VALUES, type TemplateValues } from "../utils/templateInsert";
 import { errorMessage } from "../utils/errors";
 
 export type { TemplateValues };
-export type TemplateVariablesMode = "inline" | "detached";
 
-// Routing decision: direct-insert (main window hidden) uses the detached
-// always-on-top popup so the prompt is visible at the cursor; UI and AI
-// template insertion (main window visible) uses the inline modal. Callers
-// pass the mode explicitly to requestVariables; there is no global mode flag.
+// Direct Insert supplies its request identity to use the detached window.
+// UI and AI template insertion use the inline modal in the main window.
+
+interface DetachedTemplateRequestContext {
+  requestId: string;
+  signal: AbortSignal;
+}
 
 const DIALOG_STATE_RESET = {
   isOpen: false,
   variables: [],
   values: {},
   resolver: null,
-  inflightDetached: false,
 } as const satisfies Partial<TemplateVariablesStore>;
 
 interface TemplateVariablesStore {
@@ -25,17 +26,10 @@ interface TemplateVariablesStore {
   values: TemplateValues;
   recentValues: TemplateValues;
   resolver: ((value: TemplateValues | null) => void) | null;
-  inflightDetached: boolean;
-
-  requestVariables: (variables: string[], mode?: TemplateVariablesMode) => Promise<TemplateValues | null>;
+  requestVariables: (variables: string[], detached?: DetachedTemplateRequestContext) => Promise<TemplateValues | null>;
   setVariableValue: (variable: string, value: string) => void;
   confirm: () => void;
   cancel: () => void;
-  // Close an in-flight detached popup when the backend has given up waiting
-  // (surfacened via pi://lookup_failed or pi://insert_success). Without
-  // this the popup stays open and any later user input is silently discarded
-  // because the backend has already moved on.
-  cancelInflightDetached: () => void;
 }
 
 const uniqueVariables = (variables: string[]): string[] => {
@@ -115,9 +109,7 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
   values: {},
   recentValues: {},
   resolver: null,
-  inflightDetached: false,
-
-  requestVariables: async (rawVariables, mode = "inline") => {
+  requestVariables: async (rawVariables, detached) => {
     const variables = uniqueVariables(rawVariables);
     if (variables.length === 0) {
       return EMPTY_TEMPLATE_VALUES;
@@ -129,26 +121,20 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
       set(DIALOG_STATE_RESET);
     }
 
-    // Close any in-flight detached popup before starting a new request. The
-    // backend serializes direct-inserts (InsertSessionGuard), so at most one
-    // detached request is in-flight at a time; this guards the edge case
-    // where a UI inline insert is triggered while the detached prompt is
-    // still open, which would otherwise leave two dialogs up and race on
-    // recentValues.
-    if (get().inflightDetached) {
-      void closeExistingDialogWindow().catch(() => {});
-    }
-
     const initialValues = createDialogValues(variables, get().recentValues);
 
-    if (mode === "detached") {
+    if (detached) {
       // Direct-insert runs with the main window hidden; the inline modal
       // would be invisible. So detached failures must propagate to the
       // bridge (which reports them to the backend) rather than fall back
       // to an inline modal nobody can see.
-      set({ inflightDetached: true });
       try {
-        const resolvedValues = await requestTemplateVariablesDetached(variables, initialValues);
+        const resolvedValues = await requestTemplateVariablesDetached({
+          requestId: detached.requestId,
+          variables,
+          initialValues,
+          signal: detached.signal,
+        });
         if (!resolvedValues) {
           return null;
         }
@@ -158,10 +144,12 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
         set((state) => ({ recentValues: { ...state.recentValues, ...confirmedValues } }));
         return confirmedValues;
       } catch (error) {
-        console.error("[TemplateVariablesStore] Detached template variables window failed:", errorMessage(error));
+        if (!detached.signal.aborted) {
+          console.error("[TemplateVariablesStore] Detached template variables window failed:", errorMessage(error));
+        }
         throw error;
       } finally {
-        set({ inflightDetached: false });
+        await waitForDetachedWindowClose(detached.requestId);
       }
     }
 
@@ -189,11 +177,5 @@ export const useTemplateVariablesStore = create<TemplateVariablesStore>((set, ge
       resolver(null);
     }
     set(DIALOG_STATE_RESET);
-  },
-
-  cancelInflightDetached: () => {
-    if (get().inflightDetached) {
-      void closeExistingDialogWindow().catch(() => {});
-    }
   },
 }));
