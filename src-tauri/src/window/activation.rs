@@ -100,6 +100,9 @@ pub fn hide_main_window<R: Runtime>(app: &AppHandle<R>) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.hide();
     }
+    if let Some(state) = app.try_state::<crate::insert_session::ShortcutGlobalState>() {
+        let _ = crate::insert_session::end_main_window_input_flow(state.inner());
+    }
     activate_menu_bar_mode(app);
 }
 

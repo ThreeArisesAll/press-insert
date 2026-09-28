@@ -23,3 +23,10 @@ _Avoid_: Current Ark, active engine
 **Insert Plan**:
 The ordered text and file parts Press Insert intends to preview and deliver after applying multi-item joining rules.
 _Avoid_: Insert payload, paste steps, multi-token payload
+
+**Insert Session**:
+An exclusive claim that prevents overlapping insertion flows from changing an external
+application's focus, clipboard, or text. Quick Insert reserves it while its input
+window is open and retains it through insertion cleanup; Direct Insert releases it
+while awaiting template values. Dictation claims it before output.
+_Avoid_: global insert lock, paste mutex

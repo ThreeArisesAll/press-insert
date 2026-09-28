@@ -33,7 +33,9 @@ use pi_lib::events::{
     PI_INSERT_SUCCESS as INSERT_SUCCESS_EVENT, PI_LOOKUP_FAILED as LOOKUP_FAILED_EVENT,
     PI_TEMPLATE_VALUES_REQUESTED as TEMPLATE_VALUES_REQUESTED_EVENT,
 };
-use pi_lib::insert_coordinator::ShortcutGlobalState;
+use pi_lib::insert_session::{
+    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
+};
 use pi_lib::insert_types::RapidToken;
 use pi_lib::pi_trigger::{
     execute_trigger_job, execute_trigger_job_phase2, PendingTemplateJobStore,
@@ -139,6 +141,69 @@ fn non_silent_lookup_error_does_not_emit_direct_insert_cleared() {
 }
 
 #[test]
+fn busy_session_rejects_direct_insert_without_changing_target_or_clearing_trigger() {
+    let (app, app_handle) = create_test_app();
+    seed_text_content(&app, 88, "world");
+
+    let state = app_handle.state::<ShortcutGlobalState>();
+    let main_window_target = ForegroundWindowInfo {
+        window_title: Some("Target A".to_string()),
+        process_name: Some("External A".to_string()),
+        window_handle: Some("target-a".to_string()),
+        focus_handle: Some("target-a-window".to_string()),
+    };
+    let trigger_target = ForegroundWindowInfo {
+        window_title: Some("Target B".to_string()),
+        process_name: Some("External B".to_string()),
+        window_handle: Some("target-b".to_string()),
+        focus_handle: Some("target-b-window".to_string()),
+    };
+    state.set_target_application(Some(main_window_target));
+
+    for owner in [
+        InsertSessionOwner::MainWindow,
+        InsertSessionOwner::DirectInsert,
+    ] {
+        let _guard = InsertSessionGuard::new(state.inner(), owner).unwrap();
+        let backspace_calls = std::cell::Cell::new(0);
+        let result = execute_trigger_job(
+            &app_handle,
+            &[RapidToken::Id(88)],
+            5,
+            Some(trigger_target.clone()),
+            |_| {
+                backspace_calls.set(backspace_calls.get() + 1);
+                Ok(())
+            },
+        );
+
+        assert!(result.is_err(), "{owner:?} must block Direct Insert");
+        assert_eq!(
+            backspace_calls.get(),
+            0,
+            "conflict must not clear the trigger"
+        );
+        assert_eq!(
+            state
+                .target_application_snapshot()
+                .unwrap()
+                .window_handle
+                .as_deref(),
+            Some("target-a"),
+            "rejected trigger must not change the main window target"
+        );
+        assert!(
+            app_handle
+                .state::<PendingTemplateJobStore>()
+                .peek_pending_requests()
+                .unwrap()
+                .is_empty(),
+            "rejected trigger must not leave a template request"
+        );
+    }
+}
+
+#[test]
 fn template_phase1_returns_ok_and_stores_pending_job() {
     let (app, app_handle) = create_test_app();
     seed_text_content(&app, 42, "hello {{name}}");
@@ -188,6 +253,58 @@ fn template_phase1_returns_ok_and_stores_pending_job() {
 
     app.unlisten(failed_handler);
     app.unlisten(request_handler);
+}
+
+#[test]
+fn template_phase2_can_reacquire_session_during_request_event() {
+    // Phase 2 may start from an event listener before Phase 1's emit returns.
+    // A missing target makes Phase 2 fail before any paste, after its claim.
+    let _system_guard = SYSTEM_RESOURCE_LOCK.lock().unwrap();
+
+    let (app, app_handle) = create_test_app();
+    seed_text_content(&app, 43, "hello {{name}}");
+
+    let phase2_result = Arc::new(std::sync::Mutex::new(None::<Result<(), String>>));
+    let listener_result = Arc::clone(&phase2_result);
+    let listener_app = app_handle.clone();
+    let handler = app.listen(TEMPLATE_VALUES_REQUESTED_EVENT, move |event| {
+        let payload: serde_json::Value = serde_json::from_str(event.payload()).unwrap();
+        let request_id = payload["requestId"].as_str().unwrap();
+        let pending_job = listener_app
+            .state::<PendingTemplateJobStore>()
+            .remove(request_id)
+            .unwrap()
+            .expect("Phase 1 must store the job before emitting");
+        let values = std::collections::HashMap::from([("name".to_string(), "Now".to_string())]);
+        let result = execute_trigger_job_phase2(&listener_app, pending_job, values)
+            .map_err(|error| error.to_string());
+        *listener_result.lock().unwrap() = Some(result);
+    });
+
+    let phase1_result =
+        execute_trigger_job(&app_handle, &[RapidToken::Id(43)], 5, None, |_| Ok(()));
+    assert!(phase1_result.is_ok());
+
+    let immediate_result = phase2_result
+        .lock()
+        .unwrap()
+        .take()
+        .expect("event listener must resolve before Phase 1 returns");
+    let error = immediate_result.expect_err("missing target must fail closed");
+    assert!(
+        error.contains("Target application is unavailable"),
+        "Phase 2 should claim the released session, then fail on the missing target: {error}"
+    );
+    assert!(
+        app_handle
+            .state::<PendingTemplateJobStore>()
+            .peek_pending_requests()
+            .unwrap()
+            .is_empty(),
+        "immediate resolution must consume the pending job"
+    );
+
+    app.unlisten(handler);
 }
 
 #[test]

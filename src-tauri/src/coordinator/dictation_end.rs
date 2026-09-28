@@ -2,8 +2,10 @@ use super::resources::*;
 use super::*;
 use crate::asr_provider::FinalizeError as AsrFinalizeError;
 use crate::correction::apply_correction_rules;
+use crate::insert_session::{InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
+use tauri::Manager;
 
 /// Emit error capsule, restore IME session, set phase to Idle, schedule capsule hide.
 pub(crate) fn abort_dictation_with_error(
@@ -302,49 +304,82 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     }
 
     let focus_target = inner.session.state.lock().focus_target;
-    let focus_ready_for_paste = already_streamed || restore_focus_target_if_possible(focus_target);
     let prefs = inner.stores.prefs.get();
     let allow_non_tsf_insertion_fallback = prefs.allow_non_tsf_insertion_fallback;
-    let status = if already_streamed {
+    let (status, focus_ready_for_paste, insert_session_error) = if already_streamed {
         log::info!(
             "[coord] insertion skipped: {} chars already streamed via unicode_keystroke (polish_error={:?})",
             polished.chars().count(),
             polish_error
         );
-        if polished.is_empty() {
+        let status = if polished.is_empty() {
             InsertStatus::Failed
         } else {
             InsertStatus::Inserted
-        }
-    } else if focus_ready_for_paste {
-        #[cfg(target_os = "windows")]
-        {
-            let ime_target = capture_ime_submit_target();
-            insert_with_windows_ime_first(
-                inner,
-                current_session_id,
-                &polished,
-                allow_non_tsf_insertion_fallback,
-                ime_target,
-            )
-            .await
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            crate::insertion::insert(&polished, prefs.paste_shortcut)
-        }
+        };
+        (status, true, None)
     } else {
-        log::warn!(
-            "[coord] original insertion target is not foreground; copied output without paste"
-        );
-        if allow_non_tsf_insertion_fallback {
-            crate::insertion::copy_fallback(&polished)
+        let app = inner.app.lock().clone();
+        let result = if let Some(app) = app.as_ref() {
+            let insert_state = app.state::<ShortcutGlobalState>();
+            let insert_result = match InsertSessionGuard::new(
+                &insert_state,
+                InsertSessionOwner::Dictation,
+            ) {
+                Ok(_guard) => {
+                    let focus_ready_for_paste = restore_focus_target_if_possible(focus_target);
+                    let status = if focus_ready_for_paste {
+                        #[cfg(target_os = "windows")]
+                        {
+                            let ime_target = capture_ime_submit_target();
+                            insert_with_windows_ime_first(
+                                inner,
+                                current_session_id,
+                                &polished,
+                                allow_non_tsf_insertion_fallback,
+                                ime_target,
+                            )
+                            .await
+                        }
+                        #[cfg(not(target_os = "windows"))]
+                        {
+                            crate::insertion::insert(&polished, prefs.paste_shortcut)
+                        }
+                    } else {
+                        log::warn!(
+                            "[coord] original insertion target is not foreground; copied output without paste"
+                        );
+                        if allow_non_tsf_insertion_fallback {
+                            crate::insertion::copy_fallback(&polished)
+                        } else {
+                            InsertStatus::Failed
+                        }
+                    };
+                    restore_prepared_windows_ime_session(inner, current_session_id);
+                    Ok((status, focus_ready_for_paste))
+                }
+                Err(reason) => Err(reason),
+            };
+            insert_result
         } else {
-            InsertStatus::Failed
+            Err("Insert session is unavailable".to_string())
+        };
+        match result {
+            Ok((status, focus_ready_for_paste)) => (status, focus_ready_for_paste, None),
+            Err(reason) => {
+                log::warn!("[coord] dictation insertion skipped: {reason}");
+                (InsertStatus::Failed, false, Some(reason))
+            }
         }
     };
-    restore_prepared_windows_ime_session(inner, current_session_id);
-    let inserted_chars = polished.chars().count() as u32;
+    if already_streamed || insert_session_error.is_some() {
+        restore_prepared_windows_ime_session(inner, current_session_id);
+    }
+    let inserted_chars = if insert_session_error.is_some() {
+        0
+    } else {
+        polished.chars().count() as u32
+    };
 
     let total_hits: u64 = match inner.stores.vocab.record_hits(&polished) {
         Ok(n) => n,
@@ -359,13 +394,17 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
-    let error_code = dictation_error_code(
-        status,
-        polish_error.is_some(),
-        focus_ready_for_paste,
-        allow_non_tsf_insertion_fallback,
-    )
-    .map(str::to_string);
+    let error_code = if insert_session_error.is_some() {
+        Some("insertSessionUnavailable".to_string())
+    } else {
+        dictation_error_code(
+            status,
+            polish_error.is_some(),
+            focus_ready_for_paste,
+            allow_non_tsf_insertion_fallback,
+        )
+        .map(str::to_string)
+    };
     let tsf_required_insert_failed = error_code.as_deref() == Some("windowsImeTsfRequired");
 
     let history_session_id = current_session_id.to_string();
@@ -395,7 +434,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     ) {
         log::error!("[coord] history append failed: {e}");
     }
-    let done_message = if already_streamed && polish_error.is_some() {
+    let done_message = if let Some(reason) = insert_session_error {
+        Some(reason)
+    } else if already_streamed && polish_error.is_some() {
         Some(
             if polished.is_empty() {
                 "Insertion stopped before any text was sent"

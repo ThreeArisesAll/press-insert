@@ -60,7 +60,6 @@ pub mod data_exchange;
 pub mod database;
 pub mod error;
 pub mod events;
-pub mod insert_coordinator;
 pub mod insert_session;
 pub mod insert_types;
 pub mod license;

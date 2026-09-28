@@ -30,7 +30,7 @@ mod windows_impl;
 #[cfg(target_os = "macos")]
 mod macos_impl;
 
-use tauri::{AppHandle, Emitter, Manager, Runtime};
+use tauri::{AppHandle, Emitter, Runtime};
 
 use crate::error::PressInsertError;
 use crate::events::{PI_DIRECT_INSERT_CLEARED, PI_INSERT_SUCCESS, PI_LOOKUP_FAILED};
@@ -140,9 +140,6 @@ fn run_trigger_worker_loop<T, F>(
     tracing::error!(
         "Trigger worker loop exited: channel sender dropped. Direct Insert is now disabled."
     );
-    if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-        state.cancel();
-    }
     force_resume_input_capture();
     if let Err(error) = app_handle.emit(crate::events::PI_LISTENER_DIED, ()) {
         tracing::error!(
@@ -282,12 +279,9 @@ pub fn init_pi_trigger_listener(app_handle: &AppHandle) {
     macos_impl::init(app_handle);
 }
 
-/// Reset coordinator state, resume input capture, and emit a generic
-/// "Internal error" notification. Called from panic recovery paths.
+/// Resume input capture and emit a generic "Internal error" notification.
+/// Session guards release their own claims during unwind.
 fn recover_from_panic<R: Runtime>(app_handle: &AppHandle<R>) {
-    if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-        state.cancel();
-    }
     force_resume_input_capture();
     emit_lookup_failed_event(
         app_handle,

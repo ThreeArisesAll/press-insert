@@ -24,7 +24,7 @@ use std::sync::mpsc::{self, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 #[derive(Debug)]
 struct TriggerJob {
@@ -287,8 +287,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         crate::shortcut::foreground::macos_front_window_title_for_pid(focus_snapshot.process_id);
 
     // Build the macOS application handle and focus handle once from the
-    // focus snapshot captured in the keyboard hook callback. These are reused
-    // for both `focus_target` derivation and `target_application` population.
+    // focus snapshot captured in the keyboard hook callback.
     //
     // Prefer a window-level focus_handle (bundle:xxx#wid:<u32>) when the
     // window ID was resolved. Fall back to an app-level window_handle
@@ -304,11 +303,7 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
 
     tracing::debug!(tokens = ?tokens, token_length = token_length, window_title = ?resolved_window_title, "Processing trigger job");
 
-    // Set target_application in ShortcutGlobalState from the same handles.
-    // The Direct Insert job snapshots this record before paste so later
-    // foreground-tracker updates cannot redirect an in-flight sequence.
-    //
-    // We also populate focus_handle (window-level) so that
+    // Populate focus_handle (window-level) so that
     // `has_target_application_focus` can perform window-level comparison
     // during the paste flow. Note that
     // `restore_focus_to_target_application` on macOS ignores focus_handle (it
@@ -320,18 +315,6 @@ fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), Di
         window_handle: window_handle.clone(),
         focus_handle: focus_handle.clone(),
     };
-    if let Some(state) = app_handle.try_state::<crate::insert_session::ShortcutGlobalState>() {
-        match state.target_application.lock() {
-            Ok(mut guard) => {
-                tracing::debug!(window = ?target_application, "Setting target_application for focus restoration");
-                *guard = Some(target_application.clone());
-            }
-            Err(e) => {
-                tracing::error!(error = %e, "Failed to lock target_application, paste may restore focus to a stale target");
-            }
-        }
-    }
-
     execute_trigger_job(
         app_handle,
         &tokens,

@@ -247,14 +247,14 @@ where
     let shortcut_state = app_handle.state::<ShortcutGlobalState>();
     let pending_store = app_handle.state::<PendingTemplateJobStore>();
 
+    let _session_guard =
+        InsertSessionGuard::new(shortcut_state.inner(), InsertSessionOwner::DirectInsert)
+            .map_err(DirectInsertError::Other)?;
+
     // Capture guard lifecycle: RAII token, drops → capture resumes.
     // Sync: on stack through execute_trigger_job_sync.
     // Async: moved into PendingTemplateJob, drops on consume/evict/cancel.
     let _capture_guard = crate::pi_trigger::InputCaptureSuspendGuard::new();
-
-    let _session_guard =
-        InsertSessionGuard::new(shortcut_state.inner(), InsertSessionOwner::DirectInsert)
-            .map_err(DirectInsertError::Other)?;
 
     // NOTE: `begin_clipboard_prepare()` is intentionally NOT called here.
     // The shared lookup/validation/variable-collection steps below do not
@@ -300,8 +300,8 @@ where
     }
 
     // ── Async path: template variables present → two-phase split ──
-    // Phase 1: clean up trigger prefix, store context, emit request, release
-    // session.
+    // Phase 1: clean up trigger prefix, store context, release session, emit
+    // request.
     //
     // Clean up the trigger prefix BEFORE storing the pending job or emitting
     // the template-values request. If focus restoration fails (user Alt-Tabbed
@@ -321,7 +321,7 @@ where
     }
 
     // Insert into the pending store BEFORE emitting the event.
-    // If the emit fails after a successful insert, we roll back the store.
+    // If the emit fails, we roll back the store.
     let request_id = format!("direct-insert-template-{}", Uuid::new_v4());
 
     let pending_job = PendingTemplateJob {
@@ -335,14 +335,15 @@ where
     };
     pending_store.insert(pending_job);
 
+    // Phase 2 may start as soon as the request is emitted. Release Phase 1's
+    // claim first so an immediate resolution can re-acquire the session.
+    drop(_session_guard);
+
     if let Err(e) = emit_template_values_request(app_handle, &request_id, variables) {
         // Roll back the store insert so the pending job doesn't linger.
         let _ = pending_store.remove(&request_id);
         return Err(DirectInsertError::Other(e));
     }
-
-    // Release the session guard explicitly — Phase 2 will re-acquire.
-    drop(_session_guard);
 
     // NOTE: Do NOT emit `direct_insert_cleared` here. That event triggers a
     // cancel sound in the frontend; Phase 1's backspace cleanup is a normal

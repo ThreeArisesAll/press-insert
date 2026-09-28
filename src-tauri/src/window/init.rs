@@ -121,6 +121,10 @@ pub fn init_window_state(app_handle: &AppHandle, launch_in_background: bool) -> 
                             get_stored_window_behavior(&app_handle_clone).unwrap_or_default();
                         if mode == WindowBehaviorMode::Minimize && !was_minimized {
                             let _ = window_clone.hide();
+                            let shortcut_state: State<ShortcutGlobalState> = app_handle_clone.state();
+                            if let Err(error) = end_main_window_input_flow(shortcut_state.inner()) {
+                                tracing::error!(error = %error, "Failed to clear main window input flow on tray minimize");
+                            }
                             was_minimized = true;
                         }
                     } else {

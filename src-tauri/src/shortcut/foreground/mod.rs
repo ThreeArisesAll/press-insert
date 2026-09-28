@@ -14,7 +14,6 @@ mod windows;
 
 use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
 use crate::shortcut::types::APP_WINDOW_TITLE_SUBSTR;
-use crate::ErrorContext;
 
 // ---------------------------------------------------------------------------
 // Shared functions (compiled on all platforms)
@@ -69,35 +68,6 @@ pub(crate) fn update_target_application_from_observed(
     observed: ForegroundWindowInfo,
     log_prefix: &str,
 ) -> Result<ForegroundWindowInfo, String> {
-    let direct_insert_active = state
-        .active_insert_session
-        .lock()
-        .context("Failed to lock insert session")?
-        .as_ref()
-        .copied()
-        == Some(crate::insert_session::InsertSessionOwner::DirectInsert);
-    let mut target_application_guard = state
-        .target_application
-        .lock()
-        .context("Failed to lock target application")?;
-
-    if direct_insert_active {
-        if let Some(existing) = target_application_guard.clone() {
-            tracing::debug!(
-                context = log_prefix,
-                title = ?existing.window_title,
-                "Direct Insert is active, preserving its trigger-time target"
-            );
-            return Ok(existing);
-        }
-
-        tracing::warn!(
-            context = log_prefix,
-            "Direct Insert is active without a trigger-time target; foreground update ignored"
-        );
-        return Ok(observed);
-    }
-
     let observed_is_app = is_foreground_window_owned_by_app(&observed);
     let observed_has_restorable_target = observed
         .window_handle
@@ -105,39 +75,17 @@ pub(crate) fn update_target_application_from_observed(
         .map(str::trim)
         .map(|handle| !handle.is_empty())
         .unwrap_or(false);
-
-    if observed_is_app || !observed_has_restorable_target {
-        if let Some(existing) = target_application_guard.clone() {
-            tracing::debug!(
-                context = log_prefix,
-                title = ?existing.window_title,
-                observed_is_app,
-                observed_has_restorable_target,
-                "Foreground observation is not a valid external target, preserving previous target"
-            );
-            return Ok(existing);
-        }
-
-        // App-owned or incomplete observations are never valid paste
-        // destinations. Return the observation for diagnostic callers, but
-        // leave target_application unset so insertion fails closed.
-        tracing::warn!(
-            context = log_prefix,
-            observed_is_app,
-            observed_has_restorable_target,
-            "No valid external target application is available"
-        );
-        return Ok(observed);
-    }
-
-    *target_application_guard = Some(observed.clone());
+    let target = state
+        .update_target_application(observed, !observed_is_app && observed_has_restorable_target);
     tracing::debug!(
         context = log_prefix,
-        title = ?observed.window_title,
-        handle = ?observed.window_handle,
-        "Updated target application from external foreground activation"
+        title = ?target.window_title,
+        handle = ?target.window_handle,
+        observed_is_app,
+        observed_has_restorable_target,
+        "Processed foreground target observation"
     );
-    Ok(observed)
+    Ok(target)
 }
 
 pub(crate) fn ensure_focus_on_target_application(
@@ -286,9 +234,7 @@ pub(crate) fn is_terminal_target(target_key: Option<&str>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::insert_session::{
-        begin_insert_session_atomic, clear_insert_session, InsertSessionOwner, ShortcutGlobalState,
-    };
+    use crate::insert_session::{InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState};
 
     // -------------------------------------------------------------------
     // is_foreground_window_owned_by_app
@@ -392,10 +338,7 @@ mod tests {
             window_handle: Some("bundle:com.test.app".to_string()),
             focus_handle: None,
         };
-        *state
-            .target_application
-            .lock()
-            .expect("lock should succeed") = Some(window);
+        state.set_target_application(Some(window));
 
         let result = state.target_application_snapshot();
         let stored = result.expect("snapshot should return stored window");
@@ -565,7 +508,7 @@ mod tests {
             focus_handle: None,
         };
         state.set_target_application(Some(trigger_target.clone()));
-        begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
+        let direct = InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert)
             .expect("Direct Insert session should begin");
 
         update_target_application_from_observed(&state, later_external.clone(), "[test]")
@@ -578,8 +521,7 @@ mod tests {
             "active Direct Insert must keep its trigger-time target"
         );
 
-        clear_insert_session(&state, InsertSessionOwner::DirectInsert)
-            .expect("Direct Insert session should clear");
+        drop(direct);
         update_target_application_from_observed(&state, later_external.clone(), "[test]")
             .expect("later external target should be recorded after Direct Insert");
         assert_eq!(

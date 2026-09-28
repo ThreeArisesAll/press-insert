@@ -12,10 +12,9 @@ use super::types::{
     InsertPartInput,
 };
 use crate::insert_session::{
-    begin_insert_session_atomic, build_macos_application_handle, build_macos_focus_handle,
-    clear_insert_session, end_main_window_input_flow, foreground_matches_target_application,
-    lock_active_session, ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner,
-    ShortcutGlobalState,
+    build_macos_application_handle, build_macos_focus_handle, end_main_window_input_flow,
+    foreground_matches_target_application, ForegroundWindowInfo, InsertSessionGuard,
+    InsertSessionOwner, ShortcutGlobalState,
 };
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
@@ -423,19 +422,19 @@ fn foreground_matching_rejects_different_app() {
 #[test]
 fn direct_insert_session_blocks_main_window_owner() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
-        .expect("begin_insert_session_atomic should succeed");
+    let _direct = InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert).unwrap();
 
-    let error = begin_insert_session_atomic(&state, InsertSessionOwner::MainWindow)
-        .expect_err("main window flow should be blocked by direct insert");
+    let error = match InsertSessionGuard::new(&state, InsertSessionOwner::MainWindow) {
+        Ok(_) => panic!("main window insert should be blocked by direct insert"),
+        Err(error) => error,
+    };
     assert!(error.contains("Direct Insert is active"));
 }
 
 #[test]
 fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(&state, InsertSessionOwner::MainWindow)
-        .expect("begin_insert_session_atomic should succeed");
+    activate_main_window_input_flow(&state, || Ok(())).unwrap();
 
     let guard_result = InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert);
 
@@ -449,77 +448,41 @@ fn direct_insert_guard_is_blocked_by_main_window_input_flow() {
         "error should mention main window conflict, got: {error}"
     );
 
-    let guard = lock_active_session(&state).expect("lock_active_session should succeed");
-    let active_session = guard.as_ref().expect("session should exist");
-    assert_eq!(*active_session, InsertSessionOwner::MainWindow);
+    end_main_window_input_flow(&state).unwrap();
+    assert!(InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert).is_ok());
 }
 
 #[test]
 fn activate_main_window_input_flow_is_blocked_by_direct_insert_session() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
-        .expect("begin_insert_session_atomic should succeed");
+    let _direct = InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert).unwrap();
 
     let error = activate_main_window_input_flow(&state, || Ok(()))
         .expect_err("main window flow should be blocked while direct insert is active");
 
     assert!(error.contains("Direct Insert is active"));
-    let guard = lock_active_session(&state).expect("lock_active_session should succeed");
-    let session = guard
-        .as_ref()
-        .expect("direct insert session should remain active");
-    assert_eq!(*session, InsertSessionOwner::DirectInsert);
+    assert!(InsertSessionGuard::new(&state, InsertSessionOwner::Dictation).is_err());
 }
 
 #[test]
 fn late_main_window_cleanup_does_not_clear_direct_insert_session() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
-        .expect("begin_insert_session_atomic should succeed");
+    let direct = InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert).unwrap();
 
     end_main_window_input_flow(&state).expect("late main window cleanup should complete safely");
-
-    let guard = lock_active_session(&state).expect("lock_active_session should succeed");
-    let active_session = guard
-        .as_ref()
-        .expect("direct insert session should remain active");
-    assert_eq!(*active_session, InsertSessionOwner::DirectInsert);
-}
-
-#[test]
-fn clear_insert_session_only_removes_matching_owner() {
-    let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(&state, InsertSessionOwner::DirectInsert)
-        .expect("begin_insert_session_atomic should succeed");
-
-    clear_insert_session(&state, InsertSessionOwner::MainWindow)
-        .expect("clear_insert_session should succeed");
-    assert_eq!(
-        lock_active_session(&state)
-            .expect("lock_active_session should succeed")
-            .as_ref()
-            .copied(),
-        Some(InsertSessionOwner::DirectInsert)
-    );
-
-    clear_insert_session(&state, InsertSessionOwner::DirectInsert)
-        .expect("clear_insert_session should succeed");
-    assert!(lock_active_session(&state)
-        .expect("lock_active_session should succeed")
-        .is_none());
+    assert!(activate_main_window_input_flow(&state, || Ok(())).is_err());
+    drop(direct);
+    assert!(activate_main_window_input_flow(&state, || Ok(())).is_ok());
 }
 
 #[test]
 fn end_main_window_input_flow_clears_session() {
     let state = ShortcutGlobalState::new();
-    begin_insert_session_atomic(&state, InsertSessionOwner::MainWindow)
-        .expect("begin_insert_session_atomic should succeed");
+    activate_main_window_input_flow(&state, || Ok(())).unwrap();
 
     end_main_window_input_flow(&state).expect("main window flow cleanup should succeed");
 
-    assert!(lock_active_session(&state)
-        .expect("lock_active_session should succeed")
-        .is_none());
+    assert!(InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert).is_ok());
 }
 
 #[test]
@@ -530,9 +493,20 @@ fn activate_main_window_input_flow_rolls_back_when_window_activation_fails() {
         .expect_err("window activation failure should bubble up");
 
     assert_eq!(error, "boom");
-    assert!(lock_active_session(&state)
-        .expect("lock_active_session should succeed")
-        .is_none());
+    assert!(InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert).is_ok());
+}
+
+#[test]
+fn repeated_main_window_activation_failure_keeps_original_reservation() {
+    let state = ShortcutGlobalState::new();
+    activate_main_window_input_flow(&state, || Ok(())).unwrap();
+
+    assert_eq!(
+        activate_main_window_input_flow(&state, || Err("boom".to_string())).unwrap_err(),
+        "boom"
+    );
+    assert!(InsertSessionGuard::new(&state, InsertSessionOwner::DirectInsert).is_err());
+    end_main_window_input_flow(&state).unwrap();
 }
 
 #[cfg(not(windows))]
@@ -554,15 +528,12 @@ fn non_windows_focus_checks_require_target_application_handle() {
 #[test]
 fn non_windows_focus_checks_reject_blank_target_application_handle() {
     let state = ShortcutGlobalState::new();
-    *state
-        .target_application
-        .lock()
-        .expect("lock should succeed") = Some(ForegroundWindowInfo {
+    state.set_target_application(Some(ForegroundWindowInfo {
         window_title: Some("test".to_string()),
         process_name: Some("PID: 1".to_string()),
         window_handle: Some("   ".to_string()),
         focus_handle: None,
-    });
+    }));
 
     let target_application = state
         .target_application_snapshot()

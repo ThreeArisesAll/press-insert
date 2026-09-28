@@ -146,13 +146,6 @@ pub async fn show_insert_window(
 ) -> Result<(), PressInsertError> {
     tracing::info!("Starting show_insert_window operation");
     let observed_foreground = get_foreground_window_info_internal();
-    let foreground_info = update_target_application_from_observed(
-        &state,
-        observed_foreground,
-        "[show_insert_window]",
-    )?;
-    tracing::debug!(title = ?foreground_info.window_title, "Target application captured");
-
     let window = app_handle
         .get_webview_window("main")
         .ok_or("Main window not found")?;
@@ -172,6 +165,12 @@ pub async fn show_insert_window(
     };
 
     activate_main_window_input_flow(&state, || -> Result<(), String> {
+        let foreground_info = update_target_application_from_observed(
+            &state,
+            observed_foreground,
+            "[show_insert_window]",
+        )?;
+        tracing::debug!(title = ?foreground_info.window_title, "Target application captured");
         crate::window::restore_main_window_for_interaction(&app_handle, "[show_insert_window]")?;
 
         if should_always_on_top {
@@ -320,12 +319,20 @@ pub async fn multi_token_perform_insert(
 
     crate::shortcut::refresh_desktop_e2e_target(&state);
 
+    let (_session_guard, target_application_snapshot) = InsertSessionGuard::new_with_target(
+        &state,
+        InsertSessionOwner::MainWindow,
+    )
+    .map_err(|error| {
+        tracing::warn!(context = "[multi_token_perform_insert]", %error, "Insert stage failed");
+        error
+    })?;
+
     // Freeze the most recently activated external application for terminal
     // detection, session ownership, focus restoration, and every paste part.
     // The native foreground tracker ignores PressInsert activations, so this
     // remains the user's destination even though a card/menu/key handler runs
     // while the main window is foreground.
-    let target_application_snapshot = state.target_application_snapshot();
     let target_application =
         crate::shortcut::foreground::validate_insert_target(target_application_snapshot.as_ref())
             .map_err(|error| {
@@ -351,11 +358,6 @@ pub async fn multi_token_perform_insert(
         })?;
 
     let has_file_part = sequence_parts.iter().any(|part| part.is_file());
-    let _session_guard =
-        InsertSessionGuard::new(&state, InsertSessionOwner::MainWindow).map_err(|e| {
-        tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
-        e
-    })?;
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",
@@ -373,6 +375,10 @@ pub async fn multi_token_perform_insert(
         tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
         e
     })?;
+
+    // The input window is now hidden or minimized. The execution guard keeps
+    // the claim through paste and cleanup after the window reservation ends.
+    end_main_window_input_flow(&state)?;
 
     tracing::debug!(
         context = "[multi_token_perform_insert]",

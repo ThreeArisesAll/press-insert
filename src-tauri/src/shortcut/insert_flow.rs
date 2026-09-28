@@ -13,8 +13,8 @@
 
 use super::insert_plan::create_insert_plan;
 use crate::insert_session::{
-    begin_insert_session_atomic, end_main_window_input_flow, ForegroundWindowInfo,
-    InsertSessionOwner, ShortcutGlobalState,
+    begin_main_window_input_flow, commit_main_window_input_flow, rollback_main_window_input_flow,
+    ForegroundWindowInfo, ShortcutGlobalState,
 };
 use crate::shortcut::clipboard_ops::{
     wait_for_insert_part_clipboard_ready, ClipboardBackend, ClipboardMonitoringPauseGuard,
@@ -366,13 +366,14 @@ where
 {
     // Atomic check-and-set closes the TOCTOU window left by a separate
     // availability check and session write.
-    begin_insert_session_atomic(state, InsertSessionOwner::MainWindow)?;
+    let flow = begin_main_window_input_flow(state)?;
 
     if let Err(error) = activate_window() {
-        let _ = end_main_window_input_flow(state);
+        let _ = rollback_main_window_input_flow(state, flow);
         return Err(error);
     }
 
+    commit_main_window_input_flow(state, flow)?;
     Ok(())
 }
 
