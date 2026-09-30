@@ -1329,4 +1329,70 @@ mod tests {
         assert!(system_prompt.contains("参考对话和选区的主要语言"));
         assert!(!system_prompt.contains("用户的惯用语言"));
     }
+
+    #[tokio::test]
+    async fn codex_streaming_history_matches_sent_text_after_output_cleanup() {
+        let wire_text = "  以下是整理后的内容：\n```text\nHello, 中文🙂.\n```  ";
+        let auth_path = write_codex_auth_fixture("acct-streamed-history", unix_now_secs() + 3600);
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let event = format!(
+            "data: {}\n\n",
+            serde_json::json!({"type":"response.output_text.delta","delta":wire_text})
+        );
+        let split = split_inside(&event, "🙂");
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let _ = read_http_request(&mut stream);
+            write_chunked_sse_response(
+                &mut stream,
+                &[&event.as_bytes()[..split], &event.as_bytes()[split..]],
+            );
+        });
+        let provider = CodexOAuthLLMProvider::new(
+            CodexOAuthConfig::new("test-model")
+                .with_base_url(format!("http://{addr}"))
+                .with_auth_path(auth_path.clone()),
+        );
+        let (tx, rx) = std::sync::mpsc::channel();
+        let returned = provider
+            .polish_streaming(
+                "原文",
+                PolishMode::Light,
+                &[],
+                "",
+                &HashMap::new(),
+                None,
+                &[],
+                move |delta| {
+                    tx.send(delta.to_string()).unwrap();
+                },
+                || false,
+            )
+            .await
+            .unwrap();
+        let (typed, failure) = crate::coordinator::drain_streaming_insert_deltas_with(
+            rx,
+            std::time::Duration::ZERO,
+            |pending, typed| {
+                crate::coordinator::flush_streaming_insert_buffer_with(pending, typed, |chunk| {
+                    Ok(chunk.chars().count())
+                })
+            },
+        );
+        assert_eq!(typed, wire_text);
+        assert_ne!(
+            returned, typed,
+            "fixture must exercise provider output cleaning"
+        );
+        let result =
+            crate::coordinator::complete_streaming_polish(returned, typed.clone(), failure);
+        assert_eq!(
+            result,
+            (typed, None, true),
+            "history and clipboard must retain the actual sent text"
+        );
+        server.join().unwrap();
+        std::fs::remove_file(auth_path).unwrap();
+    }
 }

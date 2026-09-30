@@ -210,30 +210,14 @@ pub(crate) async fn run_streaming_polish(
                 typed_chars,
                 typer_failure
             );
-            // Boundary case: polish succeeded but typer failed on the very first char
-            // (most common: Secure Input is enabled at session start; or SendInput / enigo rejected).
-            // Nothing appeared on screen, already_streamed=true would cause the upper layer to skip
-            // inserter, and the user would see no content at all.
-            // Explicitly fall back to one-shot inserter so the normal inserter path writes the polish result.
-            // pr-agent #412 feedback "Missing fallback".
-            if typed_chars == 0 {
-                if let Some(reason) = typer_failure {
-                    log::warn!(
-                        "[coord] streaming_insert: zero chars typed despite polish success ({reason}); falling back to one-shot inserter"
-                    );
-                    return Ok((text, Some(reason), false));
-                }
+            let (final_text, polish_err, already_streamed) =
+                complete_streaming_polish(text, typed_text, typer_failure);
+            if !already_streamed {
+                log::warn!(
+                    "[coord] streaming_insert: no chars typed; falling back to one-shot inserter"
+                );
+                return Ok((final_text, polish_err, false));
             }
-            // First determine final_text — when typer fails mid-stream, screen only has typed_text;
-            // recording full polish in history would confuse users reviewing. Use final_text for
-            // history / clipboard / subsequent logic, keeping all three consistent.
-            // pr-agent #412 feedback "Clipboard Mismatch": previously wrote text to clipboard first,
-            // then decided whether typer failed mid-stream, causing Cmd+V to paste content user
-            // never saw on screen.
-            let (final_text, polish_err) = match typer_failure {
-                Some(e) => (typed_text, Some(format!("typing partially failed: {e}"))),
-                None => (text, None),
-            };
             // Write final_text back to clipboard (enabled by default, works on macOS/Windows).
             if inner.stores.prefs.get().streaming_insert_save_clipboard {
                 match arboard::Clipboard::new().and_then(|mut cb| cb.set_text(final_text.clone())) {
@@ -283,6 +267,25 @@ pub(crate) async fn run_streaming_polish(
         restore_prepared_windows_ime_session(inner, session_id);
     }
     Ok(result)
+}
+
+pub(crate) fn complete_streaming_polish(
+    polished_text: String,
+    typed_text: String,
+    typer_failure: Option<String>,
+) -> (String, Option<String>, bool) {
+    // No deltas reached the target: the existing one-shot inserter can still
+    // deliver a completed-only response or recover from a first-character failure.
+    if typed_text.is_empty() {
+        return (polished_text, typer_failure, false);
+    }
+    // Provider cleanup happens after deltas have landed. Preserve the sent
+    // text for history and clipboard rather than rewriting it after insertion.
+    (
+        typed_text,
+        typer_failure.map(|reason| format!("typing partially failed: {reason}")),
+        true,
+    )
 }
 
 fn streaming_session_is_active(
@@ -761,5 +764,36 @@ mod tests {
     #[cfg(target_os = "windows")]
     fn platform_type_error() -> crate::unicode_keystroke::TypeError {
         crate::unicode_keystroke::TypeError::SendInputFailed("fail".into())
+    }
+
+    #[test]
+    fn streamed_completion_keeps_partial_prefix_and_first_character_fallback() {
+        let partial = super::complete_streaming_polish(
+            "whole".into(),
+            "wh".into(),
+            Some("typing failed".into()),
+        );
+        assert_eq!(
+            partial,
+            (
+                "wh".into(),
+                Some("typing partially failed: typing failed".into()),
+                true
+            )
+        );
+        let first = super::complete_streaming_polish(
+            "whole".into(),
+            String::new(),
+            Some("typing failed".into()),
+        );
+        assert_eq!(first, ("whole".into(), Some("typing failed".into()), false));
+    }
+
+    #[test]
+    fn streamed_completion_without_deltas_uses_one_shot() {
+        assert_eq!(
+            super::complete_streaming_polish("completed-only response".into(), String::new(), None),
+            ("completed-only response".into(), None, false)
+        );
     }
 }

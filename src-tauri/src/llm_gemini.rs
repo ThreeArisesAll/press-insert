@@ -773,4 +773,65 @@ mod tests {
         assert_eq!(events, vec!["data: ok", "data: ok2"]);
         assert!(buf.is_empty());
     }
+
+    #[tokio::test]
+    async fn gemini_streaming_history_matches_sent_text_after_output_cleanup() {
+        let wire_text = "  ```text\nHello, 中文🙂.\n```  ";
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let body = format!(
+            "data: {}\n\n",
+            json!({"candidates":[{"content":{"parts":[{"text":wire_text}]}}]})
+        );
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0_u8; 8192];
+            let _ = stream.read(&mut request).unwrap();
+            write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}", body.len(), body).unwrap();
+        });
+        let provider = GeminiProvider::new(GeminiConfig::new(
+            "",
+            "test-model",
+            format!("http://{addr}"),
+        ));
+        let (tx, rx) = std::sync::mpsc::channel();
+        let returned = provider
+            .polish_streaming(
+                "原文",
+                PolishMode::Light,
+                &[],
+                "",
+                &HashMap::new(),
+                None,
+                &[],
+                move |delta| {
+                    tx.send(delta.to_string()).unwrap();
+                },
+                || false,
+            )
+            .await
+            .unwrap();
+        let (typed, failure) = crate::coordinator::drain_streaming_insert_deltas_with(
+            rx,
+            std::time::Duration::ZERO,
+            |pending, typed| {
+                crate::coordinator::flush_streaming_insert_buffer_with(pending, typed, |chunk| {
+                    Ok(chunk.chars().count())
+                })
+            },
+        );
+        assert_eq!(typed, wire_text);
+        assert_ne!(
+            returned, typed,
+            "fixture must exercise provider output cleaning"
+        );
+        let result =
+            crate::coordinator::complete_streaming_polish(returned, typed.clone(), failure);
+        assert_eq!(
+            result,
+            (typed, None, true),
+            "history and clipboard must retain the actual sent text"
+        );
+        server.join().unwrap();
+    }
 }

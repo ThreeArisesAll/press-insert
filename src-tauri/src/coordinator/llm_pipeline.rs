@@ -46,9 +46,9 @@ pub(crate) fn apply_chinese_script_variant(text: &str, variant_key: Option<&str>
 /// Three-state result for streaming polish, letting upper layer (dictation pipeline) distinguish:
 /// "already streamed out", "degraded to one-shot", and "truly failed, fallback to raw" three cases.
 pub(crate) enum StreamingPolishOutcome {
-    /// Streaming polish succeeded, `String` is the complete text already delivered to `on_delta` during streaming (used for
-    /// writing history, hit statistics). Caller should NOT call `inserter.insert(&text)` again because characters
-    /// have already fallen at cursor via keyboard events.
+    /// Streaming polish succeeded. Providers may clean this result after sending
+    /// deltas, so history and clipboard must use the actual typed prefix. Do not
+    /// insert the full result again when characters have already reached the target.
     Streamed(String),
     /// Current config doesn't support streaming: user didn't enable streaming_insert / Gemini provider / Codex
     /// provider / Raw mode / translate mode / not macOS. Caller should fall back to existing

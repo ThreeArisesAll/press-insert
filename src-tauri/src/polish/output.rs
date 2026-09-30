@@ -103,7 +103,8 @@ fn parse_think_close_at(text: &str, start: usize) -> Option<usize> {
 
 fn parse_think_tag_end(text: &str, tag_start: usize, allow_attributes: bool) -> Option<usize> {
     let tag_end = tag_start.checked_add("think".len())?;
-    if tag_end > text.len() || !text[tag_start..tag_end].eq_ignore_ascii_case("think") {
+    let tag = text.get(tag_start..tag_end)?;
+    if !tag.eq_ignore_ascii_case("think") {
         return None;
     }
 
@@ -178,4 +179,26 @@ fn strip_leading_boilerplate(text: &str) -> &str {
         }
     }
     text
+}
+
+#[cfg(test)]
+mod regression_tests {
+    use super::clean_polish_output;
+
+    #[test]
+    fn ordinary_unicode_angle_text_is_preserved() {
+        for input in [
+            "请查看<中文>标签。",
+            "x<你好>y",
+            "<ééé>text",
+            "<🙂🙂>text",
+            "正文</中文>标签",
+        ] {
+            assert_eq!(clean_polish_output(input), input);
+        }
+        assert_eq!(
+            clean_polish_output("<think>hidden</think>正文<中文>标签"),
+            "正文<中文>标签"
+        );
+    }
 }

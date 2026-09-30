@@ -104,7 +104,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     if raw.text.trim().is_empty() {
         let session = DictationSession {
-            id: Uuid::new_v4().to_string(),
+            id: current_session_id.to_string(),
             created_at: Utc::now().to_rfc3339(),
             raw_transcript: raw.text.clone(),
             final_text: String::new(),
@@ -477,4 +477,66 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     schedule_capsule_idle(inner, CAPSULE_AUTO_HIDE_DELAY_MS);
 
     Ok(())
+}
+
+#[cfg(test)]
+mod regression_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn empty_transcript_history_must_keep_recording_session_id() {
+        let coordinator = Coordinator::new();
+        let inner = &coordinator.inner;
+        let session_id = Uuid::new_v4();
+        {
+            let mut state = inner.session.state.lock();
+            state.session_id = session_id;
+            state.phase = SessionPhase::Listening;
+        }
+        let provider = crate::asr_provider::active_from_snapshot(
+            "whisper".into(),
+            &crate::persistence::CredentialsSnapshot {
+                asr_endpoint: Some("http://127.0.0.1:9".into()),
+                asr_model: Some("isolated-test".into()),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        // Empty batch ASR returns locally without any HTTP request.
+        *inner.session.asr.lock() =
+            Some(SessionResource::new(session_id, provider.begin(Vec::new())));
+        inner
+            .session
+            .audio_archive_active
+            .store(true, Ordering::Relaxed);
+        let archive_path =
+            crate::persistence::recording_path_for_session(&session_id.to_string()).unwrap();
+        let wav = crate::asr::wav::encode_wav_16k_mono(&[0; 160]);
+        std::fs::write(&archive_path, &wav).unwrap();
+        assert_eq!(
+            end_session(inner).await.unwrap_err(),
+            "ASR returned empty transcript"
+        );
+        let entry = inner
+            .stores
+            .history
+            .list()
+            .unwrap()
+            .into_iter()
+            .find(|entry| {
+                entry.id == session_id.to_string()
+                    || entry.error_code.as_deref() == Some("emptyTranscript")
+            })
+            .unwrap();
+        let actual = crate::commands::history::read_audio_recording(session_id.to_string()).await;
+        let history = crate::commands::history::read_audio_recording(entry.id.clone()).await;
+        assert_eq!(actual.unwrap(), wav);
+        assert_eq!(entry.has_audio_recording, Some(true));
+        assert_eq!(
+            entry.id,
+            session_id.to_string(),
+            "empty transcript history must link to its actual recording"
+        );
+        assert_eq!(history.unwrap(), wav);
+    }
 }
