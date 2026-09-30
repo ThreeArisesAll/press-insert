@@ -16,37 +16,39 @@ impl Database {
         input: TransferContentInput,
     ) -> Result<Content, String> {
         let now = chrono::Utc::now().timestamp();
-        let original_content = self
-            .get_content(input.content_id)
-            .map_err(|e| e.to_string())?;
 
-        if original_content.library_id == input.new_library_id {
-            return Ok(original_content);
-        }
-
-        // ponytail: file_path stays as-is — reference counting is global,
-        // so physical relocation between directories is unnecessary.
-        let file_path = original_content.file_path.clone();
-        let thumbnail_path = original_content.thumbnail_path.clone();
-        // Recovery fingerprints are backend-only columns and must survive
-        // the DELETE/INSERT transfer along with the unchanged file paths.
-        let (thumbnail_fingerprint, content_fingerprint): (Option<String>, Option<String>) = self
-            .conn
-            .query_row(
-                "SELECT thumbnail_fingerprint, content_fingerprint FROM contents WHERE id = ?1",
-                params![input.content_id],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .map_err(|e| e.to_string())?;
-
-        let original_position = original_content.position;
-        let original_library_id = original_content.library_id;
-
+        // BEGIN IMMEDIATE before the first read: the source row snapshot feeds the
+        // DELETE/INSERT rebuild below, so it must be taken under the write lock.
+        // Reading first (then locking) lets a concurrent edit commit in between and
+        // be silently overwritten by the stale snapshot — see
+        // transfer_content_to_library_preserves_concurrent_committed_edit.
         self.conn
             .execute_batch("BEGIN IMMEDIATE TRANSACTION")
             .map_err(|e| e.to_string())?;
 
-        let operation_result: SqliteResult<i64> = (|| {
+        let operation_result: SqliteResult<Option<i64>> = (|| {
+            let original_content = self.get_content(input.content_id)?;
+
+            if original_content.library_id == input.new_library_id {
+                return Ok(None);
+            }
+
+            // ponytail: file_path stays as-is — reference counting is global,
+            // so physical relocation between directories is unnecessary.
+            let file_path = original_content.file_path.clone();
+            let thumbnail_path = original_content.thumbnail_path.clone();
+            // Recovery fingerprints are backend-only columns and must survive
+            // the DELETE/INSERT transfer along with the unchanged file paths.
+            let (thumbnail_fingerprint, content_fingerprint): (Option<String>, Option<String>) =
+                self.conn.query_row(
+                    "SELECT thumbnail_fingerprint, content_fingerprint FROM contents WHERE id = ?1",
+                    params![input.content_id],
+                    |row| Ok((row.get(0)?, row.get(1)?)),
+                )?;
+
+            let original_position = original_content.position;
+            let original_library_id = original_content.library_id;
+
             // ponytail: single-query COALESCE replaces 3–5 sequential
             // MIN/MAX queries in the original implementation.
             let insertion_position: i64 = if original_content.is_starred {
@@ -101,7 +103,7 @@ impl Database {
                 ],
             )?;
 
-            Ok(self.conn.last_insert_rowid())
+            Ok(Some(self.conn.last_insert_rowid()))
         })();
 
         match operation_result {
@@ -109,7 +111,9 @@ impl Database {
                 self.conn
                     .execute_batch("COMMIT")
                     .map_err(|e| e.to_string())?;
-                self.get_content(new_content_id).map_err(|e| e.to_string())
+                // Same-library no-op returns the untouched row.
+                let content_id = new_content_id.unwrap_or(input.content_id);
+                self.get_content(content_id).map_err(|e| e.to_string())
             }
             Err(err) => {
                 let _ = self.conn.execute_batch("ROLLBACK");

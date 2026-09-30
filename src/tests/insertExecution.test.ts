@@ -11,7 +11,7 @@ import {
 } from "../utils/insertExecution";
 
 const mockMultiTokenPerformInsertSequence = vi.fn();
-const mockResolveTemplateValuesForText = vi.fn();
+const mockResolveTemplateValuesForTexts = vi.fn();
 const mockPlaySound = vi.fn();
 
 vi.mock("../api", () => ({
@@ -20,7 +20,7 @@ vi.mock("../api", () => ({
 
 vi.mock("../utils/templateInsert", () => ({
   EMPTY_TEMPLATE_VALUES: {},
-  resolveTemplateValuesForText: (...args: unknown[]) => mockResolveTemplateValuesForText(...args),
+  resolveTemplateValuesForTexts: (...args: unknown[]) => mockResolveTemplateValuesForTexts(...args),
 }));
 
 vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySound(...args) }));
@@ -33,7 +33,7 @@ describe("insertExecution", () => {
     useUiPreferencesStore.getState().setMultiTokenSentenceEnd("");
     useContentDataStore.getState().setContents([]);
     mockMultiTokenPerformInsertSequence.mockResolvedValue({ success: true, message: "ok" });
-    mockResolveTemplateValuesForText.mockResolvedValue({});
+    mockResolveTemplateValuesForTexts.mockResolvedValue({});
   });
 
   it("prepares ordered Insert Plan projections in selection order", () => {
@@ -49,7 +49,7 @@ describe("insertExecution", () => {
 
     expect(prepareContentInsert([first, second, third])).toEqual({
       text: "Alpha[File]Beta",
-      templateText: "Alpha\nBeta",
+      templateVariableTexts: ["Alpha", "Beta"],
       sourceParts: [
         { kind: "text", text: "Alpha" },
         { kind: "file", filePath: "/tmp/image.png" },
@@ -73,7 +73,7 @@ describe("insertExecution", () => {
 
     expect(prepareContentInsert([first, url, third])).toEqual({
       text: "Alpha https://example.com Beta",
-      templateText: "Alpha https://example.com Beta",
+      templateVariableTexts: ["Alpha", "https://example.com", "Beta"],
       sourceParts: [
         { kind: "text", text: "Alpha" },
         { kind: "text", text: "https://example.com" },
@@ -89,7 +89,7 @@ describe("insertExecution", () => {
 
     await executeOrderedContentInsert([content]);
 
-    expect(mockResolveTemplateValuesForText).toHaveBeenCalledWith("Solo");
+    expect(mockResolveTemplateValuesForTexts).toHaveBeenCalledWith(["Solo"]);
     expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith([{ kind: "text", text: "Solo" }], " ", "", {});
     expect(mockPlaySound).toHaveBeenCalledOnce();
     expect(mockPlaySound).toHaveBeenCalledWith("/sounds/success-2.mp3");
@@ -107,7 +107,7 @@ describe("insertExecution", () => {
 
     await executeOrderedContentInsert([first, second, third]);
 
-    expect(mockResolveTemplateValuesForText).toHaveBeenCalledWith("Alpha\nBeta");
+    expect(mockResolveTemplateValuesForTexts).toHaveBeenCalledWith(["Alpha", "Beta"]);
     expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith(
       [
         { kind: "text", text: "Alpha" },
@@ -124,11 +124,11 @@ describe("insertExecution", () => {
     const first = createContent({ id: asContentId(1), text_value: "{{first}}" });
     const second = createContent({ id: asContentId(2), text_value: "Tail" });
     const prepared = prepareContentInsert([first, second], " ", "");
-    mockResolveTemplateValuesForText.mockResolvedValue({ first: "" });
+    mockResolveTemplateValuesForTexts.mockResolvedValue({ first: "" });
 
     expect(prepared).toEqual({
       text: "{{first}} Tail",
-      templateText: "{{first}} Tail",
+      templateVariableTexts: ["{{first}}", "Tail"],
       sourceParts: [
         { kind: "text", text: "{{first}}" },
         { kind: "text", text: "Tail" },
@@ -150,6 +150,32 @@ describe("insertExecution", () => {
     );
   });
 
+  it("keeps template extraction on the per-item boundary so a bare brace cannot hide a variable", async () => {
+    // Regression: joining "Literal {{" and "{{name}}" for extraction consumed
+    // both as one invalid token, so `name` was never requested while the backend
+    // still rendered each part separately and failed on the missing value.
+    const first = createContent({ id: asContentId(1), text_value: "Literal {{" });
+    const second = createContent({ id: asContentId(2), text_value: "{{name}}" });
+    const prepared = prepareContentInsert([first, second], " ", "");
+
+    expect(prepared.text).toBe("Literal {{ {{name}}");
+    expect(prepared.templateVariableTexts).toEqual(["Literal {{", "{{name}}"]);
+
+    mockResolveTemplateValuesForTexts.mockResolvedValue({ name: "Ada" });
+    await executePreparedContentInsert(prepared);
+
+    expect(mockResolveTemplateValuesForTexts).toHaveBeenCalledWith(["Literal {{", "{{name}}"]);
+    expect(mockMultiTokenPerformInsertSequence).toHaveBeenCalledWith(
+      [
+        { kind: "text", text: "Literal {{" },
+        { kind: "text", text: "{{name}}" },
+      ],
+      " ",
+      "",
+      { name: "Ada" },
+    );
+  });
+
   it("returns null for fully non-insertable ordered media payloads", async () => {
     const result = await executeOrderedContentInsert([
       createContent({ id: asContentId(5), content_type: "file", text_value: null, file_path: "   " }),
@@ -167,7 +193,7 @@ describe("insertExecution", () => {
     await expect(
       executePreparedContentInsert({
         text: "Alpha Beta",
-        templateText: "Alpha Beta",
+        templateVariableTexts: ["Alpha", "Beta"],
         sourceParts: [
           { kind: "text", text: "Alpha" },
           { kind: "text", text: "Beta" },

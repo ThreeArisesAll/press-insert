@@ -1425,6 +1425,92 @@ fn transfer_content_to_library_preserves_file_path() {
 }
 
 #[test]
+fn transfer_content_to_library_preserves_concurrent_committed_edit() {
+    // Regression: the source snapshot must be read inside the write transaction.
+    // Reading it first let a concurrent edit commit between the read and
+    // BEGIN IMMEDIATE, and the DELETE/INSERT rebuild then restored the stale
+    // values over the committed ones.
+    let (_temp_dir, db_path) = setup_file_test_db();
+    let writer = open_file_test_db(&db_path);
+    let mover = open_file_test_db(&db_path);
+
+    let source = writer.get_libraries().unwrap()[0].id;
+    let destination = writer
+        .create_library(
+            CreateLibraryInput {
+                name: "Move destination".to_string(),
+                library_type: LibraryType::Custom,
+            },
+            true,
+        )
+        .expect("destination library should be created")
+        .id;
+    let content = writer
+        .create_content(CreateContentInput {
+            file_path: None,
+            library_id: source,
+            content_type: "text".to_string(),
+            text_value: Some("OLD".to_string()),
+            note_text: None,
+            url_value: None,
+            thumbnail_path: None,
+            rapid_alias: None,
+        })
+        .expect("content should be created");
+
+    // Hold the write lock and commit an edit while the mover is blocked on it.
+    writer
+        .conn
+        .execute_batch("BEGIN IMMEDIATE TRANSACTION")
+        .expect("writer transaction should start");
+    writer
+        .conn
+        .execute(
+            "UPDATE contents SET text_value = 'SAVED NEW', is_starred = 1 WHERE id = ?1",
+            params![content.id],
+        )
+        .expect("concurrent edit should apply");
+
+    let (started_tx, started_rx) = std::sync::mpsc::channel();
+    let content_id = content.id;
+    let worker = thread::spawn(move || {
+        started_tx.send(()).expect("mover start signal should send");
+        mover.transfer_content_to_library(TransferContentInput {
+            content_id,
+            new_library_id: destination,
+        })
+    });
+    started_rx.recv().expect("mover should start");
+    // Give the mover time to reach (and block on) BEGIN IMMEDIATE.
+    thread::sleep(std::time::Duration::from_millis(200));
+    writer
+        .conn
+        .execute_batch("COMMIT")
+        .expect("writer commit should succeed");
+
+    let moved = worker
+        .join()
+        .expect("mover thread should not panic")
+        .expect("transfer should succeed");
+
+    assert_eq!(
+        moved.text_value.as_deref(),
+        Some("SAVED NEW"),
+        "committed concurrent edit must survive the transfer"
+    );
+    assert!(
+        moved.is_starred,
+        "committed concurrent star must survive the transfer"
+    );
+
+    let persisted = writer
+        .get_content(moved.id)
+        .expect("moved content should be queryable");
+    assert_eq!(persisted.text_value.as_deref(), Some("SAVED NEW"));
+    assert!(persisted.is_starred);
+}
+
+#[test]
 fn delete_library_with_file_cleanup_removes_unreferenced_files_only() {
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");

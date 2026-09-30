@@ -4,12 +4,13 @@ import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder, isFileContent } from "./contentType";
 import { createInsertPlan, type InsertPlanPart } from "./insertPlan";
-import { EMPTY_TEMPLATE_VALUES, type TemplateValues, resolveTemplateValuesForText } from "./templateInsert";
+import { type TemplateValues, resolveTemplateValuesForTexts } from "./templateInsert";
 import { playSound } from "./sound";
 
 export interface PreparedContentInsert {
   text: string;
-  templateText: string;
+  /** Per-source-part texts; matches the backend's per-part template rendering. */
+  templateVariableTexts: string[];
   sourceParts: InsertPlanPart[];
   separator: string;
   sentenceEnd: string;
@@ -47,9 +48,17 @@ export function prepareContentInsert(
   const text = plan
     .map(({ part }) => (part.kind === "text" ? part.text : getContentPlaceholder(CONTENT_TYPE.FILE)))
     .join("");
-  const templateText = plan.flatMap(({ part }) => (part.kind === "text" ? [part.text] : [])).join("\n");
+  const templateVariableTexts = sourceParts
+    .filter((part): part is { kind: "text"; text: string } => part.kind === "text")
+    .map((part) => part.text);
 
-  return { text, templateText, sourceParts, separator: effectiveSeparator, sentenceEnd: effectiveSentenceEnd };
+  return {
+    text,
+    templateVariableTexts,
+    sourceParts,
+    separator: effectiveSeparator,
+    sentenceEnd: effectiveSentenceEnd,
+  };
 }
 
 export async function executePreparedContentInsert(
@@ -61,10 +70,7 @@ export async function executePreparedContentInsert(
   }
 
   const templateValues =
-    templateValuesOverride ??
-    (prepared.templateText.trim().length > 0 ?
-      await resolveTemplateValuesForText(prepared.templateText)
-    : EMPTY_TEMPLATE_VALUES);
+    templateValuesOverride ?? (await resolveTemplateValuesForTexts(prepared.templateVariableTexts));
 
   if (templateValues === null) {
     return null;

@@ -28,7 +28,10 @@ pub(crate) use prompt_assembly::{
     compose_translate_prompts,
 };
 pub use providers::{CodexOAuthLLMProvider, OpenAICompatibleLLMProvider};
-pub(crate) use sse::{append_stream_text, ensure_sse_event_buffer_limit};
+pub(crate) use sse::{
+    append_stream_text, append_utf8_sse_chunk, ensure_sse_event_buffer_limit,
+    finish_utf8_sse_chunks,
+};
 pub use types::{
     CodexOAuthConfig, CodexOAuthCredentials, LLMError, OpenAICompatibleConfig, CODEX_DEFAULT_MODEL,
     CODEX_OAUTH_PROVIDER_ID,

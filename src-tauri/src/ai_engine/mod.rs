@@ -32,7 +32,7 @@ use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Runtime, State};
 
 use state::InstanceLimiter;
 use types::{AiCompletedEvent, AiFailedEvent, AiStreamEvent, AiTaskError, FunctionParams};
@@ -77,7 +77,9 @@ pub async fn ai_start_task(
         }
     }
 
-    let task_id = state.next_task_id();
+    // Prefer the caller-supplied id so the frontend can route events that the
+    // worker emits before this IPC call returns.
+    let task_id = resolve_task_id(input.task_id.as_deref(), &state);
     let cancel_token = state.register_task(task_id.clone()).await;
     let state_clone = state.inner().clone();
     let app_clone = app_handle.clone();
@@ -129,6 +131,7 @@ pub async fn ai_validate_provider(
 ) -> Result<AiValidateProviderResult, PressInsertError> {
     let started = Instant::now();
     let probe_input = AiStartTaskInput {
+        task_id: None,
         function_type: "writing_improve".to_string(),
         input_text: "ping".to_string(),
         provider: input,
@@ -230,8 +233,8 @@ async fn validate_provider_request(input: AiStartTaskInput) -> Result<(), AiTask
     Ok(())
 }
 
-async fn execute_provider_stream(
-    app_handle: &AppHandle,
+async fn execute_provider_stream<R: Runtime>(
+    app_handle: &AppHandle<R>,
     task_id: &str,
     input: &AiStartTaskInput,
     cancel_token: Arc<AtomicBool>,
@@ -277,6 +280,10 @@ async fn execute_provider_stream(
 
     let mut stream = response.bytes_stream();
     let mut sse_buffer = String::new();
+    // HTTP chunk boundaries may split a multi-byte UTF-8 codepoint; carry the
+    // incomplete tail across chunks instead of lossy-decoding each chunk on its
+    // own (which would replace CJK/emoji bytes with U+FFFD permanently).
+    let mut utf8_pending: Vec<u8> = Vec::new();
 
     while let Some(chunk_result) = stream.next().await {
         if cancel_token.load(Ordering::Relaxed) {
@@ -288,7 +295,8 @@ async fn execute_provider_stream(
             continue;
         }
 
-        sse_buffer.push_str(&String::from_utf8_lossy(&chunk));
+        crate::polish::append_utf8_sse_chunk(&mut sse_buffer, &mut utf8_pending, &chunk)
+            .map_err(|e| AiTaskError::new("provider_error", e.to_string(), true))?;
 
         while let Some(line_break_idx) = sse_buffer.find('\n') {
             let line = sse_buffer[..line_break_idx]
@@ -335,6 +343,9 @@ async fn execute_provider_stream(
         }
     }
 
+    crate::polish::finish_utf8_sse_chunks(&mut sse_buffer, &mut utf8_pending)
+        .map_err(|e| AiTaskError::new("provider_error", e.to_string(), true))?;
+
     emit(
         app_handle,
         AI_STREAM_EVENT,
@@ -367,7 +378,21 @@ fn resolve_instance_key(provider: &AiTaskProviderConfig) -> String {
     )
 }
 
-fn emit<T: Serialize + Clone>(app_handle: &AppHandle, event: &str, payload: T) {
+/// Resolve the task id for a start request.
+///
+/// A non-blank caller-supplied id wins: the frontend registers event routing for
+/// it before the start IPC round-trip, so the worker's early
+/// `ai://completed` / `ai://failed` events are attributed correctly. Otherwise a
+/// backend id is allocated.
+fn resolve_task_id(requested: Option<&str>, state: &AiEngineState) -> String {
+    requested
+        .map(str::trim)
+        .filter(|id| !id.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| state.next_task_id())
+}
+
+fn emit<R: Runtime, T: Serialize + Clone>(app_handle: &AppHandle<R>, event: &str, payload: T) {
     if let Err(error) = app_handle.emit(event, payload) {
         tracing::error!(error = %error, "Failed to emit {event} event");
     }
@@ -776,5 +801,98 @@ mod tests {
     fn create_http_client_accepts_positive_timeout() {
         let client = provider::create_http_client(5000);
         let _ = client;
+    }
+
+    #[test]
+    fn resolve_task_id_prefers_the_caller_supplied_id() {
+        let state = super::AiEngineState::new();
+
+        assert_eq!(super::resolve_task_id(Some("ai-fe-123"), &state), "ai-fe-123");
+        // Blank ids are treated as absent so the backend still assigns one.
+        assert!(super::resolve_task_id(Some("   "), &state).starts_with("ai-"));
+        assert!(super::resolve_task_id(None, &state).starts_with("ai-"));
+    }
+
+    // ── streaming UTF-8 chunk boundary (P2: lossy per-chunk decode) ──
+
+    /// Serve one chunked SSE response whose chunk boundary splits a multi-byte
+    /// codepoint, then assert the accumulated stream text is not corrupted.
+    #[cfg(feature = "tauri-test")]
+    #[tokio::test]
+    async fn stream_preserves_multibyte_content_split_across_http_chunks() {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+        use std::sync::atomic::AtomicBool;
+        use std::sync::Arc;
+        use tauri::Manager;
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("listener should bind");
+        let addr = listener.local_addr().expect("listener should have an addr");
+        let event = "data: {\"choices\":[{\"delta\":{\"content\":\"你好🙂\"}}]}\n\n";
+        let split = event.find('好').expect("event contains CJK char") + 1;
+        let first = event.as_bytes()[..split].to_vec();
+        let second = event.as_bytes()[split..].to_vec();
+
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().expect("server should accept");
+            let mut buf = [0u8; 8192];
+            loop {
+                let read = stream.read(&mut buf).expect("request should read");
+                if read == 0 || buf[..read].windows(4).any(|w| w == b"\r\n\r\n") {
+                    break;
+                }
+            }
+            stream
+                .write_all(
+                    b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n",
+                )
+                .expect("headers should write");
+            for chunk in [&first, &second] {
+                write!(stream, "{:X}\r\n", chunk.len()).expect("chunk size should write");
+                stream.write_all(chunk).expect("chunk should write");
+                stream.write_all(b"\r\n").expect("chunk terminator should write");
+            }
+            stream.write_all(b"0\r\n\r\n").expect("end marker should write");
+        });
+
+        let app = tauri::test::mock_app();
+        let app_handle = app.app_handle().clone();
+        let state = super::AiEngineState::new();
+        let limiter = state.get_instance_limiter("test-instance").await;
+        let input = super::AiStartTaskInput {
+            task_id: None,
+            function_type: "writing_improve".to_string(),
+            input_text: "hello".to_string(),
+            provider: super::types::AiTaskProviderConfig {
+                provider_type: "custom".to_string(),
+                api_base_url: format!("http://{addr}"),
+                api_key: String::new(),
+                model: "test-model".to_string(),
+                max_tokens: 100,
+                temperature: 0.5,
+                timeout_ms: 5000,
+                instance_id: None,
+            },
+            function_params: super::types::FunctionParams::default(),
+            custom_prompt: None,
+        };
+
+        let mut accumulated = String::new();
+        super::execute_provider_stream(
+            &app_handle,
+            "task-1",
+            &input,
+            Arc::new(AtomicBool::new(false)),
+            &limiter,
+            &mut accumulated,
+        )
+        .await
+        .expect("stream should succeed");
+
+        assert_eq!(
+            accumulated, "你好🙂",
+            "multi-byte content split across HTTP chunks must decode intact"
+        );
+        server.join().expect("server thread should not panic");
     }
 }

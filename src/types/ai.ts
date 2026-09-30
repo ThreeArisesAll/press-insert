@@ -157,6 +157,12 @@ export interface AiTaskProviderConfig {
 }
 
 export interface AiTaskInput {
+  /**
+   * Caller-generated task id. Registering it before the start IPC round-trip
+   * lets the frontend attribute `ai://completed` / `ai://failed` events that the
+   * worker emits before the reply arrives.
+   */
+  task_id?: string;
   function_type: AiFunctionType | "custom";
   input_text: string;
   provider: AiTaskProviderConfig;

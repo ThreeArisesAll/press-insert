@@ -61,9 +61,12 @@ pub(crate) fn spawn_qa_recorder_error_monitor(
         .ok();
 }
 
-fn qa_session_is_recording(inner: &Arc<Inner>, session_id: SessionId) -> bool {
-    let state = inner.qa.qa_state.lock();
-    state.session_id == session_id && !state.cancelled && state.phase == QaPhase::Recording
+fn qa_session_accepts_recording_resources(inner: &Arc<Inner>, session_id: SessionId) -> bool {
+    inner
+        .qa
+        .qa_state
+        .lock()
+        .accepts_recording_resources(session_id)
 }
 
 pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
@@ -72,8 +75,13 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         if !state.panel_visible || state.phase != QaPhase::Idle {
             return Ok(());
         }
-        state.phase = QaPhase::Recording;
+        // Start in Starting (not Recording): the ASR handshake has not finished
+        // yet, so a stop edge must queue instead of ending a session whose ASR
+        // is mid-connect. begin_qa_session commits to Recording once connect()
+        // returns.
+        state.phase = QaPhase::Starting;
         state.cancelled = false;
+        state.pending_stop = false;
         state.session_id = new_session_id();
         state.front_app = capture_frontmost_app();
         state.selection = None;
@@ -133,7 +141,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         let state = inner.qa.qa_state.lock();
         store_session_resource(
             state.session_id,
-            !state.cancelled && state.phase == QaPhase::Recording,
+            state.accepts_recording_resources(session_id),
             &mut inner.qa.qa_asr.lock(),
             session_id,
             asr,
@@ -148,7 +156,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     let last_emit_at = Arc::new(Mutex::new(None::<Instant>));
     const LEVEL_EMIT_MIN_INTERVAL_MS: u64 = 33;
     let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
-        if !qa_session_is_recording(&inner_for_level, session_id) {
+        if !qa_session_accepts_recording_resources(&inner_for_level, session_id) {
             return;
         }
         let now = Instant::now();
@@ -177,12 +185,12 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     let microphone_device_name = selected_microphone_device_name(inner);
     stop_microphone_preview_monitor(inner, "QA recorder");
     play_recording_start_cue(inner).await;
-    if !qa_session_is_recording(inner, session_id) {
+    if !qa_session_accepts_recording_resources(inner, session_id) {
         cancel_qa_asr(inner, session_id);
         return Ok(());
     }
     let mute_acquired = acquire_recording_mute(inner, "qa").await;
-    if !qa_session_is_recording(inner, session_id) {
+    if !qa_session_accepts_recording_resources(inner, session_id) {
         if mute_acquired {
             release_recording_mute(inner, "qa");
         }
@@ -195,7 +203,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
                 let state = inner.qa.qa_state.lock();
                 store_session_resource(
                     state.session_id,
-                    !state.cancelled && state.phase == QaPhase::Recording,
+                    state.accepts_recording_resources(session_id),
                     &mut inner.qa.qa_recorder.lock(),
                     session_id,
                     (rec, mute_acquired),
@@ -217,7 +225,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             if mute_acquired {
                 release_recording_mute(inner, "qa");
             }
-            if !qa_session_is_recording(inner, session_id) {
+            if !qa_session_accepts_recording_resources(inner, session_id) {
                 return Ok(());
             }
             finish_qa_with_error(inner, session_id, format!("Failed to start recording: {e}"));
@@ -226,7 +234,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
     }
 
     let open_result = qa_asr.connect().await;
-    if !qa_session_is_recording(inner, session_id) {
+    if !qa_session_accepts_recording_resources(inner, session_id) {
         qa_asr.cancel();
         cancel_qa_asr(inner, session_id);
         stop_qa_recorder(inner, session_id);
@@ -240,7 +248,27 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Err(e);
     }
 
-    emit_capsule(inner, CapsuleState::Recording, 0.0, 0, None, None);
+    // Handshake done: commit Starting → Recording and drain any stop edge that
+    // arrived while connect() was in flight, so the normal end path runs on the
+    // freshly opened ASR session instead of cancelling it.
+    let startup_outcome = {
+        let mut state = inner.qa.qa_state.lock();
+        finish_qa_starting_state(&mut state, session_id)
+    };
+    match startup_outcome {
+        QaStartupOutcome::Started => {
+            emit_capsule(inner, CapsuleState::Recording, 0.0, 0, None, None);
+        }
+        QaStartupOutcome::PendingStop => {
+            log::info!("[coord] QA stop edge queued during handshake → ending session");
+            let _ = end_qa_session(inner).await;
+        }
+        QaStartupOutcome::CancelRaced | QaStartupOutcome::StaleContinuation => {
+            qa_asr.cancel();
+            cancel_qa_asr(inner, session_id);
+            stop_qa_recorder(inner, session_id);
+        }
+    }
 
     Ok(())
 }

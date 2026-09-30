@@ -66,7 +66,10 @@ use dictation::{handle_pressed_edge, handle_released_edge};
 #[cfg(test)]
 use dictation_session::dictation_error_code;
 use dictation_session::{begin_session, cancel_session, request_stop_during_starting};
-use qa::{close_qa_panel, handle_qa_hotkey_pressed, QaPhase, QaSessionState};
+use qa::{
+    close_qa_panel, finish_qa_starting_state, handle_qa_hotkey_pressed, QaPhase, QaSessionState,
+    QaStartupOutcome,
+};
 #[cfg(test)]
 use resources::discard_startup_resources_for_session;
 use resources::{

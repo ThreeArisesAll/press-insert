@@ -130,6 +130,12 @@ pub struct FunctionParams {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct AiStartTaskInput {
+    /// Caller-supplied task id. The frontend registers event routing for this
+    /// id *before* the start IPC round-trip, so a worker that emits
+    /// `ai://completed` / `ai://failed` before the reply is still attributed
+    /// to the right task. Falls back to a backend-generated id when absent.
+    #[serde(default)]
+    pub task_id: Option<String>,
     pub function_type: String,
     pub input_text: String,
     pub provider: AiTaskProviderConfig,

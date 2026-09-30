@@ -84,6 +84,7 @@ export function useAiTaskRunner({
 
   const handleAiCompletedEvent = useCallback((event: Event<AiCompletedEvent>) => {
     if (event.payload.task_id !== activeTaskIdRef.current) return;
+    activeTaskIdRef.current = null;
     setIsStreaming(false);
     setStreamResult(event.payload.result_text || "");
     setActiveTaskId(null);
@@ -91,6 +92,7 @@ export function useAiTaskRunner({
 
   const handleAiFailedEvent = useCallback((event: Event<AiFailedEvent>) => {
     if (event.payload.task_id !== activeTaskIdRef.current) return;
+    activeTaskIdRef.current = null;
     setIsStreaming(false);
     setActiveTaskId(null);
     setErrorState({
@@ -191,7 +193,18 @@ export function useAiTaskRunner({
         setStreamResult("");
         setErrorState(null);
 
+        // Register the task identity before the start IPC call. The backend
+        // spawns the worker before it replies, so a fast local model (or an
+        // immediate failure) can emit ai://completed / ai://failed before
+        // startAiTask resolves — and the handlers only accept events matching
+        // the active task id. Adopting the returned id after the await dropped
+        // those events and left the panel stuck streaming.
+        const taskId = `ai-fe-${crypto.randomUUID()}`;
+        activeTaskIdRef.current = taskId;
+        setActiveTaskId(taskId);
+
         const started = await startAiTask({
+          task_id: taskId,
           function_type: functionType,
           input_text: sourceText,
           provider: toTaskProviderConfig(provider),
@@ -199,10 +212,15 @@ export function useAiTaskRunner({
           custom_prompt: customPrompt,
         });
 
-        setActiveTaskId(started.task_id);
+        if (started.task_id !== taskId) {
+          // Defensive: the backend only differs when no id was supplied.
+          activeTaskIdRef.current = started.task_id;
+          setActiveTaskId(started.task_id);
+        }
       } catch (error) {
         openPanelForOption(option);
         const message = errorMessage(error);
+        activeTaskIdRef.current = null;
         setIsStreaming(false);
         setActiveTaskId(null);
         setErrorState({ code: ERROR_CODE_REQUEST, message });
