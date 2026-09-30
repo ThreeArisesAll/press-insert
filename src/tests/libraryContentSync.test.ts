@@ -7,11 +7,22 @@ import { createContent } from "./helpers/contentFactory";
 describe("libraryContentSync utils", () => {
   describe("mergeRefreshedLibrariesContents", () => {
     it("returns existing contents when refreshed is empty", () => {
-      const existing = [createContent({ id: asContentId(1), library_id: asLibraryId(1) }), createContent({ id: asContentId(2), library_id: asLibraryId(2) })];
+      const existing = [
+        createContent({ id: asContentId(1), library_id: asLibraryId(1) }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(2) }),
+      ];
       const refreshed: Content[] = [];
 
       const result = mergeRefreshedLibrariesContents(existing, refreshed);
       expect(result).toEqual(existing);
+    });
+
+    it("clears explicitly refreshed empty libraries while preserving others", () => {
+      const existing = [
+        createContent({ id: asContentId(1), library_id: asLibraryId(1) }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(2) }),
+      ];
+      expect(mergeRefreshedLibrariesContents(existing, [], [asLibraryId(1)])).toEqual([existing[1]]);
     });
 
     it("replaces contents from refreshed libraries", () => {
@@ -56,7 +67,10 @@ describe("libraryContentSync utils", () => {
 
     it("handles empty existing contents", () => {
       const existing: Content[] = [];
-      const refreshed = [createContent({ id: asContentId(1), library_id: asLibraryId(1) }), createContent({ id: asContentId(2), library_id: asLibraryId(2) })];
+      const refreshed = [
+        createContent({ id: asContentId(1), library_id: asLibraryId(1) }),
+        createContent({ id: asContentId(2), library_id: asLibraryId(2) }),
+      ];
 
       const result = mergeRefreshedLibrariesContents(existing, refreshed);
       expect(result).toEqual(refreshed);

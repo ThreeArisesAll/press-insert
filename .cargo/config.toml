@@ -1,0 +1,4 @@
+[env]
+# Keep Swift/Clang module caches in the build tree so sandboxed builds can write
+# them without falling back to misleading SDK/compiler compatibility errors.
+CLANG_MODULE_CACHE_PATH = { value = "src-tauri/target/clang-module-cache", relative = true }

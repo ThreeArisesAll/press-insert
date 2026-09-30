@@ -85,7 +85,7 @@ fn seed_text_content(app: &tauri::App<tauri::test::MockRuntime>, rapid_id: i64, 
 }
 
 #[test]
-fn missing_rapid_id_emits_direct_insert_cleared() {
+fn missing_rapid_id_without_target_does_not_emit_direct_insert_cleared() {
     let (app, app_handle) = create_test_app();
     let cleared_count = Arc::new(std::sync::Mutex::new(0usize));
     let failed_count = Arc::new(std::sync::Mutex::new(0usize));
@@ -104,12 +104,11 @@ fn missing_rapid_id_emits_direct_insert_cleared() {
     };
 
     let result = execute_trigger_job(&app_handle, &[RapidToken::Id(999)], 5, None, |count| {
-        assert_eq!(count, 5);
-        Ok(())
+        panic!("must not request {count} backspaces without a validated target");
     });
 
     assert!(result.is_err());
-    assert_eq!(*cleared_count.lock().unwrap(), 1);
+    assert_eq!(*cleared_count.lock().unwrap(), 0);
     assert_eq!(*failed_count.lock().unwrap(), 0);
 
     app.unlisten(cleared_handler);
@@ -484,4 +483,41 @@ fn phase2_fails_when_session_is_reacquired_by_other() {
     }
 
     app.unlisten(req_handler);
+}
+
+#[test]
+fn regression_missing_token_must_not_delete_in_unvalidated_current_window() {
+    let (app, app_handle) = create_test_app();
+    let cleared = Arc::new(std::sync::Mutex::new(0));
+    let count_for_event = Arc::clone(&cleared);
+    app.listen(DIRECT_INSERT_CLEARED_EVENT, move |_| {
+        *count_for_event.lock().unwrap() += 1
+    });
+    let weak = ForegroundWindowInfo {
+        window_title: Some("External document".into()),
+        process_name: None,
+        window_handle: None,
+        focus_handle: None,
+    };
+    let owned = ForegroundWindowInfo {
+        window_title: Some("PressInsert".into()),
+        process_name: Some(format!("PID: {}", std::process::id())),
+        window_handle: Some("self".into()),
+        focus_handle: None,
+    };
+    for tokens in [
+        vec![RapidToken::Id(987654)],
+        vec![RapidToken::Alias("missing-alias".into())],
+    ] {
+        for target in [None, Some(weak.clone()), Some(owned.clone())] {
+            let count = std::cell::Cell::new(0usize);
+            let result = execute_trigger_job(&app_handle, &tokens, 8, target, |n| {
+                count.set(count.get() + n);
+                Ok(())
+            });
+            assert!(result.is_err());
+            assert_eq!(count.get(), 0, "unvalidated global backspace must not run");
+        }
+    }
+    assert_eq!(*cleared.lock().unwrap(), 0);
 }

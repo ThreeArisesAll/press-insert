@@ -9,13 +9,14 @@ use super::rapid_id::{validate_rapid_alias, MAX_RAPID_ID};
 use crate::database::*;
 use crate::error::PressInsertError;
 use rusqlite::OptionalExtension;
+use sha2::{Digest, Sha256};
 
 impl Database {
     /// Update an existing content record, preserving its content type.
     ///
     /// The content type is determined from the existing record; only the fields
-    /// relevant to that type are accepted. Also clears `content_fingerprint`
-    /// so the fingerprint is recomputed on next access.
+    /// relevant to that type are accepted. File fingerprints remain usable
+    /// for recovery; other content fingerprints are invalidated for import dedup.
     ///
     /// # Errors
     ///
@@ -55,6 +56,12 @@ impl Database {
             }
         };
 
+        let content_fingerprint = self.updated_file_fingerprint(
+            &existing,
+            file_path.as_deref(),
+            note_text.as_deref(),
+            &existing.tags,
+        )?;
         let now = chrono::Utc::now().timestamp();
 
         self.conn.execute(
@@ -62,7 +69,7 @@ impl Database {
              SET text_value = ?1,
                  file_path = ?2,
                  note_text = ?3,
-                 content_fingerprint = NULL,
+                 content_fingerprint = ?8,
                  -- ponytail: preserve thumbnail_fingerprint when thumbnail_path is
                  -- unchanged (e.g. editing note/url); clear it when the thumbnail
                  -- is replaced or removed. RHS reads the pre-update row value.
@@ -78,7 +85,8 @@ impl Database {
                 now,
                 url_value,
                 thumbnail_path,
-                input.id
+                input.id,
+                content_fingerprint
             ],
         )?;
 
@@ -87,9 +95,8 @@ impl Database {
 
     /// Set tags on a content record, normalizing and truncating as needed.
     ///
-    /// Clears `content_fingerprint` so the fingerprint is recomputed on next
-    /// access. Returns the updated content and a list of original tag strings
-    /// that were truncated.
+    /// Preserves file recovery fingerprints, recomputing import fingerprints
+    /// for the new tags. Returns the updated content and truncated tag strings.
     ///
     /// # Errors
     ///
@@ -109,15 +116,22 @@ impl Database {
         let tags_json = serde_json::to_string(&result.tags).map_err(|_| {
             rusqlite::Error::InvalidParameterName("Invalid tags payload".to_string())
         })?;
+        let existing = self.get_content(input.id)?;
+        let content_fingerprint = self.updated_file_fingerprint(
+            &existing,
+            existing.file_path.as_deref(),
+            existing.note_text.as_deref(),
+            &result.tags,
+        )?;
         let now = chrono::Utc::now().timestamp();
 
         self.conn.execute(
             "UPDATE contents
              SET tags = ?1,
-                 content_fingerprint = NULL,
+                 content_fingerprint = ?4,
                  updated_at = ?2
              WHERE id = ?3",
-            params![tags_json, now, input.id],
+            params![tags_json, now, input.id, content_fingerprint],
         )?;
 
         let content = self.get_content(input.id)?;
@@ -125,6 +139,53 @@ impl Database {
             content,
             truncated_tags: result.truncated_originals,
         })
+    }
+
+    fn updated_file_fingerprint(
+        &self,
+        existing: &Content,
+        file_path: Option<&str>,
+        note_text: Option<&str>,
+        tags: &[String],
+    ) -> SqliteResult<Option<String>> {
+        if existing.content_type != ContentType::File {
+            return Ok(None);
+        }
+        let previous: Option<String> = self.conn.query_row(
+            "SELECT content_fingerprint FROM contents WHERE id = ?1",
+            params![existing.id],
+            |row| row.get(0),
+        )?;
+        let Some(bytes) = file_path.and_then(|path| std::fs::read(path).ok()) else {
+            // Without the bytes we cannot distinguish a raw hash from an
+            // import composite or rebuild it with changed metadata.
+            if previous.is_some()
+                && file_path == existing.file_path.as_deref()
+                && (note_text != existing.note_text.as_deref() || tags != existing.tags)
+            {
+                return Err(rusqlite::Error::InvalidParameterName(
+                    "File is unavailable. Recover it before changing its note or tags.".to_string(),
+                ));
+            }
+            // A changed path cannot reuse the old file's hash.
+            return Ok(if file_path == existing.file_path.as_deref() {
+                previous
+            } else {
+                None
+            });
+        };
+        let file_hash = format!("{:x}", Sha256::digest(&bytes));
+        if previous.as_deref() == Some(file_hash.as_str()) {
+            return Ok(Some(file_hash));
+        }
+        // Import fingerprints include metadata; keep that format for dedup
+        // and recovery rather than retaining a stale note/tag composite.
+        let payload = format!(
+            "file|{file_hash}|{}|{}",
+            note_text.unwrap_or_default().trim(),
+            tags.join(",")
+        );
+        Ok(Some(format!("{:x}", Sha256::digest(payload.as_bytes()))))
     }
 
     /// Update the position of a single content record.

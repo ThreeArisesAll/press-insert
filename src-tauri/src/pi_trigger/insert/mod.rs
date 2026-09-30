@@ -266,7 +266,12 @@ where
         Ok(ctx) => ctx,
         Err(error) => {
             if matches!(error, DirectInsertError::NotFound { .. }) {
-                match simulate_backspace(token_length) {
+                match crate::shortcut::foreground::validate_insert_target(
+                    target_application.as_ref(),
+                )
+                .and_then(|target| {
+                    restore_focus_and_backspace(Some(target), token_length, &simulate_backspace)
+                }) {
                     Ok(()) => {
                         emit_direct_insert_cleared_event(app_handle);
                         return Err(error);

@@ -133,7 +133,7 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
 
       try {
         const refreshedContents = await getContentsBulk(affectedLibraryIds);
-        finalContents = mergeRefreshedLibrariesContents(get().contents, refreshedContents);
+        finalContents = mergeRefreshedLibrariesContents(get().contents, refreshedContents, affectedLibraryIds);
       } catch (refreshError) {
         console.error("Failed to refresh libraries after batch move:", refreshError);
         finalContents = get()
@@ -156,7 +156,11 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
 
       try {
         const refreshedContents = await getContentsBulk(affectedLibraryIds);
-        const recoveredContents = mergeRefreshedLibrariesContents(originalContents, refreshedContents);
+        const recoveredContents = mergeRefreshedLibrariesContents(
+          get().contents,
+          refreshedContents,
+          affectedLibraryIds,
+        );
         get().setContents(recoveredContents);
         get().setSelectedContentId(
           (
@@ -168,7 +172,13 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
         );
       } catch (refreshError) {
         console.error("Failed to recover libraries after batch transfer error:", refreshError);
-        get().setContents(originalContents);
+        get().setContents(
+          mergeRefreshedLibrariesContents(
+            get().contents,
+            originalContents.filter((content) => affectedLibraryIds.includes(content.library_id)),
+            affectedLibraryIds,
+          ),
+        );
         get().setSelectedContentId(originalSelectedContentId);
       }
 

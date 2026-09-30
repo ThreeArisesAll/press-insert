@@ -351,19 +351,11 @@ pub(crate) fn foreground_matches_target_application(
     let expected_window_handle = trim_non_empty(target_application.window_handle.as_deref());
 
     if let Some(expected_focus_handle) = expected_focus_handle {
-        if let Some(current_focus_handle) = trim_non_empty(current_window.focus_handle.as_deref()) {
-            if current_focus_handle == expected_focus_handle {
-                return true;
-            }
-            // ponytail: window-level mismatch falls through to app-level
-            // comparison. macOS restore_focus_to_target_application activates the
-            // application (NSRunningApplication activateWithOptions), not a
-            // specific window, and the paste (osascript Cmd+V) targets the
-            // frontmost app — so app-level identity is the correct validation
-            // granularity. A hard false here makes restore_focus_and_backspace
-            // skip backspace (trigger prefix left behind) whenever the target
-            // app's frontmost window differs from trigger time.
-        }
+        // A captured window identity must still match before any native input.
+        // App activation alone cannot confirm which document is frontmost.
+        return trim_non_empty(current_window.focus_handle.as_deref())
+            .map(|current_focus_handle| current_focus_handle == expected_focus_handle)
+            .unwrap_or(false);
     }
 
     let Some(expected_window_handle) = expected_window_handle else {
@@ -531,5 +523,32 @@ mod dictation_tests {
         let retry = begin_main_window_input_flow(&state).unwrap();
         commit_main_window_input_flow(&state, retry).unwrap();
         assert!(begin_main_window_input_flow(&state).is_ok());
+    }
+}
+
+#[cfg(test)]
+mod regression_tests {
+    use super::*;
+    #[test]
+    fn regression_same_app_different_window_must_not_match() {
+        let target = ForegroundWindowInfo {
+            window_title: Some("Document A".into()),
+            process_name: None,
+            window_handle: Some("bundle:com.apple.TextEdit".into()),
+            focus_handle: Some("bundle:com.apple.TextEdit#wid:42".into()),
+        };
+        let mut current = target.clone();
+        current.window_title = Some("Document B".into());
+        current.focus_handle = Some("bundle:com.apple.TextEdit#wid:99".into());
+        assert!(
+            !foreground_matches_target_application(&target, &current),
+            "different native window IDs must prevent paste/backspace to Document B"
+        );
+        current.focus_handle = None;
+        assert!(!foreground_matches_target_application(&target, &current));
+        current.focus_handle = Some("   ".into());
+        assert!(!foreground_matches_target_application(&target, &current));
+        current.focus_handle = target.focus_handle.clone();
+        assert!(foreground_matches_target_application(&target, &current));
     }
 }

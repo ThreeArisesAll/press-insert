@@ -205,7 +205,10 @@ describe("transferContentsToLibrary", () => {
     mockTransferContentToLibrary.mockResolvedValue(
       createContent({ id: asContentId(1), library_id: asLibraryId(2), position: 0 }),
     );
-    mockGetContentsBulk.mockResolvedValue([]);
+    mockGetContentsBulk.mockResolvedValue([
+      createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 0 }),
+      createContent({ id: asContentId(1), library_id: asLibraryId(2), position: 0 }),
+    ]);
 
     await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 

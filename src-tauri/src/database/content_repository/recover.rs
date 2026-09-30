@@ -1113,3 +1113,170 @@ mod tests {
         assert!(matches_fingerprint(&lost[0], &fingerprint));
     }
 }
+
+#[cfg(test)]
+mod regression_tests {
+    use super::*;
+    use crate::database::{
+        CreateContentInput, CreateLibraryInput, LibraryType, TransferContentInput,
+        UpdateContentInput, UpdateContentTagsInput,
+    };
+    fn exercise(mutation: &str, imported: bool) {
+        let db = crate::database::db::test_database();
+        let source = db
+            .create_library(
+                CreateLibraryInput {
+                    name: "Source".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )
+            .unwrap();
+        let target = db
+            .create_library(
+                CreateLibraryInput {
+                    name: "Target".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )
+            .unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        let old = temp.path().join("old.txt");
+        let new = temp.path().join("new.txt");
+        std::fs::write(&old, b"recoverable file").unwrap();
+        let c = db
+            .create_content(CreateContentInput {
+                library_id: source.id,
+                content_type: "file".into(),
+                file_path: Some(old.to_string_lossy().into()),
+                text_value: None,
+                note_text: None,
+                url_value: None,
+                thumbnail_path: None,
+                rapid_alias: None,
+            })
+            .unwrap();
+        let file_hash = format!("{:x}", Sha256::digest(b"recoverable file"));
+        let fingerprint = if imported {
+            format!(
+                "{:x}",
+                Sha256::digest(format!("file|{file_hash}||").as_bytes())
+            )
+        } else {
+            file_hash.clone()
+        };
+        db.conn
+            .execute(
+                "UPDATE contents SET content_fingerprint=?1 WHERE id=?2",
+                rusqlite::params![fingerprint, c.id],
+            )
+            .unwrap();
+        let already_lost = mutation.starts_with("lost-");
+        if already_lost {
+            std::fs::rename(&old, &new).unwrap();
+        }
+        match mutation {
+            "lost-tags" => {
+                db.set_content_tags(UpdateContentTagsInput {
+                    id: c.id,
+                    tags: vec!["new".into()],
+                })
+                .expect_err(
+                    "unreadable file metadata must not invalidate its recovery fingerprint",
+                );
+                assert!(db.get_content(c.id).unwrap().tags.is_empty());
+            }
+            "lost-note" => {
+                db.update_content(UpdateContentInput {
+                    id: c.id,
+                    file_path: Some(old.to_string_lossy().into()),
+                    text_value: None,
+                    note_text: Some("new".into()),
+                    url_value: None,
+                    thumbnail_path: None,
+                })
+                .expect_err(
+                    "unreadable file metadata must not invalidate its recovery fingerprint",
+                );
+                assert!(db.get_content(c.id).unwrap().note_text.is_none());
+            }
+            "transfer" => {
+                db.transfer_content_to_library(TransferContentInput {
+                    content_id: c.id,
+                    new_library_id: target.id,
+                })
+                .unwrap();
+            }
+            "tags" => {
+                db.set_content_tags(UpdateContentTagsInput {
+                    id: c.id,
+                    tags: vec!["work".into()],
+                })
+                .unwrap();
+            }
+            "note" => {
+                db.update_content(UpdateContentInput {
+                    id: c.id,
+                    file_path: Some(old.to_string_lossy().into()),
+                    text_value: None,
+                    note_text: Some("description".into()),
+                    url_value: None,
+                    thumbnail_path: None,
+                })
+                .unwrap();
+            }
+            _ => unreachable!(),
+        }
+        if !already_lost {
+            std::fs::rename(&old, &new).unwrap();
+        }
+        let lost = db.get_lost_file_contents().unwrap();
+        assert_eq!(
+            lost.len(),
+            1,
+            "{mutation} must preserve file recovery metadata after rename"
+        );
+        assert!(
+            matches_fingerprint(&lost[0], &file_hash),
+            "updated metadata must still match the file bytes"
+        );
+        let mut ext_map = HashMap::from([("txt".to_string(), lost)]);
+        let mut found = Vec::new();
+        walk_dir(temp.path(), &mut ext_map, &mut found);
+        assert_eq!(found.len(), 1);
+        let (id, target, path) = &found[0];
+        db.relink_content_path(*id, *target, path).unwrap();
+        assert_eq!(
+            db.get_content(*id).unwrap().file_path.as_deref(),
+            Some(new.to_str().unwrap())
+        );
+        assert!(db.get_lost_file_contents().unwrap().is_empty());
+    }
+    #[test]
+    fn regression_transfer_must_preserve_file_recovery() {
+        exercise("transfer", false);
+    }
+    #[test]
+    fn regression_tags_must_preserve_file_recovery() {
+        exercise("tags", false);
+    }
+    #[test]
+    fn regression_note_must_preserve_file_recovery() {
+        exercise("note", false);
+    }
+    #[test]
+    fn imported_file_fingerprints_recover_after_transfer_and_metadata_updates() {
+        for mutation in ["transfer", "tags", "note"] {
+            exercise(mutation, true);
+        }
+    }
+    #[test]
+    fn metadata_updates_to_unreadable_files_keep_the_previous_recovery_contract() {
+        for imported in [true, false] {
+            for mutation in ["lost-tags", "lost-note"] {
+                exercise(mutation, imported);
+            }
+        }
+    }
+}

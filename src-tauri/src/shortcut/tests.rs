@@ -374,10 +374,7 @@ fn foreground_matching_falls_back_to_window_handle() {
 }
 
 #[test]
-fn foreground_matching_falls_back_to_app_when_window_differs() {
-    // Same app (window_handle), different window (focus_handle #wid) → must
-    // match at app level. macOS restore is app-level, so window-level mismatch
-    // must not produce a hard false (would skip backspace / abort Phase 2).
+fn foreground_matching_rejects_different_window_in_same_app() {
     let target_application = ForegroundWindowInfo {
         window_title: Some("Draft".to_string()),
         process_name: Some("com.apple.TextEdit".to_string()),
@@ -391,7 +388,7 @@ fn foreground_matching_falls_back_to_app_when_window_differs() {
         focus_handle: Some("bundle:com.apple.TextEdit#wid:99".to_string()),
     };
 
-    assert!(foreground_matches_target_application(
+    assert!(!foreground_matches_target_application(
         &target_application,
         &current_window
     ));

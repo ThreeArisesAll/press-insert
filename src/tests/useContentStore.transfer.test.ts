@@ -315,17 +315,18 @@ describe("transferContentsToLibrary", () => {
     expect(useContentDataStore.getState().selectedContentId).toBe(1);
   });
 
-  it("keeps selectedContentId on rollback when content still exists in recovered state", async () => {
+  it("clears selectedContentId when recovery confirms the affected libraries are empty", async () => {
     const content = createContent({ id: asContentId(1), library_id: asLibraryId(1) });
     useContentDataStore.getState().setContents([content]);
     useContentDataStore.getState().setSelectedContentId(asContentId(1));
 
     mockTransferContentToLibrary.mockRejectedValue(new Error("fail"));
-    // mergeRefreshedLibrariesContents(originalContents, []) returns originalContents unchanged
+    // Empty refreshed data authoritatively clears both affected libraries.
     mockGetContentsBulk.mockResolvedValue([]);
 
     await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
 
-    expect(useContentDataStore.getState().selectedContentId).toBe(1);
+    expect(useContentDataStore.getState().selectedContentId).toBeNull();
+    expect(useContentDataStore.getState().contents).toEqual([]);
   });
 });

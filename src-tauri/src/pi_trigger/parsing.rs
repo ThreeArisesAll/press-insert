@@ -22,20 +22,17 @@ use std::time::{Duration, Instant};
 pub(crate) const BUFFER_IDLE_RESET: Duration = Duration::from_secs(8);
 
 pub(crate) fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<RapidToken>, usize)> {
-    // Find the rightmost occurrence of any trigger prefix in the buffer.
-    let (token_index, prefix_len) = TRIGGER_PREFIXES
-        .iter()
-        .filter_map(|&prefix| buffer.rfind(prefix).map(|idx| (idx, prefix.len())))
-        .max_by_key(|(idx, _)| *idx)?;
-
-    let token = &buffer[token_index..];
-    if token.len() <= prefix_len {
-        return None;
-    }
-
-    let expression = &token[prefix_len..];
-    let tokens = parse_trigger_expression(expression)?;
-    Some((tokens, token.chars().count()))
+    // Prefer the complete valid suffix: a later `--` can be part of an alias.
+    // Earlier triggers followed by ordinary text or a new *-/=- are invalid,
+    // so scanning still selects the final complete Rapid expression.
+    buffer.char_indices().find_map(|(token_index, _)| {
+        let token = &buffer[token_index..];
+        let prefix = TRIGGER_PREFIXES
+            .iter()
+            .find(|prefix| token.starts_with(**prefix))?;
+        let tokens = parse_trigger_expression(&token[prefix.len()..])?;
+        Some((tokens, token.chars().count()))
+    })
 }
 
 fn parse_trigger_expression(expression: &str) -> Option<Vec<RapidToken>> {
@@ -364,5 +361,58 @@ mod tests {
         append_buffer_char_with_limit(&mut buffer, '7');
         assert!(buffer.len() <= max);
         assert_eq!(buffer.chars().last(), Some('7'));
+    }
+}
+
+#[cfg(test)]
+mod regression_tests {
+    use super::*;
+    #[test]
+    fn aliases_keep_internal_and_leading_dashes_for_all_prefixes() {
+        for prefix in TRIGGER_PREFIXES {
+            for alias in ["my--alias", "-alias", "--alias", "a---b", "my--ALIAS"] {
+                let expression = format!("{prefix}{alias}");
+                assert_eq!(
+                    extract_trigger_from_buffer(&expression),
+                    Some((
+                        vec![RapidToken::Alias(alias.to_lowercase())],
+                        expression.chars().count()
+                    ))
+                );
+                let expression = format!("{prefix}1+{alias},2");
+                assert_eq!(
+                    extract_trigger_from_buffer(&expression),
+                    Some((
+                        vec![
+                            RapidToken::Id(1),
+                            RapidToken::Alias(alias.to_lowercase()),
+                            RapidToken::Id(2)
+                        ],
+                        expression.chars().count()
+                    ))
+                );
+            }
+        }
+        assert_eq!(
+            extract_trigger_from_buffer("先前*-x--y next=-my--alias"),
+            Some((vec![RapidToken::Alias("my--alias".into())], 11))
+        );
+    }
+    #[test]
+    fn regression_valid_alias_containing_dash_prefix_must_keep_entire_token() {
+        assert_eq!(
+            extract_trigger_from_buffer("*-my--alias"),
+            Some((vec![RapidToken::Alias("my--alias".into())], 11))
+        );
+    }
+    #[test]
+    fn regression_multi_token_must_not_drop_tokens_before_alias_dash_prefix() {
+        assert_eq!(
+            extract_trigger_from_buffer("*-1+my--alias"),
+            Some((
+                vec![RapidToken::Id(1), RapidToken::Alias("my--alias".into())],
+                13
+            ))
+        );
     }
 }
