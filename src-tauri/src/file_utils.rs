@@ -212,6 +212,7 @@ pub fn ext_from_mime(mime: Option<&str>) -> &'static str {
         "image/jpeg" | "image/jpg" => "jpg",
         "image/webp" => "webp",
         "image/bmp" => "bmp",
+        "image/tiff" => "tiff",
         "video/mp4" => "mp4",
         "video/quicktime" => "mov",
         "video/x-msvideo" => "avi",

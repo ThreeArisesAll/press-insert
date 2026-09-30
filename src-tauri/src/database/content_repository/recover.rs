@@ -13,10 +13,9 @@
 //! fingerprint is preserved (file content hasn't changed).
 //!
 //! Two fingerprint formats are supported:
-//! - **Clipboard BinaryFile** (screenshots etc.): `sha256(raw_bytes)` — stored
-//!   directly by the clipboard save path.
-//! - **Import** (imported libraries): `sha256("file|{sha256(bytes)}|{note}|{tags}")`
-//!   — a composite hash built by `data_exchange::export::build_content_fingerprint`.
+//! - **Raw file hash** (clipboard captures and new imports): `sha256(raw_bytes)`.
+//! - **Legacy import**: `sha256("file|{sha256(bytes)}|{note}|{tags}")`
+//!   — a composite recovery hash retained for compatibility with existing rows.
 //!   The `note` and `tags` parts are pre-extracted from the DB row so the
 //!   composite can be reconstructed during matching.
 //!
@@ -251,14 +250,14 @@ fn parse_tags_for_fingerprint(tags_json: Option<&str>) -> String {
 /// Check if a scanned file's content hash matches a lost content's fingerprint.
 ///
 /// Two formats are tried (see module docs):
-/// 1. Clipboard BinaryFile: `fingerprint == sha256(raw_bytes)`
-/// 2. Import: `fingerprint == sha256("file|{sha256(raw_bytes)}|{note}|{tags}")`
+/// 1. Raw file hash: `fingerprint == sha256(raw_bytes)`
+/// 2. Legacy import: `fingerprint == sha256("file|{sha256(raw_bytes)}|{note}|{tags}")`
 fn matches_fingerprint(candidate: &LostFileContent, file_hash: &str) -> bool {
-    // Format 1: clipboard BinaryFile — fingerprint is the raw file hash
+    // Format 1: fingerprint is the raw file hash
     if candidate.fingerprint == file_hash {
         return true;
     }
-    // Format 2: import — composite hash
+    // Format 2: legacy import — composite hash
     let composite = format!(
         "file|{file_hash}|{}|{}",
         candidate.note_trimmed, candidate.tags_joined

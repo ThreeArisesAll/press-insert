@@ -16,7 +16,7 @@ impl Database {
     ///
     /// The content type is determined from the existing record; only the fields
     /// relevant to that type are accepted. File fingerprints remain usable
-    /// for recovery; other content fingerprints are invalidated for import dedup.
+    /// for recovery; import comparisons are computed from current fields.
     ///
     /// # Errors
     ///
@@ -95,7 +95,7 @@ impl Database {
 
     /// Set tags on a content record, normalizing and truncating as needed.
     ///
-    /// Preserves file recovery fingerprints, recomputing import fingerprints
+    /// Preserves raw file recovery hashes, recomputing legacy composites
     /// for the new tags. Returns the updated content and truncated tag strings.
     ///
     /// # Errors
@@ -178,8 +178,8 @@ impl Database {
         if previous.as_deref() == Some(file_hash.as_str()) {
             return Ok(Some(file_hash));
         }
-        // Import fingerprints include metadata; keep that format for dedup
-        // and recovery rather than retaining a stale note/tag composite.
+        // Legacy recovery fingerprints include metadata; keep that format
+        // rather than retaining a stale note/tag composite.
         let payload = format!(
             "file|{file_hash}|{}|{}",
             note_text.unwrap_or_default().trim(),

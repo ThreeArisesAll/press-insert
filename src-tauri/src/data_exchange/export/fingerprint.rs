@@ -17,7 +17,7 @@ pub(in crate::data_exchange) fn compute_payload_key_from_db_row(
     content_type: ContentType,
     row: DbContentRowRefs<'_>,
 ) -> String {
-    let tags_part = parse_db_tags(row.tags_json).join(",");
+    let tags = parse_db_tags(row.tags_json);
     let note_text_part = row.note_text.unwrap_or_default().trim();
     let type_part = match content_type {
         ContentType::Text => row.text_value.unwrap_or_default().trim().to_string(),
@@ -29,5 +29,5 @@ pub(in crate::data_exchange) fn compute_payload_key_from_db_row(
         },
         ContentType::Url => row.url_value.unwrap_or_default().trim().to_string(),
     };
-    format!("{}|{}|{}", type_part, note_text_part, tags_part)
+    serde_json::json!([type_part, note_text_part, tags]).to_string()
 }

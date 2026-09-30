@@ -77,10 +77,11 @@ fn resolve_media_for_collection(
         Some(ExportMediaAssetResolution::Include(asset)) => {
             *count += 1;
             let entry_path = build_bundle_media_entry_path(&asset);
+            let mime = asset.mime.clone();
             media_map.entry(entry_path.clone()).or_insert(asset);
             Ok(Some(ExportMedia {
                 file: Some(entry_path),
-                mime: None,
+                mime,
                 sha256: None,
             }))
         }
@@ -441,8 +442,7 @@ mod tests {
             img.file.as_deref().unwrap().starts_with("media/"),
             "entry path should start with media/"
         );
-        // resolve_media_for_collection sets mime/sha256 to None
-        assert_eq!(img.mime, None);
+        assert_eq!(img.mime.as_deref(), Some("image/png"));
         assert_eq!(img.sha256, None);
         // media_map should contain exactly one entry
         assert_eq!(media_map.len(), 1);
@@ -524,6 +524,77 @@ mod tests {
             media_map.len(),
             1,
             "media_map should deduplicate by entry path"
+        );
+    }
+}
+
+#[cfg(test)]
+mod media_roundtrip_regression_tests {
+    use super::*;
+    #[test]
+    fn exported_png_retains_extension_after_import() {
+        let temp = tempfile::tempdir().unwrap();
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgba8(1, 1)
+            .write_to(&mut png, image::ImageFormat::Png)
+            .unwrap();
+        let bytes = png.into_inner();
+        let mut assets = HashMap::new();
+        let exported = resolve_media_for_collection(
+            Some(ExportMediaAssetResolution::Include(ExportMediaAsset {
+                sha256: crate::data_exchange::hash_hex(&bytes),
+                bytes: bytes.clone(),
+                mime: Some("image/png".into()),
+            })),
+            &mut 0,
+            &mut assets,
+        )
+        .unwrap()
+        .unwrap();
+        let manifest = serde_json::to_string(&exported).unwrap();
+        let exported: ExportMedia = serde_json::from_str(&manifest).unwrap();
+        let payload = serde_json::json!({
+            "format":"press-insert", "version":2, "exported_at":1700000000,
+            "app":{"name":"PressInsert","version":"0.2.29"},
+            "libraries":[{"name":"Images","library_type":"custom","position":0,
+                "created_at":1700000000,"updated_at":1700000000,
+                "contents":[{"rapid_id":1,"content_type":"file","file":exported,
+                    "is_starred":false,"position":0,"created_at":1700000000,"updated_at":1700000000}]}]
+        }).to_string();
+        let mut zip = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        for (key, asset) in assets {
+            zip.start_file(key, zip_file_options()).unwrap();
+            zip.write_all(&asset.bytes).unwrap();
+        }
+        zip.start_file(EXPORT_BUNDLE_MANIFEST_FILE, zip_file_options())
+            .unwrap();
+        zip.write_all(payload.as_bytes()).unwrap();
+        let zip_bytes = zip.finish().unwrap().into_inner();
+        let encoded = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, zip_bytes);
+        let normalized = crate::data_exchange::import::detect_and_normalize_import_input(
+            None,
+            Some("roundtrip.zip"),
+            Some(&encoded),
+        )
+        .unwrap();
+        crate::data_exchange::import::validate_payload(&normalized).unwrap();
+        let decoded = normalized.libraries[0].contents[0].file.as_ref().unwrap();
+        let path = crate::data_exchange::import::write_import_media(
+            temp.path(),
+            &decoded,
+            &mut HashMap::new(),
+            &mut Vec::new(),
+        )
+        .unwrap();
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        eprintln!(
+            "manifest={manifest}; imported_path={path}; mime={:?}",
+            decoded.mime
+        );
+        assert_eq!(
+            std::path::Path::new(&path).extension().unwrap(),
+            "png",
+            "A PNG exported by the app must remain a PNG on import"
         );
     }
 }

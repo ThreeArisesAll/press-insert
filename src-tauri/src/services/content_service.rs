@@ -141,15 +141,17 @@ pub fn create_clipboard_file_content<R: Runtime>(
 ///
 /// Called when the clipboard change count changed but the content hash
 /// matches the last saved hash — the user re-copied the same image.
+/// Returns false when the record was deleted or moved out of clipboard history.
 pub fn move_clipboard_file_content_to_top<R: Runtime>(
     app_handle: &AppHandle<R>,
     content_fingerprint: &str,
-) -> Result<(), String> {
+) -> Result<bool, String> {
     database::with_database(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
-        db.move_file_content_to_top_by_fingerprint(lib_id, content_fingerprint)
+        let moved = db
+            .move_file_content_to_top_by_fingerprint(lib_id, content_fingerprint)
             .map_err(PressInsertError::Internal)?;
-        Ok(())
+        Ok(moved.is_some())
     })
     .map_err(|e| e.to_string())
 }

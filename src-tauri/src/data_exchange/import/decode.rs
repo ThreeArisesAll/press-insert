@@ -63,6 +63,8 @@ pub(in crate::data_exchange) fn decode_binary_bundle_file(
             kind, normalized_path
         )
     })?;
+    // Older app exports omitted MIME despite keeping a typed ZIP entry name.
+    let mime = mime.or_else(|| crate::file_utils::infer_mime(&normalized_path));
     decode_binary_bytes(bytes, expected_sha, mime, max_bytes, kind)
 }
 

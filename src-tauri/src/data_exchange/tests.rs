@@ -1420,7 +1420,7 @@ mod fingerprint_tests {
             url_value: None,
         };
         let key = compute_payload_key_from_db_row(&mut cache, ContentType::Text, row);
-        assert_eq!(key, "hello|a note|work,urgent");
+        assert_eq!(key, r#"["hello","a note",["work","urgent"]]"#);
     }
 
     #[test]
@@ -1434,7 +1434,7 @@ mod fingerprint_tests {
             url_value: None,
         };
         let key = compute_payload_key_from_db_row(&mut cache, ContentType::Text, row);
-        assert_eq!(key, "||");
+        assert_eq!(key, r#"["","",[]]"#);
     }
 
     #[test]
@@ -1454,7 +1454,10 @@ mod fingerprint_tests {
         };
         let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
         let expected_hash = hash_hex(b"file-content");
-        assert_eq!(key, format!("{}|note|tag1", expected_hash));
+        assert_eq!(
+            key,
+            serde_json::json!([expected_hash, "note", ["tag1"]]).to_string()
+        );
     }
 
     #[test]
@@ -1468,7 +1471,10 @@ mod fingerprint_tests {
             url_value: None,
         };
         let key = compute_payload_key_from_db_row(&mut cache, ContentType::File, row);
-        assert_eq!(key, format!("{}||", MISSING_FILE_SENTINEL));
+        assert_eq!(
+            key,
+            serde_json::json!([MISSING_FILE_SENTINEL, "", []]).to_string()
+        );
     }
 
     #[test]
@@ -1482,7 +1488,7 @@ mod fingerprint_tests {
             url_value: Some("https://example.com"),
         };
         let key = compute_payload_key_from_db_row(&mut cache, ContentType::Url, row);
-        assert_eq!(key, "https://example.com|bookmark note|link");
+        assert_eq!(key, r#"["https://example.com","bookmark note",["link"]]"#);
     }
 
     #[test]
@@ -1496,7 +1502,7 @@ mod fingerprint_tests {
             url_value: None,
         };
         let key = compute_payload_key_from_db_row(&mut cache, ContentType::Text, row);
-        assert_eq!(key, "hello|note|");
+        assert_eq!(key, r#"["hello","note",[]]"#);
     }
 
     #[test]
@@ -1510,7 +1516,7 @@ mod fingerprint_tests {
             url_value: None,
         };
         let key = compute_payload_key_from_db_row(&mut cache, ContentType::Text, row);
-        assert_eq!(key, "text||alpha,beta,gamma");
+        assert_eq!(key, r#"["text","",["alpha","beta","gamma"]]"#);
     }
 }
 
@@ -2122,5 +2128,380 @@ mod bundle_tests {
         let asset = make_test_asset(b"raw-data", None, "ghi789");
         let path = build_bundle_media_entry_path(&asset);
         assert_eq!(path, "media/ghi789.bin");
+    }
+}
+
+#[cfg(feature = "tauri-test")]
+mod import_regression_tests {
+    use super::*;
+    use crate::database::{self, CreateLibraryInput, DatabaseState, TransferContentInput};
+    use crate::error::PressInsertError;
+    use tauri::Manager;
+
+    fn app() -> tauri::App<tauri::test::MockRuntime> {
+        let app = tauri::test::mock_app();
+        app.manage(DatabaseState::in_memory().unwrap());
+        app
+    }
+
+    #[test]
+    fn moved_clipboard_file_is_recognized_by_incremental_import() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("sample.png");
+        let bytes = b"isolated-file-bytes".to_vec();
+        fs::write(&path, &bytes).unwrap();
+        let raw_sha = hash_hex(&bytes);
+        let app = app();
+        let mut content = make_text_content("");
+        content.content_type = ContentType::File;
+        content.text_value = None;
+        content.file = Some(NormalizedMedia {
+            bytes,
+            mime: Some("image/png".into()),
+            sha256: raw_sha.clone(),
+        });
+        let incoming =
+            build_content_fingerprint(ContentType::File, &payload_key_for_content(&content));
+        let existing = database::with_database(app.handle(), |db| {
+            let clipboard = db.create_library(
+                CreateLibraryInput {
+                    name: "Clipboard".into(),
+                    library_type: LibraryType::Clipboard,
+                },
+                false,
+            )?;
+            let custom = db.create_library(
+                CreateLibraryInput {
+                    name: "Saved files".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )?;
+            let saved = db
+                .create_file_content_replacing_duplicates(
+                    clipboard.id,
+                    path.to_str().unwrap(),
+                    Some(&raw_sha),
+                    temp.path(),
+                )
+                .map_err(PressInsertError::Internal)?;
+            db.transfer_content_to_library(TransferContentInput {
+                content_id: saved.id,
+                new_library_id: custom.id,
+            })
+            .map_err(PressInsertError::Internal)?;
+            let tx = db.conn.unchecked_transaction()?;
+            let set = load_existing_fingerprints(&tx, custom.id, &mut FileHashCache::default())
+                .map_err(PressInsertError::Internal)?;
+            tx.commit()?;
+            Ok(set)
+        })
+        .unwrap();
+        eprintln!(
+            "raw_recovery_sha={raw_sha}; incoming_import_sha={incoming}; existing={existing:?}"
+        );
+        assert!(
+            existing.contains(&incoming),
+            "The exact saved file and metadata should be skipped on incremental restore"
+        );
+    }
+
+    #[test]
+    fn valid_distinct_pipe_texts_have_distinct_import_fingerprints() {
+        let payload = serde_json::json!({
+            "format":"press-insert", "version":2, "exported_at":1700000000,
+            "app":{"name":"PressInsert", "version":"0.2.29"},
+            "libraries":[{"name":"Snippets", "library_type":"custom", "position":0,
+                "created_at":1700000000, "updated_at":1700000000,
+                "contents":[
+                    {"rapid_id":1,"content_type":"text","text_value":"alpha|beta","note_text":"gamma","is_starred":false,"position":0,"created_at":1700000000,"updated_at":1700000000},
+                    {"rapid_id":2,"content_type":"text","text_value":"alpha","note_text":"beta|gamma","is_starred":false,"position":1,"created_at":1700000000,"updated_at":1700000000}
+                ]}]
+        }).to_string();
+        let zip_bytes = build_test_zip_bundle(&payload, &[]);
+        let encoded = BASE64_ENGINE.encode(zip_bytes);
+        let normalized =
+            detect_and_normalize_import_input(None, Some("snippets.zip"), Some(&encoded)).unwrap();
+        assert_eq!(validate_payload(&normalized).unwrap().content_count, 2);
+        let contents = &normalized.libraries[0].contents;
+        let fingerprints: Vec<_> = contents
+            .iter()
+            .map(|c| build_content_fingerprint(c.content_type, &payload_key_for_content(c)))
+            .collect();
+        eprintln!(
+            "first_payload_key={}; second_payload_key={}; fingerprints={fingerprints:?}",
+            payload_key_for_content(&contents[0]),
+            payload_key_for_content(&contents[1])
+        );
+        assert_ne!(
+            fingerprints[0], fingerprints[1],
+            "Different valid snippet/notes must not be silently skipped as duplicates"
+        );
+    }
+
+    #[test]
+    fn existing_legacy_text_cache_does_not_skip_distinct_pipe_content() {
+        let app = app();
+        let mut first = make_text_content("alpha|beta");
+        first.note_text = Some("gamma".into());
+        let mut second = make_text_content("alpha");
+        second.note_text = Some("beta|gamma".into());
+        let first_key =
+            build_content_fingerprint(ContentType::Text, &payload_key_for_content(&first));
+        let second_key =
+            build_content_fingerprint(ContentType::Text, &payload_key_for_content(&second));
+        database::with_database(app.handle(), |db| {
+            let library = db.create_library(
+                CreateLibraryInput {
+                    name: "Snippets".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )?;
+            let saved = db.create_content(database::CreateContentInput {
+                library_id: library.id,
+                content_type: "text".into(),
+                text_value: first.text_value.clone(),
+                file_path: None,
+                note_text: first.note_text.clone(),
+                url_value: None,
+                thumbnail_path: None,
+                rapid_alias: None,
+            })?;
+            let legacy = hash_hex(b"text|alpha|beta|gamma|");
+            db.conn.execute(
+                "UPDATE contents SET content_fingerprint=?1 WHERE id=?2",
+                rusqlite::params![legacy, saved.id],
+            )?;
+            let tx = db.conn.unchecked_transaction()?;
+            let keys = load_existing_fingerprints(&tx, library.id, &mut FileHashCache::default())
+                .map_err(PressInsertError::Internal)?;
+            tx.commit()?;
+            assert!(keys.contains(&first_key));
+            assert!(!keys.contains(&second_key));
+            let stored: String = db.conn.query_row(
+                "SELECT content_fingerprint FROM contents WHERE id=?1",
+                [saved.id],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                stored, legacy,
+                "Import comparison must not rewrite persisted fingerprints"
+            );
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn imported_file_uses_raw_recovery_hash_across_metadata_and_move() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("imported.bin");
+        let bytes = b"isolated imported file bytes".to_vec();
+        fs::write(&path, &bytes).unwrap();
+        let raw_hash = hash_hex(&bytes);
+        let mut incoming = make_text_content("");
+        incoming.content_type = ContentType::File;
+        incoming.text_value = None;
+        incoming.note_text = Some("n|ote".into());
+        incoming.tags = vec!["work".into()];
+        incoming.file = Some(NormalizedMedia {
+            bytes,
+            mime: None,
+            sha256: raw_hash.clone(),
+        });
+        let comparison =
+            build_content_fingerprint(ContentType::File, &payload_key_for_content(&incoming));
+        let app = app();
+        database::with_database(app.handle(), |db| {
+            let source = db.create_library(
+                CreateLibraryInput {
+                    name: "Imported".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )?;
+            let target = db.create_library(
+                CreateLibraryInput {
+                    name: "Moved".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )?;
+            let tx = db.conn.unchecked_transaction()?;
+            insert_content_row(
+                &tx,
+                source.id,
+                &incoming,
+                InsertContentRowMeta {
+                    content_fingerprint: &comparison,
+                    rapid_id: 1,
+                    position: 0,
+                    now: 1700000000,
+                },
+                ContentMediaPaths {
+                    file_path: Some(path.to_string_lossy().into()),
+                    thumbnail_path: None,
+                    thumbnail_fingerprint: None,
+                },
+            )
+            .map_err(PressInsertError::Internal)?;
+            let id = tx.last_insert_rowid();
+            tx.commit()?;
+            let stored: String = db.conn.query_row(
+                "SELECT content_fingerprint FROM contents WHERE id=?1",
+                [id],
+                |r| r.get(0),
+            )?;
+            assert_eq!(stored, raw_hash);
+            incoming.tags = vec!["work".into(), "new".into()];
+            db.set_content_tags(database::UpdateContentTagsInput {
+                id,
+                tags: incoming.tags.clone(),
+            })?;
+            let moved = db
+                .transfer_content_to_library(TransferContentInput {
+                    content_id: id,
+                    new_library_id: target.id,
+                })
+                .map_err(PressInsertError::Internal)?;
+            let stored: String = db.conn.query_row(
+                "SELECT content_fingerprint FROM contents WHERE id=?1",
+                [moved.id],
+                |r| r.get(0),
+            )?;
+            assert_eq!(stored, raw_hash);
+            let comparison =
+                build_content_fingerprint(ContentType::File, &payload_key_for_content(&incoming));
+            let tx = db.conn.unchecked_transaction()?;
+            let keys = load_existing_fingerprints(&tx, target.id, &mut FileHashCache::default())
+                .map_err(PressInsertError::Internal)?;
+            tx.commit()?;
+            assert!(keys.contains(&comparison));
+            // Old imported rows remain compatible without converting their recovery hashes.
+            let legacy = hash_hex(format!("file|{raw_hash}|n|ote|work,new").as_bytes());
+            db.conn.execute(
+                "UPDATE contents SET content_fingerprint=?1 WHERE id=?2",
+                rusqlite::params![legacy, moved.id],
+            )?;
+            let tx = db.conn.unchecked_transaction()?;
+            let keys = load_existing_fingerprints(&tx, target.id, &mut FileHashCache::default())
+                .map_err(PressInsertError::Internal)?;
+            tx.commit()?;
+            assert!(keys.contains(&comparison));
+            let stored: String = db.conn.query_row(
+                "SELECT content_fingerprint FROM contents WHERE id=?1",
+                [moved.id],
+                |r| r.get(0),
+            )?;
+            assert_eq!(stored, legacy);
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn old_zip_without_mime_restores_supported_extensions() {
+        let temp = tempfile::tempdir().unwrap();
+        for extension in ["png", "jpg", "tiff", "mp4", "mp3", "pdf"] {
+            let entry = format!("media/sample.{extension}");
+            let bytes = format!("isolated-{extension}-payload").into_bytes();
+            let manifest=serde_json::json!({
+                "format":"press-insert","version":2,"exported_at":1700000000,
+                "app":{"name":"PressInsert","version":"0.2.29"},
+                "libraries":[{"name":"Legacy","library_type":"custom","position":0,"created_at":1700000000,"updated_at":1700000000,
+                    "contents":[{"rapid_id":1,"content_type":"file","file":{"file":entry},"is_starred":false,"position":0,"created_at":1700000000,"updated_at":1700000000}]}]
+            }).to_string();
+            let zip = build_test_zip_bundle(&manifest, &[(&entry, &bytes)]);
+            let encoded = BASE64_ENGINE.encode(zip);
+            let normalized =
+                detect_and_normalize_import_input(None, Some("legacy.zip"), Some(&encoded))
+                    .unwrap();
+            validate_payload(&normalized).unwrap();
+            let media = normalized.libraries[0].contents[0].file.as_ref().unwrap();
+            let restored =
+                write_import_media(temp.path(), media, &mut HashMap::new(), &mut Vec::new())
+                    .unwrap();
+            assert_eq!(Path::new(&restored).extension().unwrap(), extension);
+            assert_eq!(fs::read(restored).unwrap(), bytes);
+        }
+    }
+
+    #[test]
+    fn bundle_mime_keeps_explicit_metadata_and_unknown_fallback() {
+        let assets = HashMap::from([
+            ("media/image.png".into(), b"isolated bytes".to_vec()),
+            (
+                "media/unknown.data".into(),
+                b"isolated unknown bytes".to_vec(),
+            ),
+        ]);
+        let explicit = decode_media_payload_simple(
+            ExportMedia {
+                file: Some("media/image.png".into()),
+                mime: Some("image/jpeg".into()),
+                sha256: None,
+            },
+            Some(&assets),
+        )
+        .unwrap();
+        assert_eq!(explicit.mime.as_deref(), Some("image/jpeg"));
+        let unknown = decode_media_payload_simple(
+            ExportMedia {
+                file: Some("media/unknown.data".into()),
+                mime: None,
+                sha256: None,
+            },
+            Some(&assets),
+        )
+        .unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        let path = write_import_media(temp.path(), &unknown, &mut HashMap::new(), &mut Vec::new())
+            .unwrap();
+        assert_eq!(Path::new(&path).extension().unwrap(), "bin");
+    }
+
+    #[test]
+    fn import_comparison_backfills_missing_file_recovery_hash() {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("existing.bin");
+        let bytes = b"existing file without recovery fingerprint";
+        fs::write(&path, bytes).unwrap();
+        let app = app();
+        database::with_database(app.handle(), |db| {
+            let library = db.create_library(
+                CreateLibraryInput {
+                    name: "Files".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )?;
+            let saved = db.create_content(database::CreateContentInput {
+                library_id: library.id,
+                content_type: "file".into(),
+                text_value: None,
+                file_path: Some(path.to_string_lossy().into()),
+                note_text: None,
+                url_value: None,
+                thumbnail_path: None,
+                rapid_alias: None,
+            })?;
+            let tx = db.conn.unchecked_transaction()?;
+            load_existing_fingerprints(&tx, library.id, &mut FileHashCache::default())
+                .map_err(PressInsertError::Internal)?;
+            tx.commit()?;
+            let stored: Option<String> = db.conn.query_row(
+                "SELECT content_fingerprint FROM contents WHERE id=?1",
+                [saved.id],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                stored,
+                Some(hash_hex(bytes)),
+                "Existing recovery backfill must store a raw file hash"
+            );
+            Ok(())
+        })
+        .unwrap();
     }
 }

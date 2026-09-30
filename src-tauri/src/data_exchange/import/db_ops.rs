@@ -9,7 +9,6 @@ use super::super::{
 };
 
 pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedContent) -> String {
-    let tags_part = content.tags.join(",");
     let note_text_part = content.note_text.as_deref().unwrap_or_default().trim();
     let type_part: &str = match content.content_type {
         ContentType::Text => content.text_value.as_deref().unwrap_or_default().trim(),
@@ -20,7 +19,7 @@ pub(in crate::data_exchange) fn payload_key_for_content(content: &NormalizedCont
             .unwrap_or(MISSING_FILE_SENTINEL),
         ContentType::Url => content.url_value.as_deref().unwrap_or_default().trim(),
     };
-    format!("{}|{}|{}", type_part, note_text_part, tags_part)
+    serde_json::json!([type_part, note_text_part, content.tags]).to_string()
 }
 
 pub(in crate::data_exchange) fn insert_content_row(
@@ -57,7 +56,12 @@ pub(in crate::data_exchange) fn insert_content_row(
                 None
             },
             tags_json,
-            meta.content_fingerprint,
+            // Recovery hashes do not encode import comparison metadata.
+            if content.content_type == ContentType::File {
+                content.file.as_ref().map(|file| file.sha256.as_str())
+            } else {
+                Some(meta.content_fingerprint)
+            },
             content.is_starred,
             meta.position,
             content.created_at.unwrap_or(meta.now),
@@ -86,6 +90,8 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
     library_id: i64,
     hash_cache: &mut FileHashCache,
 ) -> Result<std::collections::HashSet<String>, String> {
+    // Import comparison keys are derived from current fields. The stored
+    // fingerprint may be a raw recovery hash or a legacy import composite.
     let mut stmt = tx
         .prepare(
             "SELECT id, content_type, text_value, file_path, note_text, tags, content_fingerprint, url_value
@@ -93,7 +99,6 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
              WHERE library_id = ?1",
         )
         .context("Failed to prepare existing content query")?;
-
     let rows = stmt
         .query_map(params![library_id], |row| {
             Ok((
@@ -107,52 +112,53 @@ pub(in crate::data_exchange) fn load_existing_fingerprints(
                 row.get::<_, Option<String>>(7)?,
             ))
         })
-        .context("Failed to query existing contents")?
-        .collect::<Result<Vec<_>, _>>()
-        .context("Failed to load existing contents")?;
+        .context("Failed to query existing contents")?;
 
     let mut fingerprints = std::collections::HashSet::new();
-    for (
-        id,
-        content_type,
-        text_value,
-        file_path,
-        note_text,
-        tags,
-        content_fingerprint,
-        url_value,
-    ) in rows
-    {
+    for row in rows {
+        let (
+            id,
+            content_type,
+            text_value,
+            file_path,
+            note_text,
+            tags,
+            recovery_fingerprint,
+            url_value,
+        ) = row.context("Failed to load existing content")?;
         let ct = ContentType::parse(&content_type).context("Invalid content_type in database")?;
-        let fingerprint = match content_fingerprint
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
+        let payload_key = compute_payload_key_from_db_row(
+            hash_cache,
+            ct,
+            DbContentRowRefs {
+                text_value: text_value.as_deref(),
+                file_path: file_path.as_deref(),
+                note_text: note_text.as_deref(),
+                tags_json: tags.as_deref(),
+                url_value: url_value.as_deref(),
+            },
+        );
+        // Retain the existing backfill behavior without storing comparison
+        // metadata in the recovery column or overwriting legacy hashes.
+        if ct == ContentType::File
+            && recovery_fingerprint
+                .as_deref()
+                .unwrap_or_default()
+                .trim()
+                .is_empty()
         {
-            Some(existing) => existing.to_string(),
-            None => {
-                let payload_key = compute_payload_key_from_db_row(
-                    hash_cache,
-                    ct,
-                    DbContentRowRefs {
-                        text_value: text_value.as_deref(),
-                        file_path: file_path.as_deref(),
-                        note_text: note_text.as_deref(),
-                        tags_json: tags.as_deref(),
-                        url_value: url_value.as_deref(),
-                    },
-                );
-                let computed = build_content_fingerprint(ct, &payload_key);
+            if let Some(file_hash) = file_path
+                .as_deref()
+                .and_then(|path| hash_cache.get_or_compute(path))
+            {
                 tx.execute(
                     "UPDATE contents SET content_fingerprint = ?1 WHERE id = ?2",
-                    params![computed, id],
+                    params![file_hash, id],
                 )
-                .context("Failed to persist content fingerprint")?;
-                computed
+                .context("Failed to backfill file recovery fingerprint")?;
             }
-        };
-        fingerprints.insert(fingerprint);
+        }
+        fingerprints.insert(build_content_fingerprint(ct, &payload_key));
     }
-
     Ok(fingerprints)
 }

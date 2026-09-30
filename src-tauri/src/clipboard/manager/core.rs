@@ -8,7 +8,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 
 use crate::clipboard::content::{is_url_text, ClipboardContent, CLIPBOARD_TEST_SENTINEL};
 use crate::clipboard::image;
@@ -168,6 +168,9 @@ impl ClipboardManager {
         app_handle: &AppHandle,
         content: ClipboardContent,
     ) -> bool {
+        let Ok(app_data_dir) = app_handle.path().app_data_dir() else {
+            return false;
+        };
         let hash = content.hash_content();
         let should_save = match last_hash.lock() {
             Ok(guard) => *guard != Some(hash),
@@ -175,7 +178,7 @@ impl ClipboardManager {
         };
 
         if should_save {
-            if persistence::save_content_static(app_handle, content).is_ok() {
+            if persistence::save_content_static(app_handle, content, &app_data_dir).is_ok() {
                 if let Ok(mut last) = last_hash.lock() {
                     *last = Some(hash);
                 }
@@ -183,8 +186,7 @@ impl ClipboardManager {
             }
             false
         } else {
-            let _ = persistence::move_content_to_top(app_handle, &content);
-            true
+            persistence::move_content_to_top(app_handle, &content, &app_data_dir).is_ok()
         }
     }
 
