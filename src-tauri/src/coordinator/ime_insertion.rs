@@ -10,6 +10,120 @@
 
 use super::*;
 
+#[cfg(test)]
+mod dictation_target_tests {
+    use super::restore_dictation_target_with;
+    use crate::insert_session::{foreground_matches_target_application, ForegroundWindowInfo};
+    use std::cell::RefCell;
+
+    fn target(handle: &str, focus: Option<&str>) -> ForegroundWindowInfo {
+        ForegroundWindowInfo {
+            window_title: None,
+            process_name: None,
+            window_handle: Some(handle.into()),
+            focus_handle: focus.map(str::to_owned),
+        }
+    }
+
+    #[tokio::test]
+    async fn dictation_restores_captured_window_after_app_or_window_switch() {
+        let captured = target("bundle:example.editor", Some("bundle:example.editor#wid:1"));
+        for observed in [
+            target(
+                "bundle:example.browser",
+                Some("bundle:example.browser#wid:2"),
+            ),
+            target("bundle:example.editor", Some("bundle:example.editor#wid:2")),
+        ] {
+            let foreground = RefCell::new(observed);
+            assert!(
+                restore_dictation_target_with(
+                    Some(&captured),
+                    |expected| foreground_matches_target_application(
+                        expected,
+                        &foreground.borrow()
+                    ),
+                    |expected| {
+                        *foreground.borrow_mut() = expected.clone();
+                        Ok(())
+                    },
+                    0,
+                    10,
+                )
+                .await
+            );
+            assert_eq!(foreground.borrow().focus_handle, captured.focus_handle);
+        }
+    }
+
+    #[tokio::test]
+    async fn dictation_rejects_missing_weak_and_app_owned_targets_without_activation() {
+        let weak = target("bundle:example.editor", None);
+        let blank = target("bundle:example.editor", Some(" "));
+        let mut own = target(&format!("pid:{}", std::process::id()), Some("own#wid:1"));
+        own.process_name = Some(format!("PID: {}", std::process::id()));
+        for captured in [None, Some(&weak), Some(&blank), Some(&own)] {
+            assert!(
+                !restore_dictation_target_with(
+                    captured,
+                    |_| panic!("Invalid target must never be accepted for paste"),
+                    |_| panic!("Invalid target must never be activated"),
+                    0,
+                    10,
+                )
+                .await
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn dictation_refuses_paste_when_activation_fails_or_wrong_window_remains() {
+        let captured = target("bundle:example.editor", Some("bundle:example.editor#wid:1"));
+        let other = target("bundle:example.editor", Some("bundle:example.editor#wid:2"));
+        for restored in [Ok(()), Err("activation rejected".into())] {
+            assert!(
+                !restore_dictation_target_with(
+                    Some(&captured),
+                    |expected| foreground_matches_target_application(expected, &other),
+                    |_| restored,
+                    0,
+                    10,
+                )
+                .await
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn dictation_waits_for_asynchronous_activation_and_skips_restore_if_focused() {
+        let captured = target("bundle:example.editor", Some("bundle:example.editor#wid:1"));
+        let mut checks = 0;
+        assert!(
+            restore_dictation_target_with(
+                Some(&captured),
+                |_| {
+                    checks += 1;
+                    checks >= 3
+                },
+                |_| Ok(()),
+                100,
+                10,
+            )
+            .await
+        );
+        assert!(
+            restore_dictation_target_with(
+                Some(&captured),
+                |_| true,
+                |_| panic!("Already focused target needs no activation"),
+                0,
+                10,
+            )
+            .await
+        );
+    }
+}
+
 #[cfg(target_os = "windows")]
 pub(super) fn store_prepared_windows_ime_session(
     slots: &mut Vec<PreparedWindowsImeSessionSlot>,
@@ -367,9 +481,64 @@ pub(crate) fn restore_focus_target_if_possible(target: Option<usize>) -> bool {
     true
 }
 
-#[cfg(not(target_os = "windows"))]
-pub(crate) fn restore_focus_target_if_possible(_target: Option<usize>) -> bool {
-    true
+#[cfg(target_os = "macos")]
+pub(crate) async fn restore_dictation_target_if_possible(
+    target: Option<&crate::insert_session::ForegroundWindowInfo>,
+) -> bool {
+    let thresholds = crate::shortcut::types::get_insert_flow_thresholds(false);
+    restore_dictation_target_with(
+        target,
+        crate::shortcut::foreground::has_target_application_focus,
+        |target| {
+            crate::shortcut::foreground::ensure_focus_on_target_application(target, "dictation")
+        },
+        thresholds.focus_confirm_timeout_ms,
+        thresholds.focus_poll_interval_ms,
+    )
+    .await
+}
+
+#[cfg(any(target_os = "macos", test))]
+async fn restore_dictation_target_with(
+    target: Option<&crate::insert_session::ForegroundWindowInfo>,
+    mut has_focus: impl FnMut(&crate::insert_session::ForegroundWindowInfo) -> bool,
+    restore: impl FnOnce(&crate::insert_session::ForegroundWindowInfo) -> Result<(), String>,
+    timeout_ms: u64,
+    poll_interval_ms: u64,
+) -> bool {
+    let Ok(target) = crate::shortcut::foreground::validate_insert_target(target) else {
+        return false;
+    };
+    // App activation alone cannot distinguish two windows of the same app.
+    if target
+        .focus_handle
+        .as_deref()
+        .map(str::trim)
+        .filter(|handle| !handle.is_empty())
+        .is_none()
+    {
+        return false;
+    }
+    if has_focus(target) {
+        return true;
+    }
+    if restore(target).is_err() {
+        return false;
+    }
+    let deadline = Instant::now() + std::time::Duration::from_millis(timeout_ms);
+    loop {
+        if has_focus(target) {
+            return true;
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return false;
+        }
+        tokio::time::sleep(
+            remaining.min(std::time::Duration::from_millis(poll_interval_ms.max(10))),
+        )
+        .await;
+    }
 }
 
 #[cfg(target_os = "windows")]

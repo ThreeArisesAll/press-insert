@@ -2145,6 +2145,67 @@ mod import_regression_tests {
     }
 
     #[test]
+    fn imported_url_keeps_note_and_matches_incremental_fingerprint() {
+        let mut payload: serde_json::Value = serde_json::from_str(&sample_v2_json()).unwrap();
+        payload["libraries"][0]["contents"] = serde_json::json!([{
+            "rapid_id": 1, "content_type": "url", "url_value": "https://example.com/docs",
+            "note_text": "  中文备注\nsecond line  ", "tags": ["work"],
+            "is_starred": false, "position": 0, "created_at": 1700000000,
+            "updated_at": 1700000000
+        }]);
+        let encoded = BASE64_ENGINE.encode(build_test_zip_bundle(&payload.to_string(), &[]));
+        let normalized =
+            detect_and_normalize_import_input(None, Some("urls.zip"), Some(&encoded)).unwrap();
+        assert_eq!(validate_payload(&normalized).unwrap().content_count, 1);
+        let content = &normalized.libraries[0].contents[0];
+        let fingerprint =
+            build_content_fingerprint(ContentType::Url, &payload_key_for_content(content));
+        let app = app();
+        database::with_database(app.handle(), |db| {
+            let library = db.create_library(
+                CreateLibraryInput {
+                    name: "Imported URLs".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )?;
+            let tx = db.conn.unchecked_transaction()?;
+            insert_content_row(
+                &tx,
+                library.id,
+                content,
+                InsertContentRowMeta {
+                    content_fingerprint: &fingerprint,
+                    rapid_id: 1,
+                    position: 0,
+                    now: 1700000000,
+                },
+                ContentMediaPaths {
+                    file_path: None,
+                    thumbnail_path: None,
+                    thumbnail_fingerprint: None,
+                },
+            )
+            .map_err(PressInsertError::Internal)?;
+            let note: Option<String> = tx.query_row(
+                "SELECT note_text FROM contents WHERE id=?1",
+                [tx.last_insert_rowid()],
+                |row| row.get(0),
+            )?;
+            assert_eq!(note.as_deref(), Some("  中文备注\nsecond line  "));
+            let keys = load_existing_fingerprints(&tx, library.id, &mut FileHashCache::default())
+                .map_err(PressInsertError::Internal)?;
+            assert!(
+                keys.contains(&fingerprint),
+                "A repeated URL import must be skipped"
+            );
+            tx.commit()?;
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
     fn moved_clipboard_file_is_recognized_by_incremental_import() {
         let temp = tempfile::tempdir().unwrap();
         let path = temp.path().join("sample.png");

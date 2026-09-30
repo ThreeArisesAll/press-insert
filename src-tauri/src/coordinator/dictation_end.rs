@@ -311,7 +311,10 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
+    #[cfg(target_os = "windows")]
     let focus_target = inner.session.state.lock().focus_target;
+    #[cfg(target_os = "macos")]
+    let focus_target = inner.session.state.lock().streaming_target.clone();
     let prefs = inner.stores.prefs.get();
     let allow_non_tsf_insertion_fallback = prefs.allow_non_tsf_insertion_fallback;
     let (status, focus_ready_for_paste, insert_session_error) = if already_streamed {
@@ -335,7 +338,13 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                 InsertSessionOwner::Dictation,
             ) {
                 Ok(_guard) => {
+                    #[cfg(target_os = "windows")]
                     let focus_ready_for_paste = restore_focus_target_if_possible(focus_target);
+                    #[cfg(target_os = "macos")]
+                    let focus_ready_for_paste =
+                        restore_dictation_target_if_possible(focus_target.as_ref()).await;
+                    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+                    let focus_ready_for_paste = false;
                     let status = if focus_ready_for_paste {
                         #[cfg(target_os = "windows")]
                         {

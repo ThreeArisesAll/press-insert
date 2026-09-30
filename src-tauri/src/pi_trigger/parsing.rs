@@ -21,6 +21,35 @@ use std::time::{Duration, Instant};
 /// trigger an insert based on the stale prefix.
 pub(crate) const BUFFER_IDLE_RESET: Duration = Duration::from_secs(8);
 
+pub(super) enum TriggerKey {
+    Text(char),
+    Backspace,
+    Submit,
+    Reset,
+    Shift,
+}
+
+/// Keep only text typed consecutively at the current caret position.
+pub(super) fn apply_trigger_key(
+    buffer: &mut String,
+    key: TriggerKey,
+) -> Option<(Vec<RapidToken>, usize)> {
+    match key {
+        TriggerKey::Text(ch) => append_buffer_char_with_limit(buffer, ch),
+        TriggerKey::Backspace => {
+            buffer.pop();
+        }
+        TriggerKey::Submit => {
+            let trigger = extract_trigger_from_buffer(buffer);
+            buffer.clear();
+            return trigger;
+        }
+        TriggerKey::Reset => buffer.clear(),
+        TriggerKey::Shift => {}
+    }
+    None
+}
+
 pub(crate) fn extract_trigger_from_buffer(buffer: &str) -> Option<(Vec<RapidToken>, usize)> {
     // Prefer the complete valid suffix: a later `--` can be part of an alias.
     // Earlier triggers followed by ordinary text or a new *-/=- are invalid,
@@ -118,8 +147,27 @@ pub(crate) fn reset_buffer_if_idle(
 
 #[cfg(test)]
 mod tests {
-    use super::{append_buffer_char_with_limit, extract_trigger_from_buffer};
+    use super::{
+        append_buffer_char_with_limit, apply_trigger_key, extract_trigger_from_buffer, TriggerKey,
+    };
     use crate::insert_types::RapidToken;
+
+    #[test]
+    fn interrupted_trigger_cannot_delete_text_and_fresh_input_still_triggers() {
+        let mut buffer = String::from("KEEP*-1");
+        apply_trigger_key(&mut buffer, TriggerKey::Reset);
+        assert_eq!(apply_trigger_key(&mut buffer, TriggerKey::Submit), None);
+        for ch in "*-12".chars() {
+            apply_trigger_key(&mut buffer, TriggerKey::Text(ch));
+        }
+        apply_trigger_key(&mut buffer, TriggerKey::Backspace);
+        apply_trigger_key(&mut buffer, TriggerKey::Shift);
+        assert_eq!(
+            apply_trigger_key(&mut buffer, TriggerKey::Submit),
+            Some((vec![RapidToken::Id(1)], 3))
+        );
+        assert_eq!(apply_trigger_key(&mut buffer, TriggerKey::Submit), None);
+    }
 
     #[test]
     fn extract_trigger_parses_single_id() {

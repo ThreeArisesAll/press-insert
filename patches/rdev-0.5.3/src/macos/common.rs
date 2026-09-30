@@ -42,6 +42,40 @@ pub enum CGEventTapOption {
 }
 
 pub static mut LAST_FLAGS: CGEventFlags = CGEventFlags::CGEventFlagNull;
+
+#[cfg(test)]
+mod pointer_tests {
+    use super::*;
+    use core_graphics::event::CGMouseButton;
+    use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
+    use core_graphics::geometry::CGPoint;
+
+    #[test]
+    fn middle_and_extra_buttons_reach_the_event_listener() {
+        let source = CGEventSource::new(CGEventSourceStateID::Private).unwrap();
+        let event = CGEvent::new_mouse_event(
+            source,
+            CGEventType::OtherMouseDown,
+            CGPoint::new(0.0, 0.0),
+            CGMouseButton::Center,
+        )
+        .unwrap();
+        let mut keyboard = Keyboard::new().unwrap();
+        for (number, button) in [(2, Button::Middle), (4, Button::Unknown(4))] {
+            event.set_integer_value_field(EventField::MOUSE_EVENT_BUTTON_NUMBER, number);
+            assert_ne!(
+                kCGEventMaskForAllEvents & (1 << CGEventType::OtherMouseDown as u64),
+                0
+            );
+            let down =
+                unsafe { convert(CGEventType::OtherMouseDown, &event, &mut keyboard) }.unwrap();
+            assert_eq!(down.event_type, EventType::ButtonPress(button));
+            let up = unsafe { convert(CGEventType::OtherMouseUp, &event, &mut keyboard) }.unwrap();
+            assert_eq!(up.event_type, EventType::ButtonRelease(button));
+        }
+    }
+}
+
 lazy_static! {
     pub static ref KEYBOARD_STATE: Mutex<Keyboard> = Mutex::new(Keyboard::new().unwrap());
 }
@@ -53,6 +87,8 @@ pub const kCGEventMaskForAllEvents: u64 = (1 << CGEventType::LeftMouseDown as u6
     + (1 << CGEventType::LeftMouseUp as u64)
     + (1 << CGEventType::RightMouseDown as u64)
     + (1 << CGEventType::RightMouseUp as u64)
+    + (1 << CGEventType::OtherMouseDown as u64)
+    + (1 << CGEventType::OtherMouseUp as u64)
     + (1 << CGEventType::MouseMoved as u64)
     + (1 << CGEventType::LeftMouseDragged as u64)
     + (1 << CGEventType::RightMouseDragged as u64)
@@ -141,6 +177,19 @@ pub unsafe fn convert(
         CGEventType::LeftMouseUp => Some(EventType::ButtonRelease(Button::Left)),
         CGEventType::RightMouseDown => Some(EventType::ButtonPress(Button::Right)),
         CGEventType::RightMouseUp => Some(EventType::ButtonRelease(Button::Right)),
+        CGEventType::OtherMouseDown | CGEventType::OtherMouseUp => {
+            let number = cg_event.get_integer_value_field(EventField::MOUSE_EVENT_BUTTON_NUMBER);
+            let button = if number == 2 {
+                Button::Middle
+            } else {
+                Button::Unknown(number.try_into().ok()?)
+            };
+            Some(if matches!(_type, CGEventType::OtherMouseDown) {
+                EventType::ButtonPress(button)
+            } else {
+                EventType::ButtonRelease(button)
+            })
+        }
         CGEventType::MouseMoved => {
             let point = cg_event.location();
             Some(EventType::MouseMove {

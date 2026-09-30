@@ -12,8 +12,8 @@
 
 use super::insert::{execute_trigger_job, DirectInsertError};
 use super::parsing::{
-    append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
-    reset_buffer_if_idle, touch_last_input,
+    apply_trigger_key, clear_runtime_input_buffer, reset_buffer_if_idle, touch_last_input,
+    TriggerKey,
 };
 use crate::insert_types::RapidToken;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -26,13 +26,16 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetKeyboardLayout, SendInput, ToUnicodeEx, INPUT, INPUT_KEYBOARD, KEYBDINPUT,
-    KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_ADD, VK_BACK, VK_CONTROL, VK_LWIN, VK_MENU, VK_MULTIPLY,
-    VK_RETURN, VK_RWIN, VK_SHIFT, VK_SPACE, VK_SUBTRACT,
+    KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_ADD, VK_BACK, VK_CONTROL, VK_DELETE, VK_DOWN, VK_END,
+    VK_ESCAPE, VK_HOME, VK_INSERT, VK_LCONTROL, VK_LEFT, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_MENU,
+    VK_MULTIPLY, VK_NEXT, VK_PRIOR, VK_RCONTROL, VK_RETURN, VK_RIGHT, VK_RMENU, VK_RSHIFT, VK_RWIN,
+    VK_SHIFT, VK_SPACE, VK_SUBTRACT, VK_TAB, VK_UP,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, DispatchMessageW, GetForegroundWindow, GetMessageW, GetWindowThreadProcessId,
     PostThreadMessageW, SetWindowsHookExW, TranslateMessage, UnhookWindowsHookEx, KBDLLHOOKSTRUCT,
-    MSG, WH_KEYBOARD_LL, WM_KEYDOWN, WM_QUIT, WM_SYSKEYDOWN,
+    MSG, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_MOUSEHWHEEL,
+    WM_MOUSEWHEEL, WM_QUIT, WM_RBUTTONDOWN, WM_SYSKEYDOWN, WM_XBUTTONDOWN,
 };
 
 const LLKHF_INJECTED_FLAG: u32 = 0x10;
@@ -273,6 +276,20 @@ fn install_keyboard_hook_loop() {
         }
     };
 
+    let mouse_hook = match unsafe {
+        SetWindowsHookExW(WH_MOUSE_LL, Some(low_level_mouse_proc), None, 0)
+    } {
+        Ok(hook) => hook,
+        Err(error) => {
+            unsafe {
+                let _ = UnhookWindowsHookEx(hook);
+            }
+            state.thread_id.store(0, Ordering::SeqCst);
+            tracing::error!(error = %error, "Mouse hook unavailable; Direct Insert is disabled");
+            return;
+        }
+    };
+
     let mut message = MSG::default();
     loop {
         let result = unsafe { GetMessageW(&mut message, None, 0, 0) };
@@ -293,11 +310,35 @@ fn install_keyboard_hook_loop() {
     }
 
     unsafe {
+        let _ = UnhookWindowsHookEx(mouse_hook);
         let _ = UnhookWindowsHookEx(hook);
     }
     state.thread_id.store(0, Ordering::SeqCst);
     state.shutdown_requested.store(false, Ordering::SeqCst);
     tracing::info!("Keyboard hook loop stopped and unhooked cleanly");
+}
+
+unsafe extern "system" fn low_level_mouse_proc(
+    n_code: i32,
+    w_param: WPARAM,
+    l_param: LPARAM,
+) -> LRESULT {
+    if n_code >= 0
+        && matches!(
+            w_param.0 as u32,
+            WM_LBUTTONDOWN
+                | WM_RBUTTONDOWN
+                | WM_MBUTTONDOWN
+                | WM_XBUTTONDOWN
+                | WM_MOUSEWHEEL
+                | WM_MOUSEHWHEEL
+        )
+    {
+        if let Some(bundle) = WINDOWS_PI_STATE.get() {
+            clear_runtime_input_buffer(&bundle.runtime.input_buffer);
+        }
+    }
+    CallNextHookEx(None, n_code, w_param, l_param)
 }
 
 unsafe extern "system" fn low_level_keyboard_proc(
@@ -343,49 +384,140 @@ unsafe extern "system" fn low_level_keyboard_proc(
 
     let vk_code = keyboard.vkCode;
 
-    if vk_code == VK_RETURN.0 as u32 {
-        let mut swallow_enter = false;
-        if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            if let Some((tokens, token_length)) = extract_trigger_from_buffer(&buffer) {
-                tracing::debug!(tokens = ?tokens, token_length = token_length, injected = is_injected, "Enter matched trigger");
-                let job = TriggerJob {
-                    tokens,
-                    token_length,
-                    foreground_hwnd,
-                };
-                swallow_enter = runtime.sender.send(job).is_ok();
-            }
-            buffer.clear();
-        }
-
-        touch_last_input(&runtime.last_input_at);
-        if swallow_enter {
+    let input = classify_trigger_key(
+        vk_code,
+        is_shortcut_modifier_pressed(),
+        is_shift_pressed(),
+        || map_vk_to_char(vk_code, keyboard.scanCode, is_shift_pressed()),
+    );
+    let trigger = runtime
+        .input_buffer
+        .lock()
+        .ok()
+        .and_then(|mut buffer| apply_trigger_key(&mut buffer, input));
+    touch_last_input(&runtime.last_input_at);
+    if let Some((tokens, token_length)) = trigger {
+        tracing::debug!(tokens = ?tokens, token_length = token_length, injected = is_injected, "Enter matched trigger");
+        let job = TriggerJob {
+            tokens,
+            token_length,
+            foreground_hwnd,
+        };
+        if runtime.sender.send(job).is_ok() {
             return LRESULT(1);
         }
-        return CallNextHookEx(None, n_code, w_param, l_param);
     }
-
-    if is_shortcut_modifier_pressed() {
-        touch_last_input(&runtime.last_input_at);
-        return CallNextHookEx(None, n_code, w_param, l_param);
-    }
-
-    if vk_code == VK_BACK.0 as u32 {
-        if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            buffer.pop();
-        }
-        touch_last_input(&runtime.last_input_at);
-        return CallNextHookEx(None, n_code, w_param, l_param);
-    }
-
-    if let Some(ch) = map_vk_to_char(vk_code, keyboard.scanCode, is_shift_pressed()) {
-        if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            append_buffer_char_with_limit(&mut buffer, ch);
-        }
-    }
-
-    touch_last_input(&runtime.last_input_at);
     CallNextHookEx(None, n_code, w_param, l_param)
+}
+
+fn classify_trigger_key(
+    vk_code: u32,
+    shortcut_modifier: bool,
+    shift: bool,
+    character: impl FnOnce() -> Option<char>,
+) -> TriggerKey {
+    if shortcut_modifier
+        || matches!(
+            VIRTUAL_KEY(vk_code as u16),
+            VK_CONTROL
+                | VK_LCONTROL
+                | VK_RCONTROL
+                | VK_MENU
+                | VK_LMENU
+                | VK_RMENU
+                | VK_LWIN
+                | VK_RWIN
+        )
+    {
+        TriggerKey::Reset
+    } else if matches!(
+        VIRTUAL_KEY(vk_code as u16),
+        VK_SHIFT | VK_LSHIFT | VK_RSHIFT
+    ) {
+        TriggerKey::Shift
+    } else if vk_code == VK_RETURN.0 as u32 && !shift {
+        TriggerKey::Submit
+    } else if vk_code == VK_BACK.0 as u32 && !shift {
+        TriggerKey::Backspace
+    } else if matches!(
+        VIRTUAL_KEY(vk_code as u16),
+        VK_RETURN
+            | VK_BACK
+            | VK_LEFT
+            | VK_RIGHT
+            | VK_UP
+            | VK_DOWN
+            | VK_HOME
+            | VK_END
+            | VK_PRIOR
+            | VK_NEXT
+            | VK_DELETE
+            | VK_ESCAPE
+            | VK_TAB
+            | VK_INSERT
+    ) {
+        TriggerKey::Reset
+    } else {
+        character()
+            .filter(|ch| !ch.is_control())
+            .map(TriggerKey::Text)
+            .unwrap_or(TriggerKey::Reset)
+    }
+}
+
+#[cfg(test)]
+mod buffer_tests {
+    use super::*;
+
+    #[test]
+    fn navigation_and_shortcuts_cannot_submit_stale_trigger() {
+        // Left, Home, Delete, Tab, Shift+Enter, Ctrl+Enter/Backspace/A/V.
+        for (key, modifiers, shift, ch) in [
+            (0x25, false, false, Some('1')),
+            (0x24, false, false, None),
+            (0x2E, false, false, None),
+            (0x09, false, false, Some('\t')),
+            (0x0D, false, true, Some('\r')),
+            (0x0D, true, false, Some('\r')),
+            (0x08, true, false, Some('\u{8}')),
+            (0x41, true, false, Some('a')),
+            (0x56, true, false, Some('v')),
+            (0xA2, false, false, None),
+        ] {
+            let mut buffer = String::from("KEEP*-1");
+            apply_trigger_key(
+                &mut buffer,
+                classify_trigger_key(key, modifiers, shift, || ch),
+            );
+            assert_eq!(
+                apply_trigger_key(&mut buffer, TriggerKey::Submit),
+                None,
+                "vk={key}"
+            );
+        }
+    }
+
+    #[test]
+    fn shifted_text_and_plain_backspace_keep_valid_trigger() {
+        let mut buffer = String::new();
+        for (key, shift, ch) in [
+            (0xA0, true, None),
+            (0x38, true, Some('*')),
+            (0xBD, false, Some('-')),
+            (0x31, false, Some('1')),
+            (0x32, false, Some('2')),
+            (0x08, false, None),
+        ] {
+            apply_trigger_key(&mut buffer, classify_trigger_key(key, false, shift, || ch));
+        }
+        assert_eq!(
+            apply_trigger_key(
+                &mut buffer,
+                classify_trigger_key(0x0D, false, false, || None)
+            ),
+            Some((vec![RapidToken::Id(1)], 3))
+        );
+    }
 }
 
 fn refresh_foreground_window(runtime: &PiTriggerRuntime, foreground_hwnd: isize) {

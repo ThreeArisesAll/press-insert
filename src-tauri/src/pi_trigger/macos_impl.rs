@@ -12,9 +12,9 @@
 
 use super::insert::{execute_trigger_job, DirectInsertError};
 use super::parsing::{
-    append_buffer_char_with_limit, clear_runtime_input_buffer, extract_trigger_from_buffer,
+    apply_trigger_key, clear_runtime_input_buffer,
     reset_buffer_if_idle as shared_reset_buffer_if_idle,
-    touch_last_input as shared_touch_last_input,
+    touch_last_input as shared_touch_last_input, TriggerKey,
 };
 use crate::insert_types::RapidToken;
 use rdev::{grab, simulate, Event, EventType, Key};
@@ -147,17 +147,25 @@ fn handle_event(event: Event) -> bool {
         None => return false,
     };
 
-    if state.runtime.shutdown_requested.load(Ordering::Relaxed) {
+    handle_runtime_event(&state.runtime, event)
+}
+
+fn handle_runtime_event(runtime: &PiTriggerRuntime, event: Event) -> bool {
+    if runtime.shutdown_requested.load(Ordering::Relaxed) {
         return false;
     }
 
     match event.event_type {
-        EventType::KeyPress(key) => handle_key_press(&state.runtime, key, event.name.as_deref()),
+        EventType::KeyPress(key) => handle_key_press(runtime, key, event.name.as_deref()),
         EventType::KeyRelease(key) => {
-            if state.runtime.capture_suspend_count.load(Ordering::Acquire) > 0 {
+            if runtime.capture_suspend_count.load(Ordering::Acquire) > 0 {
                 return false;
             }
-            update_modifier_state(&state.runtime, key, false);
+            update_modifier_state(runtime, key, false);
+            false
+        }
+        EventType::ButtonPress(_) | EventType::Wheel { .. } => {
+            clear_runtime_input_buffer(&runtime.input_buffer);
             false
         }
         _ => false,
@@ -181,6 +189,7 @@ fn handle_key_press(runtime: &PiTriggerRuntime, key: Key, key_name: Option<&str>
         if (key == Key::Insert)
             || (key == Key::KeyI && is_ctrl_or_cmd && is_alt && mods & MOD_SHIFT == 0)
         {
+            clear_runtime_input_buffer(&runtime.input_buffer);
             if let Some(app) = SHORTCUT_HANDLE.get() {
                 let _ = app.emit(crate::events::INSERT_KEY_PRESSED, ());
             }
@@ -211,55 +220,71 @@ fn handle_key_press(runtime: &PiTriggerRuntime, key: Key, key_name: Option<&str>
 
     shared_reset_buffer_if_idle(&runtime.last_input_at, &runtime.input_buffer);
 
-    if matches!(key, Key::Return | Key::KpReturn) {
-        let mut swallow_enter = false;
-        if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            if let Some((tokens, token_length)) = extract_trigger_from_buffer(&buffer) {
-                // Grab mode: swallow the Return key and process the trigger.
-                // The token_length backspaces will clean up the trigger prefix
-                // (e.g. `*-123`) from the input field.
-                //
-                // Capture focus snapshot IMMEDIATELY in the keyboard hook
-                // callback, while the target application still has focus.
-                // This prevents the race condition where focus changes
-                // between trigger detection and process_trigger_job execution
-                // on the worker thread.
-                let focus_snapshot = capture_focus_snapshot();
-                let job = TriggerJob {
-                    tokens,
-                    token_length,
-                    focus_snapshot,
-                };
-                swallow_enter = runtime.sender.send(job).is_ok();
-            }
-            buffer.clear();
-        }
-
-        shared_touch_last_input(&runtime.last_input_at);
-        return swallow_enter;
-    }
-
-    if key == Key::Backspace {
-        if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            buffer.pop();
-        }
-        shared_touch_last_input(&runtime.last_input_at);
-        return false;
-    }
-
-    if has_blocking_modifier(runtime) {
-        shared_touch_last_input(&runtime.last_input_at);
-        return false;
-    }
-
-    if let Some(ch) = map_keypress_to_char(key_name, key, is_shift_pressed(runtime)) {
-        if let Ok(mut buffer) = runtime.input_buffer.lock() {
-            append_buffer_char_with_limit(&mut buffer, ch);
-        }
-        shared_touch_last_input(&runtime.last_input_at);
+    let input = classify_trigger_key(
+        key,
+        key_name,
+        has_blocking_modifier(runtime),
+        is_shift_pressed(runtime),
+    );
+    let trigger = runtime
+        .input_buffer
+        .lock()
+        .ok()
+        .and_then(|mut buffer| apply_trigger_key(&mut buffer, input));
+    shared_touch_last_input(&runtime.last_input_at);
+    if let Some((tokens, token_length)) = trigger {
+        // Grab mode: swallow the Return key and process the trigger.
+        // The token_length backspaces will clean up the trigger prefix
+        // (e.g. `*-123`) from the input field.
+        //
+        // Capture focus snapshot IMMEDIATELY in the keyboard hook
+        // callback, while the target application still has focus.
+        // This prevents the race condition where focus changes
+        // between trigger detection and process_trigger_job execution
+        // on the worker thread.
+        let focus_snapshot = capture_focus_snapshot();
+        let job = TriggerJob {
+            tokens,
+            token_length,
+            focus_snapshot,
+        };
+        return runtime.sender.send(job).is_ok();
     }
 
     false
+}
+
+fn classify_trigger_key(
+    key: Key,
+    name: Option<&str>,
+    blocking_modifier: bool,
+    shift: bool,
+) -> TriggerKey {
+    if blocking_modifier {
+        return TriggerKey::Reset;
+    }
+    match key {
+        Key::Return | Key::KpReturn if !shift => TriggerKey::Submit,
+        Key::Backspace if !shift => TriggerKey::Backspace,
+        Key::ShiftLeft | Key::ShiftRight => TriggerKey::Shift,
+        Key::Return
+        | Key::KpReturn
+        | Key::Backspace
+        | Key::Tab
+        | Key::Delete
+        | Key::Escape
+        | Key::LeftArrow
+        | Key::RightArrow
+        | Key::UpArrow
+        | Key::DownArrow
+        | Key::Home
+        | Key::End
+        | Key::PageUp
+        | Key::PageDown => TriggerKey::Reset,
+        _ => map_keypress_to_char(name, key, shift)
+            .map(TriggerKey::Text)
+            .unwrap_or(TriggerKey::Reset),
+    }
 }
 
 fn process_trigger_job(app_handle: &AppHandle, job: TriggerJob) -> Result<(), DirectInsertError> {
@@ -516,8 +541,95 @@ fn map_keypress_to_char(key_name: Option<&str>, key: Key, shift_pressed: bool) -
 
 #[cfg(test)]
 mod tests {
-    use super::map_keypress_to_char;
-    use rdev::Key;
+    use super::*;
+
+    #[test]
+    fn navigation_and_editing_shortcuts_invalidate_pending_trigger() {
+        for (key, modifiers, shift) in [
+            (Key::LeftArrow, false, false),
+            (Key::RightArrow, false, false),
+            (Key::Home, false, false),
+            (Key::End, false, false),
+            (Key::Tab, false, false),
+            (Key::Delete, false, false),
+            (Key::Escape, false, false),
+            (Key::KeyA, true, false),
+            (Key::KeyV, true, false),
+            (Key::Backspace, true, false),
+            (Key::Return, true, false),
+            (Key::Return, false, true),
+        ] {
+            let mut buffer = String::from("KEEP*-1");
+            apply_trigger_key(
+                &mut buffer,
+                classify_trigger_key(key, None, modifiers, shift),
+            );
+            assert_eq!(
+                apply_trigger_key(&mut buffer, TriggerKey::Submit),
+                None,
+                "{key:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn shift_and_printable_input_keep_valid_trigger() {
+        let mut buffer = String::new();
+        for (key, name, shift) in [
+            (Key::ShiftLeft, None, true),
+            (Key::Num8, Some("*"), true),
+            (Key::Minus, Some("-"), false),
+            (Key::Num1, Some("1"), false),
+        ] {
+            apply_trigger_key(&mut buffer, classify_trigger_key(key, name, false, shift));
+        }
+        assert_eq!(
+            apply_trigger_key(&mut buffer, TriggerKey::Submit),
+            Some((vec![RapidToken::Id(1)], 3))
+        );
+    }
+
+    #[test]
+    fn mouse_click_and_scroll_clear_trigger_without_swallowing_events() {
+        let (sender, receiver) = mpsc::channel();
+        let runtime = PiTriggerRuntime {
+            sender,
+            input_buffer: Mutex::new(String::new()),
+            capture_suspend_count: AtomicU32::new(0),
+            modifiers: AtomicU8::new(0),
+            last_input_at: Mutex::new(None),
+            last_foreground_pid: Mutex::new(None),
+            shutdown_requested: AtomicBool::new(false),
+        };
+        for event_type in [
+            EventType::ButtonPress(rdev::Button::Left),
+            EventType::ButtonPress(rdev::Button::Right),
+            EventType::ButtonPress(rdev::Button::Middle),
+            EventType::ButtonPress(rdev::Button::Unknown(4)),
+            EventType::Wheel {
+                delta_x: 0,
+                delta_y: 1,
+            },
+        ] {
+            *runtime.input_buffer.lock().unwrap() = "KEEP*-1".into();
+            assert!(!handle_runtime_event(
+                &runtime,
+                Event {
+                    event_type,
+                    name: None,
+                    time: std::time::SystemTime::now()
+                }
+            ));
+            assert_eq!(
+                apply_trigger_key(
+                    &mut runtime.input_buffer.lock().unwrap(),
+                    TriggerKey::Submit
+                ),
+                None
+            );
+            assert!(receiver.try_recv().is_err());
+        }
+    }
 
     #[test]
     fn arrow_keys_with_macos_private_use_names_are_not_text_input() {
