@@ -96,6 +96,3 @@
 # === 其他 ===
 **/.ref/
 **/.design/
-
-# === 自动生成报告 ===
-/docs/platform-sync/progress-report.md
