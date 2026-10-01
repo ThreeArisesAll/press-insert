@@ -317,6 +317,8 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let focus_target = inner.session.state.lock().streaming_target.clone();
     let prefs = inner.stores.prefs.get();
     let allow_non_tsf_insertion_fallback = prefs.allow_non_tsf_insertion_fallback;
+    #[cfg(target_os = "windows")]
+    let mut unicode_interruption = None;
     let (status, focus_ready_for_paste, insert_session_error) = if already_streamed {
         log::info!(
             "[coord] insertion skipped: {} chars already streamed via unicode_keystroke (polish_error={:?})",
@@ -349,14 +351,18 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
                         #[cfg(target_os = "windows")]
                         {
                             let ime_target = capture_ime_submit_target();
-                            insert_with_windows_ime_first(
+                            let target = inner.session.state.lock().streaming_target.clone();
+                            let (status, interruption) = insert_with_windows_ime_first(
                                 inner,
                                 current_session_id,
                                 &polished,
                                 allow_non_tsf_insertion_fallback,
                                 ime_target,
+                                target.as_ref(),
                             )
-                            .await
+                            .await;
+                            unicode_interruption = interruption;
+                            status
                         }
                         #[cfg(not(target_os = "windows"))]
                         {
@@ -393,6 +399,11 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         restore_prepared_windows_ime_session(inner, current_session_id);
     }
     let insert_session_error = insert_session_error.or(streaming_insert_session_error);
+    #[cfg(target_os = "windows")]
+    let polished = match unicode_interruption.as_ref() {
+        Some(error) => polished.chars().take(error.sent_chars).collect::<String>(),
+        None => polished,
+    };
     let inserted_chars = if insert_session_error.is_some() {
         0
     } else {
@@ -420,6 +431,12 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         insert_session_error.is_some(),
     )
     .map(str::to_string);
+    #[cfg(target_os = "windows")]
+    let error_code = if unicode_interruption.is_some() {
+        Some("unicodeInsertionStopped".to_string())
+    } else {
+        error_code
+    };
     let tsf_required_insert_failed = error_code.as_deref() == Some("windowsImeTsfRequired");
 
     let history_session_id = current_session_id.to_string();
@@ -449,6 +466,9 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     ) {
         log::error!("[coord] history append failed: {e}");
     }
+    #[cfg(target_os = "windows")]
+    let insert_session_error =
+        insert_session_error.or_else(|| unicode_interruption.map(|error| error.reason));
     let done_message = if let Some(reason) = insert_session_error {
         Some(reason)
     } else if already_streamed && polish_error.is_some() {

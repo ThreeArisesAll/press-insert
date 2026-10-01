@@ -102,11 +102,12 @@ pub async fn update_content_rapid_id(
     crate::database::with_database(&app_handle, |db| Ok(db.update_content_rapid_id(input)?))
 }
 
-pub async fn update_content_rapid_alias(
+pub async fn edit_content(
     app_handle: AppHandle,
-    input: UpdateContentRapidAliasInput,
-) -> Result<Content, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| Ok(db.update_content_rapid_alias(input)?))
+    input: EditContentInput,
+) -> Result<SetContentTagsResult, PressInsertError> {
+    let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    crate::database::with_database(&app_handle, |db| db.edit_content(input, &app_data_dir))
 }
 
 pub async fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), PressInsertError> {

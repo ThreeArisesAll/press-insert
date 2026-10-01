@@ -93,6 +93,42 @@ impl Database {
         self.get_content(input.id)
     }
 
+    /// Commit an entire edit draft before deleting any replaced media.
+    pub fn edit_content(
+        &self,
+        input: EditContentInput,
+        app_data_dir: &Path,
+    ) -> Result<SetContentTagsResult, PressInsertError> {
+        let id = input.fields.id;
+        let tx = self.conn.unchecked_transaction()?;
+        let before = self.get_content(id)?;
+        validate_media_paths_for_type(
+            before.content_type,
+            &input.fields.file_path,
+            &input.fields.thumbnail_path,
+        )?;
+        self.update_content(input.fields)?;
+        let tags = self.set_content_tags(UpdateContentTagsInput {
+            id,
+            tags: input.tags,
+        })?;
+        let content = self.update_content_rapid_alias(UpdateContentRapidAliasInput {
+            id,
+            rapid_alias: input.rapid_alias,
+        })?;
+        tx.commit()?;
+        self.cleanup_candidate_file_paths(
+            id,
+            "edit_content",
+            collect_content_file_paths(&before),
+            app_data_dir,
+        );
+        Ok(SetContentTagsResult {
+            content,
+            truncated_tags: tags.truncated_tags,
+        })
+    }
+
     /// Set tags on a content record, normalizing and truncating as needed.
     ///
     /// Preserves raw file recovery hashes, recomputing legacy composites

@@ -342,7 +342,7 @@ impl Drop for InsertSessionGuard<'_> {
     }
 }
 
-#[cfg(any(test, target_os = "macos"))]
+#[cfg(any(test, target_os = "macos", target_os = "windows"))]
 pub(crate) fn foreground_matches_target_application(
     target_application: &ForegroundWindowInfo,
     current_window: &ForegroundWindowInfo,

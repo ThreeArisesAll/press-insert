@@ -1,15 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNotificationStore } from "../../../store";
 import { buildContentInputBase, persistMediaFiles } from "./contentInputBuilder";
-import {
-  captureAndSaveUrlThumbnail,
-  checkFileExists,
-  setContentTags,
-  savePageThumbnailFromPath,
-  updateContent as updateContentApi,
-  updateContentThumbnail,
-  updateContentRapidAlias,
-} from "../../../api";
+import { captureAndSaveUrlThumbnail, checkFileExists, savePageThumbnailFromPath, editContent } from "../../../api";
 import { formatTagsInput } from "../../../utils/tags";
 import { isValidHttpUrl } from "../../../utils/urlValidation";
 import { errorMessage } from "../../../utils/errors";
@@ -219,38 +211,41 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
   }, [resetFormBase, setFileTypeError]);
 
   const handleClose = useCallback(() => {
+    thumbnailOpTokenRef.current += 1;
     resetForm();
     closeEditContentModal();
   }, [resetForm, closeEditContentModal]);
 
-  const handleThumbnailSelect = useCallback(async () => {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const selected = await open({
-      multiple: false,
-      directory: false,
-      filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
-    });
-    const filePath = typeof selected === "string" ? selected : null;
-    if (!filePath) {
-      return;
-    }
+  useEffect(() => {
+    return () => {
+      thumbnailOpTokenRef.current += 1;
+    };
+  }, [editingContentId]);
 
-    thumbnailOpTokenRef.current += 1;
+  const handleThumbnailSelect = useCallback(async () => {
+    const token = ++thumbnailOpTokenRef.current;
     setIsFetchingThumbnail(false);
     setThumbnailError("");
     try {
-      const savedPath = await savePageThumbnailFromPath(filePath);
-      if (editingContentId) {
-        await updateContentThumbnail(editingContentId, savedPath);
-      }
+      const { open } = await import("@tauri-apps/plugin-dialog");
+      if (token !== thumbnailOpTokenRef.current) return;
+      const selected = await open({
+        multiple: false,
+        directory: false,
+        filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "gif", "webp", "bmp"] }],
+      });
+      if (token !== thumbnailOpTokenRef.current || typeof selected !== "string") return;
+      const savedPath = await savePageThumbnailFromPath(selected);
+      if (token !== thumbnailOpTokenRef.current) return;
       setThumbnailPath(savedPath);
       useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });
     } catch (error) {
+      if (token !== thumbnailOpTokenRef.current) return;
       const message = errorMessage(error);
       console.error("Failed to upload thumbnail:", message);
       setThumbnailError(`${t("editContent.thumbnailFetchError")}: ${message}`);
     }
-  }, [editingContentId, t]);
+  }, [t]);
 
   const handleSave = useCallback(async () => {
     if (editingContentId === null || !editingContent) {
@@ -281,64 +276,24 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
         { urlValue, thumbnailPath },
       );
 
-      let updated: Content;
-      try {
-        updated = await updateContentApi(updateInput);
-      } catch (error) {
-        console.error("Failed to update content:", error);
-        return;
+      const result = await editContent({ ...updateInput, tags: parsedTags, rapid_alias: rapidAlias.trim() || null });
+      if (result.truncated_tags.length > 0) {
+        useNotificationStore
+          .getState()
+          .enqueue({
+            message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
+            type: "info",
+          });
       }
-
-      let updatedWithTags = updated;
-      try {
-        const result = await setContentTags(editingContentId, parsedTags);
-        updatedWithTags = result.content;
-        if (result.truncated_tags.length > 0) {
-          useNotificationStore
-            .getState()
-            .enqueue({
-              message: `Some tags were truncated due to exceeding ${MAX_TAG_LENGTH} characters: ${result.truncated_tags.join(", ")}`,
-              type: "info",
-            });
-        }
-      } catch (error) {
-        console.error("Failed to save content tags after update:", error);
-        updatedWithTags = { ...updated, tags: editingContent.tags ?? [] };
-      }
-
-      // Save Rapid Alias if changed
-      let updatedWithAlias = updatedWithTags;
-      const newAlias = rapidAlias.trim() || null;
-      if (newAlias !== (editingContent.rapid_alias || null)) {
-        try {
-          updatedWithAlias = await updateContentRapidAlias(editingContentId, newAlias);
-        } catch (error) {
-          console.error("Failed to update Rapid Alias:", error);
-          const message = errorMessage(error);
-          useNotificationStore.getState().enqueue({ message, type: "error" });
-          return;
-        }
-      }
-
-      const updates = {
-        text_value: updatedWithAlias.text_value,
-        file_path: updatedWithAlias.file_path,
-        note_text: updatedWithAlias.note_text,
-        url_value: updatedWithAlias.url_value,
-        thumbnail_path: updatedWithAlias.thumbnail_path,
-        tags: updatedWithAlias.tags,
-        rapid_id: updatedWithAlias.rapid_id,
-        rapid_alias: updatedWithAlias.rapid_alias,
-        updated_at: updatedWithAlias.updated_at,
-      };
-
-      updateContent(editingContentId, updates);
+      updateContent(editingContentId, result.content);
+      thumbnailOpTokenRef.current += 1;
       playSound("/sounds/success-3.mp3");
       markSuccess();
       resetForm();
       closeEditContentModal();
     } catch (error) {
       console.error("Failed to update content:", error);
+      useNotificationStore.getState().enqueue({ message: errorMessage(error), type: "error" });
     }
   }, [
     editingContentId,
@@ -371,8 +326,6 @@ export function useEditContentForm(config: UseEditContentFormConfig): UseEditCon
 
     try {
       const savedPath = await captureAndSaveUrlThumbnail(urlValue);
-      if (token !== thumbnailOpTokenRef.current) return;
-      await updateContentThumbnail(editingContentId, savedPath);
       if (token !== thumbnailOpTokenRef.current) return;
       setThumbnailPath(savedPath);
       useNotificationStore.getState().enqueue({ message: t("editContent.thumbnailFetchSuccess"), type: "info" });

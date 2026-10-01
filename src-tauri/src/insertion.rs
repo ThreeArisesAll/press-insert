@@ -1,7 +1,7 @@
 //! Cross-platform cursor-position text insertion.
 //!
 //! - macOS: write to the clipboard, then use CoreGraphics to post Cmd+V.
-//! - Windows: prefer TSF, then paced Unicode SendInput, then clipboard-only fallback.
+//! - Windows: TSF first, then paced Unicode SendInput guarded by the frozen target.
 
 // ponytail: was a zero-field struct TextInserter with methods that never read self — converted to free functions.
 
@@ -9,18 +9,57 @@ use crate::types::InsertStatus;
 #[cfg(target_os = "macos")]
 use crate::types::PasteShortcut;
 
+#[cfg(any(target_os = "windows", test))]
+#[derive(Debug)]
+pub(crate) struct UnicodeInsertionError {
+    pub sent_chars: usize,
+    pub reason: String,
+}
+
 #[cfg(target_os = "windows")]
-pub fn insert_via_unicode_keystrokes(text: &str) -> InsertStatus {
-    if text.is_empty() {
-        return InsertStatus::CopiedFallback;
-    }
-    match windows_unicode::send_text(text) {
-        Ok(()) => InsertStatus::Inserted,
-        Err(err) => {
-            log::warn!("[insertion] Unicode SendInput failed: {err}");
-            InsertStatus::CopiedFallback
+pub(crate) fn insert_via_unicode_keystrokes(
+    text: &str,
+    target: Option<&crate::insert_session::ForegroundWindowInfo>,
+) -> Result<usize, UnicodeInsertionError> {
+    send_guarded_text_with(
+        text,
+        || {
+            target.is_some_and(|target| {
+                crate::insert_session::foreground_matches_target_application(
+                    target,
+                    &crate::shortcut::get_foreground_window_info_internal(),
+                )
+            })
+        },
+        windows_unicode::send_codepoint,
+        || std::thread::sleep(std::time::Duration::from_millis(12)),
+    )
+}
+
+/// Check before every codepoint; keep pacing batches bounded and never retry a partial send.
+#[cfg(any(target_os = "windows", test))]
+fn send_guarded_text_with(
+    text: &str,
+    mut target_matches: impl FnMut() -> bool,
+    mut send: impl FnMut(char) -> Result<(), String>,
+    mut pause: impl FnMut(),
+) -> Result<usize, UnicodeInsertionError> {
+    let mut sent_chars = 0;
+    let mut chars = text.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if !target_matches() {
+            return Err(UnicodeInsertionError {
+                sent_chars,
+                reason: "Insertion stopped: target changed".into(),
+            });
+        }
+        send(ch).map_err(|reason| UnicodeInsertionError { sent_chars, reason })?;
+        sent_chars += 1;
+        if sent_chars % 16 == 0 && chars.peek().is_some() {
+            pause();
         }
     }
+    Ok(sent_chars)
 }
 
 /// macOS path: write clipboard + post Cmd+V via full key-event sequence (Apple recommended).
@@ -92,58 +131,138 @@ fn simulate_paste() -> Result<(), String> {
 
 #[cfg(target_os = "windows")]
 mod windows_unicode {
-    use std::time::Duration;
-
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
         KEYEVENTF_UNICODE, VIRTUAL_KEY,
     };
 
-    const SENDINPUT_CHUNK_CHARS: usize = 16;
-    const SENDINPUT_CHUNK_DELAY: Duration = Duration::from_millis(12);
-
-    pub fn send_text(text: &str) -> Result<(), String> {
-        let mut sent_in_chunk = 0usize;
-        let mut chars = text.chars().peekable();
-        while let Some(ch) = chars.next() {
-            let mut buf = [0u16; 2];
-            for unit in ch.encode_utf16(&mut buf) {
-                send_utf16_unit(*unit, false)?;
-                send_utf16_unit(*unit, true)?;
-            }
-            sent_in_chunk += 1;
-            if sent_in_chunk >= SENDINPUT_CHUNK_CHARS && chars.peek().is_some() {
-                std::thread::sleep(SENDINPUT_CHUNK_DELAY);
-                sent_in_chunk = 0;
+    pub fn send_codepoint(ch: char) -> Result<(), String> {
+        let mut buf = [0u16; 2];
+        let mut inputs = Vec::with_capacity(4);
+        for unit in ch.encode_utf16(&mut buf) {
+            for flags in [KEYEVENTF_UNICODE, KEYEVENTF_UNICODE | KEYEVENTF_KEYUP] {
+                inputs.push(INPUT {
+                    r#type: INPUT_KEYBOARD,
+                    Anonymous: INPUT_0 {
+                        ki: KEYBDINPUT {
+                            wVk: VIRTUAL_KEY(0),
+                            wScan: *unit,
+                            dwFlags: KEYBD_EVENT_FLAGS(flags.0),
+                            time: 0,
+                            dwExtraInfo: 0,
+                        },
+                    },
+                });
             }
         }
-        Ok(())
-    }
-
-    fn send_utf16_unit(unit: u16, key_up: bool) -> Result<(), String> {
-        let flags = if key_up {
-            KEYEVENTF_UNICODE | KEYEVENTF_KEYUP
-        } else {
-            KEYEVENTF_UNICODE
-        };
-        let input = INPUT {
-            r#type: INPUT_KEYBOARD,
-            Anonymous: INPUT_0 {
-                ki: KEYBDINPUT {
-                    wVk: VIRTUAL_KEY(0),
-                    wScan: unit,
-                    dwFlags: KEYBD_EVENT_FLAGS(flags.0),
-                    time: 0,
-                    dwExtraInfo: 0,
-                },
-            },
-        };
-        let sent = unsafe { SendInput(&[input], std::mem::size_of::<INPUT>() as i32) };
-        if sent == 1 {
+        // Submit a complete codepoint's down/up events together to avoid routing
+        // separate calls (including surrogate pairs) across a focus change.
+        let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+        if sent as usize == inputs.len() {
             Ok(())
         } else {
-            Err(std::io::Error::last_os_error().to_string())
+            Err(format!(
+                "Unicode SendInput sent {sent}/{} events: {}",
+                inputs.len(),
+                std::io::Error::last_os_error()
+            ))
         }
+    }
+}
+
+#[cfg(test)]
+mod guarded_unicode_tests {
+    use super::send_guarded_text_with;
+    use std::cell::{Cell, RefCell};
+
+    #[test]
+    fn target_switch_during_pacing_stops_at_confirmed_prefix() {
+        let focused = Cell::new(true);
+        let sent = RefCell::new(String::new());
+        let text = "语😀".repeat(32);
+        let error = send_guarded_text_with(
+            &text,
+            || focused.get(),
+            |ch| {
+                sent.borrow_mut().push(ch);
+                Ok(())
+            },
+            || focused.set(false),
+        )
+        .unwrap_err();
+        assert_eq!(error.sent_chars, 16);
+        assert_eq!(*sent.borrow(), text.chars().take(16).collect::<String>());
+    }
+
+    #[test]
+    fn target_is_rechecked_inside_each_pacing_batch() {
+        let focused = Cell::new(true);
+        let sent = Cell::new(0);
+        let error = send_guarded_text_with(
+            "abcdef",
+            || focused.get(),
+            |_| {
+                sent.set(sent.get() + 1);
+                focused.set(false);
+                Ok(())
+            },
+            || panic!("short input needs no pause"),
+        )
+        .unwrap_err();
+        assert_eq!(error.sent_chars, 1);
+        assert_eq!(sent.get(), 1);
+    }
+
+    #[test]
+    fn missing_or_changed_target_after_tsf_sends_nothing() {
+        let error = send_guarded_text_with("hello", || false, |_| panic!("must not send"), || {})
+            .unwrap_err();
+        assert_eq!(error.sent_chars, 0);
+        assert_eq!(error.reason, "Insertion stopped: target changed");
+    }
+
+    #[test]
+    fn native_failure_keeps_only_complete_codepoints_and_never_retries() {
+        let mut calls = 0;
+        let error = send_guarded_text_with(
+            "A😀Z",
+            || true,
+            |_| {
+                calls += 1;
+                if calls == 2 {
+                    Err("partial native input".into())
+                } else {
+                    Ok(())
+                }
+            },
+            || {},
+        )
+        .unwrap_err();
+        assert_eq!(error.sent_chars, 1);
+        assert_eq!(calls, 2);
+        assert_eq!(error.reason, "partial native input");
+    }
+
+    #[test]
+    fn stable_target_completes_and_paces_only_between_batches() {
+        let mut sent = String::new();
+        let mut pauses = 0;
+        let text = "😀".repeat(32);
+        assert_eq!(
+            send_guarded_text_with(
+                &text,
+                || true,
+                |ch| {
+                    sent.push(ch);
+                    Ok(())
+                },
+                || pauses += 1
+            )
+            .unwrap(),
+            32
+        );
+        assert_eq!(sent, text);
+        assert_eq!(pauses, 1);
     }
 }
 

@@ -41,8 +41,13 @@ export async function createContent(
   });
 }
 
-export async function updateContentRapidAlias(id: ContentId, rapidAlias: string | null): Promise<Content> {
-  return invoke<Content>("update_content_rapid_alias", { input: { id, rapid_alias: rapidAlias } });
+export interface EditContentInput extends Required<UpdateContentInput> {
+  tags: string[];
+  rapid_alias: string | null;
+}
+
+export async function editContent(input: EditContentInput): Promise<SetContentTagsResult> {
+  return invoke<SetContentTagsResult>("edit_content", { input });
 }
 
 export async function setContentTags(id: ContentId, tags: string[]): Promise<SetContentTagsResult> {

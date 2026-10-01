@@ -1,6 +1,6 @@
 import { asContentId, asLibraryId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getContentsBulk, createContent, setContentTags, updateContentsPositions } from "../api";
+import { getContentsBulk, createContent, editContent, setContentTags, updateContentsPositions } from "../api";
 import { createTestContent } from "./helpers/searchTestData";
 
 const mockInvoke = vi.fn();
@@ -168,6 +168,43 @@ describe("tauri API content edge cases", () => {
       );
       expect(result.content_type).toBe("url");
       expect(result.url_value).toBe("https://test.com");
+    });
+  });
+
+  describe("editContent", () => {
+    it("sends fields, tags, alias and thumbnail in one IPC and returns the committed record", async () => {
+      const input = {
+        id: asContentId(1),
+        text_value: "new",
+        note_text: "note",
+        file_path: null,
+        url_value: null,
+        thumbnail_path: null,
+        tags: ["new"],
+        rapid_alias: "alias",
+      };
+      const content = createTestContent({ ...input });
+      const committed = { content, truncated_tags: [] };
+      mockInvoke.mockResolvedValueOnce(committed);
+      expect(await editContent(input)).toEqual(committed);
+      expect(mockInvoke).toHaveBeenCalledExactlyOnceWith("edit_content", { input });
+    });
+
+    it("propagates transaction rejection without another write", async () => {
+      mockInvoke.mockRejectedValueOnce(new Error("Alias already in use"));
+      await expect(
+        editContent({
+          id: asContentId(1),
+          text_value: "new",
+          file_path: null,
+          note_text: null,
+          url_value: null,
+          thumbnail_path: null,
+          tags: ["new"],
+          rapid_alias: "taken",
+        }),
+      ).rejects.toThrow("Alias already in use");
+      expect(mockInvoke).toHaveBeenCalledOnce();
     });
   });
 

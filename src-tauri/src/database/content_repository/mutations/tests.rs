@@ -1346,3 +1346,160 @@ fn move_by_fingerprint_noop_when_already_at_top() {
         "position should not change when already at top"
     );
 }
+
+#[test]
+fn edit_content_rolls_back_fields_tags_and_media_on_duplicate_alias() {
+    let db = setup_test_db();
+    let library = create_test_library(&db, LibraryType::Custom);
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("old.png");
+    let new = dir.path().join("new.png");
+    std::fs::write(&old, b"old image").unwrap();
+    std::fs::write(&new, b"new image").unwrap();
+    let mut input = make_url_input(library.id, "https://old.example");
+    input.thumbnail_path = Some(old.to_string_lossy().into_owned());
+    input.rapid_alias = Some("original".into());
+    let content = db.create_content(input).unwrap();
+    db.set_content_tags(UpdateContentTagsInput {
+        id: content.id,
+        tags: vec!["old".into()],
+    })
+    .unwrap();
+    let mut taken = make_text_input(library.id, "taken alias owner");
+    taken.rapid_alias = Some("taken".into());
+    db.create_content(taken).unwrap();
+
+    let result = db.edit_content(
+        EditContentInput {
+            fields: UpdateContentInput {
+                id: content.id,
+                url_value: Some("https://new.example".into()),
+                thumbnail_path: Some(new.to_string_lossy().into_owned()),
+                note_text: Some("new note".into()),
+                ..make_update_input(content.id)
+            },
+            tags: vec!["new".into()],
+            rapid_alias: Some("TAKEN".into()),
+        },
+        dir.path(),
+    );
+    assert!(result.unwrap_err().to_string().contains("already in use"));
+    let stored = db.get_content(content.id).unwrap();
+    assert_eq!(stored.url_value, content.url_value);
+    assert_eq!(stored.note_text, content.note_text);
+    assert_eq!(stored.tags, vec!["old"]);
+    assert_eq!(stored.rapid_alias, content.rapid_alias);
+    assert_eq!(stored.thumbnail_path, content.thumbnail_path);
+    assert_eq!(stored.updated_at, content.updated_at);
+    assert!(old.exists(), "rollback must not delete the old thumbnail");
+    assert!(
+        new.exists(),
+        "failed draft remains available for correction"
+    );
+}
+
+#[test]
+fn edit_content_rolls_back_text_when_tags_are_rejected() {
+    let db = setup_test_db();
+    let library = create_test_library(&db, LibraryType::Custom);
+    let content = db
+        .create_content(make_text_input(library.id, "old text"))
+        .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let result = db.edit_content(
+        EditContentInput {
+            fields: UpdateContentInput {
+                text_value: Some("new text".into()),
+                ..make_update_input(content.id)
+            },
+            tags: (0..=MAX_TAGS_PER_CONTENT)
+                .map(|i| format!("tag{i}"))
+                .collect(),
+            rapid_alias: Some("newAlias".into()),
+        },
+        dir.path(),
+    );
+    assert!(result.is_err());
+    let stored = db.get_content(content.id).unwrap();
+    assert_eq!(stored.text_value, content.text_value);
+    assert_eq!(stored.tags, content.tags);
+    assert_eq!(stored.rapid_alias, content.rapid_alias);
+}
+
+#[test]
+fn edit_content_commits_complete_draft_before_cleaning_old_thumbnail() {
+    let db = setup_test_db();
+    let library = create_test_library(&db, LibraryType::Custom);
+    let dir = tempfile::tempdir().unwrap();
+    let old = dir.path().join("old.png");
+    let new = dir.path().join("new.png");
+    std::fs::write(&old, b"old image").unwrap();
+    std::fs::write(&new, b"new image").unwrap();
+    let mut input = make_url_input(library.id, "https://old.example");
+    input.thumbnail_path = Some(old.to_string_lossy().into_owned());
+    input.rapid_alias = Some("original".into());
+    let content = db.create_content(input).unwrap();
+    let result = db
+        .edit_content(
+            EditContentInput {
+                fields: UpdateContentInput {
+                    url_value: Some("https://new.example".into()),
+                    thumbnail_path: Some(new.to_string_lossy().into_owned()),
+                    note_text: Some("new note".into()),
+                    ..make_update_input(content.id)
+                },
+                tags: vec!["new".into(), "new".into()],
+                rapid_alias: None,
+            },
+            dir.path(),
+        )
+        .unwrap();
+    let stored = db.get_content(content.id).unwrap();
+    assert_eq!(
+        result.content.url_value.as_deref(),
+        Some("https://new.example")
+    );
+    assert_eq!(result.content.note_text.as_deref(), Some("new note"));
+    assert_eq!(result.content.tags, vec!["new"]);
+    assert_eq!(result.content.rapid_alias, None);
+    assert_eq!(result.content.thumbnail_path, stored.thumbnail_path);
+    assert!(
+        !old.exists(),
+        "committed replacement deletes unreferenced old thumbnail"
+    );
+    assert!(new.exists());
+}
+
+#[test]
+fn edit_content_duplicate_alias_preserves_text_and_tags() {
+    let db = setup_test_db();
+    let library = create_test_library(&db, LibraryType::Custom);
+    let mut input = make_text_input(library.id, "OLD");
+    input.rapid_alias = Some("original".into());
+    let original = db.create_content(input).unwrap();
+    db.set_content_tags(UpdateContentTagsInput {
+        id: original.id,
+        tags: vec!["old".into()],
+    })
+    .unwrap();
+    let mut taken = make_text_input(library.id, "alias owner");
+    taken.rapid_alias = Some("taken".into());
+    db.create_content(taken).unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let result = db.edit_content(
+        EditContentInput {
+            fields: UpdateContentInput {
+                text_value: Some("NEW".into()),
+                ..make_update_input(original.id)
+            },
+            tags: vec!["new".into()],
+            rapid_alias: Some("taken".into()),
+        },
+        dir.path(),
+    );
+    assert!(result.is_err());
+    let stored = db.get_content(original.id).unwrap();
+    assert_eq!(stored.text_value.as_deref(), Some("OLD"));
+    assert_eq!(stored.tags, vec!["old"]);
+    assert_eq!(stored.rapid_alias.as_deref(), Some("original"));
+}

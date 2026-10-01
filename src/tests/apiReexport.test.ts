@@ -40,7 +40,7 @@ describe("api/index.ts re-export completeness", () => {
     expect(typeof api.getContents).toBe("function");
     expect(typeof api.getContentsBulk).toBe("function");
     expect(typeof api.createContent).toBe("function");
-    expect(typeof api.updateContentRapidAlias).toBe("function");
+    expect(typeof api.editContent).toBe("function");
     expect(typeof api.setContentTags).toBe("function");
     expect(typeof api.deleteContent).toBe("function");
     expect(typeof api.clearLibraryContents).toBe("function");

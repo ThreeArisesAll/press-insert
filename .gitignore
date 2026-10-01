@@ -5,11 +5,9 @@
 **/.npm/
 **/.yarn/
 **/package-lock.json
-!package-lock.json
 **/.venv/
 **/requirements*.txt
 **/Cargo.lock
-!src-tauri/Cargo.lock
 
 # === 构建与编译输出 ===
 **/dist/
@@ -33,8 +31,8 @@
 **/.vercel
 
 # === 环境与密钥 ===
-**/.env*
 !**/.env.example
+**/.env*
 **/*.pem
 **/*.key
 **/*.cert
@@ -51,7 +49,7 @@
 **/coverage/
 
 # === IDE 与编辑器 ===
-
+**/.vscode/
 **/.idea/
 **/*.iml
 **/*.ipr
@@ -59,25 +57,16 @@
 **/.devcontainer/
 
 # === AI 工具 ===
-**/.agents/
-**/.codex/
-**/.claude/
-**/.zcode/
-**/.qwen/
-**/.trae/
-**/.qoder/
-**/.workbuddy/
-**/.codebuddy/
+**/.impeccable/
+**/.planning/
+**/output/
 **/.serena/
-**/.sisyphus/
 **/auto-memory/
-**/.vizvibe-state.json
-**/.graphify_python
+**/.graphify_python/
 **/graphify-out/
 
 # === 预览与缩略图 ===
 **/*preview*/
-!**/upgrade-preview/
 **/*thumbnail*/
 **/preview.*
 **/thumbnail.*
@@ -92,8 +81,9 @@
 **/*.save
 **/*.orig
 **/*.previous
-**/backup*/
-**/archive*/
+**/backup/
+**/archive/
+**/archived/
 **/.archived/
 
 # === 临时与系统文件 ===
@@ -111,12 +101,8 @@
 **/playwright-report/
 **/test-results/
 **/playwright/
-
-# === 文档 ===
-**/INBOX.md
-**/ISSUES.md
+**/.playwright-cli/
 
 # === 其他 ===
-**/ONBOARDING.md
-**/OVERVIEW.md
 **/.ref/
+**/.design/

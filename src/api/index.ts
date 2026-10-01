@@ -32,7 +32,7 @@ export {
   getContents,
   getContentsBulk,
   createContent,
-  updateContentRapidAlias,
+  editContent,
   setContentTags,
   deleteContent,
   clearLibraryContents,
@@ -50,7 +50,7 @@ export {
   readContentFileDataUrl,
   captureAndSaveUrlThumbnail,
 } from "./contents";
-export type { FindLostFilesResult, UpdateContentInput, FileInfo } from "./contents";
+export type { FindLostFilesResult, UpdateContentInput, EditContentInput, FileInfo } from "./contents";
 
 // ── Clipboard ──
 export {

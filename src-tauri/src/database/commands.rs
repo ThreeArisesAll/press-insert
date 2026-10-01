@@ -181,8 +181,8 @@ db_command!(
 );
 
 db_command!(
-    /// Update the rapid alias of a content item.
-    update_content_rapid_alias(UpdateContentRapidAliasInput) -> Content => super::content_repository::update_content_rapid_alias
+    /// Commit the complete content edit draft atomically.
+    edit_content(EditContentInput) -> SetContentTagsResult => super::content_repository::edit_content
 );
 
 db_command!(

@@ -97,6 +97,15 @@ pub struct UpdateContentInput {
     pub thumbnail_path: Option<String>,
 }
 
+/// Complete edit-modal draft, committed as one transaction.
+#[derive(Debug, Deserialize)]
+pub struct EditContentInput {
+    #[serde(flatten)]
+    pub fields: UpdateContentInput,
+    pub tags: Vec<String>,
+    pub rapid_alias: Option<String>,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct UpdateContentTagsInput {
     pub id: ContentId,

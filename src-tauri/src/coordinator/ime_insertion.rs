@@ -9,6 +9,8 @@
 #![allow(clippy::items_after_test_module)]
 
 use super::*;
+#[cfg(target_os = "windows")]
+use crate::insert_session::ForegroundWindowInfo;
 
 #[cfg(test)]
 mod dictation_target_tests {
@@ -177,7 +179,26 @@ pub(crate) async fn insert_with_windows_ime_first(
     polished: &str,
     allow_non_tsf_insertion_fallback: bool,
     ime_target: Option<ImeSubmitTarget>,
-) -> InsertStatus {
+    target: Option<&ForegroundWindowInfo>,
+) -> (
+    InsertStatus,
+    Option<crate::insertion::UnicodeInsertionError>,
+) {
+    if !target.is_some_and(|target| {
+        crate::insert_session::foreground_matches_target_application(
+            target,
+            &crate::shortcut::get_foreground_window_info_internal(),
+        )
+    }) {
+        restore_prepared_windows_ime_session(inner, session_id);
+        return (
+            InsertStatus::Failed,
+            Some(crate::insertion::UnicodeInsertionError {
+                sent_chars: 0,
+                reason: "Insertion stopped: target changed".into(),
+            }),
+        );
+    }
     let prepared = {
         let mut slot = inner.prepared_windows_ime_session.lock();
         take_matching_prepared_windows_ime_session(&mut slot, session_id)
@@ -185,10 +206,10 @@ pub(crate) async fn insert_with_windows_ime_first(
     let Some(prepared) = prepared else {
         log::warn!("[windows-ime] no prepared TSF session for this dictation");
         if allow_non_tsf_insertion_fallback {
-            return insert_via_non_tsf_fallback(polished);
+            return insert_via_non_tsf_fallback(polished, target);
         }
         log::warn!("[windows-ime] non-TSF insertion fallback is disabled; failing insert");
-        return InsertStatus::Failed;
+        return (InsertStatus::Failed, None);
     };
 
     let request = crate::windows_ime_ipc::ImeSubmitRequest {
@@ -208,113 +229,35 @@ pub(crate) async fn insert_with_windows_ime_first(
     inner.windows_ime.restore_session(prepared);
 
     if ime_status == InsertStatus::Inserted {
-        ime_status
+        (ime_status, None)
     } else if allow_non_tsf_insertion_fallback {
-        insert_via_non_tsf_fallback(polished)
+        insert_via_non_tsf_fallback(polished, target)
     } else {
         log::warn!("[windows-ime] TSF did not insert; non-TSF insertion fallback is disabled");
-        InsertStatus::Failed
+        (InsertStatus::Failed, None)
     }
 }
 
 #[cfg(target_os = "windows")]
-pub(crate) fn insert_via_non_tsf_fallback(polished: &str) -> InsertStatus {
-    let status = finish_non_tsf_insertion_fallback(
-        || crate::insertion::insert_via_unicode_keystrokes(polished),
-        || crate::insertion::copy_fallback(polished),
-    );
-
-    match status {
-        InsertStatus::Inserted => {
+pub(crate) fn insert_via_non_tsf_fallback(
+    polished: &str,
+    target: Option<&ForegroundWindowInfo>,
+) -> (
+    InsertStatus,
+    Option<crate::insertion::UnicodeInsertionError>,
+) {
+    match crate::insertion::insert_via_unicode_keystrokes(polished, target) {
+        Ok(_) => (InsertStatus::Inserted, None),
+        Err(error) => {
             log::warn!(
-                "[windows-ime] TSF unavailable; inserted via paced Unicode SendInput fallback"
+                "[windows-ime] Unicode insertion stopped after {} chars: {}",
+                error.sent_chars,
+                error.reason
             );
+            // SendInput may accept only part of a codepoint's events. Never retry
+            // or copy the full text after an uncertain native write.
+            (InsertStatus::Failed, Some(error))
         }
-        InsertStatus::CopiedFallback => {
-            log::warn!(
-                "[windows-ime] TSF unavailable; Unicode SendInput failed, left text on clipboard"
-            );
-        }
-        InsertStatus::PasteSent | InsertStatus::Failed => {
-            log::warn!(
-                "[windows-ime] TSF unavailable; Unicode SendInput fallback failed and copy fallback failed"
-            );
-        }
-    }
-
-    status
-}
-
-#[cfg(any(target_os = "windows", test))]
-pub(crate) fn finish_non_tsf_insertion_fallback<U, C>(
-    mut unicode_fallback: U,
-    mut copy_only_fallback: C,
-) -> InsertStatus
-where
-    U: FnMut() -> InsertStatus,
-    C: FnMut() -> InsertStatus,
-{
-    match unicode_fallback() {
-        InsertStatus::Inserted => InsertStatus::Inserted,
-        InsertStatus::PasteSent | InsertStatus::CopiedFallback | InsertStatus::Failed => {
-            match copy_only_fallback() {
-                InsertStatus::CopiedFallback => InsertStatus::CopiedFallback,
-                // TextInserter::copy_fallback is copy-only: success is CopiedFallback.
-                // Treat any other status as failure so this helper never invents an insert.
-                _ => InsertStatus::Failed,
-            }
-        }
-    }
-}
-
-#[cfg(test)]
-mod non_tsf_fallback_tests {
-    use super::finish_non_tsf_insertion_fallback;
-    use crate::types::InsertStatus;
-
-    #[test]
-    fn unicode_fallback_runs_before_copy_fallback() {
-        let mut copy_called = false;
-        let status = finish_non_tsf_insertion_fallback(
-            || InsertStatus::Inserted,
-            || {
-                copy_called = true;
-                InsertStatus::CopiedFallback
-            },
-        );
-
-        assert_eq!(status, InsertStatus::Inserted);
-        assert!(!copy_called);
-    }
-
-    #[test]
-    fn copy_fallback_runs_after_unicode_failure() {
-        let mut copy_called = false;
-        let status = finish_non_tsf_insertion_fallback(
-            || InsertStatus::Failed,
-            || {
-                copy_called = true;
-                InsertStatus::CopiedFallback
-            },
-        );
-
-        assert_eq!(status, InsertStatus::CopiedFallback);
-        assert!(copy_called);
-    }
-
-    #[test]
-    fn double_failure_does_not_pretend_text_was_copied() {
-        let mut copy_called = false;
-        let status = finish_non_tsf_insertion_fallback(
-            || InsertStatus::Failed,
-            || {
-                copy_called = true;
-                InsertStatus::Failed
-            },
-        );
-
-        assert_eq!(status, InsertStatus::Failed);
-        assert!(copy_called);
     }
 }
 
