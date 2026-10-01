@@ -224,6 +224,11 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 ## 可观测性与可维护性
 
+### AI 修改后的格式化
+
+- AI 按 `AGENTS.md` / `CLAUDE.md` 的工作约定，在每次修改或生成文件后，从仓库根目录主动执行 `npx --no-install prettier --write --ignore-unknown -- <本次修改的文件>`，再进行测试或验证
+- 使用项目现有 `.prettierrc`，遵循 `.prettierignore` 和 `.gitignore`；只处理本次修改的文件，跳过 Prettier 不支持的类型（包括 Rust）
+
 ### 自动化测试
 
 - 本地完整校验：`npm run check`，依次执行版本、i18n、API 分层、平台 API 契约、TypeScript、脚本测试、前端业务测试、前端构建和 Rust 测试；不会递增版本，也不启动桌面 E2E

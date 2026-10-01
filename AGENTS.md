@@ -52,6 +52,13 @@ When your changes create orphans:
 
 The test: Every changed line should trace directly to the user's request.
 
+### Format AI Edits
+
+- After every file edit or generation, actively run `npx --no-install prettier --write --ignore-unknown -- <changed-files>` from the repository root on those exact files before tests, verification, or handoff
+- Let the project's installed Prettier resolve each file's configuration, including `.prettierrc`; do not override formatting options
+- Respect `.prettierignore` and `.gitignore`; never format unrelated files or the whole repository as part of a focused change
+- Fix and rerun any failed formatting before continuing verification; Prettier does not format Rust files
+
 ### Goal-Driven Execution
 
 **Define success criteria. Loop until verified.**
@@ -91,7 +98,6 @@ When in doubt, defer to `Simplicity First` above. A plan that violates it is a p
 ## Document Management
 
 - When adding new features, removing existing features, or making major changes to features, the README.md file must be updated synchronously
-- CLAUDE.md must be updated simultaneously when updating AGENTS.md
 
 ---
 
