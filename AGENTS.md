@@ -52,12 +52,16 @@ When your changes create orphans:
 
 The test: Every changed line should trace directly to the user's request.
 
-### Format AI Edits
+### 运行 Prettier 格式化文件
 
-- After every file edit or generation, actively run `npx --no-install prettier --write --ignore-unknown -- <changed-files>` from the repository root on those exact files before tests, verification, or handoff
-- Let the project's installed Prettier resolve each file's configuration, including `.prettierrc`; do not override formatting options
-- Respect `.prettierignore` and `.gitignore`; never format unrelated files or the whole repository as part of a focused change
-- Fix and rerun any failed formatting before continuing verification; Prettier does not format Rust files
+新建或修改文件后，代理立即从仓库根目录执行，无需用户提醒：
+
+```sh
+./node_modules/.bin/prettier --write --ignore-unknown <本次新建或修改的文件列表>
+```
+
+- 遵守现有忽略规则，保留无关改动，不运行全仓格式化。
+- 确认配置实际加载且命令成功后，再继续工作或交付；失败时先修复。
 
 ### Goal-Driven Execution
 
