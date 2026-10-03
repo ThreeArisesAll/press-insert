@@ -1,18 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { getHotkeyCapability, getSettings, isTauri, setSettings } from "../api";
-import type { HotkeyCapability, UserPreferences } from "../lib/types";
+import { getHotkeyCapability, getSettings, isTauri, updateSettings } from "../api";
+import type { HotkeyCapability, PreferencesPatch, PreferencesSnapshot, UserPreferences } from "../lib/types";
 import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
 import { errorMessage } from "../utils/errors";
+import { applyPreferencesPatch } from "../utils/preferencesPatch";
 
 interface HotkeySettingsContextValue {
   prefs: UserPreferences | null;
+  acceptedPrefs: UserPreferences | null;
   capability: HotkeyCapability | null;
   loading: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  updatePrefs: (next: UserPreferences | ((current: UserPreferences) => UserPreferences)) => Promise<boolean>;
+  updatePrefs: (changes: PreferencesPatch | ((current: UserPreferences) => PreferencesPatch)) => Promise<boolean>;
 }
-
 const HotkeySettingsContext = createContext<HotkeySettingsContextValue | null>(null);
 
 export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
@@ -20,51 +21,53 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
   const [capability, setCapability] = useState<HotkeyCapability | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const acceptedPrefsRef = useRef<UserPreferences | null>(null);
+  const acceptedRevisionRef = useRef(-1);
   const latestPrefsRef = useRef<UserPreferences | null>(null);
-  // Tracks the number of in-flight save operations. While > 0, prefs:changed
-  // events are ignored to prevent stale events from previous saves reverting
-  // optimistic updates. The optimistic state already has the correct values,
-  // and external changes during saves would be overwritten by our saves anyway.
-  const pendingSaveCountRef = useRef(0);
+  const pendingEditsRef = useRef<PreferencesPatch[]>([]);
+  const persistQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const readQueueRef = useRef<Promise<void>>(Promise.resolve());
+
+  const publishDraft = useCallback(() => {
+    const accepted = acceptedPrefsRef.current;
+    if (!accepted) return;
+    const draft = pendingEditsRef.current.reduce(applyPreferencesPatch, accepted);
+    latestPrefsRef.current = draft;
+    setPrefs(draft);
+  }, []);
+
+  const acceptSnapshot = useCallback(
+    (snapshot: PreferencesSnapshot) => {
+      // Command acknowledgements and event-triggered reads can arrive out of
+      // order. Only the native commit determines which snapshot is newer.
+      if (snapshot.revision < acceptedRevisionRef.current) return;
+      acceptedRevisionRef.current = snapshot.revision;
+      acceptedPrefsRef.current = snapshot.prefs;
+      publishDraft();
+    },
+    [publishDraft],
+  );
+
+  // Events invalidate rather than supplying authoritative snapshots.
+  const readPreferences = useCallback(() => {
+    const task = readQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        acceptSnapshot(await getSettings());
+      });
+    readQueueRef.current = task;
+    return task;
+  }, [acceptSnapshot]);
 
   const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try {
-      const [prefsResult, capabilityResult] = await Promise.allSettled([getSettings(), getHotkeyCapability()]);
-      let nextError: string | null = null;
-      if (prefsResult.status === "fulfilled") {
-        latestPrefsRef.current = prefsResult.value;
-        setPrefs(prefsResult.value);
-      } else {
-        console.error("[hotkey-settings] failed to load preferences", prefsResult.reason);
-        nextError = errorMessage(prefsResult.reason);
-      }
-      if (capabilityResult.status === "fulfilled") {
-        setCapability(capabilityResult.value);
-      } else {
-        console.error("[hotkey-settings] failed to load hotkey capability", capabilityResult.reason);
-        nextError = errorMessage(capabilityResult.reason);
-      }
-      setError(nextError);
-    } catch (error) {
-      console.error("[hotkey-settings] failed to refresh hotkey settings", error);
-      setError(errorMessage(error));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  const queueSetSettings = useCallback((resolved: UserPreferences) => {
-    const task = persistQueueRef.current
-      .catch(() => undefined)
-      .then(async () => {
-        await setSettings(resolved);
-      });
-    persistQueueRef.current = task;
-    return task;
-  }, []);
+    const [prefsResult, capabilityResult] = await Promise.allSettled([readPreferences(), getHotkeyCapability()]);
+    if (capabilityResult.status === "fulfilled") setCapability(capabilityResult.value);
+    if (prefsResult.status === "rejected") setError(errorMessage(prefsResult.reason));
+    else if (capabilityResult.status === "rejected") setError(errorMessage(capabilityResult.reason));
+    setLoading(false);
+  }, [readPreferences]);
 
   useEffect(() => {
     void refresh();
@@ -77,74 +80,70 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
     void (async () => {
       try {
         const { listen } = await import("@tauri-apps/api/event");
-        const handle = await listen<UserPreferences>(EVENT_PREFS_CHANGED, (event) => {
-          const nextPrefs = event.payload;
-          if (!nextPrefs) return;
-          // Ignore stale events from previous saves while we have pending
-          // optimistic updates in-flight. This prevents a queued save's
-          // prefs:changed event from reverting a newer optimistic update.
-          if (pendingSaveCountRef.current > 0) return;
-          latestPrefsRef.current = nextPrefs;
-          setPrefs(nextPrefs);
+        const handle = await listen(EVENT_PREFS_CHANGED, () => {
+          void readPreferences().catch((error) => setError(errorMessage(error)));
         });
-        if (cancelled) {
-          handle();
-        } else {
+        if (cancelled) handle();
+        else {
           unlisten = handle;
+          await readPreferences();
         }
       } catch (error) {
-        console.warn("[settings] prefs:changed listener setup failed", error);
+        setError(errorMessage(error));
       }
     })();
     return () => {
       cancelled = true;
       unlisten?.();
     };
-  }, []);
-
-  useEffect(() => {
-    latestPrefsRef.current = prefs;
-  }, [prefs]);
+  }, [readPreferences]);
 
   const updatePrefs = useCallback(
-    async (next: UserPreferences | ((current: UserPreferences) => UserPreferences)) => {
+    (next: PreferencesPatch | ((current: UserPreferences) => PreferencesPatch)) => {
       const current = latestPrefsRef.current;
-      if (!current) return false;
-      const resolved = typeof next === "function" ? next(current) : next;
-      if (resolved === current) return true;
-      setPrefs(resolved);
-      latestPrefsRef.current = resolved;
-      pendingSaveCountRef.current += 1;
-      try {
-        await queueSetSettings(resolved);
-        return true;
-      } catch (error) {
-        console.error("[hotkey-settings] failed to save preferences", error);
-        if (latestPrefsRef.current === resolved) {
-          await refresh().catch((refreshError) => {
-            console.warn("[hotkey-settings] failed to refresh preferences after save error", refreshError);
-          });
-        }
-        return false;
-      } finally {
-        pendingSaveCountRef.current -= 1;
-      }
+      if (!current) return Promise.resolve(false);
+      const changes = typeof next === "function" ? next(current) : next;
+      pendingEditsRef.current.push(changes);
+      publishDraft();
+      const task = persistQueueRef.current
+        .catch(() => undefined)
+        .then(async () => {
+          let saved = true;
+          try {
+            acceptSnapshot(await updateSettings(changes));
+            setError(null);
+          } catch (error) {
+            saved = false;
+            setError(errorMessage(error));
+          }
+          try {
+            // Reconcile other writers committing while the command response
+            // was travelling back to this WebView.
+            await readPreferences();
+          } catch (error) {
+            setError(errorMessage(error));
+          } finally {
+            const index = pendingEditsRef.current.indexOf(changes);
+            if (index >= 0) pendingEditsRef.current.splice(index, 1);
+            publishDraft();
+          }
+          return saved;
+        });
+      persistQueueRef.current = task.then(() => undefined);
+      return task;
     },
-    [queueSetSettings, refresh],
+    [acceptSnapshot, publishDraft, readPreferences],
   );
 
+  const acceptedPrefs = acceptedPrefsRef.current;
   const value = useMemo<HotkeySettingsContextValue>(
-    () => ({ prefs, capability, loading, error, refresh, updatePrefs }),
-    [capability, error, loading, prefs, refresh, updatePrefs],
+    () => ({ prefs, acceptedPrefs, capability, loading, error, refresh, updatePrefs }),
+    [acceptedPrefs, capability, error, loading, prefs, refresh, updatePrefs],
   );
-
   return <HotkeySettingsContext.Provider value={value}>{children}</HotkeySettingsContext.Provider>;
 }
-
 export function useHotkeySettings() {
   const value = useContext(HotkeySettingsContext);
-  if (!value) {
-    throw new Error("useHotkeySettings must be used within HotkeySettingsProvider");
-  }
+  if (!value) throw new Error("useHotkeySettings must be used within HotkeySettingsProvider");
   return value;
 }

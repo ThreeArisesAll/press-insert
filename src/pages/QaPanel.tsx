@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from "../api";
-import type { QaChatMessage, QaStatePayload, UserPreferences } from "../lib/types";
+import type { QaChatMessage, QaStatePayload } from "../lib/types";
 import { getHotkeyBindingLabel } from "../lib/hotkey";
 import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";
 import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
@@ -31,6 +31,16 @@ export function QaPanel() {
     let unlistenLevel: (() => void) | undefined;
     let unlistenPrefs: (() => void) | undefined;
     let cancelled = false;
+    let prefsReads = Promise.resolve();
+    const refreshHotkeyLabel = () => {
+      prefsReads = prefsReads
+        .catch(() => undefined)
+        .then(async () => {
+          const { prefs } = await getSettings();
+          if (!cancelled) setRecordHotkeyLabel(getHotkeyBindingLabel(prefs.hotkey));
+        });
+      void prefsReads.catch((error) => console.warn("[QaPanel] load hotkey label failed", error));
+    };
     (async () => {
       try {
         const { listen } = await import("@tauri-apps/api/event");
@@ -79,9 +89,8 @@ export function QaPanel() {
         const levelHandle = await listen<{ level: number }>("qa:level", (event) => {
           setLevel(event.payload.level ?? 0);
         });
-        const prefsHandle = await listen<UserPreferences>(EVENT_PREFS_CHANGED, (event) => {
-          setRecordHotkeyLabel(getHotkeyBindingLabel(event.payload?.hotkey));
-        });
+        const prefsHandle = await listen(EVENT_PREFS_CHANGED, refreshHotkeyLabel);
+        refreshHotkeyLabel();
         if (cancelled) {
           stateHandle();
           dismissHandle();
@@ -118,22 +127,7 @@ export function QaPanel() {
   }, []);
 
   useEffect(() => {
-    if (!isTauri) {
-      setRecordHotkeyLabel(i18n.t("hotkey.fallback"));
-      return;
-    }
-    let cancelled = false;
-    void getSettings()
-      .then((prefs) => {
-        if (cancelled) return;
-        setRecordHotkeyLabel(getHotkeyBindingLabel(prefs.hotkey));
-      })
-      .catch((err) => {
-        console.warn("[QaPanel] load hotkey label failed", err);
-      });
-    return () => {
-      cancelled = true;
-    };
+    if (!isTauri) setRecordHotkeyLabel(i18n.t("hotkey.fallback"));
   }, [i18n.language]);
 
   const onTogglePin = () => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import providerPresets from "../../../../providerPresets.json";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
@@ -26,91 +26,24 @@ type AsrPresetId = string;
 
 export function Providers() {
   const { t } = useTranslation();
-  const { prefs, updatePrefs } = useHotkeySettings();
-  const [llmProvider, setLlmProvider] = useState<LlmPresetId>("ark");
-  const [asrProvider, setAsrProvider] = useState<AsrPresetId>("volcengine");
-  const [committedLlmProvider, setCommittedLlmProvider] = useState<LlmPresetId>("ark");
-  const [committedAsrProvider, setCommittedAsrProvider] = useState<AsrPresetId>("volcengine");
-  const llmSwitchSeqRef = useRef(0);
-  const asrSwitchSeqRef = useRef(0);
-  const pendingLlmProviderRef = useRef<string | null>(null);
-  const pendingAsrProviderRef = useRef<string | null>(null);
+  const { prefs, acceptedPrefs, updatePrefs } = useHotkeySettings();
+  const resolveLlm = (id = "ark") => LLM_PRESETS.find((preset) => preset.id === id)?.id ?? "custom";
+  const resolveAsr = (id?: string) => ASR_PRESETS.find((preset) => preset.id === id)?.id ?? "volcengine";
+  const llmProvider = resolveLlm(prefs?.activeLlmProvider);
+  const asrProvider = resolveAsr(prefs?.activeAsrProvider);
+  const committedLlmProvider = resolveLlm(acceptedPrefs?.activeLlmProvider);
+  const committedAsrProvider = resolveAsr(acceptedPrefs?.activeAsrProvider);
   const [llmModelRevision, setLlmModelRevision] = useState(0);
   const [asrModelRevision, setAsrModelRevision] = useState(0);
 
-  useEffect(() => {
-    if (!prefs) return;
-    const knownLlm = LLM_PRESETS.find((x) => x.id === prefs.activeLlmProvider);
-    const llmId = knownLlm ? knownLlm.id : "custom";
-    if (pendingLlmProviderRef.current !== prefs.activeLlmProvider) {
-      setLlmProvider(llmId);
-      setCommittedLlmProvider(llmId);
-    }
-    const knownAsr = ASR_PRESETS.find((x) => x.id === prefs.activeAsrProvider);
-    const asrId = knownAsr ? knownAsr.id : "volcengine";
-    if (pendingAsrProviderRef.current !== prefs.activeAsrProvider) {
-      setAsrProvider(asrId);
-      setCommittedAsrProvider(asrId);
-    }
-  }, [prefs]);
-
-  const switchTo = async <T extends string>(
-    id: T,
-    seqRef: { current: number },
-    setLocal: Dispatch<SetStateAction<T>>,
-    setCommitted: Dispatch<SetStateAction<T>>,
-    committed: T,
-    pendingRef: { current: string | null },
-    prefsKey: "activeLlmProvider" | "activeAsrProvider",
-  ) => {
-    setLocal(id);
-    pendingRef.current = id;
-    const seq = ++seqRef.current;
-    try {
-      const saved = await updatePrefs((current) => ({ ...current, [prefsKey]: id }));
-      if (seq !== seqRef.current) return;
-      pendingRef.current = null;
-      if (saved) {
-        setCommitted(id);
-      } else {
-        setLocal(committed);
-      }
-    } catch (err) {
-      if (seq === seqRef.current) {
-        pendingRef.current = null;
-        setLocal(committed);
-      }
-      console.error("[settings] switch provider failed", err);
-    }
-  };
-
   const onLlmProviderChange = (id: LlmPresetId) => {
-    void switchTo(
-      id,
-      llmSwitchSeqRef,
-      setLlmProvider,
-      setCommittedLlmProvider,
-      committedLlmProvider,
-      pendingLlmProviderRef,
-      "activeLlmProvider",
-    );
+    void updatePrefs({ activeLlmProvider: id });
   };
-
   const onLlmThinking = (enabled: boolean) => {
-    if (!prefs) return;
-    void updatePrefs((current) => ({ ...current, llmThinkingEnabled: enabled }));
+    void updatePrefs({ llmThinkingEnabled: enabled });
   };
-
   const onAsrProviderChange = (id: AsrPresetId) => {
-    void switchTo(
-      id,
-      asrSwitchSeqRef,
-      setAsrProvider,
-      setCommittedAsrProvider,
-      committedAsrProvider,
-      pendingAsrProviderRef,
-      "activeAsrProvider",
-    );
+    void updatePrefs({ activeAsrProvider: id });
   };
 
   const preset = LLM_PRESETS.find((p) => p.id === committedLlmProvider) ?? LLM_PRESETS[LLM_PRESETS.length - 1];

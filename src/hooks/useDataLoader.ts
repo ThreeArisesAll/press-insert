@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { Content, LibraryId } from "../types";
+import { LibraryId } from "../types";
 import { useLibraryStore, useModalStore, useContentUiStore, useContentDataStore } from "../store";
 import { selectSingleContent } from "../store/stateActions";
-import { getLibraries, getContents, getContentsBulk, getVideoExtensionConfig } from "../api";
-import { getValidSelectedLibraryId } from "../store/librarySelectionUtils";
+import { getVideoExtensionConfig } from "../api";
+import { refreshLibraryData } from "../store/useContentDataStore";
+import { useSelectionStore } from "../store/useSelectionStore";
 import { LIBRARY_TYPE_CLIPBOARD } from "../constants/library";
 import { EVENT_CLIPBOARD_NEW } from "../constants/tauriEvents";
 import { initVideoExtensions } from "../utils/videoCompatibility";
@@ -38,8 +39,6 @@ export function useDataLoader(): UseDataLoaderReturn {
 
   const clipboardUnlistenRef = useRef<(() => void) | null>(null);
   const isInitializedRef = useRef(false);
-  const reloadRequestIdRef = useRef(0);
-  const librarySwitchRequestIdRef = useRef(0);
   const pendingClipboardRefreshRef = useRef(false);
   const isAnyModalOpen = useModalStore((state) => state.openModals.size > 0 || state.externalDialogOpenCount > 0);
 
@@ -64,41 +63,7 @@ export function useDataLoader(): UseDataLoaderReturn {
         const videoConfig = await getVideoExtensionConfig();
         initVideoExtensions(videoConfig);
 
-        const libraries = await getLibraries();
-
-        let allContents: Content[] = [];
-        const libraryIds = libraries.map((library) => library.id);
-
-        if (libraryIds.length > 0) {
-          try {
-            allContents = await getContentsBulk(libraryIds);
-          } catch (bulkError) {
-            console.error("[useDataLoader] Bulk content load failed, falling back to per-library loading:", bulkError);
-            for (const library of libraries) {
-              try {
-                const contents = await getContents(library.id);
-                allContents.push(...contents);
-              } catch (err) {
-                console.error(`[useDataLoader] Failed to load contents for library ${library.id}:`, err);
-                throw err;
-              }
-            }
-          }
-        }
-
-        const persistedId = useLibraryStore.getState().selectedLibraryId;
-        const validLibraryId = getValidSelectedLibraryId(libraries, persistedId);
-
-        useLibraryStore.getState().setLibraries(libraries);
-        const contentState = useContentDataStore.getState();
-        const existingLibraryIds = new Set(libraryIds);
-        for (const libraryId of new Set(contentState.contents.map((content) => content.library_id))) {
-          if (!existingLibraryIds.has(libraryId)) {
-            contentState.removeContentsByLibrary(libraryId);
-          }
-        }
-        contentState.refreshLibrariesContents(libraryIds, allContents);
-        useLibraryStore.getState().setSelectedLibraryId(validLibraryId);
+        await refreshLibraryData();
 
         globalDataLoaded = true;
         setIsLoading(false);
@@ -119,18 +84,17 @@ export function useDataLoader(): UseDataLoaderReturn {
     async (libraryId: LibraryId, options: { trackNewClipboardContent?: boolean } = {}): Promise<void> => {
       const { trackNewClipboardContent = false } = options;
       const currentContents = useContentDataStore.getState().contents;
-      const requestId = ++reloadRequestIdRef.current;
+      const selectionAtStart = useSelectionStore.getState().selectedContentIds;
 
       try {
-        const contents = await getContents(libraryId);
+        const contents = await refreshLibraryData(libraryId);
+        if (!contents) return;
 
-        if (requestId !== reloadRequestIdRef.current) {
-          return;
-        }
-
-        useContentDataStore.getState().refreshLibrariesContents([libraryId], contents);
-
-        if (trackNewClipboardContent && useLibraryStore.getState().selectedLibraryId === libraryId) {
+        if (
+          trackNewClipboardContent &&
+          useLibraryStore.getState().selectedLibraryId === libraryId &&
+          useSelectionStore.getState().selectedContentIds === selectionAtStart
+        ) {
           const oldDataById = new Map(
             currentContents
               .filter((c) => c.library_id === libraryId)
@@ -251,23 +215,9 @@ export function useDataLoader(): UseDataLoaderReturn {
       return;
     }
 
-    const requestId = ++librarySwitchRequestIdRef.current;
-    getContents(currentId)
-      .then((contents) => {
-        const latestSelectedLibraryId = useLibraryStore.getState().selectedLibraryId;
-        if (requestId !== librarySwitchRequestIdRef.current || latestSelectedLibraryId !== currentId) {
-          return;
-        }
-
-        useContentDataStore.getState().refreshLibrariesContents([currentId], contents);
-      })
-      .catch((err) => {
-        console.error(`[useDataLoader] Failed to load contents for library ${currentId}:`, err);
-      });
-
-    return () => {
-      librarySwitchRequestIdRef.current += 1;
-    };
+    void refreshLibraryData(currentId).catch((err) => {
+      console.error(`[useDataLoader] Failed to load contents for library ${currentId}:`, err);
+    });
   }, [selectedLibraryId]);
 
   return { isLoading, error, retry: loadAllData };

@@ -24,6 +24,7 @@ export const ko: typeof zhCN = {
     show: "표시",
     hide: "숨기기",
     saved: "저장됨",
+    unsaved: "저장 안 됨",
     saving: "저장 중",
     copied: "복사됨",
     operationFailed: "작업 실패",

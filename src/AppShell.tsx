@@ -170,6 +170,7 @@ export function AppShell() {
             />
             <ModalManager
               aiEngineConfig={data.aiEngineConfig}
+              aiConfigPersistence={data.aiConfigPersistence}
               isAiEngineConfigLoaded={data.isAiEngineConfigLoaded}
               handleAiEngineConfigChange={data.handleAiEngineConfigChange}
               handleValidateAiProvider={data.handleValidateAiProvider}

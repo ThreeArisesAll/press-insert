@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { List } from "react-window";
 import { useI18n } from "../../i18n";
 import { Content, ContentId, LibraryId } from "../../types";
+import { refreshLibraryData } from "../../store/useContentDataStore";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../../types/ai";
 import {
@@ -25,7 +26,6 @@ import {
 import { useContentListActions } from "../../hooks/useContentListActions";
 import {
   createContent,
-  getContents,
   updateContent as updateContentApi,
   updateContentsPositions as updateContentsPositionsApi,
 } from "../../api";
@@ -374,15 +374,13 @@ export const ContentList: React.FC<ContentListProps> = ({
   const handleSaveAsNewContent = useCallback(
     async (text: string, targetLibraryId: LibraryId) => {
       const newContent = await createContent(targetLibraryId, CONTENT_TYPE.TEXT, text, null, null, null, null);
+      const contentDataState = useContentDataStore.getState();
+      contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
 
       try {
-        const refreshedContents = await getContents(targetLibraryId);
-        useContentDataStore.getState().refreshLibrariesContents([targetLibraryId], refreshedContents);
+        await refreshLibraryData(targetLibraryId);
       } catch (refreshError) {
         console.error("Failed to refresh library after save as new content:", refreshError);
-        const contentDataState = useContentDataStore.getState();
-
-        contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
       }
       setLastAddedContentId(newContent.id);
       selectSingleContent(newContent.id, "content-list");

@@ -18,7 +18,7 @@ export function DataStorage() {
   }
 
   const onHistoryMaxEntriesChange = (raw: string) =>
-    onNullableIntChange(raw, 5, 200, (v) => void savePrefs({ ...prefs, historyMaxEntries: v }));
+    onNullableIntChange(raw, 5, 200, (v) => void savePrefs({ historyMaxEntries: v }));
 
   return (
     <div className={`${STYLES.aiCard} space-y-4`}>
@@ -30,9 +30,7 @@ export function DataStorage() {
             min={0}
             max={365}
             value={prefs.historyRetentionDays}
-            onChange={(e) =>
-              void savePrefs({ ...prefs, historyRetentionDays: sanitizeNumberInput(e.target.value, 0, 365) })
-            }
+            onChange={(e) => void savePrefs({ historyRetentionDays: sanitizeNumberInput(e.target.value, 0, 365) })}
             className={STYLES.aiInput}
           />
         </SettingRow>

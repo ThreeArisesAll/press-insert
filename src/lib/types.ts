@@ -221,6 +221,39 @@ export interface MicrophoneDevice {
   isDefault: boolean;
 }
 
+export interface PreferencesSnapshot {
+  prefs: UserPreferences;
+  revision: number;
+}
+
+export type PreferencesPatch = Partial<
+  Pick<
+    UserPreferences,
+    | "dictationHotkey"
+    | "qaHotkey"
+    | "translationHotkey"
+    | "launchAtLogin"
+    | "muteDuringRecording"
+    | "audioCueOnRecord"
+    | "microphoneDeviceName"
+    | "activeAsrProvider"
+    | "activeLlmProvider"
+    | "llmThinkingEnabled"
+    | "pasteShortcut"
+    | "allowNonTsfInsertionFallback"
+    | "translationTargetLanguage"
+    | "qaSaveHistory"
+    | "historyRetentionDays"
+    | "polishContextWindowMinutes"
+    | "startMinimized"
+    | "streamingInsert"
+    | "streamingInsertSaveClipboard"
+    | "historyMaxEntries"
+    | "recordAudioForDebug"
+    | "audioRecordingMaxEntries"
+  >
+> & { hotkeyMode?: HotkeyMode; outputLanguageVariants?: Record<string, string | null> };
+
 export type QaStateKind = "idle" | "recording" | "loading" | "thinking" | "answer_delta" | "answer" | "error";
 
 export interface QaChatMessage {

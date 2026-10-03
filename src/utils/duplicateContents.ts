@@ -1,7 +1,8 @@
-import { createContent, getContents, setContentStarred, setContentTags, updateContentsPositions } from "../api";
+import { createContent, setContentStarred, setContentTags, updateContentsPositions } from "../api";
 import { useContentDataStore, useNotificationStore } from "../store";
+import { refreshLibraryData } from "../store/useContentDataStore";
 import { mergeRefreshedLibrariesContents } from "./libraryContentSync";
-import { repositionAfterDuplicate } from "./contentPlacement";
+import { insertContentWithPositionShift, repositionAfterDuplicate } from "./contentPlacement";
 import { errorMessage } from "./errors";
 import { playSound } from "./sound";
 import type { Content, ContentId, LibraryId } from "../types";
@@ -31,12 +32,16 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
         source.thumbnail_path ?? null,
         null,
       );
+      const state = useContentDataStore.getState();
+      state.setContents(insertContentWithPositionShift(state.contents, created));
       if (source.is_starred) {
-        await setContentStarred(created.id, true);
+        const starred = await setContentStarred(created.id, true);
+        useContentDataStore.getState().updateContent(created.id, starred);
       }
       if (source.tags && source.tags.length > 0) {
         try {
-          await setContentTags(created.id, source.tags);
+          const tagged = await setContentTags(created.id, source.tags);
+          useContentDataStore.getState().updateContent(created.id, tagged.content);
         } catch (tagError) {
           console.error(`[${logPrefix}] Failed to copy tags for duplicate:`, tagError);
         }
@@ -46,13 +51,15 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
     }
 
     const affectedLibraryIds = [...new Set(sources.map((c) => c.library_id))];
-    const refreshed = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
-    useContentDataStore.getState().refreshLibrariesContents(affectedLibraryIds, refreshed.flat());
+    await Promise.all(affectedLibraryIds.map((lid) => refreshLibraryData(lid)));
 
     const changesByLibrary = new Map<LibraryId, { id: ContentId; position: number }[]>();
     const allRepositioned: Content[] = [];
-    for (const [i, libId] of affectedLibraryIds.entries()) {
-      const { updated, changes } = repositionAfterDuplicate(refreshed[i], copyBySourceId);
+    for (const libId of affectedLibraryIds) {
+      const { updated, changes } = repositionAfterDuplicate(
+        useContentDataStore.getState().contents.filter((content) => content.library_id === libId),
+        copyBySourceId,
+      );
       allRepositioned.push(...updated);
       if (changes.length > 0) changesByLibrary.set(libId, changes);
     }
@@ -70,8 +77,7 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
         );
       } catch (persistError) {
         console.error(`[${logPrefix}] Failed to persist duplicate positions:`, persistError);
-        const reFetched = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
-        useContentDataStore.getState().refreshLibrariesContents(affectedLibraryIds, reFetched.flat());
+        await Promise.all(affectedLibraryIds.map((lid) => refreshLibraryData(lid)));
       }
     }
 

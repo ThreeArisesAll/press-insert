@@ -10,6 +10,7 @@
 //! icon (Tauri dedups nothing), which is exactly the dual-icon bug this module
 //! was consolidated to fix.
 
+use std::future::Future;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -18,6 +19,7 @@ use tauri::image::Image;
 use tauri::menu::{CheckMenuItemBuilder, MenuBuilder, MenuItemBuilder, SubmenuBuilder};
 use tauri::tray::{MouseButton, TrayIconBuilder, TrayIconEvent};
 use tauri::{App, AppHandle, Emitter, Manager};
+use tokio::sync::mpsc::{unbounded_channel, UnboundedReceiver, UnboundedSender};
 
 use crate::commands;
 use crate::coordinator::Coordinator;
@@ -126,12 +128,7 @@ fn build_style_tray_menu(
     app: &AppHandle,
     coordinator: &Arc<Coordinator>,
 ) -> tauri::Result<StyleTrayMenu> {
-    let prefs = coordinator.prefs().get();
-    let selected = coordinator
-        .style_packs()
-        .get_or_default_active(&prefs.active_style_pack_id)
-        .map(|pack| pack.base_mode)
-        .unwrap_or(prefs.default_mode);
+    let selected = coordinator.prefs().get().default_mode;
     let mut submenu = SubmenuBuilder::with_id(app, "style", "Output Style");
     for entry in tray_polish_mode_menu_entries(selected) {
         let item = CheckMenuItemBuilder::with_id(&entry.id, entry.label)
@@ -277,34 +274,53 @@ fn start_tray_microphone_watcher(app: AppHandle) {
 // Tray Menu Event Handlers
 // ============================================================================
 
-fn handle_microphone_tray_menu_event(app: &AppHandle, id: &str) {
+enum TrayPreferenceEdit {
+    Microphone(String),
+    Style(crate::types::PolishMode),
+}
+
+/// One worker preserves native menu-event order without blocking the main
+/// thread, which is also needed to apply translation shortcut registrations.
+async fn run_tray_preference_edits<F, Fut>(
+    mut edits: UnboundedReceiver<TrayPreferenceEdit>,
+    mut apply: F,
+) where
+    F: FnMut(TrayPreferenceEdit) -> Fut,
+    Fut: Future<Output = Result<(), crate::error::PressInsertError>>,
+{
+    while let Some(edit) = edits.recv().await {
+        if let Err(error) = apply(edit).await {
+            log::warn!("[tray] update preferences failed: {error}");
+        }
+    }
+}
+
+fn handle_microphone_tray_menu_event(
+    app: &AppHandle,
+    id: &str,
+    edits: &UnboundedSender<TrayPreferenceEdit>,
+) {
     let tray_items = app.state::<commands::TrayMicrophoneMenuState>();
     let items = tray_items.lock();
     let Some(selected) = items.iter().find(|item| item.id == id) else {
         return;
     };
-    let coord = app.state::<Arc<Coordinator>>();
-    let mut prefs = coord.prefs().get();
-    prefs.microphone_device_name = selected.device_name.clone();
-    if let Err(err) = coord.prefs().set(prefs.clone()) {
-        log::warn!("[tray] save microphone preference failed: {err}");
-        return;
+    let device_name = selected.device_name.clone();
+    drop(items);
+    if edits
+        .send(TrayPreferenceEdit::Microphone(device_name))
+        .is_err()
+    {
+        log::warn!("[tray] preferences worker unavailable");
     }
-    let _ = app.emit(crate::events::PREFS_CHANGED, &prefs);
-    commands::sync_tray_microphone_selection(&items, &selected.device_name);
 }
 
-fn handle_style_tray_menu_event(app: &AppHandle, id: &str) -> bool {
+fn handle_style_tray_menu_event(id: &str, edits: &UnboundedSender<TrayPreferenceEdit>) -> bool {
     let Some(mode) = parse_tray_polish_mode_id(id) else {
         return false;
     };
-    let coord = app.state::<Arc<Coordinator>>();
-    if let Err(err) = commands::activate_builtin_style_mode(&coord, app, mode) {
-        log::warn!("[tray] activate builtin style mode failed: {err}");
-        return true;
-    }
-    if let Err(err) = refresh_tray_microphone_menu(app) {
-        log::warn!("[tray] refresh style menu after polish mode change failed: {err}");
+    if edits.send(TrayPreferenceEdit::Style(mode)).is_err() {
+        log::warn!("[tray] preferences worker unavailable");
     }
     true
 }
@@ -373,6 +389,29 @@ pub fn init(app: &App, coordinator: &Arc<Coordinator>) -> Result<(), String> {
         }
     };
 
+    let (edits, receiver) = unbounded_channel();
+    let edit_coord = coordinator.clone();
+    let edit_app = app.handle().clone();
+    tauri::async_runtime::spawn(run_tray_preference_edits(receiver, move |edit| {
+        let coord = edit_coord.clone();
+        let app = edit_app.clone();
+        async move {
+            match edit {
+                TrayPreferenceEdit::Microphone(device_name) => {
+                    commands::settings::edit_preferences(coord, app, move |_, prefs| {
+                        prefs.microphone_device_name = device_name;
+                        Ok(())
+                    })
+                    .await
+                    .map(|_| ())
+                }
+                TrayPreferenceEdit::Style(mode) => {
+                    commands::activate_builtin_style_mode(coord, app, mode).await
+                }
+            }
+        }
+    }));
+
     let _tray = TrayIconBuilder::with_id(TRAY_ID)
         .icon(icon)
         .icon_as_template(false)
@@ -383,10 +422,10 @@ pub fn init(app: &App, coordinator: &Arc<Coordinator>) -> Result<(), String> {
             "toggle" => show_main_window_full(app),
             "quit" => handle_quit(app),
             id => {
-                if handle_style_tray_menu_event(app, id) {
+                if handle_style_tray_menu_event(id, &edits) {
                     return;
                 }
-                handle_microphone_tray_menu_event(app, id);
+                handle_microphone_tray_menu_event(app, id, &edits);
             }
         })
         .on_tray_icon_event(move |tray, event| match event {
@@ -435,7 +474,90 @@ fn handle_quit(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
+    use super::{run_tray_preference_edits, TrayPreferenceEdit};
+    use crate::types::{PolishMode, UserPreferences};
     use crate::window::WindowBehaviorMode;
+    use std::sync::{Arc, Mutex};
+    use tokio::sync::{mpsc::unbounded_channel, oneshot};
+
+    #[tokio::test]
+    async fn tray_edits_keep_last_menu_choices_when_first_commit_is_delayed() {
+        let (sender, receiver) = unbounded_channel();
+        let prefs = Arc::new(Mutex::new(UserPreferences::default()));
+        let accepted = prefs.clone();
+        let (started, entered) = oneshot::channel();
+        let (release, wait) = oneshot::channel();
+        let mut started = Some(started);
+        let mut wait = Some(wait);
+        let worker = tokio::spawn(run_tray_preference_edits(receiver, move |edit| {
+            let prefs = accepted.clone();
+            let started = started.take();
+            let wait = wait.take();
+            async move {
+                if let Some(started) = started {
+                    let _ = started.send(());
+                }
+                if let Some(wait) = wait {
+                    wait.await.unwrap();
+                }
+                let mut prefs = prefs.lock().unwrap();
+                match edit {
+                    TrayPreferenceEdit::Microphone(name) => prefs.microphone_device_name = name,
+                    TrayPreferenceEdit::Style(mode) => prefs.default_mode = mode,
+                }
+                Ok(())
+            }
+        }));
+        sender
+            .send(TrayPreferenceEdit::Microphone("first".into()))
+            .unwrap();
+        sender
+            .send(TrayPreferenceEdit::Microphone("last".into()))
+            .unwrap();
+        sender
+            .send(TrayPreferenceEdit::Style(PolishMode::Formal))
+            .unwrap();
+        sender
+            .send(TrayPreferenceEdit::Style(PolishMode::Raw))
+            .unwrap();
+        drop(sender);
+        entered.await.unwrap();
+        assert_eq!(*prefs.lock().unwrap(), UserPreferences::default());
+        release.send(()).unwrap();
+        worker.await.unwrap();
+        let prefs = prefs.lock().unwrap();
+        assert_eq!(prefs.microphone_device_name, "last");
+        assert_eq!(prefs.default_mode, PolishMode::Raw);
+    }
+
+    #[tokio::test]
+    async fn failed_tray_edit_does_not_drop_the_next_choice() {
+        let (sender, receiver) = unbounded_channel();
+        sender
+            .send(TrayPreferenceEdit::Microphone("rejected".into()))
+            .unwrap();
+        sender
+            .send(TrayPreferenceEdit::Microphone("accepted".into()))
+            .unwrap();
+        drop(sender);
+        let mut selected = String::new();
+        run_tray_preference_edits(receiver, |edit| {
+            let TrayPreferenceEdit::Microphone(name) = edit else {
+                unreachable!()
+            };
+            let result = if name == "rejected" {
+                Err(crate::error::PressInsertError::Internal(
+                    "save failed".into(),
+                ))
+            } else {
+                selected = name;
+                Ok(())
+            };
+            std::future::ready(result)
+        })
+        .await;
+        assert_eq!(selected, "accepted");
+    }
 
     #[test]
     fn tooltip_all_modes() {

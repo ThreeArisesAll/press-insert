@@ -16,8 +16,8 @@ pub(crate) use crate::persistence::{
 pub(crate) use crate::types::{
     builtin_style_pack_id, default_active_style_pack_id, ComboBinding, CorrectionRule,
     CredentialsStatus, DictationSession, DictionaryEntry, HotkeyCapability, HotkeyStatus,
-    PolishMode, ShortcutBinding, StylePack, StylePackKind, StylePackRuntimeDiagnostics,
-    StyleSystemPrompts, SupportedVariants, UserPreferences, VocabPresetStore, WindowsImeStatus,
+    PolishMode, ShortcutBinding, StylePack, StylePackRuntimeDiagnostics, StyleSystemPrompts,
+    SupportedVariants, UserPreferences, VocabPresetStore, WindowsImeStatus,
 };
 
 // Submodules are `pub` so `main.rs` can reference each command by its full
@@ -77,10 +77,11 @@ pub fn get_supported_language_variants() -> SupportedVariants {
 mod tests {
     use super::is_valid_session_id;
     use crate::asr_provider::{active_from_snapshot, configured as asr_configured_for_provider};
-    use crate::commands::settings::{persist_settings, SettingsWriter};
+    use crate::commands::settings::{edit_settings, SettingsWriter};
     use crate::persistence::CredentialsSnapshot;
     use crate::types::{
-        ComboBinding, HotkeyBinding, HotkeyMode, HotkeyTrigger, ShortcutBinding, UserPreferences,
+        ComboBinding, HotkeyBinding, HotkeyMode, HotkeyTrigger, PreferencesSnapshot,
+        ShortcutBinding, UserPreferences,
     };
     use std::io::{Read, Write};
     use std::net::TcpListener;
@@ -92,6 +93,10 @@ mod tests {
 
     #[derive(Default)]
     struct FakeSettingsWriter {
+        updates: parking_lot::Mutex<()>,
+        revision: std::sync::atomic::AtomicU64,
+        published: Mutex<Vec<UserPreferences>>,
+        translation_refresh_errors: Mutex<Vec<Option<String>>>,
         saved: Mutex<Option<UserPreferences>>,
         active_provider_syncs: Mutex<Vec<(String, String)>>,
         write_settings_errors: Mutex<Vec<Option<String>>>,
@@ -215,8 +220,20 @@ mod tests {
     }
 
     impl SettingsWriter for FakeSettingsWriter {
-        fn read_settings(&self) -> UserPreferences {
-            self.saved.lock().unwrap().clone().unwrap_or_default()
+        fn lock_settings(&self) -> parking_lot::MutexGuard<'_, ()> {
+            self.updates.lock()
+        }
+        fn normalize_settings(&self, _: &mut UserPreferences) -> Result<(), String> {
+            Ok(())
+        }
+        fn publish_settings(&self, prefs: &UserPreferences) {
+            self.published.lock().unwrap().push(prefs.clone());
+        }
+        fn read_snapshot(&self) -> PreferencesSnapshot {
+            PreferencesSnapshot {
+                prefs: self.saved.lock().unwrap().clone().unwrap_or_default(),
+                revision: self.revision.load(std::sync::atomic::Ordering::Relaxed),
+            }
         }
 
         fn write_settings(&self, prefs: UserPreferences) -> Result<(), String> {
@@ -231,6 +248,8 @@ mod tests {
                 return Err(error);
             }
             *self.saved.lock().unwrap() = Some(prefs);
+            self.revision
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             Ok(())
         }
 
@@ -264,9 +283,192 @@ mod tests {
             *self.combo_refreshes.lock().unwrap() += 1;
         }
 
-        fn refresh_translation_hotkey(&self) {
+        fn refresh_translation_hotkey(&self) -> Result<(), String> {
             *self.translation_refreshes.lock().unwrap() += 1;
+            let mut errors = self.translation_refresh_errors.lock().unwrap();
+            match if errors.is_empty() {
+                None
+            } else {
+                errors.remove(0)
+            } {
+                Some(error) => Err(error),
+                None => Ok(()),
+            }
         }
+    }
+
+    #[test]
+    fn style_only_edit_publishes_without_writing_unchanged_preferences() {
+        let writer = FakeSettingsWriter::default();
+        *writer.write_settings_errors.lock().unwrap() = vec![Some("prefs disk unavailable".into())];
+        let (accepted, result) = edit_settings(&writer, |_| Ok("custom prompt saved")).unwrap();
+        assert_eq!(result, "custom prompt saved");
+        assert_eq!(accepted.prefs, UserPreferences::default());
+        assert_eq!(accepted.revision, 0);
+        assert!(writer.saved.lock().unwrap().is_none());
+        assert_eq!(writer.write_settings_errors.lock().unwrap().len(), 1);
+        assert!(writer.active_provider_syncs.lock().unwrap().is_empty());
+        assert_eq!(writer.published.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn preference_edits_from_independent_writers_preserve_both_fields() {
+        use std::sync::mpsc;
+        use std::time::Duration;
+        let writer = FakeSettingsWriter::default();
+        let (entered_tx, entered_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        let (second_tx, second_rx) = mpsc::channel();
+        thread::scope(|scope| {
+            let first_writer = &writer;
+            let first = scope.spawn(move || {
+                edit_settings(first_writer, |prefs| {
+                    entered_tx.send(()).unwrap();
+                    release_rx.recv().unwrap();
+                    prefs.active_llm_provider = "openai".into();
+                    Ok(())
+                })
+            });
+            entered_rx.recv().unwrap();
+            let second_writer = &writer;
+            let second = scope.spawn(move || {
+                let result = edit_settings(second_writer, |prefs| {
+                    prefs.microphone_device_name = "tray-microphone".into();
+                    Ok(())
+                });
+                second_tx.send(()).unwrap();
+                result
+            });
+            let serialized = second_rx.recv_timeout(Duration::from_millis(50)).is_err();
+            release_tx.send(()).unwrap();
+            let first_accepted = first.join().unwrap().unwrap().0;
+            let second_accepted = second.join().unwrap().unwrap().0;
+            assert!(first_accepted.revision < second_accepted.revision);
+            assert_eq!(first_accepted.prefs.microphone_device_name, "");
+            assert_eq!(
+                second_accepted.prefs.microphone_device_name,
+                "tray-microphone"
+            );
+            assert!(serialized, "second writer must wait for the first commit");
+        });
+        let saved = writer.read_settings();
+        assert_eq!(saved.active_llm_provider, "openai");
+        assert_eq!(saved.microphone_device_name, "tray-microphone");
+        let published = writer.published.lock().unwrap();
+        assert_eq!(published.len(), 2);
+        assert_eq!(published[1].microphone_device_name, "tray-microphone");
+        assert_eq!(published[1].active_llm_provider, "openai");
+    }
+
+    #[test]
+    fn translation_registration_failure_restores_mixed_edit_and_provider_selection() {
+        let writer = FakeSettingsWriter::default();
+        let previous = writer.read_settings();
+        *writer.translation_refresh_errors.lock().unwrap() =
+            vec![Some("registration failed".into()), None];
+        let error = edit_settings(&writer, |prefs| {
+            prefs.active_asr_provider = "whisper".into();
+            prefs.microphone_device_name = "new-microphone".into();
+            prefs.dictation_hotkey = ShortcutBinding {
+                primary: "D".into(),
+                modifiers: vec!["ctrl".into()],
+            };
+            prefs.qa_hotkey = ShortcutBinding {
+                primary: "Q".into(),
+                modifiers: vec!["ctrl".into()],
+            };
+            prefs.translation_hotkey = ShortcutBinding {
+                primary: "T".into(),
+                modifiers: vec!["ctrl".into()],
+            };
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(error, "registration failed");
+        assert_eq!(
+            serde_json::to_value(writer.read_settings()).unwrap(),
+            serde_json::to_value(previous.clone()).unwrap()
+        );
+        assert_eq!(
+            writer.active_provider_syncs.lock().unwrap().as_slice(),
+            &[
+                ("whisper".into(), previous.active_llm_provider.clone()),
+                (previous.active_asr_provider, previous.active_llm_provider)
+            ]
+        );
+        assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
+        assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
+        assert_eq!(*writer.translation_refreshes.lock().unwrap(), 2);
+        assert_eq!(writer.published.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn failed_translation_rollback_applies_hotkeys_for_the_actual_retained_state() {
+        let writer = FakeSettingsWriter::default();
+        *writer.translation_refresh_errors.lock().unwrap() =
+            vec![Some("registration failed".into()), None];
+        *writer.write_settings_errors.lock().unwrap() =
+            vec![None, Some("rollback write failed".into())];
+        let error = edit_settings(&writer, |prefs| {
+            prefs.dictation_hotkey = ShortcutBinding {
+                primary: "D".into(),
+                modifiers: vec!["ctrl".into()],
+            };
+            prefs.qa_hotkey = ShortcutBinding {
+                primary: "Q".into(),
+                modifiers: vec!["ctrl".into()],
+            };
+            prefs.translation_hotkey = ShortcutBinding {
+                primary: "T".into(),
+                modifiers: vec!["ctrl".into()],
+            };
+            Ok(())
+        })
+        .unwrap_err();
+        assert!(error.contains("rollback write failed"));
+        let actual = writer.read_settings();
+        assert_eq!(actual.dictation_hotkey.primary, "D");
+        assert_eq!(actual.qa_hotkey.primary, "Q");
+        assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 1);
+        assert_eq!(*writer.combo_refreshes.lock().unwrap(), 1);
+        assert_eq!(*writer.qa_refreshes.lock().unwrap(), 1);
+        assert_eq!(
+            writer.published.lock().unwrap()[0].dictation_hotkey.primary,
+            "D"
+        );
+    }
+
+    #[test]
+    fn scoped_hotkey_edits_retain_bare_shift_and_format_validation() {
+        for qa in [false, true] {
+            let writer = FakeSettingsWriter::default();
+            let error = edit_settings(&writer, |prefs| {
+                let binding = ShortcutBinding {
+                    primary: "Shift".into(),
+                    modifiers: vec![],
+                };
+                if qa {
+                    prefs.qa_hotkey = binding;
+                } else {
+                    prefs.dictation_hotkey = binding;
+                }
+                Ok(())
+            })
+            .unwrap_err();
+            assert!(error.contains("translation hotkey"));
+            assert!(writer.saved.lock().unwrap().is_none());
+            assert!(writer.published.lock().unwrap().is_empty());
+        }
+        let writer = FakeSettingsWriter::default();
+        assert!(edit_settings(&writer, |prefs| {
+            prefs.translation_hotkey = ShortcutBinding {
+                primary: "not-a-key".into(),
+                modifiers: vec![],
+            };
+            Ok(())
+        })
+        .is_err());
+        assert!(writer.saved.lock().unwrap().is_none());
     }
 
     #[test]
@@ -315,7 +517,11 @@ mod tests {
             ..Default::default()
         };
 
-        persist_settings(&writer, prefs.clone()).unwrap();
+        edit_settings(&writer, |next| {
+            *next = prefs.clone();
+            Ok(())
+        })
+        .unwrap();
 
         let saved = writer
             .saved
@@ -352,7 +558,11 @@ mod tests {
             ..Default::default()
         };
 
-        persist_settings(&writer, prefs.clone()).unwrap();
+        edit_settings(&writer, |next| {
+            *next = prefs.clone();
+            Ok(())
+        })
+        .unwrap();
 
         let saved = writer
             .saved
@@ -392,7 +602,11 @@ mod tests {
             ..Default::default()
         };
 
-        let error = persist_settings(&writer, prefs).unwrap_err();
+        let error = edit_settings(&writer, |next| {
+            *next = prefs;
+            Ok(())
+        })
+        .unwrap_err();
 
         assert_eq!(error, "sync failed");
         let saved = writer
@@ -432,7 +646,11 @@ mod tests {
             ..Default::default()
         };
 
-        let error = persist_settings(&writer, prefs).unwrap_err();
+        let error = edit_settings(&writer, |next| {
+            *next = prefs;
+            Ok(())
+        })
+        .unwrap_err();
 
         assert_eq!(error, "save failed");
         let saved = writer
@@ -480,7 +698,11 @@ mod tests {
             ..Default::default()
         };
 
-        persist_settings(&writer, prefs.clone()).expect("settings remain consistent");
+        edit_settings(&writer, |next| {
+            *next = prefs.clone();
+            Ok(())
+        })
+        .expect("settings remain consistent");
 
         let saved = writer
             .saved
@@ -711,7 +933,11 @@ mod tests {
         };
 
         assert_eq!(
-            persist_settings(&writer, prefs),
+            edit_settings(&writer, |next| {
+                *next = prefs;
+                Ok(())
+            })
+            .map(|_| ()),
             Err("Translation hotkey cannot be the same as the dictation hotkey".into())
         );
         assert!(writer.saved.lock().unwrap().is_none());

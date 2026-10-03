@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ShortcutRecorder } from "../../../ShortcutRecorder";
 import { errorMessage } from "../../../../utils/errors";
 import { playRecordStartCue } from "../../../../lib/audioCue";
-import { isTauri, listMicrophoneDevices, setDictationHotkey, setQaHotkey, setTranslationHotkey } from "../../../../api";
+import { isTauri, listMicrophoneDevices } from "../../../../api";
 import type { HotkeyMode, MicrophoneDevice, PasteShortcut } from "../../../../lib/types";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Microphone } from "./Microphone";
@@ -85,7 +85,7 @@ export function RecordingInputOutput() {
   const onPolishContextWindowChange = (raw: string) => {
     const parsed = raw === "" ? 0 : Number.parseInt(raw, 10);
     if (Number.isNaN(parsed)) return;
-    void savePrefs({ ...prefs, polishContextWindowMinutes: clamp(parsed, 0, 45) });
+    void savePrefs({ polishContextWindowMinutes: clamp(parsed, 0, 45) });
   };
 
   const modeOptions: Array<{ value: HotkeyMode; label: string }> = [
@@ -103,9 +103,9 @@ export function RecordingInputOutput() {
 
   useEffect(() => {
     if (microphoneDevicesLoaded && prefs.microphoneDeviceName && !preferredMicrophoneAvailable) {
-      void savePrefs({ ...prefs, microphoneDeviceName: "" });
+      void savePrefs({ microphoneDeviceName: "" });
     }
-  }, [microphoneDevicesLoaded, preferredMicrophoneAvailable, prefs, savePrefs]);
+  }, [microphoneDevicesLoaded, preferredMicrophoneAvailable, prefs.microphoneDeviceName, savePrefs]);
 
   return (
     <div className={`${STYLES.aiCard} space-y-4`}>
@@ -121,7 +121,7 @@ export function RecordingInputOutput() {
             <Microphone
               devices={microphoneDevices}
               selectedName={effectiveMicrophoneDeviceName}
-              onSelect={(name) => void savePrefs({ ...prefs, microphoneDeviceName: name })}
+              onSelect={(name) => void savePrefs({ microphoneDeviceName: name })}
               onOpen={() => {
                 void loadMicrophoneDevices(undefined, false);
               }}
@@ -142,7 +142,7 @@ export function RecordingInputOutput() {
         description={t("settings.recording.modeDesc")}
         options={modeOptions}
         value={prefs.hotkey.mode}
-        onChange={(mode) => void savePrefs({ ...prefs, hotkey: { ...prefs.hotkey, mode } })}
+        onChange={(mode) => void savePrefs({ hotkeyMode: mode })}
       />
 
       {/* Shortcuts group */}
@@ -154,8 +154,7 @@ export function RecordingInputOutput() {
               value={prefs.dictationHotkey}
               alignRecordButton
               onSave={async (binding) => {
-                await setDictationHotkey(binding);
-                await savePrefs({ ...prefs, dictationHotkey: binding });
+                if (!(await savePrefs({ dictationHotkey: binding }))) throw new Error("Failed to save shortcut");
               }}
             />
           </div>
@@ -168,8 +167,7 @@ export function RecordingInputOutput() {
               value={prefs.translationHotkey}
               alignRecordButton
               onSave={async (binding) => {
-                await setTranslationHotkey(binding);
-                await savePrefs({ ...prefs, translationHotkey: binding });
+                if (!(await savePrefs({ translationHotkey: binding }))) throw new Error("Failed to save shortcut");
               }}
             />
           </div>
@@ -182,8 +180,7 @@ export function RecordingInputOutput() {
               value={prefs.qaHotkey}
               alignRecordButton
               onSave={async (binding) => {
-                await setQaHotkey(binding);
-                await savePrefs({ ...prefs, qaHotkey: binding });
+                if (!(await savePrefs({ qaHotkey: binding }))) throw new Error("Failed to save shortcut");
               }}
             />
           </div>
@@ -196,7 +193,7 @@ export function RecordingInputOutput() {
         title={t("settings.recording.muteDuringRecordingLabel")}
         description={t("settings.recording.muteDuringRecordingDesc")}
         checked={prefs.muteDuringRecording}
-        onToggle={() => void savePrefs({ ...prefs, muteDuringRecording: !prefs.muteDuringRecording })}
+        onToggle={() => void savePrefs({ muteDuringRecording: !prefs.muteDuringRecording })}
       />
 
       {/* Audio cue */}
@@ -211,7 +208,7 @@ export function RecordingInputOutput() {
           </button>
           <Toggle
             on={prefs.audioCueOnRecord}
-            onToggle={() => void savePrefs({ ...prefs, audioCueOnRecord: !prefs.audioCueOnRecord })}
+            onToggle={() => void savePrefs({ audioCueOnRecord: !prefs.audioCueOnRecord })}
           />
         </div>
       </div>
@@ -254,7 +251,7 @@ export function RecordingInputOutput() {
                     `${STYLES.segmentButton} bg-secondary text-foreground`
                   : `${STYLES.segmentButton} bg-surface-variant text-foreground-variant hover:bg-primary hover:text-foreground`
                 }`}
-                onClick={() => void savePrefs({ ...prefs, pasteShortcut: opt.value })}
+                onClick={() => void savePrefs({ pasteShortcut: opt.value })}
               >
                 {opt.label}
               </button>
@@ -269,9 +266,7 @@ export function RecordingInputOutput() {
           title={t("settings.recording.allowNonTsfFallbackLabel")}
           description={t("settings.recording.allowNonTsfFallbackDesc")}
           checked={prefs.allowNonTsfInsertionFallback}
-          onToggle={() =>
-            void savePrefs({ ...prefs, allowNonTsfInsertionFallback: !prefs.allowNonTsfInsertionFallback })
-          }
+          onToggle={() => void savePrefs({ allowNonTsfInsertionFallback: !prefs.allowNonTsfInsertionFallback })}
         />
       )}
 
@@ -280,7 +275,7 @@ export function RecordingInputOutput() {
         title={t("settings.advanced.streamingInsertLabel")}
         description={t("settings.advanced.streamingInsertDesc")}
         checked={!!prefs.streamingInsert}
-        onToggle={() => void savePrefs({ ...prefs, streamingInsert: !prefs.streamingInsert })}
+        onToggle={() => void savePrefs({ streamingInsert: !prefs.streamingInsert })}
       />
 
       <Switch
@@ -288,7 +283,7 @@ export function RecordingInputOutput() {
         title={t("settings.advanced.streamingInsertSaveClipboardLabel")}
         description={t("settings.advanced.streamingInsertSaveClipboardDesc")}
         checked={!!prefs.streamingInsertSaveClipboard}
-        onToggle={() => void savePrefs({ ...prefs, streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })}
+        onToggle={() => void savePrefs({ streamingInsertSaveClipboard: !prefs.streamingInsertSaveClipboard })}
       />
     </div>
   );

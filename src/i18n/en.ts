@@ -22,6 +22,7 @@ export const en: typeof zhCN = {
     show: "Show",
     hide: "Hide",
     saved: "Saved",
+    unsaved: "Unsaved",
     saving: "Saving…",
     copied: "Copied",
     operationFailed: "Operation failed",

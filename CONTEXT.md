@@ -4,6 +4,42 @@ Press Insert turns selected or dictated content into text delivered to the user'
 
 ## Language
 
+**Preference Edit**:
+A scoped change to user preferences, applied to the latest native state.
+One native commit owns validation, persistence, provider-selection compensation,
+runtime updates and change notification. WebViews keep pending edits as drafts;
+notifications invalidate their view. Native acknowledgements and reads confirm
+accepted state, ordered by an in-process revision that is not persisted.
+_Avoid_: full settings snapshot save, per-window settings authority
+
+**Library Read Model**:
+The frontend's accepted library and content cache; the native database owns
+persisted data. All query entry points share acceptance rules and request order
+per library. Field changes made while a query is pending remain in the cache,
+including edits that return to the original value;
+an ambiguous absence is confirmed by a later read before accepting eviction.
+Selection follows current user intent when accepted data changes.
+_Avoid_: per-hook content snapshot authority, full cache overwrite
+
+**AI Actions Draft**:
+The main WebView's editable AI Actions configuration. Saves are debounced and
+serialized; only the matching successful acknowledgement confirms a draft.
+Load and save failures remain visible and retryable. A failed load cannot make
+default configuration eligible for saving. Native configuration and credentials
+retain their existing persistence and compensation ownership.
+_Avoid_: dirty flag cleared on request dispatch, silent save failure
+
+**Style Pack Edit**:
+An edit to installed polishing prompts or active-pack selection, coordinated
+with derived preferences under the Preference Edit lock. Pack metadata is
+persisted before publication; failed preference commits restore metadata or
+explicitly reconcile retained state. Assets are removed only after final
+metadata is known. Runtime snapshots and exports wait for the complete commit
+or compensation. Authoring drafts survive invalidation until acknowledged
+or explicitly discarded after a pending save finishes. Compensation is not
+crash-atomic across files.
+_Avoid_: preference notification as draft reset, asset deletion before commit
+
 **ASR Provider**:
 A user-configurable connection that turns recorded audio into a transcript.
 _Avoid_: ASR engine, speech backend, Whisper provider

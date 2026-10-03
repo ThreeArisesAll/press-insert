@@ -20,6 +20,7 @@ import type {
   HotkeyStatus,
   MicrophoneDevice,
   PolishMode,
+  PreferencesSnapshot,
   StylePack,
   StylePackExample,
   StylePackKind,
@@ -31,6 +32,8 @@ import type {
 } from "../lib/types";
 import { OL_DATA } from "../lib/mockData";
 import { defaultQaShortcut } from "../lib/hotkey";
+
+let mockSettingsRevision = 0;
 
 export let mockSettings: UserPreferences = {
   hotkey: { trigger: "rightControl", mode: "toggle", keys: [{ code: "ControlRight" }] },
@@ -311,7 +314,7 @@ export function syncMockSettingsFromStylePacks() {
     enabled[0] ??
     mockStylePacks[0];
   mockStylePacks = mockStylePacks.map((pack) => ({ ...pack, active: pack.id === active.id }));
-  mockSettings = {
+  setMockSettings({
     ...mockSettings,
     activeStylePackId: active.id,
     defaultMode: active.baseMode,
@@ -328,7 +331,7 @@ export function syncMockSettingsFromStylePacks() {
       formal:
         mockStylePacks.find((pack) => pack.id === "builtin.formal")?.prompt ?? mockSettings.styleSystemPrompts.formal,
     },
-  };
+  });
 }
 
 syncMockSettingsFromStylePacks();
@@ -341,6 +344,11 @@ syncMockSettingsFromStylePacks();
  */
 export function setMockSettings(next: UserPreferences): void {
   mockSettings = next;
+  mockSettingsRevision += 1;
+}
+
+export function mockPreferencesSnapshot(): PreferencesSnapshot {
+  return { prefs: structuredClone(mockSettings), revision: mockSettingsRevision };
 }
 
 export function setMockStylePacks(next: StylePack[]): void {

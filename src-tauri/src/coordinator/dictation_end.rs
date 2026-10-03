@@ -154,12 +154,11 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
 
     emit_capsule(inner, CapsuleState::Polishing, 0.0, elapsed, None, None);
 
-    let prefs = inner.stores.prefs.get();
-    let pack = match inner
+    let (prefs, pack) = inner
         .stores
         .style_packs
-        .get_or_default_active(&prefs.active_style_pack_id)
-    {
+        .active_snapshot(&inner.stores.prefs);
+    let pack = match pack {
         Ok(pack) => pack,
         Err(error) => {
             log::warn!(
@@ -231,6 +230,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
             front_app
         );
         let (p, src, e) = polish_and_translate_or_passthrough(
+            &inner.stores.prefs,
             &raw,
             &translation_target,
             mode,
@@ -263,6 +263,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     } else {
         let (p, e) = polish_or_passthrough(
+            &inner.stores.prefs,
             &raw,
             mode,
             &hotword_strs,

@@ -417,6 +417,7 @@ pub(crate) async fn end_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             .accepts_processing(session_id)
     };
     let answer = match answer_chat_dispatch(
+        &inner.stores.prefs,
         &request.messages,
         &prefs.output_language_variants,
         request.front_app.as_deref(),

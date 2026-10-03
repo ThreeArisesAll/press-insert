@@ -3,16 +3,18 @@
 use std::path::Path;
 
 use anyhow::{Context, Result};
-use parking_lot::Mutex;
+use parking_lot::{Mutex, MutexGuard};
 
 use super::shared::{atomic_write, data_dir, ensure_dir};
-use crate::types::UserPreferences;
+use crate::types::{PreferencesSnapshot, UserPreferences};
 
 const PREFERENCES_FILE: &str = "preferences.json";
 
 pub struct PreferencesStore {
     path: std::path::PathBuf,
-    state: Mutex<UserPreferences>,
+    state: Mutex<PreferencesSnapshot>,
+    // Separate from state: commit side effects may read the accepted prefs.
+    updates: Mutex<()>,
 }
 
 impl PreferencesStore {
@@ -34,19 +36,39 @@ impl PreferencesStore {
         };
         Ok(Self {
             path,
-            state: Mutex::new(prefs),
+            state: Mutex::new(PreferencesSnapshot { prefs, revision: 0 }),
+            updates: Mutex::new(()),
         })
     }
 
+    #[cfg(test)]
+    pub(crate) fn for_test(path: std::path::PathBuf, prefs: UserPreferences) -> Self {
+        Self {
+            path,
+            state: Mutex::new(PreferencesSnapshot { prefs, revision: 0 }),
+            updates: Mutex::new(()),
+        }
+    }
+
     pub fn get(&self) -> UserPreferences {
+        self.state.lock().prefs.clone()
+    }
+
+    pub(crate) fn snapshot(&self) -> PreferencesSnapshot {
         self.state.lock().clone()
     }
 
-    pub fn set(&self, prefs: UserPreferences) -> Result<()> {
+    pub(crate) fn lock_updates(&self) -> MutexGuard<'_, ()> {
+        self.updates.lock()
+    }
+
+    /// Only the settings commit writes production preferences.
+    pub(crate) fn write(&self, prefs: UserPreferences) -> Result<()> {
+        let mut guard = self.state.lock();
         let json = serde_json::to_vec_pretty(&prefs).context("encode prefs failed")?;
         atomic_write(&self.path, &json)?;
-        let mut guard = self.state.lock();
-        *guard = prefs;
+        guard.prefs = prefs;
+        guard.revision += 1;
         Ok(())
     }
 }
@@ -93,9 +115,38 @@ fn read_preferences(path: &Path) -> Result<UserPreferences> {
 
 #[cfg(test)]
 mod tests {
-    use super::read_preferences;
+    use super::*;
     use std::fs;
     use std::path::PathBuf;
+
+    #[test]
+    fn accepted_snapshot_advances_only_after_persistence_and_keeps_revision_off_disk() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("preferences.json");
+        let store = PreferencesStore {
+            path: path.clone(),
+            state: Mutex::new(PreferencesSnapshot {
+                prefs: UserPreferences::default(),
+                revision: 0,
+            }),
+            updates: Mutex::new(()),
+        };
+        let mut prefs = store.get();
+        prefs.microphone_device_name = "accepted-microphone".into();
+        store.write(prefs.clone()).unwrap();
+        assert_eq!(store.snapshot().prefs, prefs);
+        assert_eq!(store.snapshot().revision, 1);
+        let disk: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(disk["microphoneDeviceName"], "accepted-microphone");
+        assert!(disk.get("revision").is_none());
+        fs::remove_file(&path).unwrap();
+        fs::create_dir(&path).unwrap();
+        let mut rejected = prefs.clone();
+        rejected.microphone_device_name = "rejected-microphone".into();
+        assert!(store.write(rejected).is_err());
+        assert_eq!(store.snapshot().prefs, prefs);
+        assert_eq!(store.snapshot().revision, 1);
+    }
 
     #[test]
     fn legacy_streaming_insert_false_is_migrated_and_marker_is_persisted() {

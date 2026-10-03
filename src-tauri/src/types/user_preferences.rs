@@ -113,7 +113,7 @@ fn default_dictation_hotkey_from_legacy(
     ))
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct UserPreferences {
     pub hotkey: HotkeyBinding,
@@ -191,6 +191,14 @@ pub struct UserPreferences {
 
     #[serde(default)]
     pub audio_recording_max_entries: Option<u32>,
+}
+
+/// A confirmed in-process state. The revision orders command acknowledgements
+/// against query responses; it is never part of preferences.json.
+#[derive(Debug, Clone, Serialize)]
+pub struct PreferencesSnapshot {
+    pub prefs: UserPreferences,
+    pub revision: u64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

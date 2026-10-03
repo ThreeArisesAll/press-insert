@@ -42,4 +42,6 @@ pub use style_pack::{
     StylePackRuntimeDiagnostics, BUILTIN_STYLE_PACK_LIGHT_ID, BUILTIN_STYLE_PACK_RAW_ID,
 };
 pub use style_prompts::{CustomStylePrompts, StyleSystemPrompts};
-pub use user_preferences::UserPreferences;
+pub use user_preferences::{PreferencesSnapshot, UserPreferences};
+mod preferences_patch;
+pub use preferences_patch::PreferencesPatch;

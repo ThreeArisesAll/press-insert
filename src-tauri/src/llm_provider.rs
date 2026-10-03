@@ -31,8 +31,6 @@ pub(crate) enum LlmProviderError {
     MissingConfiguration,
     #[error("endpoint invalid: {0}")]
     InvalidEndpoint(String),
-    #[error("failed to read provider configuration: {0}")]
-    ConfigurationSource(String),
     #[error("network error")]
     Network,
     #[error("timeout")]
@@ -425,27 +423,30 @@ trait ConfigurationSource {
     fn snapshot(&self) -> Result<ConfigurationSnapshot, LlmProviderError>;
 }
 
-struct VaultConfigurationSource;
+struct VaultConfigurationSource {
+    thinking_enabled: bool,
+}
 
 impl ConfigurationSource for VaultConfigurationSource {
     fn snapshot(&self) -> Result<ConfigurationSnapshot, LlmProviderError> {
         let (provider_id, credentials) = CredentialsVault::active_llm_snapshot();
-        let thinking_enabled = PreferencesStore::new()
-            .map_err(|error| LlmProviderError::ConfigurationSource(error.to_string()))?
-            .get()
-            .llm_thinking_enabled;
         Ok(ConfigurationSnapshot {
             provider_id,
             api_key: credentials.ark_api_key.unwrap_or_default(),
             endpoint: credentials.ark_endpoint,
             model: credentials.ark_model_id,
-            thinking_enabled,
+            thinking_enabled: self.thinking_enabled,
         })
     }
 }
 
-pub(crate) fn active() -> Result<ActiveLlmProvider, LlmProviderError> {
-    active_from_source(&VaultConfigurationSource)
+pub(crate) fn active(
+    preferences: &PreferencesStore,
+) -> Result<ActiveLlmProvider, LlmProviderError> {
+    let _commit = preferences.lock_updates();
+    active_from_source(&VaultConfigurationSource {
+        thinking_enabled: preferences.get().llm_thinking_enabled,
+    })
 }
 
 pub(crate) fn configured(provider_id: &str, snapshot: &CredentialsSnapshot) -> bool {

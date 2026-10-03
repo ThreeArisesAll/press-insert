@@ -542,10 +542,7 @@ fn main() {
             pressinsert_commands::history::read_audio_recording,
             // — hotkeys —
             pressinsert_commands::hotkeys::validate_shortcut_binding,
-            pressinsert_commands::hotkeys::set_dictation_hotkey,
-            pressinsert_commands::hotkeys::set_translation_hotkey,
             pressinsert_commands::hotkeys::validate_combo_hotkey,
-            pressinsert_commands::hotkeys::set_combo_hotkey,
             // — misc —
             pressinsert_commands::misc::check_network,
             pressinsert_commands::misc::get_hotkey_status,
@@ -567,13 +564,12 @@ fn main() {
             pressinsert_commands::providers::list_provider_models,
             // — qa —
             pressinsert_commands::qa::get_qa_hotkey_label,
-            pressinsert_commands::qa::set_qa_hotkey,
             pressinsert_commands::qa::qa_window_dismiss,
             pressinsert_commands::qa::qa_window_pin,
             // — settings —
             pressinsert_commands::settings::get_settings,
             pressinsert_commands::settings::get_default_style_system_prompts,
-            pressinsert_commands::settings::set_settings,
+            pressinsert_commands::settings::update_settings,
             // — style_packs —
             pressinsert_commands::style_packs::list_style_packs,
             pressinsert_commands::style_packs::create_style_pack_from_template,

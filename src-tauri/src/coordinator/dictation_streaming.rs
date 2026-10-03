@@ -63,6 +63,7 @@ pub(crate) async fn run_streaming_polish(
     macro_rules! one_shot {
         () => {
             polish_or_passthrough(
+                &inner.stores.prefs,
                 raw,
                 mode,
                 hotwords,
@@ -162,6 +163,7 @@ pub(crate) async fn run_streaming_polish(
             || !streaming_session_is_active(&inner_for_cancel.session.state.lock(), session_id)
     };
     let outcome = polish_or_passthrough_streaming(
+        &inner.stores.prefs,
         raw,
         mode,
         hotwords,

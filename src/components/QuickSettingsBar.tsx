@@ -159,7 +159,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const handleTriggerModeToggle = () => {
     if (!prefs) return;
     const nextMode = triggerMode === "toggle" ? "hold" : "toggle";
-    void updatePrefs({ ...prefs, hotkey: { ...prefs.hotkey, mode: nextMode } });
+    void updatePrefs({ hotkeyMode: nextMode });
   };
 
   const getTriggerModeIcon = () => {
@@ -281,7 +281,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
 
   const handleTranslationTargetChange = (lang: string) => {
     if (!prefs) return;
-    void updatePrefs({ ...prefs, translationTargetLanguage: lang });
+    void updatePrefs({ translationTargetLanguage: lang });
     setTranslationTargetLangOpen(false);
   };
 

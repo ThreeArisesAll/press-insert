@@ -19,10 +19,10 @@ export function DebugTools() {
   }
 
   const onAudioRecordingMaxEntriesChange = (raw: string) =>
-    onNullableIntChange(raw, 1, 200, (v) => void savePrefs({ ...prefs, audioRecordingMaxEntries: v }));
+    onNullableIntChange(raw, 1, 200, (v) => void savePrefs({ audioRecordingMaxEntries: v }));
   const onAudioRecordingMaxEntriesBlur = () => {
     if (prefs.audioRecordingMaxEntries == null) {
-      void savePrefs({ ...prefs, audioRecordingMaxEntries: 200 });
+      void savePrefs({ audioRecordingMaxEntries: 200 });
     }
   };
 
@@ -33,7 +33,7 @@ export function DebugTools() {
         <SettingRow label={t("settings.recording.recordAudioForDebugLabel")} contentClassName="justify-end">
           <Toggle
             on={prefs.recordAudioForDebug}
-            onToggle={(recordAudioForDebug) => void savePrefs({ ...prefs, recordAudioForDebug })}
+            onToggle={(recordAudioForDebug) => void savePrefs({ recordAudioForDebug })}
           />
         </SettingRow>
         <SettingRow label={t("settings.recording.audioRecordingMaxEntriesLabel")} contentClassName="justify-end">

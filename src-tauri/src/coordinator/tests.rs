@@ -412,7 +412,7 @@ async fn repeated_pressed_edge_during_hold_session_does_not_restart() {
         .inner
         .stores
         .prefs
-        .set(crate::types::UserPreferences {
+        .write(crate::types::UserPreferences {
             hotkey: crate::types::HotkeyBinding {
                 trigger: HotkeyTrigger::RightControl,
                 mode: HotkeyMode::Hold,

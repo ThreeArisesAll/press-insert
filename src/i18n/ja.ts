@@ -18,6 +18,7 @@ export const ja: typeof zhCN = {
     show: "表示",
     hide: "非表示",
     saved: "保存しました",
+    unsaved: "未保存",
     saving: "保存中",
     copied: "コピーしました",
     operationFailed: "操作に失敗しました",

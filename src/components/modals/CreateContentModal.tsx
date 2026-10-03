@@ -16,7 +16,8 @@ import { CONTENT_TYPE } from "../../constants/contentType";
 import { useContentForm } from "./shared/useContentForm";
 import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputBuilder";
 import type { Content } from "../../types";
-import { getContents, setContentTags } from "../../api";
+import { setContentTags } from "../../api";
+import { refreshLibraryData } from "../../store/useContentDataStore";
 import { playSound } from "../../utils/sound";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { useI18n } from "../../i18n";
@@ -139,12 +140,15 @@ export function CreateContentModal(): React.JSX.Element {
       console.error("Failed to create content via backend:", error);
       return;
     }
+    const contentDataState = useContentDataStore.getState();
+    contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, newContent));
 
     let contentWithTags = newContent;
     if (parsedTags.length > 0) {
       try {
         const result = await setContentTags(newContent.id, parsedTags);
         contentWithTags = result.content;
+        useContentDataStore.getState().updateContent(newContent.id, result.content);
         if (result.truncated_tags.length > 0) {
           useNotificationStore
             .getState()
@@ -159,12 +163,9 @@ export function CreateContentModal(): React.JSX.Element {
     }
 
     try {
-      const refreshedContents = await getContents(selectedLibraryId);
-      useContentDataStore.getState().refreshLibrariesContents([selectedLibraryId], refreshedContents);
+      await refreshLibraryData(selectedLibraryId);
     } catch (refreshError) {
       console.error("Failed to refresh library after content creation:", refreshError);
-      const contentDataState = useContentDataStore.getState();
-      contentDataState.setContents(insertContentWithPositionShift(contentDataState.contents, contentWithTags));
     }
     setLastAddedContentId(contentWithTags.id);
     selectSingleContent(contentWithTags.id, "content-list");

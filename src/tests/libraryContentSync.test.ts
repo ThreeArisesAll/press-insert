@@ -125,6 +125,8 @@ describe("libraryContentSync utils", () => {
       deletedContentIds: new Set(),
       clearedLibraryIds: new Set(),
       deletedLibraryIds: new Set(),
+      confirmedLaterContentIds: new Set(),
+      changedFields: new Map(),
       ...overrides,
     });
     const movedSnapshot = (content: Content) => [snapshot(sourceId, []), snapshot(targetId, [content])];

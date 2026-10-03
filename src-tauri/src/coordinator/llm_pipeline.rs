@@ -66,6 +66,7 @@ pub(crate) enum StreamingPolishOutcome {
 /// simulating keyboard events to deliver chunk to cursor — see `coordinator/dictation.rs` streaming branch.
 /// `should_cancel` returns true when user cancels, immediately breaks SSE read loop to avoid burning quota.
 pub(crate) async fn polish_or_passthrough_streaming<F, C>(
+    preferences: &PreferencesStore,
     raw: &RawTranscript,
     mode: PolishMode,
     hotwords: &[String],
@@ -84,7 +85,7 @@ where
         log::info!("[coord] streaming polish skipped: mode=Raw, fall back to one-shot");
         return StreamingPolishOutcome::UnsupportedFallback;
     }
-    let provider = match llm_provider::active() {
+    let provider = match llm_provider::active(preferences) {
         Ok(p) => p,
         Err(e) => {
             log::error!("[coord] streaming polish: build provider failed: {e}");
@@ -133,6 +134,7 @@ where
 }
 
 pub(crate) async fn polish_or_passthrough(
+    preferences: &PreferencesStore,
     raw: &RawTranscript,
     mode: PolishMode,
     hotwords: &[String],
@@ -145,6 +147,7 @@ pub(crate) async fn polish_or_passthrough(
         return (raw.text.clone(), None);
     }
     match polish_text(
+        preferences,
         &raw.text,
         mode,
         hotwords,
@@ -165,6 +168,7 @@ pub(crate) async fn polish_or_passthrough(
 }
 
 pub(crate) async fn polish_text(
+    preferences: &PreferencesStore,
     raw: &str,
     mode: PolishMode,
     hotwords: &[String],
@@ -173,7 +177,7 @@ pub(crate) async fn polish_text(
     front_app: Option<&str>,
     prior_turns: &[(String, String)],
 ) -> anyhow::Result<String> {
-    let provider = llm_provider::active()?;
+    let provider = llm_provider::active(preferences)?;
     polish_with_provider(
         &provider,
         raw,
@@ -290,6 +294,7 @@ pub(crate) fn split_polish_translate_output(raw: &str) -> Option<(Option<String>
 /// Returns (translation to insert, polished source for context, failure reason).
 #[allow(clippy::too_many_arguments)]
 pub(crate) async fn polish_and_translate_or_passthrough(
+    preferences: &PreferencesStore,
     raw: &RawTranscript,
     target_language: &str,
     mode: PolishMode,
@@ -299,7 +304,7 @@ pub(crate) async fn polish_and_translate_or_passthrough(
 ) -> (String, Option<String>, Option<String>) {
     let system_prompt = build_polish_translate_system_prompt(target_language);
     let no_output_language_overrides = HashMap::new();
-    let provider = match llm_provider::active() {
+    let provider = match llm_provider::active(preferences) {
         Ok(provider) => provider,
         Err(error) => {
             let reason = error.to_string();
@@ -364,6 +369,7 @@ pub(crate) fn enabled_hotwords(inner: &Arc<Inner>) -> Vec<DictionaryHotword> {
 }
 
 pub(crate) async fn answer_chat_dispatch<F, C>(
+    preferences: &PreferencesStore,
     messages: &[crate::types::QaChatMessage],
     output_language_variants: &HashMap<String, String>,
     front_app: Option<&str>,
@@ -374,7 +380,7 @@ where
     F: Fn(&str) + Send + Sync,
     C: Fn() -> bool + Send + Sync,
 {
-    let provider = llm_provider::active()?;
+    let provider = llm_provider::active(preferences)?;
     match provider
         .run(RuntimeRequest::answer_chat(
             messages,

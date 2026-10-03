@@ -1,6 +1,7 @@
 import { asContentId, asLibraryId } from "../types";
 import { act, renderHook, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createContent, createLibrary } from "./helpers/contentFactory";
 
 const mockInvoke = vi.fn();
 const mockListen = vi.fn();
@@ -686,7 +687,7 @@ describe("useDataLoader", () => {
     await waitFor(() => expect(clipboardReloadCalls).toBe(1));
   });
 
-  it("preserves the existing snapshot when per-library fallback loading is incomplete", async () => {
+  it("preserves both caches on bulk load failure and retries the complete query", async () => {
     const libraries = [
       {
         id: asContentId(10),
@@ -719,21 +720,17 @@ describe("useDataLoader", () => {
         updated_at: 1,
       },
     ];
-    mockInvoke.mockImplementation((command: string, args?: { libraryId?: number }) => {
+    mockInvoke.mockImplementation((command: string) => {
       if (command === "get_video_extension_config") return Promise.resolve({ image: [], video: [] });
       if (command === "get_libraries") return Promise.resolve(libraries);
       if (command === "get_contents_bulk") {
         return shouldFail ? Promise.reject(new Error("bulk failed")) : Promise.resolve(recoveredContents);
       }
-      if (command === "get_contents" && args?.libraryId === 10) return Promise.resolve([]);
-      if (command === "get_contents" && args?.libraryId === 20 && shouldFail) {
-        return Promise.reject(new Error("library failed"));
-      }
       return Promise.resolve([]);
     });
     mockListen.mockResolvedValue(() => {});
 
-    const { useDataLoader, useContentDataStore } = await loadFreshModules();
+    const { useDataLoader, useContentDataStore, useLibraryStore } = await loadFreshModules();
     const existing = {
       id: asContentId(99),
       library_id: asLibraryId(99),
@@ -750,8 +747,10 @@ describe("useDataLoader", () => {
     const { result } = renderHook(() => useDataLoader());
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.error).toBe("library failed");
+    expect(result.current.error).toBe("bulk failed");
     expect(useContentDataStore.getState().contents).toEqual([existing]);
+    expect(useLibraryStore.getState().libraries).toEqual([]);
+    expect(mockInvoke.mock.calls.some(([command]) => command === "get_contents")).toBe(false);
 
     shouldFail = false;
     await act(async () => result.current.retry());
@@ -759,6 +758,52 @@ describe("useDataLoader", () => {
     await waitFor(() => expect(result.current.error).toBeNull());
     expect(useContentDataStore.getState().contents).toEqual(recoveredContents);
   });
+
+  it.each([asContentId(1), asContentId(2)])(
+    "preserves explicit selection of %s while a clipboard query is pending",
+    async (chosenId) => {
+      const libraryId = asLibraryId(10);
+      const libraries = [createLibrary({ id: libraryId, library_type: "clipboard" })];
+      const first = createContent({ id: asContentId(1), library_id: libraryId });
+      const second = createContent({ id: asContentId(2), library_id: libraryId, position: 1 });
+      const added = createContent({ id: asContentId(3), library_id: libraryId });
+      let queryReply: Promise<(typeof first)[]> | null = null;
+      let finishRead!: (contents: (typeof first)[]) => void;
+      let eventHandler!: () => Promise<void>;
+      mockInvoke.mockImplementation((command: string) => {
+        if (command === "get_video_extension_config") return Promise.resolve({ image: [], video: [] });
+        if (command === "get_libraries") return Promise.resolve(libraries);
+        if (command === "get_contents_bulk") return Promise.resolve([first, second]);
+        if (command === "get_contents") return queryReply ?? Promise.resolve([first, second]);
+        return Promise.resolve([]);
+      });
+      mockListen.mockImplementation(async (_event, handler) => {
+        eventHandler = handler;
+        return () => {};
+      });
+      const { useDataLoader, useContentDataStore } = await loadFreshModules();
+      const { selectSingleContent } = await import("../store/stateActions");
+      const { useSelectionStore } = await import("../store/useSelectionStore");
+      const { result } = renderHook(() => useDataLoader());
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      await waitFor(() => expect(eventHandler).toBeDefined());
+      act(() => selectSingleContent(first.id, "content-list"));
+      queryReply = new Promise((done) => (finishRead = done));
+      let pending!: Promise<void>;
+      act(() => {
+        pending = eventHandler();
+      });
+      act(() => selectSingleContent(chosenId, "content-list"));
+      await act(async () => {
+        finishRead([added, { ...first, position: 1 }, { ...second, position: 2 }]);
+        await pending;
+      });
+
+      expect(useContentDataStore.getState().selectedContentId).toBe(chosenId);
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([chosenId]);
+      expect(useContentDataStore.getState().contents.some((content) => content.id === added.id)).toBe(true);
+    },
+  );
 
   it("cleans up late clipboard listener registration after unmount", async () => {
     const libraries = [

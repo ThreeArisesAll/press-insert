@@ -5,11 +5,13 @@ import {
   validateAiProvider as validateAiProviderApi,
   toTaskProviderConfig,
 } from "../api";
-import type { AiEngineConfig, AiProviderConfig } from "../types";
+import type { AiEngineConfig, AiEngineConfigPersistence, AiProviderConfig } from "../types";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
+import { errorMessage } from "../utils/errors";
 interface UseAiEngineConfigResult {
   aiEngineConfig: AiEngineConfig;
   isAiEngineConfigLoaded: boolean;
+  aiConfigPersistence: AiEngineConfigPersistence;
   handleAiEngineConfigChange: (config: AiEngineConfig) => void;
   handleValidateAiProvider: (provider: AiProviderConfig) => ReturnType<typeof validateAiProviderApi>;
 }
@@ -17,55 +19,102 @@ interface UseAiEngineConfigResult {
 export function useAiEngineConfig(): UseAiEngineConfigResult {
   const [aiEngineConfig, setAiEngineConfig] = useState<AiEngineConfig>(DEFAULT_AI_ENGINE_CONFIG);
   const [isAiEngineConfigLoaded, setIsAiEngineConfigLoaded] = useState(false);
-  const aiConfigDirtyRef = useRef(false);
+  const [persistence, setPersistence] = useState<Omit<AiEngineConfigPersistence, "retry">>({
+    status: "loading",
+    error: null,
+  });
+  const mountedRef = useRef(false);
+  const loadedRef = useRef(false);
+  const draftRef = useRef(DEFAULT_AI_ENGINE_CONFIG);
+  const editRevisionRef = useRef(0);
+  const savedRevisionRef = useRef(0);
+  const loadIdRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveQueueRef = useRef(Promise.resolve());
+  const queuedRevisionsRef = useRef(new Set<number>());
 
-  const handleAiEngineConfigChange = useCallback((config: AiEngineConfig) => {
-    aiConfigDirtyRef.current = true;
-    setAiEngineConfig(config);
+  const load = useCallback(async () => {
+    const loadId = ++loadIdRef.current;
+    setPersistence({ status: "loading", error: null });
+    try {
+      const config = await getAiEngineConfigApi();
+      if (!mountedRef.current || loadId !== loadIdRef.current) return;
+      draftRef.current = config;
+      loadedRef.current = true;
+      setAiEngineConfig(config);
+      setIsAiEngineConfigLoaded(true);
+      setPersistence({ status: "saved", error: null });
+    } catch (error) {
+      if (mountedRef.current && loadId === loadIdRef.current)
+        setPersistence({ status: "error", error: errorMessage(error) });
+    }
   }, []);
 
-  // ponytail: setAiEngineConfig is already a stable identity; no useCallback wrapper needed.
+  const save = useCallback((config: AiEngineConfig, revision: number) => {
+    if (queuedRevisionsRef.current.has(revision)) return;
+    queuedRevisionsRef.current.add(revision);
+    saveQueueRef.current = saveQueueRef.current.then(async () => {
+      try {
+        if (!mountedRef.current || revision !== editRevisionRef.current || revision <= savedRevisionRef.current) return;
+        setPersistence({ status: "saving", error: null });
+        await setAiEngineConfigApi(config);
+        savedRevisionRef.current = revision;
+        if (mountedRef.current)
+          setPersistence({ status: revision === editRevisionRef.current ? "saved" : "pending", error: null });
+      } catch (error) {
+        if (mountedRef.current) setPersistence({ status: "error", error: errorMessage(error) });
+      } finally {
+        queuedRevisionsRef.current.delete(revision);
+      }
+    });
+  }, []);
+
+  const handleAiEngineConfigChange = useCallback(
+    (config: AiEngineConfig) => {
+      if (!loadedRef.current || config === draftRef.current) return;
+      draftRef.current = config;
+      const revision = ++editRevisionRef.current;
+      setAiEngineConfig(config);
+      setPersistence({ status: "pending", error: null });
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        save(config, revision);
+      }, 250);
+    },
+    [save],
+  );
+
+  const retry = useCallback(() => {
+    if (!loadedRef.current) {
+      void load();
+    } else if (editRevisionRef.current > savedRevisionRef.current) {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+      save(draftRef.current, editRevisionRef.current);
+    }
+  }, [load, save]);
+
   const handleValidateAiProvider = useCallback(
     (provider: AiProviderConfig) => validateAiProviderApi(toTaskProviderConfig(provider)),
     [],
   );
 
   useEffect(() => {
-    let cancelled = false;
-
-    void getAiEngineConfigApi()
-      .then((config) => {
-        if (cancelled) {
-          return;
-        }
-
-        aiConfigDirtyRef.current = false;
-        setAiEngineConfig(config);
-        setIsAiEngineConfigLoaded(true);
-      })
-      .catch((error) => {
-        console.error("[useAiEngineConfig] Failed to load AI engine config:", error);
-      });
-
+    mountedRef.current = true;
+    void load();
     return () => {
-      cancelled = true;
+      mountedRef.current = false;
+      ++loadIdRef.current;
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, []);
+  }, [load]);
 
-  useEffect(() => {
-    if (!isAiEngineConfigLoaded || !aiConfigDirtyRef.current) {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      aiConfigDirtyRef.current = false;
-      void setAiEngineConfigApi(aiEngineConfig).catch((error) => {
-        console.error("[useAiEngineConfig] Failed to persist AI engine config:", error);
-      });
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [aiEngineConfig, isAiEngineConfigLoaded]);
-
-  return { aiEngineConfig, isAiEngineConfigLoaded, handleAiEngineConfigChange, handleValidateAiProvider };
+  return {
+    aiEngineConfig,
+    isAiEngineConfigLoaded,
+    aiConfigPersistence: { ...persistence, retry },
+    handleAiEngineConfigChange,
+    handleValidateAiProvider,
+  };
 }

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useHotkeySettings } from "../../../../state/HotkeySettingsContext";
 import { Select, type SelectOption } from "../../ui/Select";
 import { STYLES } from "../constants";
-import { setOutputLanguageVariant, type SupportedVariants } from "../../../../lib/types";
+import type { SupportedVariants } from "../../../../lib/types";
 
 /**
  * Optional output conventions by language family. Auto leaves the family
@@ -26,10 +26,7 @@ export function LanguageVariants() {
   if (visibleLanguages.length === 0) return null;
 
   const handleChange = (languageFamily: string, variantKey: string) => {
-    void updatePrefs((current) => ({
-      ...current,
-      outputLanguageVariants: setOutputLanguageVariant(current.outputLanguageVariants, languageFamily, variantKey),
-    }));
+    void updatePrefs({ outputLanguageVariants: { [languageFamily]: variantKey || null } });
   };
 
   return (

@@ -3,6 +3,7 @@ import type {
   ThemeMode,
   WindowBehavior,
   AiEngineConfig,
+  AiEngineConfigPersistence,
   AiProviderConfig,
   AiValidateProviderResult,
 } from "../../types";
@@ -75,6 +76,7 @@ type SettingsTabId = (typeof SETTINGS_TABS)[number]["id"];
 
 export interface SettingsCenterModalProps {
   aiEngineConfig: AiEngineConfig;
+  aiConfigPersistence: AiEngineConfigPersistence;
   isAiEngineConfigLoaded: boolean;
   onAiEngineConfigChange: (config: AiEngineConfig) => void;
   onValidateAiProvider: (provider: AiProviderConfig) => Promise<AiValidateProviderResult>;
@@ -87,6 +89,7 @@ export interface SettingsCenterModalProps {
 
 export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   aiEngineConfig,
+  aiConfigPersistence,
   isAiEngineConfigLoaded,
   onAiEngineConfigChange,
   onValidateAiProvider,
@@ -116,7 +119,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
     setSoundEnabled,
     setQuickSettingsBarVisible,
   } = useUIActions();
-  const { prefs: hotkeyPrefs, updatePrefs: saveHotkeyPrefs } = useHotkeySettings();
+  const { prefs: hotkeyPrefs, error: prefsError, updatePrefs: saveHotkeyPrefs } = useHotkeySettings();
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const autostartEffectId = useRef(0);
   const { markSuccess, successRef } = useModalSuccess();
@@ -275,6 +278,11 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         aria-labelledby={`tab-${activeTab}`}
         className="flex-1 overflow-y-auto p-4 perfect-flat space-y-4"
       >
+        {prefsError && (
+          <div role="alert" className="text-xs text-destructive">
+            {prefsError}
+          </div>
+        )}
         {activeTab === "general" && (
           <ModalSection>
             <Autostart />
@@ -283,7 +291,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 title={t("settings.recording.startMinimizedLabel")}
                 description={t("settings.recording.startMinimizedDesc")}
                 checked={hotkeyPrefs.startMinimized}
-                onToggle={() => saveHotkeyPrefs({ ...hotkeyPrefs, startMinimized: !hotkeyPrefs.startMinimized })}
+                onToggle={() => saveHotkeyPrefs({ startMinimized: !hotkeyPrefs.startMinimized })}
                 disabled={!autostartEnabled}
               />
             )}
@@ -434,6 +442,25 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
 
         {activeTab === "aiActions" && (
           <ModalSection>
+            <div className="flex items-center gap-3 text-sm" role={aiConfigPersistence.error ? "alert" : "status"}>
+              <span className={aiConfigPersistence.error ? "text-destructive" : "text-muted-foreground"}>
+                {aiConfigPersistence.error ??
+                  t(
+                    {
+                      loading: "common.loading",
+                      saved: "common.saved",
+                      pending: "common.unsaved",
+                      saving: "common.saving",
+                      error: "common.operationFailed",
+                    }[aiConfigPersistence.status],
+                  )}
+              </span>
+              {aiConfigPersistence.status === "error" && (
+                <ModalButton fullWidth={false} className="text-xs" onClick={aiConfigPersistence.retry}>
+                  {t("common.retry")}
+                </ModalButton>
+              )}
+            </div>
             <fieldset disabled={!isAiEngineConfigLoaded} className="contents">
               <AiActionProviders
                 config={editorConfig}

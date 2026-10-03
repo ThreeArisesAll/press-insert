@@ -22,7 +22,7 @@ export function SelectionQa() {
         title={t("SelectionQa.history.title")}
         description={t("SelectionQa.history.desc")}
         checked={prefs.qaSaveHistory}
-        onToggle={() => void savePrefs((current) => ({ ...current, qaSaveHistory: !current.qaSaveHistory }))}
+        onToggle={() => void savePrefs((current) => ({ qaSaveHistory: !current.qaSaveHistory }))}
       />
 
       <Card className="!bg-surface-variant !border-0">

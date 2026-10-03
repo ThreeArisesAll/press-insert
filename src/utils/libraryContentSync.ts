@@ -1,5 +1,79 @@
 import type { TransferContentsResult } from "../api/contents";
-import type { Content, ContentId, LibraryId } from "../types";
+import type { Content, ContentId, Library, LibraryId } from "../types";
+
+export function mergeQueriedLibraries(
+  start: Library[],
+  current: Library[],
+  queried: Library[],
+  deleted: ReadonlySet<LibraryId>,
+): Library[] {
+  const startById = new Map(start.map((library) => [library.id, library]));
+  const currentById = new Map(current.map((library) => [library.id, library]));
+  const merged = new Map<LibraryId, Library>();
+  for (const library of queried) {
+    if (deleted.has(library.id) || (startById.has(library.id) && !currentById.has(library.id))) continue;
+    const previous = startById.get(library.id);
+    const local = currentById.get(library.id);
+    merged.set(library.id, previous && local && local !== previous ? local : library);
+  }
+  for (const library of current) {
+    if (!startById.has(library.id) || (library !== startById.get(library.id) && !merged.has(library.id)))
+      merged.set(library.id, library);
+  }
+  return [...merged.values()];
+}
+
+/** A query replaces unchanged rows only. Edits/deletes/creation/moves made
+ * while it was in flight remain owned by the current read model. */
+export function mergeQueriedContents(
+  start: Content[],
+  current: Content[],
+  queried: Content[],
+  libraryIds: LibraryId[],
+  deletedIds: ReadonlySet<ContentId>,
+  clearedIds: ReadonlySet<LibraryId>,
+  changedFields: ReadonlyMap<ContentId, ReadonlySet<keyof Content>>,
+): Content[] {
+  const scope = new Set(libraryIds);
+  const startById = new Map(start.map((content) => [content.id, content]));
+  const currentById = new Map(current.map((content) => [content.id, content]));
+  const nativeById = new Map(
+    queried.filter((content) => scope.has(content.library_id)).map((content) => [content.id, content]),
+  );
+  const merged = new Map<ContentId, Content>();
+  for (const local of current) {
+    const previous = startById.get(local.id);
+    const native = nativeById.get(local.id);
+    if (!scope.has(local.library_id) && !native) {
+      merged.set(local.id, local);
+      continue;
+    }
+    if (deletedIds.has(local.id)) continue;
+    if (!native) {
+      if (!previous || previous !== local) merged.set(local.id, local);
+      continue;
+    }
+    if (clearedIds.has(native.library_id)) {
+      if (!previous || local.library_id !== previous.library_id) merged.set(local.id, local);
+      continue;
+    }
+    merged.set(
+      local.id,
+      previous ? mergeTransferredContent(previous, local, native, false, changedFields.get(local.id)) : local,
+    );
+  }
+  for (const native of nativeById.values()) {
+    if (
+      currentById.has(native.id) ||
+      startById.has(native.id) ||
+      deletedIds.has(native.id) ||
+      clearedIds.has(native.library_id)
+    )
+      continue;
+    merged.set(native.id, native);
+  }
+  return [...merged.values()];
+}
 
 export function mergeRefreshedLibrariesContents(
   existingContents: Content[],
@@ -21,6 +95,8 @@ export interface TransferContentsMergeFacts {
   deletedContentIds: ReadonlySet<ContentId>;
   clearedLibraryIds: ReadonlySet<LibraryId>;
   deletedLibraryIds: ReadonlySet<LibraryId>;
+  confirmedLaterContentIds: ReadonlySet<ContentId>;
+  changedFields: ReadonlyMap<ContentId, ReadonlySet<keyof Content>>;
 }
 
 const payloadFields = [
@@ -36,36 +112,62 @@ const payloadFields = [
   "updated_at",
 ] as const;
 
+export function changedContentFields(previous: Content, current: Content): Set<keyof Content> {
+  const fields = new Set<keyof Content>();
+  for (const field of [...payloadFields, "library_id", "position", "created_at"] as const)
+    if (previous[field] !== current[field]) fields.add(field);
+  const previousTags = previous.tags ?? [];
+  const currentTags = current.tags ?? [];
+  if (previousTags.length !== currentTags.length || previousTags.some((tag, index) => tag !== currentTags[index]))
+    fields.add("tags");
+  return fields;
+}
+
 function preserveChangedField<Key extends keyof Content>(
   merged: Content,
   start: Content,
   current: Content,
   key: Key,
+  changedFields: ReadonlySet<keyof Content> | undefined,
 ): void {
-  if (current[key] !== start[key]) {
+  if (current[key] !== start[key] || changedFields?.has(key)) {
     merged[key] = current[key];
   }
 }
 
-function mergeTransferredContent(start: Content, current: Content, native: Content, moved: boolean): Content {
+function mergeTransferredContent(
+  start: Content,
+  current: Content,
+  native: Content,
+  moved: boolean,
+  changedFields: ReadonlySet<keyof Content> | undefined,
+): Content {
   const merged = { ...native };
   for (const field of payloadFields) {
-    preserveChangedField(merged, start, current, field);
+    preserveChangedField(merged, start, current, field, changedFields);
   }
 
   const startTags = start.tags ?? [];
   const currentTags = current.tags ?? [];
-  if (startTags.length !== currentTags.length || startTags.some((tag, index) => tag !== currentTags[index])) {
+  if (
+    changedFields?.has("tags") ||
+    startTags.length !== currentTags.length ||
+    startTags.some((tag, index) => tag !== currentTags[index])
+  ) {
     merged.tags = current.tags;
   }
 
-  if (current.library_id !== start.library_id || (moved && current.library_id === native.library_id)) {
+  if (
+    current.library_id !== start.library_id ||
+    (!moved && changedFields?.has("library_id")) ||
+    (moved && current.library_id === native.library_id)
+  ) {
     merged.library_id = current.library_id;
     merged.position = current.position;
     merged.created_at = current.created_at;
   } else if (!moved) {
-    preserveChangedField(merged, start, current, "position");
-    preserveChangedField(merged, start, current, "created_at");
+    preserveChangedField(merged, start, current, "position", changedFields);
+    preserveChangedField(merged, start, current, "created_at", changedFields);
   }
 
   return merged;
@@ -89,6 +191,10 @@ export function mergeTransferredLibrariesContents(
 
   for (const current of currentContents) {
     if (facts.deletedContentIds.has(current.id)) continue;
+    if (facts.confirmedLaterContentIds.has(current.id)) {
+      if (!facts.deletedLibraryIds.has(current.library_id)) mergedById.set(current.id, current);
+      continue;
+    }
 
     const start = startById.get(current.id);
     const native = nativeById.get(current.id);
@@ -131,7 +237,8 @@ export function mergeTransferredLibrariesContents(
     }
 
     const merged =
-      start ? mergeTransferredContent(start, current, native, movedIdSet.has(current.id))
+      start ?
+        mergeTransferredContent(start, current, native, movedIdSet.has(current.id), facts.changedFields.get(current.id))
       : current.library_id === native.library_id ?
         { ...current, library_id: native.library_id, position: native.position, created_at: native.created_at }
       : current;

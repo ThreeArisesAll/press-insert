@@ -13,7 +13,13 @@
  */
 
 import React, { Suspense } from "react";
-import type { AiEngineConfig, AiProviderConfig, AiValidateProviderResult, LibraryId } from "./types";
+import type {
+  AiEngineConfig,
+  AiEngineConfigPersistence,
+  AiProviderConfig,
+  AiValidateProviderResult,
+  LibraryId,
+} from "./types";
 import { asLibraryId } from "./types";
 import { useIsPro, useAppLibraryViewData, useModalStore } from "./store";
 import { useLibraryStore } from "./store/useLibraryStore";
@@ -50,6 +56,7 @@ type ModalPropsMap = {
 
 export interface ModalManagerProps {
   aiEngineConfig: AiEngineConfig;
+  aiConfigPersistence: AiEngineConfigPersistence;
   isAiEngineConfigLoaded: boolean;
   handleAiEngineConfigChange: (config: AiEngineConfig) => void;
   handleValidateAiProvider: (provider: AiProviderConfig) => Promise<AiValidateProviderResult>;
@@ -65,6 +72,7 @@ export interface ModalManagerProps {
 
 export function ModalManager({
   aiEngineConfig,
+  aiConfigPersistence,
   isAiEngineConfigLoaded,
   handleAiEngineConfigChange,
   handleValidateAiProvider,
@@ -103,6 +111,7 @@ export function ModalManager({
       case "settingsCenter":
         return {
           aiEngineConfig,
+          aiConfigPersistence,
           isAiEngineConfigLoaded,
           onAiEngineConfigChange: handleAiEngineConfigChange,
           onValidateAiProvider: handleValidateAiProvider,

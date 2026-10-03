@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 use anyhow::{anyhow, Context, Result};
 use chrono::Utc;
@@ -66,6 +66,8 @@ impl StylePackStore {
             Vec::new()
         };
 
+        // Startup-only normalization, before the coordinator publishes runtime writers.
+        let _initialization = prefs.lock_updates();
         let mut prefs_snapshot = prefs.get();
         let mut changed = migrate_style_packs_from_preferences(&mut packs, &prefs_snapshot);
         if ensure_at_least_one_style_pack_enabled(&mut packs) {
@@ -74,7 +76,7 @@ impl StylePackStore {
         let active_pref_for_log = prefs_snapshot.active_style_pack_id.clone();
         let enabled_modes_for_log = prefs_snapshot.enabled_modes.clone();
         if sync_style_pack_preferences(&mut prefs_snapshot, &packs) {
-            prefs.set(prefs_snapshot)?;
+            prefs.write(prefs_snapshot)?;
         }
         if changed {
             write_style_packs_file(&path, &packs)?;
@@ -96,7 +98,30 @@ impl StylePackStore {
     }
 
     pub fn list(&self) -> Result<Vec<StylePack>> {
-        Ok(self.state.lock().clone())
+        Ok(self.snapshot())
+    }
+
+    /// Capture the accepted packs before a coordinated preferences update.
+    pub(crate) fn snapshot(&self) -> Vec<StylePack> {
+        self.state.lock().clone()
+    }
+
+    /// Restore pack metadata after a coordinated preferences update fails.
+    /// Assets are retained until the caller accepts the complete update.
+    pub(crate) fn restore(&self, snapshot: Vec<StylePack>) -> Result<()> {
+        let mut packs = self.state.lock();
+        write_style_packs_file(&self.path, &snapshot)?;
+        *packs = snapshot;
+        Ok(())
+    }
+
+    /// Remove assets only after a pack removal or compensation has been accepted.
+    pub(crate) fn cleanup_assets(&self, id: &str) -> Result<()> {
+        let packs = self.state.lock();
+        if packs.iter().any(|pack| pack.id == id) {
+            return Err(anyhow!("cannot clean assets of installed style pack {id}"));
+        }
+        remove_style_pack_assets(&self.asset_root, id)
     }
 
     pub fn list_with_active(&self, active_style_pack_id: &str) -> Result<Vec<StylePack>> {
@@ -138,18 +163,31 @@ impl StylePackStore {
             .ok_or_else(|| anyhow!("no enabled style pack available"))
     }
 
+    /// Runtime readers must wait for the whole metadata/preferences commit,
+    /// including compensation, before taking their independent copies.
+    pub(crate) fn active_snapshot(
+        &self,
+        prefs: &PreferencesStore,
+    ) -> (UserPreferences, Result<StylePack>) {
+        let _commit = prefs.lock_updates();
+        let prefs = prefs.get();
+        let pack = self.get_or_default_active(&prefs.active_style_pack_id);
+        (prefs, pack)
+    }
+
     /// Creates a new custom style pack from template ("+" button path).
     /// Unlike ZIP import: no manifest.json, no assets, pure blank template.
     /// Caller is responsible for high-level wiring like setting `prefs.active_style_pack_id`
     /// (this function only handles persistence).
     pub fn create_from_template(&self, template: StylePack) -> Result<StylePack> {
         let mut packs = self.state.lock();
+        let mut candidate = packs.clone();
         let base_id = if template.id.trim().is_empty() {
             format!("custom-{}", Uuid::new_v4().simple())
         } else {
             template.id.clone()
         };
-        let assigned_id = unique_custom_style_pack_id(&packs, &base_id);
+        let assigned_id = unique_custom_style_pack_id(&candidate, &base_id, &self.asset_root);
         let now = Utc::now().to_rfc3339();
         let mut pack = template;
         pack.id = assigned_id;
@@ -158,8 +196,9 @@ impl StylePackStore {
         pack.updated_at = Some(now);
         pack.active = false;
         pack.enabled = true;
-        packs.push(pack.clone());
-        write_style_packs_file(&self.path, &packs)?;
+        candidate.push(pack.clone());
+        write_style_packs_file(&self.path, &candidate)?;
+        *packs = candidate;
         log::info!(
             "[style-pack] created from template id={} base_mode={:?} prompt_chars={} examples={}",
             pack.id,
@@ -172,14 +211,16 @@ impl StylePackStore {
 
     pub fn upsert(&self, incoming: StylePack) -> Result<StylePack> {
         let mut packs = self.state.lock();
-        let index = packs
+        let mut candidate = packs.clone();
+        let index = candidate
             .iter()
             .position(|pack| pack.id == incoming.id)
             .ok_or_else(|| anyhow!("style pack {} not found", incoming.id))?;
-        let existing = packs[index].clone();
+        let existing = candidate[index].clone();
         let updated = merge_style_pack_update(existing, incoming)?;
-        packs[index] = updated.clone();
-        write_style_packs_file(&self.path, &packs)?;
+        candidate[index] = updated.clone();
+        write_style_packs_file(&self.path, &candidate)?;
+        *packs = candidate;
         log::info!(
             "[style-pack] saved id={} kind={:?} base_mode={:?} prompt_chars={} examples={} tags={} version={}",
             updated.id,
@@ -195,17 +236,19 @@ impl StylePackStore {
 
     pub fn set_enabled(&self, id: &str, enabled: bool) -> Result<StylePack> {
         let mut packs = self.state.lock();
-        let index = packs
+        let mut candidate = packs.clone();
+        let index = candidate
             .iter()
             .position(|pack| pack.id == id)
             .ok_or_else(|| anyhow!("style pack {} not found", id))?;
-        packs[index].enabled = enabled;
-        packs[index].updated_at = Some(Utc::now().to_rfc3339());
-        if ensure_at_least_one_style_pack_enabled(&mut packs) {
-            packs[index].updated_at = Some(Utc::now().to_rfc3339());
+        candidate[index].enabled = enabled;
+        candidate[index].updated_at = Some(Utc::now().to_rfc3339());
+        if ensure_at_least_one_style_pack_enabled(&mut candidate) {
+            candidate[index].updated_at = Some(Utc::now().to_rfc3339());
         }
-        let updated = packs[index].clone();
-        write_style_packs_file(&self.path, &packs)?;
+        let updated = candidate[index].clone();
+        write_style_packs_file(&self.path, &candidate)?;
+        *packs = candidate;
         log::info!(
             "[style-pack] set_enabled id={} enabled={} base_mode={:?}",
             updated.id,
@@ -219,19 +262,21 @@ impl StylePackStore {
         let mode = builtin_mode_from_style_pack_id(id)
             .ok_or_else(|| anyhow!("style pack {} is not a builtin pack", id))?;
         let mut packs = self.state.lock();
-        let index = packs
+        let mut candidate = packs.clone();
+        let index = candidate
             .iter()
             .position(|pack| pack.id == id)
             .ok_or_else(|| anyhow!("style pack {} not found", id))?;
-        let existing = packs[index].clone();
+        let existing = candidate[index].clone();
         let mut reset = builtin_style_pack_for_mode(mode);
         reset.enabled = existing.enabled;
         reset.created_at = existing
             .created_at
             .or_else(|| Some(Utc::now().to_rfc3339()));
         reset.updated_at = Some(Utc::now().to_rfc3339());
-        packs[index] = reset.clone();
-        write_style_packs_file(&self.path, &packs)?;
+        candidate[index] = reset.clone();
+        write_style_packs_file(&self.path, &candidate)?;
+        *packs = candidate;
         log::info!(
             "[style-pack] reset_builtin id={} base_mode={:?} prompt_chars={} examples={}",
             reset.id,
@@ -244,20 +289,18 @@ impl StylePackStore {
 
     pub fn remove_custom(&self, id: &str) -> Result<()> {
         let mut packs = self.state.lock();
-        let index = packs
+        let mut candidate = packs.clone();
+        let index = candidate
             .iter()
             .position(|pack| pack.id == id)
             .ok_or_else(|| anyhow!("style pack {} not found", id))?;
-        if packs[index].kind == StylePackKind::Builtin {
+        if candidate[index].kind == StylePackKind::Builtin {
             return Err(anyhow!("builtin style pack cannot be deleted"));
         }
-        let removed = packs[index].clone();
-        remove_style_pack_assets(&self.asset_root, &packs[index]);
-        packs.remove(index);
-        if ensure_at_least_one_style_pack_enabled(&mut packs) {
-            // write updated fallback state as well
-        }
-        write_style_packs_file(&self.path, &packs)?;
+        let removed = candidate.remove(index);
+        ensure_at_least_one_style_pack_enabled(&mut candidate);
+        write_style_packs_file(&self.path, &candidate)?;
+        *packs = candidate;
         log::info!(
             "[style-pack] removed custom id={} base_mode={:?}",
             removed.id,
@@ -277,8 +320,9 @@ impl StylePackStore {
             read_zip_json_entry::<Vec<StylePackExample>>(&mut archive, &manifest.examples_file)?;
 
         let mut packs = self.state.lock();
+        let mut candidate = packs.clone();
         let now = Utc::now().to_rfc3339();
-        let pack_id = unique_custom_style_pack_id(&packs, &manifest.id);
+        let pack_id = unique_custom_style_pack_id(&candidate, &manifest.id, &self.asset_root);
         let icon_path = if let Some(icon_file) = manifest.icon_file.as_deref() {
             extract_style_pack_icon(&mut archive, &self.asset_root, &pack_id, icon_file)?
         } else {
@@ -309,8 +353,16 @@ impl StylePackStore {
                 .compatible_app_version
                 .and_then(|value| normalize_optional_text(Some(value))),
         };
-        packs.insert(0, pack.clone());
-        write_style_packs_file(&self.path, &packs)?;
+        candidate.insert(0, pack.clone());
+        if let Err(error) = write_style_packs_file(&self.path, &candidate) {
+            if pack.icon_path.is_some() {
+                remove_style_pack_assets(&self.asset_root, &pack.id).with_context(|| {
+                    format!("style pack persistence failed ({error:#}); clean imported assets")
+                })?;
+            }
+            return Err(error);
+        }
+        *packs = candidate;
         log::info!(
             "[style-pack] imported custom pack source={} installed_id={} manifest_id={} base_mode={:?} prompt_chars={} examples={} tags={} icon={}",
             zip_path.display(),
@@ -716,15 +768,21 @@ fn normalize_version(value: &str) -> String {
     }
 }
 
-fn unique_custom_style_pack_id(existing: &[StylePack], requested_id: &str) -> String {
+fn unique_custom_style_pack_id(
+    existing: &[StylePack],
+    requested_id: &str,
+    asset_root: &Path,
+) -> String {
+    let is_taken =
+        |id: &str| existing.iter().any(|pack| pack.id == id) || asset_root.join(id).exists();
     let base = sanitize_style_pack_id(requested_id);
-    if !existing.iter().any(|pack| pack.id == base) {
+    if !is_taken(&base) {
         return base;
     }
     let mut index = 2usize;
     loop {
         let candidate = format!("{base}-{index}");
-        if !existing.iter().any(|pack| pack.id == candidate) {
+        if !is_taken(&candidate) {
             return candidate;
         }
         index = index.saturating_add(1);
@@ -787,34 +845,727 @@ fn extract_style_pack_icon(
         .file_name()
         .and_then(|name| name.to_str())
         .ok_or_else(|| anyhow!("invalid style pack icon file name"))?;
-    let target_dir = asset_root.join(pack_id);
-    ensure_dir(&target_dir)?;
-    let target_path = target_dir.join(file_name);
     let mut bytes = Vec::new();
     file.read_to_end(&mut bytes)
         .with_context(|| format!("read style pack icon failed: {entry_name}"))?;
-    fs::write(&target_path, &bytes)
-        .with_context(|| format!("write style pack icon failed: {}", target_path.display()))?;
+    ensure_dir(asset_root)?;
+    let target_dir = asset_root.join(pack_id);
+    fs::create_dir(&target_dir).with_context(|| {
+        format!(
+            "create style pack asset directory failed: {}",
+            target_dir.display()
+        )
+    })?;
+    let target_path = target_dir.join(file_name);
+    if let Err(error) = fs::write(&target_path, &bytes) {
+        remove_style_pack_assets(asset_root, pack_id).with_context(|| {
+            format!("style pack icon write failed ({error}); clean imported assets")
+        })?;
+        return Err(error)
+            .with_context(|| format!("write style pack icon failed: {}", target_path.display()));
+    }
     Ok(Some(target_path.to_string_lossy().to_string()))
 }
 
-fn remove_style_pack_assets(asset_root: &Path, pack: &StylePack) {
-    if let Some(icon_path) = pack.icon_path.as_deref() {
-        let path = Path::new(icon_path);
-        let _ = fs::remove_file(path);
-        if let Some(parent) = path.parent() {
-            let _ = fs::remove_dir(parent);
-        }
-    } else {
-        let dir = asset_root.join(&pack.id);
-        let _ = fs::remove_dir_all(dir);
+fn remove_style_pack_assets(asset_root: &Path, id: &str) -> Result<()> {
+    let mut components = Path::new(id).components();
+    if !id
+        .chars()
+        .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.'))
+        || !matches!(components.next(), Some(Component::Normal(_)))
+        || components.next().is_some()
+    {
+        return Err(anyhow!("invalid style pack asset id {id}"));
+    }
+    let dir = asset_root.join(id);
+    match fs::remove_dir_all(&dir) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error)
+            .with_context(|| format!("remove style pack assets failed: {}", dir.display())),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::sync_style_pack_preferences;
-    use crate::types::{builtin_style_packs, CustomStylePrompts};
+    use super::*;
+    use crate::commands::settings::{edit_style_settings, SettingsWriter};
+    use crate::types::PreferencesSnapshot;
+    use parking_lot::MutexGuard;
+
+    const CUSTOM_ID: &str = "custom.fixture";
+
+    fn fixture() -> (tempfile::TempDir, StylePackStore) {
+        let dir = tempfile::tempdir().expect("temporary style pack directory");
+        let asset_root = dir.path().join(STYLE_PACK_ASSETS_DIR);
+        let custom_assets = asset_root.join(CUSTOM_ID);
+        fs::create_dir_all(&custom_assets).expect("create fixture assets");
+        let icon_path = custom_assets.join("icon.png");
+        fs::write(&icon_path, b"accepted fixture icon").expect("write fixture icon");
+        let mut packs = builtin_style_packs();
+        for pack in &mut packs {
+            pack.enabled = false;
+        }
+        packs
+            .iter_mut()
+            .find(|pack| pack.id == BUILTIN_STYLE_PACK_LIGHT_ID)
+            .expect("builtin light pack")
+            .prompt = "accepted custom builtin prompt".into();
+        packs.push(StylePack {
+            id: CUSTOM_ID.into(),
+            name: "Fixture".into(),
+            prompt: "accepted fixture prompt".into(),
+            kind: StylePackKind::Custom,
+            enabled: true,
+            icon_path: Some(icon_path.to_string_lossy().into_owned()),
+            ..StylePack::default()
+        });
+        let path = dir.path().join(STYLE_PACKS_FILE);
+        write_style_packs_file(&path, &packs).expect("persist accepted fixture");
+        let store = StylePackStore {
+            path,
+            asset_root,
+            state: Mutex::new(packs),
+        };
+        (dir, store)
+    }
+
+    fn persisted_packs(store: &StylePackStore) -> Vec<StylePack> {
+        serde_json::from_slice(&fs::read(&store.path).expect("read style packs"))
+            .expect("decode style packs")
+    }
+
+    // An occupied target directory makes the real atomic rename fail on both platforms.
+    // Keep the previously accepted file beside it so the test can restore and compare it.
+    fn block_writes(store: &StylePackStore) -> PathBuf {
+        let accepted_path = store.path.with_extension("accepted.json");
+        fs::rename(&store.path, &accepted_path).expect("retain accepted style packs");
+        fs::create_dir(&store.path).expect("occupy style pack write target");
+        accepted_path
+    }
+
+    fn unblock_writes(store: &StylePackStore, accepted_path: &Path) {
+        fs::remove_dir(&store.path).expect("remove write blocker");
+        fs::rename(accepted_path, &store.path).expect("restore accepted style pack file");
+    }
+
+    fn archive_for_fixture(store: &StylePackStore, dir: &Path) -> PathBuf {
+        let archive_path = dir.join("fixture.stylepack.zip");
+        store
+            .export_to_zip(CUSTOM_ID, &archive_path)
+            .expect("export fixture archive");
+        archive_path
+    }
+
+    struct StyleSettingsWriter<'a> {
+        packs: &'a StylePackStore,
+        prefs_path: PathBuf,
+        commit: Mutex<()>,
+        accepted: Mutex<PreferencesSnapshot>,
+        next_write_failure: Mutex<Option<Box<dyn FnOnce() + 'a>>>,
+        published: Mutex<Vec<UserPreferences>>,
+    }
+
+    impl<'a> StyleSettingsWriter<'a> {
+        fn new(packs: &'a StylePackStore) -> Self {
+            let mut prefs = UserPreferences {
+                active_style_pack_id: CUSTOM_ID.into(),
+                ..UserPreferences::default()
+            };
+            sync_style_pack_preferences(&mut prefs, &packs.snapshot());
+            let prefs_path = packs.path.with_file_name("preferences.json");
+            atomic_write(&prefs_path, &serde_json::to_vec_pretty(&prefs).unwrap())
+                .expect("persist accepted test preferences");
+            Self {
+                packs,
+                prefs_path,
+                commit: Mutex::new(()),
+                accepted: Mutex::new(PreferencesSnapshot { prefs, revision: 0 }),
+                next_write_failure: Mutex::new(None),
+                published: Mutex::new(Vec::new()),
+            }
+        }
+
+        fn fail_preferences_once(&self, inject: impl FnOnce() + 'a) {
+            *self.next_write_failure.lock() = Some(Box::new(inject));
+        }
+
+        fn persisted_settings(&self) -> UserPreferences {
+            serde_json::from_slice(&fs::read(&self.prefs_path).unwrap()).unwrap()
+        }
+    }
+
+    impl SettingsWriter for StyleSettingsWriter<'_> {
+        fn lock_settings(&self) -> MutexGuard<'_, ()> {
+            self.commit.lock()
+        }
+        fn read_snapshot(&self) -> PreferencesSnapshot {
+            self.accepted.lock().clone()
+        }
+        fn normalize_settings(&self, prefs: &mut UserPreferences) -> Result<(), String> {
+            sync_style_pack_preferences(prefs, &self.packs.snapshot());
+            Ok(())
+        }
+        fn write_settings(&self, prefs: UserPreferences) -> Result<(), String> {
+            let failure = self.next_write_failure.lock().take();
+            if let Some(inject) = failure {
+                inject();
+                return Err("injected preferences write failure".into());
+            }
+            let bytes = serde_json::to_vec_pretty(&prefs).map_err(|error| error.to_string())?;
+            atomic_write(&self.prefs_path, &bytes).map_err(|error| error.to_string())?;
+            let mut accepted = self.accepted.lock();
+            accepted.prefs = prefs;
+            accepted.revision += 1;
+            Ok(())
+        }
+        fn sync_active_providers(&self, _asr: &str, _llm: &str) -> Result<(), String> {
+            Ok(())
+        }
+        fn refresh_dictation_hotkey(&self) {}
+        fn refresh_qa_hotkey(&self) {}
+        fn refresh_combo_hotkey(&self) {}
+        fn refresh_translation_hotkey(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn publish_settings(&self, prefs: &UserPreferences) {
+            self.published.lock().push(prefs.clone());
+        }
+    }
+
+    struct GatedStyleSettingsWriter<'a> {
+        packs: &'a StylePackStore,
+        prefs: &'a PreferencesStore,
+        tentative_ready: std::sync::mpsc::Sender<()>,
+        fail_write: std::sync::mpsc::Receiver<()>,
+    }
+
+    impl SettingsWriter for GatedStyleSettingsWriter<'_> {
+        fn lock_settings(&self) -> MutexGuard<'_, ()> {
+            self.prefs.lock_updates()
+        }
+        fn read_snapshot(&self) -> PreferencesSnapshot {
+            self.prefs.snapshot()
+        }
+        fn normalize_settings(&self, prefs: &mut UserPreferences) -> Result<(), String> {
+            sync_style_pack_preferences(prefs, &self.packs.snapshot());
+            Ok(())
+        }
+        fn write_settings(&self, _prefs: UserPreferences) -> Result<(), String> {
+            self.tentative_ready.send(()).unwrap();
+            self.fail_write
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .expect("allow preference failure after checking the concurrent reader");
+            Err("injected preferences write failure".into())
+        }
+        fn sync_active_providers(&self, _asr: &str, _llm: &str) -> Result<(), String> {
+            Ok(())
+        }
+        fn refresh_dictation_hotkey(&self) {}
+        fn refresh_qa_hotkey(&self) {}
+        fn refresh_combo_hotkey(&self) {}
+        fn refresh_translation_hotkey(&self) -> Result<(), String> {
+            Ok(())
+        }
+        fn publish_settings(&self, _prefs: &UserPreferences) {}
+    }
+
+    fn assert_active_snapshot_waits_for_compensation(delete_active: bool) {
+        use std::sync::mpsc::{self, RecvTimeoutError};
+        use std::time::Duration;
+
+        let (_dir, store) = fixture();
+        let mut accepted_packs = store.snapshot();
+        let active_id = if delete_active {
+            accepted_packs
+                .iter_mut()
+                .find(|pack| pack.id == CUSTOM_ID)
+                .unwrap()
+                .base_mode = PolishMode::Formal;
+            CUSTOM_ID
+        } else {
+            for pack in &mut accepted_packs {
+                pack.enabled = pack.id == BUILTIN_STYLE_PACK_LIGHT_ID;
+            }
+            BUILTIN_STYLE_PACK_LIGHT_ID
+        };
+        store.restore(accepted_packs.clone()).unwrap();
+        let mut accepted_prefs = UserPreferences {
+            active_style_pack_id: active_id.into(),
+            ..UserPreferences::default()
+        };
+        sync_style_pack_preferences(&mut accepted_prefs, &accepted_packs);
+        let prefs = PreferencesStore::for_test(
+            store.path.with_file_name("preferences.json"),
+            accepted_prefs.clone(),
+        );
+        prefs.write(accepted_prefs.clone()).unwrap();
+        let accepted_pack = store.get(active_id).unwrap();
+        let (tentative_tx, tentative_rx) = mpsc::channel();
+        let (fail_tx, fail_rx) = mpsc::channel();
+        let (reader_started_tx, reader_started_rx) = mpsc::channel();
+        let (snapshot_tx, snapshot_rx) = mpsc::channel();
+
+        std::thread::scope(|scope| {
+            let store_ref = &store;
+            let prefs_ref = &prefs;
+            let commit = scope.spawn(move || {
+                let writer = GatedStyleSettingsWriter {
+                    packs: store_ref,
+                    prefs: prefs_ref,
+                    tentative_ready: tentative_tx,
+                    fail_write: fail_rx,
+                };
+                edit_style_settings(&writer, store_ref, |active| {
+                    if delete_active {
+                        store_ref
+                            .remove_custom(CUSTOM_ID)
+                            .map_err(|error| error.to_string())?;
+                        *active = BUILTIN_STYLE_PACK_LIGHT_ID.into();
+                    } else {
+                        let mut pack = store_ref
+                            .get(BUILTIN_STYLE_PACK_LIGHT_ID)
+                            .map_err(|error| error.to_string())?;
+                        pack.prompt = "tentative prompt that must never reach runtime".into();
+                        store_ref.upsert(pack).map_err(|error| error.to_string())?;
+                    }
+                    Ok(())
+                })
+            });
+            tentative_rx
+                .recv_timeout(Duration::from_secs(5))
+                .expect("tentative pack state is published before the preference write");
+            assert_ne!(store.snapshot(), accepted_packs);
+            let reader = scope.spawn(move || {
+                // Accepted preferences remain independently readable while the
+                // operation gate blocks the combined runtime snapshot.
+                let _ = prefs_ref.get();
+                reader_started_tx.send(()).unwrap();
+                snapshot_tx
+                    .send(store_ref.active_snapshot(prefs_ref))
+                    .unwrap();
+            });
+            reader_started_rx
+                .recv_timeout(Duration::from_secs(5))
+                .expect("concurrent snapshot reader started");
+            let while_pending = snapshot_rx.recv_timeout(Duration::from_millis(50));
+            // Release the writer before asserting so a failure cannot strand
+            // the scoped reader behind a held operation gate.
+            fail_tx.send(()).unwrap();
+            assert!(matches!(while_pending, Err(RecvTimeoutError::Timeout)));
+            assert!(commit
+                .join()
+                .unwrap()
+                .unwrap_err()
+                .contains("injected preferences write failure"));
+            let (actual_prefs, actual_pack) = snapshot_rx
+                .recv_timeout(Duration::from_secs(5))
+                .expect("snapshot returns after compensation releases the gate");
+            assert_eq!(actual_prefs, accepted_prefs);
+            assert_eq!(actual_pack.unwrap(), accepted_pack);
+            assert_eq!(store.snapshot(), accepted_packs);
+            assert_eq!(persisted_packs(&store), accepted_packs);
+            reader.join().unwrap();
+        });
+    }
+
+    #[test]
+    fn active_snapshot_waits_for_tentative_prompt_compensation() {
+        assert_active_snapshot_waits_for_compensation(false);
+    }
+
+    #[test]
+    fn active_snapshot_waits_for_deleted_active_pack_compensation() {
+        assert_active_snapshot_waits_for_compensation(true);
+    }
+
+    #[test]
+    fn preferences_write_failure_restores_saved_pack_metadata() {
+        let (_dir, store) = fixture();
+        let writer = StyleSettingsWriter::new(&store);
+        let before_packs = store.snapshot();
+        let before_prefs = writer.read_snapshot();
+        writer.fail_preferences_once(|| {});
+
+        let result = edit_style_settings(&writer, &store, |_| {
+            let mut pack = store
+                .get(BUILTIN_STYLE_PACK_LIGHT_ID)
+                .map_err(|error| error.to_string())?;
+            pack.prompt = "rejected builtin prompt".into();
+            store.upsert(pack).map_err(|error| error.to_string())
+        });
+
+        assert!(result
+            .unwrap_err()
+            .contains("injected preferences write failure"));
+        assert_eq!(store.snapshot(), before_packs);
+        assert_eq!(persisted_packs(&store), before_packs);
+        assert_eq!(writer.read_settings(), before_prefs.prefs);
+        assert_eq!(writer.read_snapshot().revision, before_prefs.revision);
+        assert_eq!(writer.persisted_settings(), before_prefs.prefs);
+        assert_eq!(writer.published.lock().last(), Some(&before_prefs.prefs));
+    }
+
+    #[test]
+    fn preferences_write_failure_restores_deleted_pack_and_retains_its_assets() {
+        let (_dir, store) = fixture();
+        let writer = StyleSettingsWriter::new(&store);
+        let before_packs = store.snapshot();
+        let before_prefs = writer.read_snapshot();
+        writer.fail_preferences_once(|| {});
+
+        let result = edit_style_settings(&writer, &store, |active| {
+            store
+                .remove_custom(CUSTOM_ID)
+                .map_err(|error| error.to_string())?;
+            *active = BUILTIN_STYLE_PACK_LIGHT_ID.into();
+            Ok(())
+        });
+
+        assert!(result
+            .unwrap_err()
+            .contains("injected preferences write failure"));
+        assert_eq!(store.snapshot(), before_packs);
+        assert_eq!(persisted_packs(&store), before_packs);
+        assert_eq!(writer.read_settings(), before_prefs.prefs);
+        assert_eq!(writer.read_snapshot().revision, before_prefs.revision);
+        assert_eq!(writer.persisted_settings(), before_prefs.prefs);
+        assert_eq!(
+            fs::read(store.asset_root.join(CUSTOM_ID).join("icon.png")).unwrap(),
+            b"accepted fixture icon"
+        );
+        assert_eq!(writer.published.lock().last(), Some(&before_prefs.prefs));
+    }
+
+    #[test]
+    fn preferences_write_failure_compensates_import_and_cleans_only_its_assets() {
+        let (dir, store) = fixture();
+        let archive_path = archive_for_fixture(&store, dir.path());
+        let writer = StyleSettingsWriter::new(&store);
+        let before_packs = store.snapshot();
+        let before_prefs = writer.read_snapshot();
+        writer.fail_preferences_once(|| {});
+
+        let result = edit_style_settings(&writer, &store, |active| {
+            let imported = store
+                .import_from_zip(&archive_path)
+                .map_err(|error| error.to_string())?;
+            *active = imported.id.clone();
+            Ok(imported)
+        });
+
+        assert!(result
+            .unwrap_err()
+            .contains("injected preferences write failure"));
+        assert_eq!(store.snapshot(), before_packs);
+        assert_eq!(persisted_packs(&store), before_packs);
+        assert_eq!(writer.read_settings(), before_prefs.prefs);
+        assert_eq!(writer.read_snapshot().revision, before_prefs.revision);
+        assert_eq!(writer.persisted_settings(), before_prefs.prefs);
+        assert!(!store.asset_root.join("custom.fixture-2").exists());
+        assert_eq!(
+            fs::read(store.asset_root.join(CUSTOM_ID).join("icon.png")).unwrap(),
+            b"accepted fixture icon"
+        );
+    }
+
+    #[test]
+    fn failed_pack_compensation_reports_failure_and_reconciles_actual_preferences() {
+        let (_dir, store) = fixture();
+        let blocked_pack_file = Mutex::new(None);
+        let writer = StyleSettingsWriter::new(&store);
+        let before_prefs = writer.read_settings();
+        writer.fail_preferences_once(|| {
+            *blocked_pack_file.lock() = Some(block_writes(&store));
+        });
+
+        let result = edit_style_settings(&writer, &store, |active| {
+            store
+                .remove_custom(CUSTOM_ID)
+                .map_err(|error| error.to_string())?;
+            *active = BUILTIN_STYLE_PACK_LIGHT_ID.into();
+            Ok(())
+        });
+
+        let error = result.unwrap_err();
+        assert!(error.contains("injected preferences write failure"));
+        assert!(error.contains("failed to restore style packs"));
+        let actual_packs = store.snapshot();
+        assert!(!actual_packs.iter().any(|pack| pack.id == CUSTOM_ID));
+        let mut actual_prefs = before_prefs;
+        assert!(sync_style_pack_preferences(
+            &mut actual_prefs,
+            &actual_packs
+        ));
+        assert_eq!(
+            actual_prefs.active_style_pack_id,
+            BUILTIN_STYLE_PACK_LIGHT_ID
+        );
+        assert_eq!(writer.read_settings(), actual_prefs);
+        assert_eq!(writer.persisted_settings(), actual_prefs);
+        assert_eq!(writer.read_snapshot().revision, 1);
+        assert_eq!(writer.published.lock().last(), Some(&actual_prefs));
+        assert!(!store.asset_root.join(CUSTOM_ID).exists());
+        unblock_writes(&store, blocked_pack_file.lock().as_ref().unwrap());
+        assert_eq!(persisted_packs(&store), actual_packs);
+    }
+
+    #[test]
+    fn accepted_delete_commits_derived_preferences_and_removes_retired_assets() {
+        let (_dir, store) = fixture();
+        let writer = StyleSettingsWriter::new(&store);
+
+        let (accepted, ()) = edit_style_settings(&writer, &store, |active| {
+            store
+                .remove_custom(CUSTOM_ID)
+                .map_err(|error| error.to_string())?;
+            *active = BUILTIN_STYLE_PACK_LIGHT_ID.into();
+            Ok(())
+        })
+        .unwrap();
+
+        assert_eq!(
+            accepted.prefs.active_style_pack_id,
+            BUILTIN_STYLE_PACK_LIGHT_ID
+        );
+        assert_eq!(accepted.prefs, writer.read_settings());
+        assert_eq!(accepted.revision, writer.read_snapshot().revision);
+        assert_eq!(writer.persisted_settings(), accepted.prefs);
+        assert_eq!(store.snapshot(), persisted_packs(&store));
+        assert!(store.get(CUSTOM_ID).is_err());
+        assert!(store.get(BUILTIN_STYLE_PACK_LIGHT_ID).unwrap().enabled);
+        assert!(!store.asset_root.join(CUSTOM_ID).exists());
+        assert_eq!(writer.published.lock().last(), Some(&accepted.prefs));
+    }
+
+    #[test]
+    fn failed_mutations_preserve_accepted_memory_file_and_assets() {
+        let mutations: [(&str, fn(&StylePackStore) -> Result<()>); 5] = [
+            ("create", |store| {
+                store
+                    .create_from_template(StylePack {
+                        id: "created.fixture".into(),
+                        name: "Created fixture".into(),
+                        ..StylePack::default()
+                    })
+                    .map(|_| ())
+            }),
+            ("upsert", |store| {
+                let mut pack = store.get(CUSTOM_ID)?;
+                pack.prompt = "changed fixture prompt".into();
+                store.upsert(pack).map(|_| ())
+            }),
+            ("enable", |store| {
+                store.set_enabled(CUSTOM_ID, false).map(|_| ())
+            }),
+            ("reset", |store| {
+                store.reset_builtin(BUILTIN_STYLE_PACK_LIGHT_ID).map(|_| ())
+            }),
+            ("remove", |store| store.remove_custom(CUSTOM_ID)),
+        ];
+
+        for (name, mutate) in mutations {
+            let (_dir, store) = fixture();
+            let before = store.snapshot();
+            let accepted_bytes = fs::read(&store.path).expect("read accepted file");
+            let accepted_path = block_writes(&store);
+            assert!(mutate(&store).is_err(), "{name} must report write failure");
+            assert_eq!(
+                store.list().unwrap(),
+                before,
+                "{name} published failed state"
+            );
+            assert_eq!(fs::read(&accepted_path).unwrap(), accepted_bytes);
+            assert_eq!(
+                fs::read(store.asset_root.join(CUSTOM_ID).join("icon.png")).unwrap(),
+                b"accepted fixture icon"
+            );
+            unblock_writes(&store, &accepted_path);
+            assert_eq!(persisted_packs(&store), before);
+        }
+    }
+
+    #[test]
+    fn successful_mutations_publish_the_persisted_candidate_and_preserve_fallback() {
+        let (_dir, store) = fixture();
+        let created = store
+            .create_from_template(StylePack {
+                id: "created.fixture".into(),
+                name: "Created fixture".into(),
+                ..StylePack::default()
+            })
+            .unwrap();
+        assert_eq!(store.get(&created.id).unwrap(), created);
+        assert_eq!(store.snapshot(), persisted_packs(&store));
+
+        let mut updated = store.get(CUSTOM_ID).unwrap();
+        updated.prompt = "updated fixture prompt".into();
+        let saved = store.upsert(updated).unwrap();
+        assert_eq!(store.get(CUSTOM_ID).unwrap(), saved);
+        assert_eq!(store.snapshot(), persisted_packs(&store));
+
+        store.set_enabled(&created.id, false).unwrap();
+        store.set_enabled(CUSTOM_ID, false).unwrap();
+        assert!(store.get(BUILTIN_STYLE_PACK_LIGHT_ID).unwrap().enabled);
+        assert_eq!(store.snapshot(), persisted_packs(&store));
+
+        let reset = store.reset_builtin(BUILTIN_STYLE_PACK_LIGHT_ID).unwrap();
+        assert_eq!(
+            reset.prompt,
+            builtin_style_pack_for_mode(PolishMode::Light).prompt
+        );
+        assert!(reset.enabled);
+        assert_eq!(store.snapshot(), persisted_packs(&store));
+
+        store.remove_custom(CUSTOM_ID).unwrap();
+        assert!(store.get(CUSTOM_ID).is_err());
+        assert_eq!(store.snapshot(), persisted_packs(&store));
+    }
+
+    #[test]
+    fn removed_assets_remain_available_for_compensation_until_explicit_cleanup() {
+        let (_dir, store) = fixture();
+        let before = store.snapshot();
+        let asset_dir = store.asset_root.join(CUSTOM_ID);
+        assert!(store.cleanup_assets(CUSTOM_ID).is_err());
+        assert!(asset_dir.join("icon.png").exists());
+
+        store.remove_custom(CUSTOM_ID).unwrap();
+        assert!(store.get(CUSTOM_ID).is_err());
+        assert!(asset_dir.join("icon.png").exists());
+        assert!(store.get(BUILTIN_STYLE_PACK_LIGHT_ID).unwrap().enabled);
+
+        store.restore(before.clone()).unwrap();
+        assert_eq!(store.snapshot(), before);
+        assert_eq!(persisted_packs(&store), before);
+        assert!(asset_dir.join("icon.png").exists());
+
+        store.remove_custom(CUSTOM_ID).unwrap();
+        store.cleanup_assets(CUSTOM_ID).unwrap();
+        assert!(!asset_dir.exists());
+        store.cleanup_assets(CUSTOM_ID).unwrap();
+    }
+
+    #[test]
+    fn failed_restore_keeps_the_current_accepted_state() {
+        let (_dir, store) = fixture();
+        let before = store.snapshot();
+        let mut changed = store.get(CUSTOM_ID).unwrap();
+        changed.prompt = "later accepted prompt".into();
+        store.upsert(changed).unwrap();
+        let current = store.snapshot();
+        let current_bytes = fs::read(&store.path).unwrap();
+        let accepted_path = block_writes(&store);
+
+        assert!(store.restore(before.clone()).is_err());
+        assert_eq!(store.snapshot(), current);
+        assert_eq!(fs::read(&accepted_path).unwrap(), current_bytes);
+        unblock_writes(&store, &accepted_path);
+        assert_eq!(persisted_packs(&store), current);
+
+        store.restore(before.clone()).unwrap();
+        assert_eq!(store.snapshot(), before);
+        assert_eq!(persisted_packs(&store), before);
+    }
+
+    #[test]
+    fn failed_import_discards_new_assets_and_preserves_accepted_packs() {
+        let (dir, store) = fixture();
+        let archive_path = archive_for_fixture(&store, dir.path());
+        let before = store.snapshot();
+        let accepted_bytes = fs::read(&store.path).unwrap();
+        let accepted_path = block_writes(&store);
+
+        assert!(store.import_from_zip(&archive_path).is_err());
+        assert_eq!(store.snapshot(), before);
+        assert_eq!(fs::read(&accepted_path).unwrap(), accepted_bytes);
+        assert!(!store.asset_root.join("custom.fixture-2").exists());
+        assert_eq!(
+            fs::read(store.asset_root.join(CUSTOM_ID).join("icon.png")).unwrap(),
+            b"accepted fixture icon"
+        );
+        unblock_writes(&store, &accepted_path);
+        assert_eq!(persisted_packs(&store), before);
+    }
+
+    #[test]
+    fn import_reserves_existing_asset_directories_and_can_be_compensated() {
+        let (dir, store) = fixture();
+        let archive_path = archive_for_fixture(&store, dir.path());
+        let reserved_assets = store.asset_root.join("custom.fixture-2");
+        fs::create_dir(&reserved_assets).unwrap();
+        fs::write(reserved_assets.join("icon.png"), b"previous assets").unwrap();
+        let before = store.snapshot();
+
+        let imported = store.import_from_zip(&archive_path).unwrap();
+        assert_eq!(imported.id, "custom.fixture-3");
+        assert_eq!(store.get(&imported.id).unwrap(), imported);
+        assert_eq!(store.snapshot(), persisted_packs(&store));
+        assert_eq!(
+            fs::read(imported.icon_path.as_deref().unwrap()).unwrap(),
+            b"accepted fixture icon"
+        );
+        assert_eq!(
+            fs::read(reserved_assets.join("icon.png")).unwrap(),
+            b"previous assets"
+        );
+
+        store.restore(before.clone()).unwrap();
+        store.cleanup_assets(&imported.id).unwrap();
+        assert_eq!(store.snapshot(), before);
+        assert_eq!(persisted_packs(&store), before);
+        assert!(!store.asset_root.join(&imported.id).exists());
+        assert_eq!(
+            fs::read(reserved_assets.join("icon.png")).unwrap(),
+            b"previous assets"
+        );
+    }
+
+    #[test]
+    fn failed_import_preserves_preexisting_assets() {
+        let (dir, store) = fixture();
+        let archive_path = archive_for_fixture(&store, dir.path());
+        let reserved_assets = store.asset_root.join("custom.fixture-2");
+        fs::create_dir(&reserved_assets).unwrap();
+        fs::write(reserved_assets.join("icon.png"), b"previous assets").unwrap();
+        let before = store.snapshot();
+        let accepted_path = block_writes(&store);
+
+        assert!(store.import_from_zip(&archive_path).is_err());
+        assert_eq!(store.snapshot(), before);
+        assert!(!store.asset_root.join("custom.fixture-3").exists());
+        assert_eq!(
+            fs::read(reserved_assets.join("icon.png")).unwrap(),
+            b"previous assets"
+        );
+        unblock_writes(&store, &accepted_path);
+        assert_eq!(persisted_packs(&store), before);
+    }
+
+    #[test]
+    fn cleanup_assets_rejects_paths_outside_a_pack_directory() {
+        let (dir, store) = fixture();
+        let outside = dir.path().join("outside");
+        fs::create_dir(&outside).unwrap();
+        fs::write(outside.join("icon.png"), b"unrelated assets").unwrap();
+
+        for id in [
+            "",
+            ".",
+            "..",
+            "../outside",
+            "nested/pack",
+            "nested\\pack",
+            "C:pack",
+        ] {
+            assert!(store.cleanup_assets(id).is_err(), "unsafe asset id {id}");
+        }
+        assert_eq!(
+            fs::read(outside.join("icon.png")).unwrap(),
+            b"unrelated assets"
+        );
+        assert!(store.asset_root.join(CUSTOM_ID).join("icon.png").exists());
+    }
 
     #[test]
     fn sync_style_pack_preferences_uses_builtin_store_prompts_as_source_of_truth() {

@@ -1,14 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getAiEngineConfig, setAiEngineConfig, setSetting } from "../api";
+import { getAiEngineConfig, setAiEngineConfig, setSetting, updateSettings } from "../api";
+import { mockSettings } from "../api/_mocks";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
 
 const mockInvoke = vi.fn();
 
 vi.mock("@tauri-apps/api/core", () => ({ invoke: (...args: unknown[]) => mockInvoke(...args) }));
+vi.mock("../utils/tauriEnvironment", () => ({ checkTauriInternals: () => true }));
 
 describe("tauri API settings wrapper", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("sends only preference edits and returns the native accepted snapshot", async () => {
+    const accepted = {
+      prefs: { ...mockSettings, microphoneDeviceName: "tray-mic", activeLlmProvider: "openai" },
+      revision: 3,
+    };
+    mockInvoke.mockResolvedValueOnce(accepted);
+    await expect(updateSettings({ activeLlmProvider: "openai", historyMaxEntries: null })).resolves.toEqual(accepted);
+    expect(mockInvoke).toHaveBeenCalledWith("update_settings", {
+      changes: { activeLlmProvider: "openai", historyMaxEntries: null },
+    });
   });
 
   it("sends set_setting payload under input wrapper", async () => {

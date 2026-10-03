@@ -1,9 +1,12 @@
 use super::*;
 
 #[tauri::command]
-pub async fn validate_provider_credentials(kind: String) -> Result<(), PressInsertError> {
+pub async fn validate_provider_credentials(
+    coord: CoordinatorState<'_>,
+    kind: String,
+) -> Result<(), PressInsertError> {
     match kind.as_str() {
-        "llm" => Ok(validate_llm_provider().await?),
+        "llm" => Ok(validate_llm_provider(coord.prefs()).await?),
         "asr" => Ok(validate_asr_provider().await?),
         _ => Err(PressInsertError::Validation {
             message: format!("unknown provider kind: {kind}"),
@@ -12,9 +15,13 @@ pub async fn validate_provider_credentials(kind: String) -> Result<(), PressInse
 }
 
 #[tauri::command]
-pub async fn list_provider_models(kind: String) -> Result<Vec<String>, PressInsertError> {
+pub async fn list_provider_models(
+    coord: CoordinatorState<'_>,
+    kind: String,
+) -> Result<Vec<String>, PressInsertError> {
     if kind == "llm" {
-        let provider = crate::llm_provider::active().map_err(map_llm_activation_error)?;
+        let provider =
+            crate::llm_provider::active(coord.prefs()).map_err(map_llm_activation_error)?;
         return match provider.list_models().await.map_err(map_llm_model_error)? {
             crate::llm_provider::CapabilityResult::Supported(models) => Ok(models),
             crate::llm_provider::CapabilityResult::Unsupported => {
@@ -28,8 +35,10 @@ pub async fn list_provider_models(kind: String) -> Result<Vec<String>, PressInse
     Ok(crate::asr_provider::list_selected_models().await?)
 }
 
-async fn validate_llm_provider() -> Result<(), String> {
-    let provider = crate::llm_provider::active().map_err(map_llm_activation_error)?;
+async fn validate_llm_provider(
+    preferences: &crate::persistence::PreferencesStore,
+) -> Result<(), String> {
+    let provider = crate::llm_provider::active(preferences).map_err(map_llm_activation_error)?;
     match provider
         .validate()
         .await
@@ -85,9 +94,13 @@ async fn validate_asr_provider() -> Result<(), String> {
 mod tests {
     use crate::provider_endpoint::validate_http_endpoint;
 
+    #[cfg(feature = "tauri-test")]
     #[tokio::test]
     async fn unknown_model_provider_kind_preserves_internal_error_shape() {
-        let error = super::list_provider_models("unknown".into())
+        use tauri::Manager;
+        let app = tauri::test::mock_app();
+        app.manage(std::sync::Arc::new(crate::coordinator::Coordinator::new()));
+        let error = super::list_provider_models(app.state(), "unknown".into())
             .await
             .unwrap_err();
         assert_eq!(error.kind(), "Internal");

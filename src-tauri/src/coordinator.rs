@@ -421,6 +421,7 @@ impl Coordinator {
         &self.inner.stores.prefs
     }
     pub fn sync_active_providers_from_preferences(&self) -> Result<(), String> {
+        let _commit = self.inner.stores.prefs.lock_updates();
         let prefs = self.inner.stores.prefs.get();
         self.sync_active_providers_to_vault(&prefs.active_asr_provider, &prefs.active_llm_provider)
     }

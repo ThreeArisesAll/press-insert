@@ -1,17 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { TransferContentsResult } from "../api/contents";
 import { asContentId, asLibraryId, type Content } from "../types";
-import { useContentDataStore } from "../store/useContentDataStore";
+import { refreshLibraryData, useContentDataStore } from "../store/useContentDataStore";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { transferContentsToLibrary, selectSingleContent, setContentFocusId } from "../store/stateActions";
 import { createContent, createLibrary } from "./helpers/contentFactory";
 import { insertContentWithPositionShift } from "../utils/contentPlacement";
 
-const { mockTransfer } = vi.hoisted(() => ({ mockTransfer: vi.fn() }));
+const { mockTransfer, mockGetContents } = vi.hoisted(() => ({ mockTransfer: vi.fn(), mockGetContents: vi.fn() }));
 vi.mock("../api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api")>()),
   transferContentsToLibrary: mockTransfer,
+  getContents: mockGetContents,
 }));
 
 const sourceId = asLibraryId(1);
@@ -57,6 +58,11 @@ function current(id = firstId) {
   return useContentDataStore.getState().contents.find((content) => content.id === id);
 }
 
+async function query(libraryId: typeof sourceId, contents: Content[]) {
+  mockGetContents.mockResolvedValueOnce(contents);
+  await refreshLibraryData(libraryId);
+}
+
 describe("batch transfer interleaved with current store actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -98,6 +104,17 @@ describe("batch transfer interleaved with current store actions", () => {
       is_starred: true,
     });
     expect(current(newId)).toEqual(added);
+  });
+
+  it("keeps acknowledged payload edits returned to their original values while the move receipt is pending", async () => {
+    const { pending, resolve } = startTransfer();
+    useContentDataStore.getState().updateContent(firstId, { text_value: "intermediate", tags: ["intermediate"] });
+    const captured = { ...current()!, library_id: targetId, position: 0, created_at: 10 };
+    useContentDataStore.getState().updateContent(firstId, { text_value: first.text_value, tags: ["old"] });
+    resolve(nativeResult([captured, target]));
+    await pending;
+
+    expect(current()).toMatchObject({ library_id: targetId, position: 0, text_value: first.text_value, tags: ["old"] });
   });
 
   it("preserves a new selection of the same moved ID", async () => {
@@ -152,7 +169,7 @@ describe("batch transfer interleaved with current store actions", () => {
 
   it("restores a moved row omitted by a source-only refresh rather than treating absence as deletion", async () => {
     const { pending, resolve } = startTransfer();
-    useContentDataStore.getState().refreshLibrariesContents([sourceId], [second]);
+    await query(sourceId, [second]);
     resolve(nativeResult());
     await pending;
     expect(current()).toMatchObject({ library_id: targetId, position: 0 });
@@ -162,7 +179,7 @@ describe("batch transfer interleaved with current store actions", () => {
     const { pending, resolve } = startTransfer();
     const added = createContent({ id: newId, library_id: targetId, position: 0 });
     const retainedTarget = { ...target, position: 1 };
-    useContentDataStore.getState().refreshLibrariesContents([targetId], [added, retainedTarget]);
+    await query(targetId, [added, retainedTarget]);
     resolve(nativeResult());
     await pending;
 
@@ -170,6 +187,73 @@ describe("batch transfer interleaved with current store actions", () => {
     expect(current(targetContentId)).toEqual(retainedTarget);
     expect(current(newId)).toEqual(added);
     expect(current(secondId)).toMatchObject({ library_id: sourceId });
+  });
+
+  it("keeps a subsequently queried move into a third library despite proven target absence", async () => {
+    const thirdId = asLibraryId(3);
+    useLibraryStore.getState().createLibrary(createLibrary({ id: thirdId }));
+    const { pending, resolve } = startTransfer();
+    const laterMove = { ...first, library_id: thirdId, position: 0, created_at: 20, updated_at: 20 };
+    await query(thirdId, [laterMove]);
+    const added = createContent({ id: newId, library_id: targetId });
+    await query(targetId, [added, target]);
+    selectSingleContent(firstId, "search-results");
+    resolve(nativeResult());
+    await pending;
+
+    expect(current()).toEqual(laterMove);
+    expect(current(newId)).toEqual(added);
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([firstId]);
+    expect(useContentDataStore.getState().selectedContentId).toBe(firstId);
+  });
+
+  it("keeps a row queried back in its original library after proven target absence", async () => {
+    const { pending, resolve } = startTransfer();
+    const added = createContent({ id: newId, library_id: targetId });
+    await query(targetId, [added, target]);
+    const movedBack = { ...first, created_at: 20, updated_at: 20, note_text: "later native edit" };
+    await query(sourceId, [movedBack, { ...second, position: 0 }]);
+    selectSingleContent(firstId, "content-list");
+    resolve(nativeResult());
+    await pending;
+
+    expect(current()).toEqual(movedBack);
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([firstId]);
+  });
+
+  it("does not revive a confirmed later row deleted before the original move receipt", async () => {
+    const { pending, resolve } = startTransfer();
+    await query(targetId, [createContent({ id: newId, library_id: targetId }), target]);
+    await query(sourceId, [{ ...first, created_at: 20, updated_at: 20 }, second]);
+    useContentDataStore.getState().deleteContent(firstId);
+    resolve(nativeResult());
+    await pending;
+
+    expect(current()).toBeUndefined();
+  });
+
+  it("does not treat a source query started before proven absence as later existence", async () => {
+    const { pending, resolve } = startTransfer();
+    let resolveSource!: (contents: Content[]) => void;
+    mockGetContents.mockReturnValueOnce(new Promise<Content[]>((done) => (resolveSource = done)));
+    const earlierRead = refreshLibraryData(sourceId);
+    await query(targetId, [createContent({ id: newId, library_id: targetId }), target]);
+    resolveSource([first, second]);
+    await earlierRead;
+    resolve(nativeResult());
+    await pending;
+
+    expect(current()).toBeUndefined();
+  });
+
+  it("does not preserve source placement when the observed absence predates the native batch", async () => {
+    const { pending, resolve } = startTransfer();
+    await query(targetId, [createContent({ id: newId, library_id: targetId }), target]);
+    await query(sourceId, [{ ...first, created_at: 20, updated_at: 20 }, second]);
+    resolve({ ...nativeResult(), content_id_watermark: 5 });
+    await pending;
+
+    expect(current()).toMatchObject({ library_id: targetId, position: 0, created_at: 10 });
   });
 
   it("does not treat local optimistic contents as proof that the moved row was evicted", async () => {
@@ -186,8 +270,8 @@ describe("batch transfer interleaved with current store actions", () => {
   it("keeps proven target absence when an older target response arrives afterwards", async () => {
     const { pending, resolve } = startTransfer();
     const added = createContent({ id: newId, library_id: targetId, position: 0 });
-    useContentDataStore.getState().refreshLibrariesContents([targetId], [added, target]);
-    useContentDataStore.getState().refreshLibrariesContents([targetId], [target]);
+    await query(targetId, [added, target]);
+    await query(targetId, [target]);
     resolve(nativeResult());
     await pending;
 
@@ -199,7 +283,7 @@ describe("batch transfer interleaved with current store actions", () => {
     const { pending, resolve } = startTransfer();
     const staleX = createContent({ id: newId, library_id: targetId, position: 0 });
     // X was queried, then a later Y evicted X before the batch evicted Y.
-    useContentDataStore.getState().refreshLibrariesContents([targetId], [staleX]);
+    await query(targetId, [staleX]);
     resolve({ ...nativeResult([{ ...first, library_id: targetId, position: 0 }]), content_id_watermark: 5 });
     await pending;
 

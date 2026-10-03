@@ -129,7 +129,7 @@ export type {
 export { exportCustomLibrariesToFile, detectImportJsonFormat, importCustomLibrariesJson } from "./dataExchange";
 
 // ── Preferences (settings object) ──
-export { getSettings, getDefaultStyleSystemPrompts, setSettings } from "./preferences";
+export { getSettings, getDefaultStyleSystemPrompts, updateSettings } from "./preferences";
 
 // ── Dictation ──
 export { stopDictation, cancelDictation } from "./dictation";
@@ -168,17 +168,10 @@ export {
 export { listHistory, deleteHistoryEntry, clearHistory, readAudioRecording } from "./history";
 
 // ── Hotkeys ──
-export {
-  validateShortcutBinding,
-  setDictationHotkey,
-  setTranslationHotkey,
-  validateComboHotkey,
-  setComboHotkey,
-  setShortcutRecordingActive,
-} from "./hotkeys";
+export { validateShortcutBinding, validateComboHotkey, setShortcutRecordingActive } from "./hotkeys";
 
 // ── QA window ──
-export { getQaHotkeyLabel, setQaHotkey, qaWindowDismiss, qaWindowPin } from "./qa";
+export { getQaHotkeyLabel, qaWindowDismiss, qaWindowPin } from "./qa";
 
 // ── Permissions ──
 export {

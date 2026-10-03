@@ -31,8 +31,13 @@ export function useAppShellData() {
   const contentSortDirection = useContentSortDirection();
   const { setContentSortMode, setContentSortDirection } = useUIActions();
 
-  const { aiEngineConfig, isAiEngineConfigLoaded, handleAiEngineConfigChange, handleValidateAiProvider } =
-    useAiEngineConfig();
+  const {
+    aiEngineConfig,
+    isAiEngineConfigLoaded,
+    aiConfigPersistence,
+    handleAiEngineConfigChange,
+    handleValidateAiProvider,
+  } = useAiEngineConfig();
 
   const {
     availableSearchTags,
@@ -79,6 +84,7 @@ export function useAppShellData() {
 
   return {
     aiEngineConfig,
+    aiConfigPersistence,
     availableSearchTags,
     contentItemTooltipEnabled,
     contentListAreaRef,

@@ -19,6 +19,7 @@ export const zhTW: typeof zhCN = {
     show: "顯示",
     hide: "隱藏",
     saved: "已保存",
+    unsaved: "未儲存",
     saving: "保存中",
     copied: "已複製",
     operationFailed: "操作失敗",

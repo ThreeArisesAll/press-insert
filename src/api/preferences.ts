@@ -1,38 +1,26 @@
 import { invokeOrMock } from "./_invoke";
-import type { StyleSystemPrompts, UserPreferences } from "../lib/types";
+import type { PreferencesPatch, PreferencesSnapshot, StyleSystemPrompts } from "../lib/types";
+import { applyPreferencesPatch } from "../utils/preferencesPatch";
 import {
   mockDefaultStyleSystemPrompts,
+  mockPreferencesSnapshot,
   mockSettings,
-  mockStylePacks,
   setMockSettings,
-  setMockStylePacks,
   syncMockSettingsFromStylePacks,
 } from "./_mocks";
 
-export function getSettings(): Promise<UserPreferences> {
-  return invokeOrMock("get_settings", undefined, () => ({ ...mockSettings }));
+export function getSettings(): Promise<PreferencesSnapshot> {
+  return invokeOrMock("get_settings", undefined, mockPreferencesSnapshot);
 }
 
 export function getDefaultStyleSystemPrompts(): Promise<StyleSystemPrompts> {
   return invokeOrMock("get_default_style_system_prompts", undefined, () => ({ ...mockDefaultStyleSystemPrompts }));
 }
 
-export function setSettings(prefs: UserPreferences): Promise<void> {
-  return invokeOrMock("set_settings", { prefs }, () => {
-    setMockSettings({ ...prefs });
-    setMockStylePacks(
-      mockStylePacks.map((pack) => {
-        if (pack.kind === "builtin") {
-          return {
-            ...pack,
-            enabled: prefs.enabledModes.includes(pack.baseMode),
-            prompt: prefs.styleSystemPrompts[pack.baseMode],
-          };
-        }
-        return { ...pack };
-      }),
-    );
+export function updateSettings(changes: PreferencesPatch): Promise<PreferencesSnapshot> {
+  return invokeOrMock("update_settings", { changes }, () => {
+    setMockSettings(applyPreferencesPatch(mockSettings, changes));
     syncMockSettingsFromStylePacks();
-    return undefined;
+    return mockPreferencesSnapshot();
   });
 }

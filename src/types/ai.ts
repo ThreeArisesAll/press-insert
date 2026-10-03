@@ -88,6 +88,12 @@ export interface AiEngineConfig {
   custom_functions: CustomAiFunctionConfig[];
 }
 
+export interface AiEngineConfigPersistence {
+  status: "loading" | "saved" | "pending" | "saving" | "error";
+  error: string | null;
+  retry: () => void;
+}
+
 export function buildDefaultTranslationSystemPrompt(params: AiTranslationParams): string {
   const langs = params.target_languages_priority.length ? params.target_languages_priority.join(", ") : "en, zh-CN, ja";
   return `You are a professional translation assistant. Translate accurately and preserve meaning. Produce translations following priority languages: ${langs}. Do NOT add language code prefixes or labels to the output. Provide clean translation text only.`;

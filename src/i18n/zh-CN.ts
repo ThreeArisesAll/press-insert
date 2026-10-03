@@ -14,6 +14,7 @@ export const zhCN = {
     show: "显示",
     hide: "隐藏",
     saved: "已保存",
+    unsaved: "未保存",
     saving: "保存中",
     copied: "已复制",
     operationFailed: "操作失败",

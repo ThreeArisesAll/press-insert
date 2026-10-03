@@ -16,7 +16,7 @@ export function Translation() {
   }
 
   const onTargetChange = (translationTargetLanguage: string) => {
-    void savePrefs((current) => ({ ...current, translationTargetLanguage }));
+    void savePrefs({ translationTargetLanguage });
   };
 
   const triggerLabel = formatComboLabel(prefs.dictationHotkey);

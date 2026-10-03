@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
 import {
   createStylePackFromTemplate,
@@ -7,14 +8,13 @@ import {
   getDefaultStyleSystemPrompts,
   importStylePackFromZip,
   isTauri,
-  listStylePacks,
-  saveStylePack,
   setActiveStylePack,
 } from "../../../../api";
 import { STYLES } from "../../settings";
 import type { StylePack, StyleSystemPrompts } from "../../../../lib/types";
 import { Btn, Pill } from "./shared";
-import { EVENT_PREFS_CHANGED } from "../../../../constants/tauriEvents";
+import { useStylePackEditor } from "../../../../hooks/useStylePackEditor";
+import { errorMessage } from "../../../../utils/errors";
 import { X, Icon } from "../../../Icon";
 
 type BusyAction = "loading" | "saving" | "importing" | "exporting" | "activating" | "deleting" | "creating" | null;
@@ -55,25 +55,6 @@ const NEW_PACK_TEMPLATE_BASE: Omit<StylePack, "id" | "createdAt" | "updatedAt"> 
   compatibleAppVersion: null,
 };
 
-function clonePack(pack: StylePack): StylePack {
-  return { ...pack, tags: [...pack.tags], examples: pack.examples.map((example) => ({ ...example })) };
-}
-
-function editableFingerprint(pack: StylePack | null): string {
-  if (!pack) return "";
-  return JSON.stringify({
-    name: pack.name,
-    description: pack.description,
-    author: pack.author ?? "",
-    version: pack.version,
-    prompt: pack.prompt,
-    examples: pack.examples,
-    tags: pack.tags,
-    recommendedModel: pack.recommendedModel ?? "",
-    compatibleAppVersion: pack.compatibleAppVersion ?? "",
-  });
-}
-
 function sanitizeZipFileName(name: string) {
   const trimmed = name.trim() || "style-pack";
   return trimmed
@@ -84,54 +65,29 @@ function sanitizeZipFileName(name: string) {
 
 export function StylePacks() {
   const { t } = useTranslation();
-  const [packs, setPacks] = useState<StylePack[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<StylePack | null>(null);
-  const [busy, setBusy] = useState<BusyAction>("loading");
+  const {
+    packs,
+    selectedId,
+    selectedPack,
+    draft,
+    dirty,
+    isLoading,
+    isSaving,
+    error,
+    loadPacks,
+    selectPack,
+    patchDraft,
+    discardDraftChanges,
+    savePack,
+  } = useStylePackEditor();
+  const [actionBusy, setBusy] = useState<BusyAction>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const busy = isSaving ? "saving" : (actionBusy ?? (isLoading ? "loading" : null));
+  const visibleError =
+    actionError ??
+    (error ? t(`style.pack.${error.action === "save" ? "saveFailed" : "loadFailed"}`, { err: error.message }) : null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [defaultPrompts, setDefaultPrompts] = useState<StyleSystemPrompts | null>(null);
-
-  const loadPacks = async (preferredId?: string | null) => {
-    setBusy("loading");
-    try {
-      const next = await listStylePacks();
-      setPacks(next);
-      const nextSelectedId =
-        (preferredId && next.some((pack) => pack.id === preferredId) && preferredId) ||
-        next.find((pack) => pack.active)?.id ||
-        next[0]?.id ||
-        null;
-      setSelectedId(nextSelectedId);
-    } catch (loadError) {
-      console.error("[style] failed to load style packs", loadError);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  useEffect(() => {
-    void loadPacks();
-  }, []);
-
-  useEffect(() => {
-    let unlisten: (() => void) | undefined;
-    let cancelled = false;
-    (async () => {
-      try {
-        const { listen } = await import("@tauri-apps/api/event");
-        unlisten = await listen(EVENT_PREFS_CHANGED, () => {
-          void loadPacks(selectedId);
-        });
-        if (cancelled && unlisten) unlisten();
-      } catch {}
-    })();
-    return () => {
-      cancelled = true;
-      unlisten?.();
-    };
-  }, [selectedId]);
-
-  const selectedPack = packs.find((pack) => pack.id === selectedId) ?? null;
   const rawPack = packs.find((pack) => pack.id === BUILTIN_RAW_ID) ?? null;
   const otherBuiltinPacks = packs
     .filter((pack) => pack.kind === "builtin" && pack.id !== BUILTIN_RAW_ID)
@@ -139,30 +95,27 @@ export function StylePacks() {
   const customPacks = packs.filter((pack) => pack.kind === "custom");
   const bodyPacks = [...(rawPack ? [rawPack] : []), ...otherBuiltinPacks, ...customPacks];
   useEffect(() => {
-    if (!selectedPack) {
-      setDraft(null);
-      return;
-    }
-    setDraft(clonePack(selectedPack));
-  }, [selectedPack?.id, selectedPack?.updatedAt, selectedPack?.active, selectedPack?.enabled]);
-
-  useEffect(() => {
     if (!editorOpen || !selectedPack) {
       setDefaultPrompts(null);
       return;
     }
-    void getDefaultStyleSystemPrompts().then(setDefaultPrompts);
+    let cancelled = false;
+    void getDefaultStyleSystemPrompts()
+      .then((prompts) => {
+        if (!cancelled) setDefaultPrompts(prompts);
+      })
+      .catch((error) => {
+        if (!cancelled) setActionError(errorMessage(error));
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [editorOpen, selectedPack?.id]);
 
-  const dirty = editableFingerprint(selectedPack) !== editableFingerprint(draft);
   const defaultPrompt = selectedPack && defaultPrompts ? defaultPrompts[selectedPack.baseMode] : null;
   const promptDirty = draft != null && defaultPrompt != null && draft.prompt !== defaultPrompt;
-  const discardDraftChanges = () => {
-    if (selectedPack) {
-      setDraft(clonePack(selectedPack));
-    }
-  };
   const closeEditor = () => {
+    if (isSaving) return;
     if (dirty) {
       if (!window.confirm(t("style.pack.discardCloseConfirm"))) {
         return;
@@ -177,48 +130,23 @@ export function StylePacks() {
         return;
       }
     }
-    setSelectedId(pack.id);
+    selectPack(pack.id);
     setEditorOpen(true);
   };
 
-  useEffect(() => {
-    if (!editorOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeEditor();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [editorOpen, dirty, selectedPack, draft]);
-
-  const patchDraft = (patch: Partial<StylePack>) => {
-    setDraft((current) => (current ? { ...current, ...patch } : current));
-  };
-
-  const handleSave = async (packToSave = draft) => {
-    if (!packToSave) return;
-    setBusy("saving");
-    try {
-      const saved = await saveStylePack({ ...packToSave, tags: packToSave.tags.filter(Boolean) });
-      await loadPacks(saved.id);
-    } catch (saveError) {
-      console.error("[style] failed to save style pack", saveError);
-    } finally {
-      setBusy(null);
-    }
+  const handleSave = (pack = draft) => {
+    setActionError(null);
+    return savePack(pack);
   };
 
   const handleActivate = async (pack: StylePack) => {
     setBusy("activating");
+    setActionError(null);
     try {
       await setActiveStylePack(pack.id);
       await loadPacks(pack.id);
     } catch (activateError) {
-      console.error("[style] failed to activate style pack", activateError);
+      setActionError(t("style.pack.activateFailed", { err: errorMessage(activateError) }));
     } finally {
       setBusy(null);
     }
@@ -230,6 +158,7 @@ export function StylePacks() {
       return;
     }
     setBusy("deleting");
+    setActionError(null);
     try {
       await deleteStylePack(pack.id);
       if (editorOpen && selectedId === pack.id) {
@@ -237,7 +166,7 @@ export function StylePacks() {
       }
       await loadPacks();
     } catch (deleteError) {
-      console.error("[style] failed to delete style pack", deleteError);
+      setActionError(t("style.pack.deleteFailed", { err: errorMessage(deleteError) }));
     } finally {
       setBusy(null);
     }
@@ -245,6 +174,7 @@ export function StylePacks() {
 
   const handleCreateFromTemplate = async () => {
     setBusy("creating");
+    setActionError(null);
     try {
       const template: StylePack = {
         ...NEW_PACK_TEMPLATE_BASE,
@@ -254,10 +184,9 @@ export function StylePacks() {
       };
       const created = await createStylePackFromTemplate(template);
       await loadPacks(created.id);
-      setSelectedId(created.id);
       setEditorOpen(true);
     } catch (createError) {
-      console.error("[style] failed to create style pack", createError);
+      setActionError(t("style.pack.createFailed", { err: errorMessage(createError) }));
     } finally {
       setBusy(null);
     }
@@ -265,6 +194,7 @@ export function StylePacks() {
 
   const handleImportZip = async () => {
     setBusy("importing");
+    setActionError(null);
     try {
       let zipPath: string | null = null;
       if (isTauri) {
@@ -281,7 +211,7 @@ export function StylePacks() {
       const customPack = await importStylePackFromZip(zipPath);
       await loadPacks(customPack.id);
     } catch (importError) {
-      console.error("[style] failed to import style pack", importError);
+      setActionError(t("style.pack.importFailed", { err: errorMessage(importError) }));
     } finally {
       setBusy(null);
     }
@@ -290,10 +220,11 @@ export function StylePacks() {
   const handleExportZip = async (pack = selectedPack) => {
     if (!pack) return;
     if (editorOpen && dirty && selectedPack && pack.id === selectedPack.id) {
-      console.error("[style] cannot export style pack with unsaved changes");
+      setActionError(t("style.pack.exportDirtyFirst"));
       return;
     }
     setBusy("exporting");
+    setActionError(null);
     try {
       const defaultName = `${sanitizeZipFileName(pack.name)}.zip`;
       let targetPath: string | null = null;
@@ -312,7 +243,7 @@ export function StylePacks() {
       }
       await exportStylePackToZip(pack.id, targetPath);
     } catch (exportError) {
-      console.error("[style] failed to export style pack", exportError);
+      setActionError(t("style.pack.exportFailed", { err: errorMessage(exportError) }));
     } finally {
       setBusy(null);
     }
@@ -320,6 +251,11 @@ export function StylePacks() {
 
   return (
     <div className="bg-background rounded-xl">
+      {visibleError && !editorOpen && (
+        <div role="alert" className="p-4 text-sm text-destructive">
+          {visibleError}
+        </div>
+      )}
       <div className="px-4 pt-4 shrink-0">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="text-xs text-foreground">{t("style.pack.listTitle")}</div>
@@ -328,8 +264,11 @@ export function StylePacks() {
               variant="ghost"
               size="sm"
               icon="refresh"
-              onClick={() => void loadPacks(selectedId)}
-              disabled={busy === "loading"}
+              onClick={() => {
+                setActionError(null);
+                void loadPacks(selectedId);
+              }}
+              disabled={busy !== null}
             >
               {t("common.refresh")}
             </Btn>
@@ -338,7 +277,7 @@ export function StylePacks() {
               size="sm"
               icon="archive"
               onClick={() => void handleImportZip()}
-              disabled={busy === "importing"}
+              disabled={busy !== null}
             >
               {busy === "importing" ? t("common.loading") : t("style.pack.importZip")}
             </Btn>
@@ -378,7 +317,7 @@ export function StylePacks() {
                   : <button
                       type="button"
                       onClick={() => void handleDeleteCustomPack(pack)}
-                      disabled={busy === "deleting"}
+                      disabled={busy !== null}
                       aria-label={t("style.pack.deleteCustom")}
                       title={t("style.pack.deleteCustom")}
                       className={`inline-flex items-center justify-center shrink-0 text-foreground hover:text-destructive transition-colors duration-200 ${
@@ -394,7 +333,7 @@ export function StylePacks() {
                   <Btn
                     size="sm"
                     variant={pack.active ? "soft" : "ghost"}
-                    disabled={pack.active || busy === "activating"}
+                    disabled={pack.active || busy !== null}
                     onClick={() => void handleActivate(pack)}
                   >
                     {pack.active ? t("style.pack.active") : t("style.pack.activate")}
@@ -403,7 +342,7 @@ export function StylePacks() {
                     size="sm"
                     variant="ghost"
                     icon="archive"
-                    disabled={busy === "exporting"}
+                    disabled={busy !== null || (dirty && selectedId === pack.id)}
                     onClick={() => void handleExportZip(pack)}
                   >
                     {t("style.pack.exportShort")}
@@ -420,7 +359,7 @@ export function StylePacks() {
           <button
             key="add-new-pack-btn"
             type="button"
-            disabled={busy === "creating"}
+            disabled={busy !== null}
             aria-label={t("style.pack.addPackTileTitle")}
             onClick={() => void handleCreateFromTemplate()}
             className={`flex flex-col items-center justify-center gap-2 text-center border border-dashed border-border/40 rounded-sm p-4 bg-transparent hover:bg-secondary/20 text-foreground-variant transition-colors duration-200 min-h-[200px] ${
@@ -430,160 +369,191 @@ export function StylePacks() {
             <div className="w-12 h-12 rounded-full inline-flex items-center justify-center bg-secondary text-foreground">
               <Icon name="plus" size={24} />
             </div>
+
             <div className="text-xs font-semibold text-foreground">{t("style.pack.addPackTileTitle")}</div>
             <div className="text-xs text-foreground-variant">{t("style.pack.addPackTileHint")}</div>
           </button>
         </div>
       </div>
 
-      {editorOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("style.pack.editorTitle")}
-          className="fixed inset-0 z-[45] bg-background"
-        >
-          <div className="h-full flex flex-col overflow-hidden">
-            <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-border/20">
-              <p className="text-xs font-semibold text-foreground m-0">{t("style.pack.editorTitle")}</p>
-              <button
-                type="button"
-                onClick={closeEditor}
-                aria-label={t("style.pack.closeEditor")}
-                className="p-2 rounded-lg bg-surface hover:bg-primary text-foreground transition-colors duration-200 perfect-flat"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <Dialog.Root
+        open={editorOpen}
+        onOpenChange={(open) => {
+          if (!open) closeEditor();
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Content
+            aria-describedby={undefined}
+            onEscapeKeyDown={(event) => {
+              if (isSaving) event.preventDefault();
+            }}
+            onInteractOutside={(event) => event.preventDefault()}
+            className="fixed inset-0 z-[60] bg-background"
+          >
+            <div className="h-full flex flex-col overflow-hidden">
+              <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-border/20">
+                <Dialog.Title className="text-xs font-semibold text-foreground m-0">
+                  {t("style.pack.editorTitle")}
+                </Dialog.Title>
+                <button
+                  type="button"
+                  onClick={closeEditor}
+                  disabled={isSaving}
+                  aria-label={t("style.pack.closeEditor")}
+                  className="p-2 rounded-lg bg-surface hover:bg-primary text-foreground transition-colors duration-200 perfect-flat"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
-            <div className="flex-1 overflow-y-auto">
-              {!draft ?
-                <div className="p-3 text-foreground text-xs">
-                  {busy === "loading" ? t("common.loading") : t("style.pack.summaryCurrentEmpty")}
-                </div>
-              : <div className={`${STYLES.section} m-4 flex flex-col flex-1 min-h-0`}>
-                  <div className="p-4 flex flex-col gap-2 bg-surface rounded-lg flex-1 min-h-0">
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(256px,1fr))] gap-2">
-                      <label className="flex flex-col gap-2">
-                        <span className="text-xs text-foreground">{t("style.pack.fieldName")}</span>
-                        <input
-                          value={draft.name}
-                          onChange={(event) => patchDraft({ name: event.target.value })}
-                          className={inputClasses}
-                        />
-                      </label>
-                      <label className="flex flex-col gap-2">
-                        <span className="text-xs text-foreground">{t("style.pack.fieldAuthor")}</span>
-                        <input
-                          value={draft.author ?? ""}
-                          onChange={(event) => patchDraft({ author: event.target.value || null })}
-                          className={inputClasses}
-                          placeholder={t("style.pack.fieldAuthorPlaceholder")}
-                        />
-                      </label>
-                      <label className="flex flex-col gap-2">
-                        <span className="text-xs text-foreground">{t("style.pack.fieldVersion")}</span>
-                        <input
-                          value={draft.version}
-                          onChange={(event) => patchDraft({ version: event.target.value })}
-                          className={inputClasses}
-                        />
-                      </label>
-                      <label className="flex flex-col gap-2">
-                        <span className="text-xs text-foreground">{t("style.pack.fieldTags")}</span>
-                        <input
-                          value={draft.tags.join(", ")}
-                          onChange={(event) =>
-                            patchDraft({
-                              tags: event.target.value
-                                .split(",")
-                                .map((value) => value.trim())
-                                .filter(Boolean),
-                            })
-                          }
-                          className={inputClasses}
-                          placeholder={t("style.pack.fieldTagsPlaceholder")}
-                        />
-                      </label>
-                    </div>
+              <div className="flex items-center gap-3 px-4 py-3 border-b border-border/20">
+                <span className="text-xs text-foreground-variant" role="status">
+                  {isSaving ?
+                    t("common.saving")
+                  : dirty ?
+                    t("style.pack.unsaved")
+                  : t("common.saved")}
+                </span>
+                <Btn size="sm" variant="main" disabled={!dirty || busy !== null} onClick={() => void handleSave()}>
+                  {t("style.pack.save")}
+                </Btn>
+                {visibleError && (
+                  <span role="alert" className="text-xs text-destructive">
+                    {visibleError}
+                  </span>
+                )}
+              </div>
 
-                    <label className="flex flex-col gap-2">
-                      <span className="text-xs text-foreground">{t("style.pack.fieldDescription")}</span>
-                      <textarea
-                        value={draft.description}
-                        onChange={(event) => patchDraft({ description: event.target.value })}
-                        className={`${textareaClasses} min-h-[80px] !resize-none`}
-                      />
-                    </label>
-
-                    <div className="grid grid-cols-[repeat(auto-fit,minmax(256px,1fr))] gap-2">
-                      <label className="flex flex-col gap-2">
-                        <span className="text-xs text-foreground">{t("style.pack.fieldModel")}</span>
-                        <input
-                          value={draft.recommendedModel ?? ""}
-                          onChange={(event) => patchDraft({ recommendedModel: event.target.value || null })}
-                          className={inputClasses}
-                          placeholder={t("style.pack.fieldModelPlaceholder")}
-                        />
-                        <span className="text-xs text-foreground-variant">{t("style.pack.fieldModelHint")}</span>
-                      </label>
-                      <label className="flex flex-col gap-2">
-                        <span className="text-xs text-foreground">{t("style.pack.fieldCompatibility")}</span>
-                        <input
-                          value={draft.compatibleAppVersion ?? ""}
-                          onChange={(event) => patchDraft({ compatibleAppVersion: event.target.value || null })}
-                          className={inputClasses}
-                          placeholder={t("style.pack.fieldCompatibilityPlaceholder")}
-                        />
-                      </label>
-                    </div>
-
-                    <div className="flex flex-col">
-                      <div className="flex items-center justify-between flex-wrap mb-2">
-                        <label htmlFor="prompt-textarea" className="text-xs text-foreground">
-                          {t("style.pack.fullPromptTitle")}
+              <div className="flex-1 overflow-y-auto">
+                {!draft ?
+                  <div className="p-3 text-foreground text-xs">
+                    {busy === "loading" ? t("common.loading") : t("style.pack.summaryCurrentEmpty")}
+                  </div>
+                : <div className={`${STYLES.section} m-4 flex flex-col flex-1 min-h-0`}>
+                    <div className="p-4 flex flex-col gap-2 bg-surface rounded-lg flex-1 min-h-0">
+                      <div className="grid grid-cols-[repeat(auto-fit,minmax(256px,1fr))] gap-2">
+                        <label className="flex flex-col gap-2">
+                          <span className="text-xs text-foreground">{t("style.pack.fieldName")}</span>
+                          <input
+                            value={draft.name}
+                            onChange={(event) => patchDraft({ name: event.target.value })}
+                            className={inputClasses}
+                          />
                         </label>
-                        <div className="flex items-center gap-2">
-                          <Pill tone="outline" size="sm">
-                            {t("style.pack.promptChars", { count: draft.prompt.length })}
-                          </Pill>
-                          <Btn
-                            variant="primary"
-                            size="sm"
-                            icon="refresh"
-                            onClick={() => {
-                              if (draft && defaultPrompt != null) {
-                                const reverted = { ...draft, prompt: defaultPrompt };
-                                setDraft(reverted);
-                                void handleSave(reverted);
-                              }
-                            }}
-                            disabled={!promptDirty || busy === "saving"}
-                          >
-                            {t("style.pack.revert")}
-                          </Btn>
-                        </div>
+                        <label className="flex flex-col gap-2">
+                          <span className="text-xs text-foreground">{t("style.pack.fieldAuthor")}</span>
+                          <input
+                            value={draft.author ?? ""}
+                            onChange={(event) => patchDraft({ author: event.target.value || null })}
+                            className={inputClasses}
+                            placeholder={t("style.pack.fieldAuthorPlaceholder")}
+                          />
+                        </label>
+                        <label className="flex flex-col gap-2">
+                          <span className="text-xs text-foreground">{t("style.pack.fieldVersion")}</span>
+                          <input
+                            value={draft.version}
+                            onChange={(event) => patchDraft({ version: event.target.value })}
+                            className={inputClasses}
+                          />
+                        </label>
+                        <label className="flex flex-col gap-2">
+                          <span className="text-xs text-foreground">{t("style.pack.fieldTags")}</span>
+                          <input
+                            value={draft.tags.join(", ")}
+                            onChange={(event) =>
+                              patchDraft({
+                                tags: event.target.value
+                                  .split(",")
+                                  .map((value) => value.trim())
+                                  .filter(Boolean),
+                              })
+                            }
+                            className={inputClasses}
+                            placeholder={t("style.pack.fieldTagsPlaceholder")}
+                          />
+                        </label>
                       </div>
-                      <span className="text-xs text-foreground-variant mb-2">{t("style.pack.fullPromptHint")}</span>
-                      <textarea
-                        id="prompt-textarea"
-                        value={draft.prompt}
-                        onChange={(event) => patchDraft({ prompt: event.target.value })}
-                        onBlur={() => {
-                          if (dirty && busy !== "saving") {
-                            void handleSave();
-                          }
-                        }}
-                        className={`${textareaClasses} min-h-[256px] !resize-none`}
-                      />
+
+                      <label className="flex flex-col gap-2">
+                        <span className="text-xs text-foreground">{t("style.pack.fieldDescription")}</span>
+                        <textarea
+                          value={draft.description}
+                          onChange={(event) => patchDraft({ description: event.target.value })}
+                          className={`${textareaClasses} min-h-[80px] !resize-none`}
+                        />
+                      </label>
+
+                      <div className="grid grid-cols-[repeat(auto-fit,minmax(256px,1fr))] gap-2">
+                        <label className="flex flex-col gap-2">
+                          <span className="text-xs text-foreground">{t("style.pack.fieldModel")}</span>
+                          <input
+                            value={draft.recommendedModel ?? ""}
+                            onChange={(event) => patchDraft({ recommendedModel: event.target.value || null })}
+                            className={inputClasses}
+                            placeholder={t("style.pack.fieldModelPlaceholder")}
+                          />
+                          <span className="text-xs text-foreground-variant">{t("style.pack.fieldModelHint")}</span>
+                        </label>
+                        <label className="flex flex-col gap-2">
+                          <span className="text-xs text-foreground">{t("style.pack.fieldCompatibility")}</span>
+                          <input
+                            value={draft.compatibleAppVersion ?? ""}
+                            onChange={(event) => patchDraft({ compatibleAppVersion: event.target.value || null })}
+                            className={inputClasses}
+                            placeholder={t("style.pack.fieldCompatibilityPlaceholder")}
+                          />
+                        </label>
+                      </div>
+
+                      <div className="flex flex-col">
+                        <div className="flex items-center justify-between flex-wrap mb-2">
+                          <label htmlFor="prompt-textarea" className="text-xs text-foreground">
+                            {t("style.pack.fullPromptTitle")}
+                          </label>
+                          <div className="flex items-center gap-2">
+                            <Pill tone="outline" size="sm">
+                              {t("style.pack.promptChars", { count: draft.prompt.length })}
+                            </Pill>
+                            <Btn
+                              variant="primary"
+                              size="sm"
+                              icon="refresh"
+                              onClick={() => {
+                                if (draft && defaultPrompt != null) {
+                                  const reverted = { ...draft, prompt: defaultPrompt };
+                                  patchDraft({ prompt: defaultPrompt });
+                                  void handleSave(reverted);
+                                }
+                              }}
+                              disabled={!promptDirty || busy !== null}
+                            >
+                              {t("style.pack.revert")}
+                            </Btn>
+                          </div>
+                        </div>
+                        <span className="text-xs text-foreground-variant mb-2">{t("style.pack.fullPromptHint")}</span>
+                        <textarea
+                          id="prompt-textarea"
+                          value={draft.prompt}
+                          onChange={(event) => patchDraft({ prompt: event.target.value })}
+                          onBlur={() => {
+                            if (dirty && busy === null) {
+                              void handleSave();
+                            }
+                          }}
+                          className={`${textareaClasses} min-h-[256px] !resize-none`}
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
-              }
+                }
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }
