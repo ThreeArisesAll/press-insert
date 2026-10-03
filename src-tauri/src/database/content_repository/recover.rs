@@ -977,9 +977,10 @@ mod tests {
     fn transfer_content_preserves_thumbnail_fingerprint() {
         // Cross-library transfer must carry thumbnail_fingerprint over —
         // otherwise the thumbnail becomes unrecoverable by find-lost-files.
-        use crate::database::{CreateLibraryInput, LibraryType, TransferContentInput};
+        use crate::database::{CreateLibraryInput, LibraryType, TransferContentsInput};
 
         let db = setup_db();
+        let temp = tempfile::tempdir().unwrap();
         let clipboard = db
             .create_library(
                 CreateLibraryInput {
@@ -1009,13 +1010,17 @@ mod tests {
             )
             .unwrap();
 
-        let moved = db
-            .transfer_content_to_library(TransferContentInput {
-                content_id: id,
-                new_library_id: custom.id,
-            })
-            .map_err(|e| e.to_string())
+        let transfer = db
+            .transfer_contents_to_library(
+                TransferContentsInput {
+                    content_ids: vec![id],
+                    new_library_id: custom.id,
+                },
+                temp.path(),
+            )
             .unwrap();
+        assert_eq!(transfer.moved_content_ids, vec![id]);
+        let moved = db.get_content(id).unwrap();
         assert_eq!(moved.library_id, custom.id);
 
         let fp: Option<String> = db
@@ -1117,7 +1122,7 @@ mod tests {
 mod regression_tests {
     use super::*;
     use crate::database::{
-        CreateContentInput, CreateLibraryInput, LibraryType, TransferContentInput,
+        CreateContentInput, CreateLibraryInput, LibraryType, TransferContentsInput,
         UpdateContentInput, UpdateContentTagsInput,
     };
     fn exercise(mutation: &str, imported: bool) {
@@ -1201,11 +1206,17 @@ mod regression_tests {
                 assert!(db.get_content(c.id).unwrap().note_text.is_none());
             }
             "transfer" => {
-                db.transfer_content_to_library(TransferContentInput {
-                    content_id: c.id,
-                    new_library_id: target.id,
-                })
-                .unwrap();
+                let transfer = db
+                    .transfer_contents_to_library(
+                        TransferContentsInput {
+                            content_ids: vec![c.id],
+                            new_library_id: target.id,
+                        },
+                        temp.path(),
+                    )
+                    .unwrap();
+                assert_eq!(transfer.moved_content_ids, vec![c.id]);
+                assert_eq!(db.get_content(c.id).unwrap().library_id, target.id);
             }
             "tags" => {
                 db.set_content_tags(UpdateContentTagsInput {

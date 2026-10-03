@@ -12,14 +12,22 @@ export function useLibraryRefresh() {
   const reloadAllData = useCallback(async () => {
     try {
       const refreshedLibraries = await getLibraries();
-      const refreshedContents = await getContentsBulkApi(refreshedLibraries.map((library) => library.id));
+      const libraryIds = refreshedLibraries.map((library) => library.id);
+      const refreshedContents = await getContentsBulkApi(libraryIds);
       const validSelectedId = getValidSelectedLibraryId(
         refreshedLibraries,
         useLibraryStore.getState().selectedLibraryId,
       );
 
       setLibraries(refreshedLibraries);
-      useContentDataStore.getState().setContents(refreshedContents);
+      const contentState = useContentDataStore.getState();
+      const existingLibraryIds = new Set(libraryIds);
+      for (const libraryId of new Set(contentState.contents.map((content) => content.library_id))) {
+        if (!existingLibraryIds.has(libraryId)) {
+          contentState.removeContentsByLibrary(libraryId);
+        }
+      }
+      contentState.refreshLibrariesContents(libraryIds, refreshedContents);
       setSelectedLibraryId(validSelectedId);
     } catch (error) {
       console.error("[useLibraryRefresh] Failed to reload all data:", error);

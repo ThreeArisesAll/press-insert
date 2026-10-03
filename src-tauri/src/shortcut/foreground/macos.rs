@@ -631,16 +631,37 @@ pub(crate) fn stop_target_application_tracker() {
     // so no explicit deregistration is required.
 }
 
-pub(crate) fn is_foreground_terminal_app(terminal_bundle_ids: &[&str]) -> bool {
-    let Some(snapshot) = get_macos_foreground_snapshot() else {
-        return false;
+pub(crate) fn is_terminal_target(
+    window_handle: &str,
+    terminal_bundle_ids: &[&str],
+) -> Result<bool, String> {
+    let target = parse_macos_application_handle(window_handle)
+        .ok_or_else(|| "Cannot classify an invalid macOS insertion target".to_string())?;
+    let bundle_identifier = match target {
+        MacOsApplicationHandle::BundleIdentifier(bundle_identifier) => Some(bundle_identifier),
+        MacOsApplicationHandle::ProcessId(process_id) => unsafe {
+            let pool = NSAutoreleasePool::new(nil);
+            let application: id = msg_send![
+                class!(NSRunningApplication),
+                runningApplicationWithProcessIdentifier: process_id
+            ];
+            if application == nil {
+                let _: () = msg_send![pool, drain];
+                return Err(
+                    "Cannot classify an insertion target that is no longer running".to_string(),
+                );
+            }
+            let identifier: id = msg_send![application, bundleIdentifier];
+            let identifier = nsstring_to_string(identifier);
+            let _: () = msg_send![pool, drain];
+            identifier
+        },
     };
-    let Some(ref bundle_id) = snapshot.bundle_identifier else {
-        return false;
-    };
-    terminal_bundle_ids
-        .iter()
-        .any(|id| id.eq_ignore_ascii_case(bundle_id))
+    Ok(bundle_identifier.is_some_and(|bundle_identifier| {
+        terminal_bundle_ids
+            .iter()
+            .any(|id| id.eq_ignore_ascii_case(&bundle_identifier))
+    }))
 }
 
 #[cfg(test)]

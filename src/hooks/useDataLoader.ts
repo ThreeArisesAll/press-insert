@@ -13,15 +13,6 @@ import { errorMessage } from "../utils/errors";
 let globalDataLoaded = false;
 let globalLoadPromise: Promise<void> | null = null;
 
-function mergeLibraryContents(
-  currentContents: Content[],
-  libraryId: LibraryId,
-  incomingContents: Content[],
-): Content[] {
-  const otherLibrariesContents = currentContents.filter((content) => content.library_id !== libraryId);
-  return [...otherLibrariesContents, ...incomingContents];
-}
-
 function hasStoreData(): boolean {
   const libraries = useLibraryStore.getState().libraries;
   const contents = useContentDataStore.getState().contents;
@@ -99,7 +90,14 @@ export function useDataLoader(): UseDataLoaderReturn {
         const validLibraryId = getValidSelectedLibraryId(libraries, persistedId);
 
         useLibraryStore.getState().setLibraries(libraries);
-        useContentDataStore.getState().setContents(allContents);
+        const contentState = useContentDataStore.getState();
+        const existingLibraryIds = new Set(libraryIds);
+        for (const libraryId of new Set(contentState.contents.map((content) => content.library_id))) {
+          if (!existingLibraryIds.has(libraryId)) {
+            contentState.removeContentsByLibrary(libraryId);
+          }
+        }
+        contentState.refreshLibrariesContents(libraryIds, allContents);
         useLibraryStore.getState().setSelectedLibraryId(validLibraryId);
 
         globalDataLoaded = true;
@@ -130,10 +128,7 @@ export function useDataLoader(): UseDataLoaderReturn {
           return;
         }
 
-        const latestContents = useContentDataStore.getState().contents;
-        const newContents = mergeLibraryContents(latestContents, libraryId, contents);
-
-        useContentDataStore.getState().setContents(newContents);
+        useContentDataStore.getState().refreshLibrariesContents([libraryId], contents);
 
         if (trackNewClipboardContent && useLibraryStore.getState().selectedLibraryId === libraryId) {
           const oldDataById = new Map(
@@ -264,9 +259,7 @@ export function useDataLoader(): UseDataLoaderReturn {
           return;
         }
 
-        const latestContents = useContentDataStore.getState().contents;
-        const mergedContents = mergeLibraryContents(latestContents, currentId, contents);
-        useContentDataStore.getState().setContents(mergedContents);
+        useContentDataStore.getState().refreshLibrariesContents([currentId], contents);
       })
       .catch((err) => {
         console.error(`[useDataLoader] Failed to load contents for library ${currentId}:`, err);

@@ -15,9 +15,9 @@ use crate::asr_provider::{self, AsrSession};
 use crate::combo_hotkey::{ComboHotkeyError, ComboHotkeyEvent, ComboHotkeyMonitor};
 use crate::coordinator_state::{
     begin_cancel_session_state, begin_recording_abort_before_restore, begin_session_state,
-    finish_cancel_session_state, finish_starting_session_state, new_session_id,
-    publish_abort_idle_after_restore, start_processing_if_listening, startup_race_status,
-    BeginOutcome, SessionId, SessionPhase, SessionState, StartupRaceStatus,
+    finish_cancel_session_state, finish_starting_session_state, publish_abort_idle_after_restore,
+    start_processing_if_listening, startup_race_status, BeginOutcome, SessionId, SessionPhase,
+    SessionState, StartupRaceStatus,
 };
 use crate::hotkey::{HotkeyEvent, HotkeyMonitor};
 use crate::persistence::{
@@ -48,6 +48,7 @@ mod llm_pipeline;
 mod microphone_permission;
 mod qa;
 mod qa_session;
+mod qa_state;
 mod resources;
 
 pub(crate) use capsule::*;
@@ -66,15 +67,14 @@ use dictation::{handle_pressed_edge, handle_released_edge};
 #[cfg(test)]
 use dictation_session::dictation_error_code;
 use dictation_session::{begin_session, cancel_session, request_stop_during_starting};
-use qa::{
-    close_qa_panel, finish_qa_starting_state, handle_qa_hotkey_pressed, QaPhase, QaSessionState,
-    QaStartupOutcome,
-};
+use qa::{close_qa_panel, handle_qa_hotkey_pressed};
+use qa_state::{QaPhase, QaSessionState};
 #[cfg(test)]
 use resources::discard_startup_resources_for_session;
 use resources::{
     acquire_recording_mute, release_recording_mute, selected_microphone_device_name,
-    stop_microphone_preview_monitor, stop_qa_recorder, SessionResource, SharedRecordingMuteState,
+    stop_microphone_preview_with_owner, stop_qa_recorder, SessionResource,
+    SharedRecordingMuteState,
 };
 
 pub struct Coordinator {
@@ -115,7 +115,7 @@ pub(super) struct HotkeyRuntime {
 }
 
 /// QA assistant runtime: QA hotkey, capsule UI state, QA session state, layout
-/// cache, QA-specific ASR/recorder, and stream cancellation flag.
+/// cache, and QA-specific ASR/recorder.
 pub(super) struct QaRuntime {
     pub(super) qa_hotkey: Mutex<Option<ComboHotkeyMonitor>>,
     pub(super) last_capsule_state: Mutex<Option<CapsuleState>>,
@@ -123,7 +123,6 @@ pub(super) struct QaRuntime {
     pub(super) capsule_layout: Mutex<Option<CapsuleLayoutState>>,
     pub(super) qa_asr: Mutex<Option<SessionResource<Arc<AsrSession>>>>,
     pub(super) qa_recorder: Mutex<Option<SessionResource<(Recorder, bool)>>>,
-    pub(super) qa_stream_cancelled: Arc<AtomicBool>,
 }
 
 pub(super) struct Inner {
@@ -133,6 +132,10 @@ pub(super) struct Inner {
     session: SessionRuntime,
     hotkeys: HotkeyRuntime,
     qa: QaRuntime,
+    /// Serialize native start/install and take/stop/join for voice sessions and
+    /// microphone preview. State locks are never held while acquiring it.
+    native_recorder_operation: Mutex<()>,
+    microphone_preview: Mutex<Option<Recorder>>,
     #[cfg(target_os = "windows")]
     windows_ime: WindowsImeSessionController,
     #[cfg(target_os = "windows")]
@@ -196,8 +199,9 @@ impl Coordinator {
                     capsule_layout: Mutex::new(None),
                     qa_asr: Mutex::new(None),
                     qa_recorder: Mutex::new(None),
-                    qa_stream_cancelled: Arc::new(AtomicBool::new(false)),
                 },
+                native_recorder_operation: Mutex::new(()),
+                microphone_preview: Mutex::new(None),
                 #[cfg(target_os = "windows")]
                 windows_ime: WindowsImeSessionController::new(),
                 #[cfg(target_os = "windows")]
@@ -406,7 +410,7 @@ impl Coordinator {
     }
 
     pub fn qa_window_pin(&self, pinned: bool) {
-        self.inner.qa.qa_state.lock().pinned = pinned;
+        self.inner.qa.qa_state.lock().set_pinned(pinned);
         log::info!("[coord] QA window pinned={pinned}");
     }
 
@@ -516,6 +520,24 @@ impl Coordinator {
 
     pub fn cancel_dictation(&self) {
         cancel_session(&self.inner);
+    }
+
+    pub async fn start_microphone_level_monitor(&self, device_name: String) -> Result<(), String> {
+        let inner = Arc::clone(&self.inner);
+        tauri::async_runtime::spawn_blocking(move || {
+            resources::start_microphone_level_monitor(&inner, device_name)
+        })
+        .await
+        .map_err(|error| format!("start microphone monitor task failed: {error}"))?
+    }
+
+    pub async fn stop_microphone_level_monitor(&self) -> Result<(), String> {
+        let inner = Arc::clone(&self.inner);
+        tauri::async_runtime::spawn_blocking(move || {
+            resources::stop_microphone_level_monitor(&inner)
+        })
+        .await
+        .map_err(|error| format!("stop microphone monitor task failed: {error}"))
     }
 
     pub fn dictation_phase_for_cli(&self) -> SessionPhase {

@@ -2134,7 +2134,7 @@ mod bundle_tests {
 #[cfg(feature = "tauri-test")]
 mod import_regression_tests {
     use super::*;
-    use crate::database::{self, CreateLibraryInput, DatabaseState, TransferContentInput};
+    use crate::database::{self, CreateLibraryInput, DatabaseState, TransferContentsInput};
     use crate::error::PressInsertError;
     use tauri::Manager;
 
@@ -2246,11 +2246,15 @@ mod import_regression_tests {
                     temp.path(),
                 )
                 .map_err(PressInsertError::Internal)?;
-            db.transfer_content_to_library(TransferContentInput {
-                content_id: saved.id,
-                new_library_id: custom.id,
-            })
-            .map_err(PressInsertError::Internal)?;
+            let transfer = db.transfer_contents_to_library(
+                TransferContentsInput {
+                    content_ids: vec![saved.id],
+                    new_library_id: custom.id,
+                },
+                temp.path(),
+            )?;
+            assert_eq!(transfer.moved_content_ids, vec![saved.id]);
+            assert_eq!(db.get_content(saved.id)?.library_id, custom.id);
             let tx = db.conn.unchecked_transaction()?;
             let set = load_existing_fingerprints(&tx, custom.id, &mut FileHashCache::default())
                 .map_err(PressInsertError::Internal)?;
@@ -2420,12 +2424,16 @@ mod import_regression_tests {
                 id,
                 tags: incoming.tags.clone(),
             })?;
-            let moved = db
-                .transfer_content_to_library(TransferContentInput {
-                    content_id: id,
+            let transfer = db.transfer_contents_to_library(
+                TransferContentsInput {
+                    content_ids: vec![id],
                     new_library_id: target.id,
-                })
-                .map_err(PressInsertError::Internal)?;
+                },
+                temp.path(),
+            )?;
+            assert_eq!(transfer.moved_content_ids, vec![id]);
+            let moved = db.get_content(id)?;
+            assert_eq!(moved.library_id, target.id);
             let stored: String = db.conn.query_row(
                 "SELECT content_fingerprint FROM contents WHERE id=?1",
                 [moved.id],

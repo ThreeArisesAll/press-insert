@@ -2,7 +2,7 @@
  * Content Management API
  */
 
-import { invoke } from "@tauri-apps/api/core";
+import { invoke } from "./_invoke";
 import type { Content, SetContentTagsResult, ContentId, LibraryId } from "../types";
 import type { ContentPositionUpdateItem } from "./types";
 
@@ -62,9 +62,23 @@ export async function clearLibraryContents(libraryId: LibraryId): Promise<void> 
   return invoke<void>("clear_library_contents", { libraryId });
 }
 
-export async function transferContentToLibrary(contentId: ContentId, newLibraryId: LibraryId): Promise<Content> {
-  return invoke<Content>("transfer_content_to_library", {
-    input: { content_id: contentId, new_library_id: newLibraryId },
+export interface LibraryContentsSnapshot {
+  library_id: LibraryId;
+  contents: Content[];
+}
+
+export interface TransferContentsResult {
+  moved_content_ids: ContentId[];
+  affected_libraries: LibraryContentsSnapshot[];
+  content_id_watermark: number;
+}
+
+export async function transferContentsToLibrary(
+  contentIds: ContentId[],
+  newLibraryId: LibraryId,
+): Promise<TransferContentsResult> {
+  return invoke<TransferContentsResult>("transfer_contents_to_library", {
+    input: { content_ids: contentIds, new_library_id: newLibraryId },
   });
 }
 

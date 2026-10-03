@@ -13,7 +13,6 @@ pub(crate) use crate::permissions::{self, PermissionStatus};
 pub(crate) use crate::persistence::{
     sync_style_pack_preferences, CredentialAccount, CredentialsVault,
 };
-pub(crate) use crate::recorder::{AudioConsumer, Recorder};
 pub(crate) use crate::types::{
     builtin_style_pack_id, default_active_style_pack_id, ComboBinding, CorrectionRule,
     CredentialsStatus, DictationSession, DictionaryEntry, HotkeyCapability, HotkeyStatus,
@@ -47,7 +46,6 @@ pub(crate) use hotkeys::{
 pub(crate) use style_packs::activate_builtin_style_mode;
 
 pub(crate) type CoordinatorState<'a> = State<'a, Arc<Coordinator>>;
-pub type MicrophoneMonitorState = Mutex<Option<Recorder>>;
 pub type TrayMicrophoneMenuState = Mutex<Vec<TrayMicrophoneMenuItem>>;
 
 pub struct TrayMicrophoneMenuItem {
@@ -60,12 +58,6 @@ pub fn sync_tray_microphone_selection(items: &[TrayMicrophoneMenuItem], device_n
     for item in items {
         let _ = item.item.set_checked(item.device_name == device_name);
     }
-}
-
-pub(crate) struct LevelProbeConsumer;
-
-impl AudioConsumer for LevelProbeConsumer {
-    fn consume_pcm_chunk(&self, _pcm: &[u8]) {}
 }
 
 pub(crate) fn is_valid_session_id(s: &str) -> bool {

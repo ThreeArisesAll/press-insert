@@ -13,11 +13,11 @@ use crate::insert_session::{
     end_main_window_input_flow, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
 };
 use crate::shortcut::foreground::{
-    get_foreground_window_info_internal, update_target_application_from_observed,
+    get_foreground_window_info_internal, update_target_application_from_observed, InsertTarget,
 };
 use crate::shortcut::insert_flow::{
-    activate_main_window_input_flow, execute_insert_transaction, prepare_main_window_insert,
-    InsertExecutionLifecycle, InsertSequenceError, InsertTransactionRequest, InsertWindowSession,
+    activate_main_window_input_flow, execute_main_window_insert_transaction,
+    InsertTransactionRequest,
 };
 use crate::shortcut::types::{
     prepare_multi_token_insert_parts, CopyPasteResult, FocusAnchorContext, InsertPartInput,
@@ -28,32 +28,6 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_global_shortcut::{
     GlobalShortcutExt, Modifiers, Shortcut, ShortcutEvent, ShortcutState,
 };
-
-struct MainWindowInsertLifecycle<'a> {
-    app_handle: &'a AppHandle,
-    window_session: InsertWindowSession,
-}
-
-impl InsertExecutionLifecycle for MainWindowInsertLifecycle<'_> {
-    async fn prepare(&mut self) -> Result<(), InsertSequenceError> {
-        Ok(())
-    }
-
-    async fn finalize(self, post_paste_restore_delay_ms: u64) {
-        tracing::debug!(
-            context = "[multi_token_perform_insert]",
-            stage = "restore",
-            "Insert phase"
-        );
-        self.window_session
-            .restore_if_needed(
-                self.app_handle,
-                post_paste_restore_delay_ms,
-                "[multi_token_perform_insert]",
-            )
-            .await;
-    }
-}
 
 /// Ctrl+Alt+I (⌃⌥I) — alternative trigger for keyboards without an Insert key.
 ///
@@ -369,23 +343,16 @@ pub async fn multi_token_perform_insert(
     // The native foreground tracker ignores PressInsert activations, so this
     // remains the user's destination even though a card/menu/key handler runs
     // while the main window is foreground.
-    let target_application =
-        crate::shortcut::foreground::validate_insert_target(target_application_snapshot.as_ref())
-            .map_err(|error| {
-            tracing::warn!(
-                context = "[multi_token_perform_insert]",
-                error = %error,
-                "Insert stage failed"
-            );
-            error
-        })?;
-    let target_is_terminal = target_application_snapshot
-        .as_ref()
-        .and_then(|w| w.window_handle.as_deref())
-        .map(|h| crate::shortcut::foreground::is_terminal_target(Some(h)))
-        .unwrap_or(true);
+    let target = InsertTarget::resolve(target_application_snapshot.as_ref()).map_err(|error| {
+        tracing::warn!(
+            context = "[multi_token_perform_insert]",
+            error = %error,
+            "Insert stage failed"
+        );
+        error
+    })?;
     let sanitized_values =
-        crate::template::sanitize_template_values(&template_values, target_is_terminal);
+        crate::template::sanitize_template_values(&template_values, target.is_terminal());
 
     let sequence_parts = prepare_multi_token_insert_parts(parts, &sanitized_values)
         .map_err(|e| {
@@ -393,47 +360,12 @@ pub async fn multi_token_perform_insert(
             e
         })?;
 
-    let has_file_part = sequence_parts.iter().any(|part| part.is_file());
-
-    tracing::debug!(
-        context = "[multi_token_perform_insert]",
-        stage = "focus_prepare",
-        "Insert phase"
-    );
-    let window_session = {
-        let _transition = state.lock_main_window_transition().await;
-        let window_session = prepare_main_window_insert(
-            &app_handle,
-            target_application,
-            has_file_part,
-            "[multi_token_perform_insert]",
-        )
-        .await
-        .map_err(|e| {
-            tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
-            e
-        })?;
-
-        // The input window is now hidden or minimized. The execution guard keeps
-        // the claim through paste and cleanup after the window reservation ends.
-        end_main_window_input_flow(&state)?;
-        window_session
-    };
-
-    tracing::debug!(
-        context = "[multi_token_perform_insert]",
-        stage = "paste",
-        "Insert phase"
-    );
-    let insert_result = execute_insert_transaction(
+    let insert_result = execute_main_window_insert_transaction(
         &app_handle,
-        MainWindowInsertLifecycle {
-            app_handle: &app_handle,
-            window_session,
-        },
+        &state,
         InsertTransactionRequest {
             sequence_parts: &sequence_parts,
-            target_application: Some(target_application),
+            target: &target,
             log_prefix: "[multi_token_perform_insert]",
             error_part_label: "multi token part",
             separator: &separator,

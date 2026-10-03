@@ -13,24 +13,24 @@
 
 use super::insert_plan::create_insert_plan;
 use crate::insert_session::{
-    begin_main_window_input_flow, commit_main_window_input_flow, rollback_main_window_input_flow,
-    ForegroundWindowInfo, ShortcutGlobalState,
+    begin_main_window_input_flow, commit_main_window_input_flow, end_main_window_input_flow,
+    rollback_main_window_input_flow, ForegroundWindowInfo, ShortcutGlobalState,
 };
 use crate::shortcut::clipboard_ops::{
     wait_for_insert_part_clipboard_ready, ClipboardBackend, ClipboardMonitoringPauseGuard,
     NativeClipboardBackend,
 };
 use crate::shortcut::foreground::{
-    ensure_focus_on_target_application, has_target_application_focus, validate_insert_target,
+    ensure_focus_on_target_application, has_target_application_focus, InsertTarget,
     TARGET_APPLICATION_FOCUS_FAILED_MESSAGE,
 };
-use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_for_app};
+use crate::shortcut::paste::{simulate_alt_tab_internal, simulate_paste_internal};
 use crate::shortcut::types::{
     build_focus_restore_plan, detect_skippable_file_payload_error,
     format_insert_sequence_part_error, get_insert_flow_thresholds,
     should_skip_insert_part_copy_error, FocusRestorePlan, InsertFlowThresholds, InsertPart,
-    INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS, PER_PART_FOCUS_RESTORE_POLL_MS,
-    PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
+    PasteHotkeyMode, INTER_PART_FILE_DELAY_MS, INTER_PART_TEXT_DELAY_MS,
+    PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
 };
 use crate::ErrorContext;
 use tauri::{AppHandle, Manager, Runtime};
@@ -41,7 +41,7 @@ pub enum InsertSequenceError {
     /// No restorable external application was captured for this insert.
     /// No clipboard write or paste attempt has occurred.
     TargetUnavailable(String),
-    /// Paste simulation API call failed (`simulate_paste_for_app` returned
+    /// Paste simulation API call failed (`simulate_paste_internal` returned
     /// `Err`). Content IS in clipboard — the copy succeeded but the paste
     /// keystroke could not be sent.
     PasteSimulation(String),
@@ -126,7 +126,7 @@ pub(crate) trait InsertExecutionLifecycle {
 
 pub(crate) struct InsertTransactionRequest<'a> {
     pub sequence_parts: &'a [InsertPart],
-    pub target_application: Option<&'a ForegroundWindowInfo>,
+    pub target: &'a InsertTarget,
     pub log_prefix: &'a str,
     pub error_part_label: &'a str,
     pub separator: &'a str,
@@ -155,7 +155,7 @@ trait InsertExecutionPlatform {
         part_index: usize,
     ) -> bool;
 
-    fn simulate_paste(&mut self) -> Result<(), String>;
+    fn simulate_paste(&mut self, mode: PasteHotkeyMode) -> Result<(), String>;
     async fn delay(&mut self, delay_ms: u64);
 }
 
@@ -228,8 +228,8 @@ impl InsertExecutionPlatform for NativeInsertExecutionPlatform {
         }
     }
 
-    fn simulate_paste(&mut self) -> Result<(), String> {
-        simulate_paste_for_app()
+    fn simulate_paste(&mut self, mode: PasteHotkeyMode) -> Result<(), String> {
+        simulate_paste_internal(mode)
     }
 
     async fn delay(&mut self, delay_ms: u64) {
@@ -276,13 +276,13 @@ pub(crate) fn apply_pre_insert_window_transition(
     Ok(())
 }
 
-/// RAII wrapper around the window transition performed at the start of an insert.
+/// Window transition owned by the main-window insert lifecycle.
 ///
 /// On [`InsertWindowSession::begin`] the main window is hidden/minimized
 /// according to the current behavior mode. On
 /// [`InsertWindowSession::restore_if_needed`] the window is restored to its
 /// previous state (only for always-on-top mode).
-pub(crate) struct InsertWindowSession {
+struct InsertWindowSession {
     behavior_mode: crate::window::WindowBehaviorMode,
     window: tauri::WebviewWindow,
 }
@@ -292,13 +292,19 @@ impl InsertWindowSession {
         let (behavior_mode, window) = resolve_insert_window_context(app_handle, log_prefix)?;
         let window_action_started_at = std::time::Instant::now();
 
-        apply_pre_insert_window_transition(&window, &behavior_mode, log_prefix)?;
-        log_stage_timing(log_prefix, "window_action", window_action_started_at);
-
-        Ok(Self {
+        let session = Self {
             behavior_mode,
             window,
-        })
+        };
+        if let Err(error) =
+            apply_pre_insert_window_transition(&session.window, &session.behavior_mode, log_prefix)
+        {
+            session.restore_after_abort(log_prefix);
+            return Err(error);
+        }
+        log_stage_timing(log_prefix, "window_action", window_action_started_at);
+
+        Ok(session)
     }
 
     pub(crate) fn behavior_mode(&self) -> &crate::window::WindowBehaviorMode {
@@ -381,13 +387,12 @@ where
 /// prepare focus on the previous application window.
 ///
 /// Returns the window session needed for post-insert restoration.
-pub(crate) async fn prepare_main_window_insert(
+async fn prepare_main_window_insert(
     app_handle: &AppHandle,
     target_application: &ForegroundWindowInfo,
     has_file_payload: bool,
     log_prefix: &str,
 ) -> Result<InsertWindowSession, String> {
-    validate_insert_target(Some(target_application))?;
     let window_session = InsertWindowSession::begin(app_handle, log_prefix)?;
     let transition_complete = match window_session.behavior_mode() {
         crate::window::WindowBehaviorMode::Normal => window_session.window.is_minimized(),
@@ -708,6 +713,67 @@ async fn maybe_wait_for_focus_stability_for_part(
     }
 }
 
+struct MainWindowInsertLifecycle<'a> {
+    app_handle: &'a AppHandle,
+    state: &'a ShortcutGlobalState,
+    target_application: &'a ForegroundWindowInfo,
+    has_file_payload: bool,
+    log_prefix: &'a str,
+    window_session: Option<InsertWindowSession>,
+}
+
+impl InsertExecutionLifecycle for MainWindowInsertLifecycle<'_> {
+    async fn prepare(&mut self) -> Result<(), InsertSequenceError> {
+        let _transition = self.state.lock_main_window_transition().await;
+        let session = prepare_main_window_insert(
+            self.app_handle,
+            self.target_application,
+            self.has_file_payload,
+            self.log_prefix,
+        )
+        .await
+        .map_err(InsertSequenceError::TargetUnavailable)?;
+
+        // The execution lease remains held after the window reservation ends.
+        if let Err(error) = end_main_window_input_flow(self.state) {
+            session.restore_after_abort(self.log_prefix);
+            return Err(InsertSequenceError::TargetUnavailable(error));
+        }
+        self.window_session = Some(session);
+        Ok(())
+    }
+
+    async fn finalize(self, post_paste_restore_delay_ms: u64) {
+        if let Some(session) = self.window_session {
+            session
+                .restore_if_needed(
+                    self.app_handle,
+                    post_paste_restore_delay_ms,
+                    self.log_prefix,
+                )
+                .await;
+        }
+    }
+}
+
+/// Acquire clipboard resources before changing the main window, then keep
+/// its preparation, reservation update, and restoration in this transaction.
+pub(crate) async fn execute_main_window_insert_transaction(
+    app_handle: &AppHandle,
+    state: &ShortcutGlobalState,
+    request: InsertTransactionRequest<'_>,
+) -> Result<(), InsertTransactionError> {
+    let lifecycle = MainWindowInsertLifecycle {
+        app_handle,
+        state,
+        target_application: request.target.application(),
+        has_file_payload: request.sequence_parts.iter().any(InsertPart::is_file),
+        log_prefix: request.log_prefix,
+        window_session: None,
+    };
+    execute_insert_transaction(app_handle, lifecycle, request).await
+}
+
 /// Execute and finalize a complete clipboard-backed insert transaction.
 pub(crate) async fn execute_insert_transaction<R, L>(
     app_handle: &AppHandle<R>,
@@ -813,10 +879,6 @@ where
     B: ClipboardBackend,
     P: InsertExecutionPlatform,
 {
-    let target_application = match validate_insert_target(request.target_application) {
-        Ok(target_application) => target_application,
-        Err(error) => return Some(InsertSequenceError::TargetUnavailable(error)),
-    };
     let plan = create_insert_plan(
         request.sequence_parts,
         request.separator,
@@ -846,7 +908,7 @@ where
             part,
             clipboard_guard,
             platform,
-            target_application,
+            request.target,
             request.log_prefix,
             request.error_part_label,
             part_index,
@@ -944,7 +1006,7 @@ async fn paste_sequence_part<R, B, P>(
     part: &InsertPart,
     clipboard_guard: &mut ClipboardMonitoringPauseGuard<R, B>,
     platform: &mut P,
-    target_application: &ForegroundWindowInfo,
+    target: &InsertTarget,
     log_prefix: &str,
     error_part_label: &str,
     part_index: usize,
@@ -954,6 +1016,7 @@ where
     B: ClipboardBackend,
     P: InsertExecutionPlatform,
 {
+    let target_application = target.application();
     let part_is_file = part.is_file();
     let part_thresholds = get_insert_flow_thresholds(part_is_file);
 
@@ -1026,7 +1089,7 @@ where
         ));
     }
 
-    if let Err(error) = platform.simulate_paste() {
+    if let Err(error) = platform.simulate_paste(target.paste_hotkey_mode()) {
         return Err(InsertSequenceError::PasteSimulation(
             format_insert_sequence_part_error(
                 "paste",
@@ -1062,6 +1125,9 @@ mod execution_transaction_tests {
         restore_calls: usize,
         restore_error: Option<String>,
         write_failure: Option<TestWriteFailure>,
+        capture_error: Option<String>,
+        revision_error: Option<String>,
+        written_parts: Vec<String>,
     }
 
     impl Default for TestClipboardState {
@@ -1072,6 +1138,9 @@ mod execution_transaction_tests {
                 restore_calls: 0,
                 restore_error: None,
                 write_failure: None,
+                capture_error: None,
+                revision_error: None,
+                written_parts: Vec::new(),
             }
         }
     }
@@ -1082,11 +1151,19 @@ mod execution_transaction_tests {
         type Snapshot = String;
 
         fn revision(&mut self) -> Result<u64, String> {
-            Ok(self.0.borrow().revision)
+            let state = self.0.borrow();
+            match &state.revision_error {
+                Some(error) => Err(error.clone()),
+                None => Ok(state.revision),
+            }
         }
 
         fn capture(&mut self) -> Result<Self::Snapshot, String> {
-            Ok(self.0.borrow().content.clone())
+            let state = self.0.borrow();
+            match &state.capture_error {
+                Some(error) => Err(error.clone()),
+                None => Ok(state.content.clone()),
+            }
         }
 
         fn write_if_owned(
@@ -1102,6 +1179,8 @@ mod execution_transaction_tests {
             state.content = match part {
                 InsertPart::Text(text) | InsertPart::FilePath(text) => text.clone(),
             };
+            let written = state.content.clone();
+            state.written_parts.push(written);
             state.revision += 1;
             ClipboardWriteOutcome::Written {
                 revision: state.revision,
@@ -1129,6 +1208,7 @@ mod execution_transaction_tests {
     struct TestPlatformState {
         delays: Vec<u64>,
         paste_calls: usize,
+        paste_modes: Vec<PasteHotkeyMode>,
     }
 
     struct TestPlatform {
@@ -1174,8 +1254,10 @@ mod execution_transaction_tests {
             self.focus_confirmed
         }
 
-        fn simulate_paste(&mut self) -> Result<(), String> {
-            self.state.borrow_mut().paste_calls += 1;
+        fn simulate_paste(&mut self, mode: PasteHotkeyMode) -> Result<(), String> {
+            let mut state = self.state.borrow_mut();
+            state.paste_calls += 1;
+            state.paste_modes.push(mode);
             self.paste_results.pop_front().unwrap_or(Ok(()))
         }
 
@@ -1235,6 +1317,7 @@ mod execution_transaction_tests {
     ) -> Result<(), InsertTransactionError> {
         let app = tauri::test::mock_app();
         let target_application = target_application();
+        let target = InsertTarget::resolve_with(Some(&target_application), |_| Ok(false)).unwrap();
         execute_insert_transaction_with_adapters(
             app.app_handle(),
             TestClipboardBackend(clipboard_state),
@@ -1242,7 +1325,7 @@ mod execution_transaction_tests {
             lifecycle,
             InsertTransactionRequest {
                 sequence_parts: parts,
-                target_application: Some(&target_application),
+                target: &target,
                 log_prefix: "[test]",
                 error_part_label: "test part",
                 separator: "",
@@ -1250,6 +1333,117 @@ mod execution_transaction_tests {
             },
         )
         .await
+    }
+
+    #[tokio::test]
+    async fn frozen_target_controls_template_text_and_paste_mode() {
+        use crate::insert_types::InsertPartInput;
+        use crate::shortcut::types::prepare_multi_token_insert_parts;
+        use std::cell::Cell;
+        use std::collections::HashMap;
+
+        for terminal in [true, false] {
+            let classifications = Cell::new(0);
+            let mut application = target_application();
+            let target = InsertTarget::resolve_with(Some(&application), |handle| {
+                assert_eq!(handle, "0x1234");
+                classifications.set(classifications.get() + 1);
+                Ok(terminal)
+            })
+            .unwrap();
+            application.window_handle = Some("0x9999".to_string());
+            let values = crate::template::sanitize_template_values(
+                &HashMap::from([("value".to_string(), "first\nsecond\tthird".to_string())]),
+                target.is_terminal(),
+            );
+            let parts = prepare_multi_token_insert_parts(
+                vec![InsertPartInput {
+                    kind: "text".to_string(),
+                    text: Some("{{value}}".to_string()),
+                    file_path: None,
+                }],
+                &values,
+            )
+            .unwrap();
+            let clipboard_state = Rc::new(RefCell::new(TestClipboardState::default()));
+            let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+            let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+            let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+            let app = tauri::test::mock_app();
+
+            execute_insert_transaction_with_adapters(
+                app.app_handle(),
+                TestClipboardBackend(Rc::clone(&clipboard_state)),
+                &mut platform,
+                TestLifecycle::succeeding(lifecycle_state),
+                InsertTransactionRequest {
+                    sequence_parts: &parts,
+                    target: &target,
+                    log_prefix: "[test]",
+                    error_part_label: "test part",
+                    separator: "",
+                    sentence_end: "",
+                },
+            )
+            .await
+            .unwrap();
+
+            assert_eq!(classifications.get(), 1);
+            assert_eq!(
+                target.application().window_handle.as_deref(),
+                Some("0x1234")
+            );
+            assert_eq!(
+                clipboard_state.borrow().written_parts,
+                vec![if terminal {
+                    "first second third"
+                } else {
+                    "first\nsecond\tthird"
+                }]
+            );
+            assert_eq!(
+                platform_state.borrow().paste_modes,
+                vec![if terminal {
+                    PasteHotkeyMode::CtrlShiftV
+                } else {
+                    PasteHotkeyMode::Standard
+                }]
+            );
+            assert_eq!(clipboard_state.borrow().content, "original");
+        }
+    }
+
+    #[tokio::test]
+    async fn clipboard_acquisition_failure_leaves_window_and_clipboard_untouched() {
+        for capture_failure in [true, false] {
+            let clipboard_state = Rc::new(RefCell::new(TestClipboardState {
+                capture_error: capture_failure.then(|| "snapshot failed".to_string()),
+                revision_error: (!capture_failure).then(|| "revision failed".to_string()),
+                ..TestClipboardState::default()
+            }));
+            let platform_state = Rc::new(RefCell::new(TestPlatformState::default()));
+            let lifecycle_state = Rc::new(RefCell::new(TestLifecycleState::default()));
+            let mut platform = TestPlatform::succeeding(Rc::clone(&platform_state));
+
+            let error = execute_test_transaction(
+                Rc::clone(&clipboard_state),
+                &mut platform,
+                TestLifecycle::succeeding(Rc::clone(&lifecycle_state)),
+                &[InsertPart::Text("inserted".to_string())],
+            )
+            .await
+            .expect_err("clipboard acquisition fails before changing the window");
+
+            assert!(matches!(
+                error.sequence_error(),
+                InsertSequenceError::ClipboardCopy(_)
+            ));
+            assert_eq!(lifecycle_state.borrow().prepare_calls, 0);
+            assert!(lifecycle_state.borrow().finalize_delays.is_empty());
+            assert_eq!(platform_state.borrow().paste_calls, 0);
+            assert_eq!(clipboard_state.borrow().content, "original");
+            assert_eq!(clipboard_state.borrow().restore_calls, 0);
+        }
     }
 
     #[tokio::test]

@@ -4,7 +4,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(target_os = "macos")]
 use tauri::Runtime;
-use tauri::{AppHandle, Emitter, LogicalPosition, Manager};
+use tauri::{AppHandle, LogicalPosition, Manager};
 
 use super::positioning::{bottom_center_position, capsule_visual_height, logical_monitor_frame};
 
@@ -40,9 +40,9 @@ pub fn position_qa_window<R: tauri::Runtime>(
     Ok(())
 }
 
-pub(crate) fn show_qa_window<R: tauri::Runtime>(app: &AppHandle<R>, content_kind: &str) {
+pub(crate) fn show_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {
     let Some(window) = app.get_webview_window("qa") else {
-        log::info!("[qa] show skipped: qa window does not exist (content_kind={content_kind})");
+        log::info!("[qa] show skipped: qa window does not exist");
         return;
     };
     if !QA_WINDOW_POSITIONED.load(Ordering::Relaxed) {
@@ -86,11 +86,6 @@ pub(crate) fn show_qa_window<R: tauri::Runtime>(app: &AppHandle<R>, content_kind
     {
         let _ = window.show();
     }
-    let _ = app.emit_to(
-        "qa",
-        "qa:state",
-        serde_json::json!({ "kind": content_kind }),
-    );
 }
 
 pub(crate) fn hide_qa_window<R: tauri::Runtime>(app: &AppHandle<R>) {

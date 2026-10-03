@@ -73,7 +73,7 @@ const KNOWN_PAIRS = [
       "has_target_application_focus",
       "start_target_application_tracker",
       "stop_target_application_tracker",
-      "is_foreground_terminal_app",
+      "is_terminal_target",
     ],
     expectedMacosOnlyFns: ["macos_front_window_title_for_pid", "capture_frontmost_window_id"],
     expectedWindowsOnlyFns: ["get_window_info_for_hwnd"],

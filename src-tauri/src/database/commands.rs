@@ -196,8 +196,8 @@ db_command!(
 );
 
 db_command!(
-    /// Transfer a content item to a different library.
-    transfer_content_to_library(TransferContentInput) -> Content => super::content_repository::transfer_content_to_library
+    /// Transfer one ordered content selection to a different library atomically.
+    transfer_contents_to_library(TransferContentsInput) -> TransferContentsResult => super::content_repository::transfer_contents_to_library
 );
 
 db_command!(

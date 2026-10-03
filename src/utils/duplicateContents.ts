@@ -47,6 +47,7 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
 
     const affectedLibraryIds = [...new Set(sources.map((c) => c.library_id))];
     const refreshed = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
+    useContentDataStore.getState().refreshLibrariesContents(affectedLibraryIds, refreshed.flat());
 
     const changesByLibrary = new Map<LibraryId, { id: ContentId; position: number }[]>();
     const allRepositioned: Content[] = [];
@@ -58,7 +59,9 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
 
     const contentDataState = useContentDataStore.getState();
     const preRepositionContents = contentDataState.contents;
-    contentDataState.setContents(mergeRefreshedLibrariesContents(preRepositionContents, allRepositioned));
+    contentDataState.setContents(
+      mergeRefreshedLibrariesContents(preRepositionContents, allRepositioned, affectedLibraryIds),
+    );
 
     if (changesByLibrary.size > 0) {
       try {
@@ -68,7 +71,7 @@ export async function duplicateContents(sources: Content[], options: DuplicateOp
       } catch (persistError) {
         console.error(`[${logPrefix}] Failed to persist duplicate positions:`, persistError);
         const reFetched = await Promise.all(affectedLibraryIds.map((lid) => getContents(lid)));
-        contentDataState.setContents(mergeRefreshedLibrariesContents(preRepositionContents, reFetched.flat()));
+        useContentDataStore.getState().refreshLibrariesContents(affectedLibraryIds, reFetched.flat());
       }
     }
 

@@ -405,6 +405,45 @@ mod tests {
 
     #[cfg(feature = "tauri-test")]
     #[test]
+    fn published_request_releases_session_before_immediate_phase2() {
+        use crate::insert_session::{InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState};
+        use std::collections::HashMap;
+        use std::sync::mpsc;
+        use tauri::{Listener, Manager};
+
+        let app = runtime_app(Duration::from_secs(1));
+        let listener_app = app.app_handle().clone();
+        let (sender, receiver) = mpsc::channel();
+        let listener = app.listen(PI_TEMPLATE_VALUES_REQUESTED, move |event| {
+            let payload: serde_json::Value = serde_json::from_str(event.payload()).unwrap();
+            assert_eq!(payload["requestId"], "job-immediate-phase2");
+            let pending = listener_app
+                .state::<PendingTemplateJobStore>()
+                .remove(payload["requestId"].as_str().unwrap())
+                .unwrap()
+                .expect("the request must be stored before its event");
+            let error = execute_trigger_job_phase2(&listener_app, pending, HashMap::new())
+                .expect_err("the empty job must fail after claiming the released session");
+            sender.send(error.to_string()).unwrap();
+        });
+
+        publish_test_job(&app, "job-immediate-phase2");
+        assert_eq!(
+            receiver.try_recv().expect("Phase 2 ran during publication"),
+            "Assembled direct insert content is empty"
+        );
+        assert!(app
+            .state::<PendingTemplateJobStore>()
+            .peek_pending_requests()
+            .unwrap()
+            .is_empty());
+        let state = app.state::<ShortcutGlobalState>();
+        assert!(InsertSessionGuard::new(state.inner(), InsertSessionOwner::DirectInsert).is_ok());
+        app.unlisten(listener);
+    }
+
+    #[cfg(feature = "tauri-test")]
+    #[test]
     fn published_request_expires_once_and_rejects_late_resolution() {
         use std::sync::mpsc;
         use tauri::{Listener, Manager};
@@ -634,10 +673,13 @@ mod tests {
 
         // The empty test job makes Phase 2 fail before clipboard or paste work.
         // Its specific error proves the submitted-values branch ran on the worker.
-        assert!(failed_receiver
+        let failure = failed_receiver
             .recv_timeout(Duration::from_secs(2))
-            .expect("Phase 2 failure event")
-            .contains("Assembled direct insert content is empty"));
+            .expect("Phase 2 failure event");
+        assert!(
+            failure.contains("Assembled direct insert content is empty"),
+            "Expected the Phase 2 empty-content failure, got: {failure}"
+        );
         assert!(store.peek_pending_requests().unwrap().is_empty());
         assert!(cleared_receiver.try_recv().is_err());
         assert!(expired_receiver

@@ -92,6 +92,12 @@ fn handle_streaming_open_session<E: std::fmt::Display>(
 
 pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
     let current_session_id = {
+        // Both recording entry points claim Starting under QA -> dictation
+        // state locks, so QA native cleanup excludes a new microphone owner.
+        let qa_state = inner.qa.qa_state.lock();
+        if qa_state.phase() != QaPhase::Idle {
+            return Ok(());
+        }
         let mut state = inner.session.state.lock();
         let Some(session_id) =
             begin_session_state(&mut state, capture_focus_target(), capture_frontmost_app())
@@ -218,7 +224,6 @@ pub(crate) async fn start_recorder_for_starting(
         return Ok(false);
     }
     let microphone_device_name = selected_microphone_device_name(inner);
-    stop_microphone_preview_monitor(inner, "dictation recorder");
     play_recording_start_cue(inner).await;
     if startup_race_status_for_starting(inner, session_id) != StartupRaceStatus::ActiveStarting {
         discard_startup_resources_for_session(inner, session_id);
@@ -242,18 +247,49 @@ pub(crate) async fn start_recorder_for_starting(
     } else {
         None
     };
-    match Recorder::start(
+    // Native start and rejected-recorder cleanup share the same owner as every
+    // stop/join. Recheck admission after waiting for an earlier operation.
+    let operation = inner.native_recorder_operation.lock();
+    if startup_race_status_for_starting(inner, session_id) != StartupRaceStatus::ActiveStarting {
+        drop(operation);
+        if mute_acquired {
+            release_recording_mute(inner, "dictation");
+        }
+        discard_startup_resources_for_session(inner, session_id);
+        return Ok(false);
+    }
+    stop_microphone_preview_with_owner(inner, "dictation recorder");
+    if startup_race_status_for_starting(inner, session_id) != StartupRaceStatus::ActiveStarting {
+        drop(operation);
+        if mute_acquired {
+            release_recording_mute(inner, "dictation");
+        }
+        discard_startup_resources_for_session(inner, session_id);
+        return Ok(false);
+    }
+    let recorder_result = Recorder::start(
         microphone_device_name,
         consumer,
         level_handler,
         audio_archive_path,
-    ) {
-        Ok((rec, runtime_errors, archive_active)) => {
-            if !store_recorder_for_session(inner, session_id, rec, mute_acquired, archive_active) {
-                discard_startup_resources_for_session(inner, session_id);
-                return Ok(false);
-            }
+    )
+    .map(|(rec, runtime_errors, archive_active)| {
+        let stored =
+            store_recorder_for_session(inner, session_id, rec, mute_acquired, archive_active);
+        if stored {
             spawn_recorder_error_monitor(inner, session_id, runtime_errors);
+        }
+        stored
+    });
+    // The following helpers acquire the native owner themselves. Error and
+    // cancel cleanup must never recursively acquire it from this startup.
+    drop(operation);
+    match recorder_result {
+        Ok(false) => {
+            discard_startup_resources_for_session(inner, session_id);
+            return Ok(false);
+        }
+        Ok(true) => {
             stop_recorder_if_pending_start_stop(inner, session_id);
             log::info!("[coord] recorder started (asr={active_asr}, phase=Starting)");
         }

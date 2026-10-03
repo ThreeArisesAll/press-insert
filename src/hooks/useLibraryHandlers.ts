@@ -12,7 +12,7 @@ import {
   reorderLibraries as reorderLibrariesApi,
 } from "../api";
 import { playSound } from "../utils/sound";
-import { transferContentsToLibrary } from "../store/useContentDataStore";
+import { transferContentsToLibrary } from "../store/stateActions";
 import { errorMessage } from "../utils/errors";
 
 interface UseLibraryHandlersOptions {
@@ -78,9 +78,7 @@ export function useLibraryHandlers({
 
   const handleClearLibrarySuccess = useCallback(() => {
     if (selectedLibraryId === null) return;
-    const contentState = useContentDataStore.getState();
-    const remainingContents = contentState.contents.filter((content) => content.library_id !== selectedLibraryId);
-    contentState.setContents(remainingContents);
+    useContentDataStore.getState().removeContentsByLibrary(selectedLibraryId);
   }, [selectedLibraryId]);
 
   const handleTransferToLibrary = useCallback((libraryId: string) => {

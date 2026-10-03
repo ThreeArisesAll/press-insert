@@ -423,23 +423,28 @@ pub(crate) fn stop_target_application_tracker() {
     }
 }
 
-pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {
+pub(crate) fn is_terminal_target(
+    window_handle: &str,
+    terminal_exe_names: &[&str],
+) -> Result<bool, String> {
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
     use windows::Win32::System::ProcessStatus::GetModuleBaseNameW;
     use windows::Win32::System::Threading::{
         OpenProcess, PROCESS_QUERY_INFORMATION, PROCESS_VM_READ,
     };
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    use windows::Win32::UI::WindowsAndMessaging::GetWindowThreadProcessId;
 
     unsafe {
-        let hwnd = GetForegroundWindow();
+        let hwnd = parse_window_handle_to_hwnd(window_handle)?;
         if hwnd.is_invalid() {
-            return false;
+            return Err("Cannot classify an invalid Windows insertion target".to_string());
         }
 
         let mut process_id: u32 = 0;
-        GetWindowThreadProcessId(hwnd, Some(&mut process_id));
+        if GetWindowThreadProcessId(hwnd, Some(&mut process_id)) == 0 || process_id == 0 {
+            return Err("Cannot find the insertion target's Windows process".to_string());
+        }
 
         let mut exe_name_buf: [u16; 260] = [0; 260];
         let process_handle_result = OpenProcess(
@@ -457,15 +462,19 @@ pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {
                         .to_string_lossy()
                         .to_string()
                 } else {
-                    return false;
+                    return Err("Cannot read the insertion target's executable name".to_string());
                 }
             }
-            Err(_) => return false,
+            Err(error) => {
+                return Err(format!(
+                    "Cannot query the insertion target's Windows process: {error}"
+                ));
+            }
         };
 
-        terminal_exe_names
+        Ok(terminal_exe_names
             .iter()
-            .any(|name| name.eq_ignore_ascii_case(&exe_name))
+            .any(|name| name.eq_ignore_ascii_case(&exe_name)))
     }
 }
 
@@ -473,6 +482,13 @@ pub(crate) fn is_foreground_terminal_app(terminal_exe_names: &[&str]) -> bool {
 mod tests {
     use super::*;
     use crate::insert_session::ForegroundWindowInfo;
+
+    #[test]
+    fn terminal_classification_rejects_invalid_destination() {
+        for handle in ["not-a-window", "0x0"] {
+            assert!(is_terminal_target(handle, &["WindowsTerminal.exe"]).is_err());
+        }
+    }
 
     #[test]
     fn app_window_detected_by_matching_pid() {

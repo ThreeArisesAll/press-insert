@@ -160,10 +160,11 @@ pub(crate) struct CancelDecision {
     pub(crate) session_id: SessionId,
 }
 
-/// First half of cancel_session's lock-in. Idle / Inserting are not cancelable; other phases set cancelled.
+/// Accept cancellation once. Idle / Inserting and an already cancelled turn
+/// cannot acquire a second cleanup decision.
 pub(crate) fn begin_cancel_session_state(state: &mut SessionState) -> Option<CancelDecision> {
     let phase = state.phase;
-    if matches!(phase, SessionPhase::Idle | SessionPhase::Inserting) {
+    if state.cancelled || matches!(phase, SessionPhase::Idle | SessionPhase::Inserting) {
         return None;
     }
     state.cancelled = true;
@@ -178,6 +179,9 @@ pub(crate) fn begin_cancel_session_state(state: &mut SessionState) -> Option<Can
 /// current session's window resource handle; after cancel it should be released regardless of phase
 /// to avoid the next session's gap period being contaminated by stale values. See audit 3.3.5.
 pub(crate) fn finish_cancel_session_state(state: &mut SessionState, decision: CancelDecision) {
+    if state.session_id != decision.session_id || !state.cancelled {
+        return;
+    }
     state.focus_target = None;
     if decision.phase != SessionPhase::Processing {
         state.phase = SessionPhase::Idle;
@@ -242,6 +246,40 @@ mod tests {
         assert_eq!(state.session_id, new);
         assert_eq!(state.phase, SessionPhase::Starting);
         assert!(!state.cancelled);
+    }
+
+    #[test]
+    fn cancellation_has_one_cleanup_owner_and_old_cleanup_cannot_end_a_new_turn() {
+        let mut state = SessionState::default();
+        let old = begin_session_state(&mut state, Some(1), None).unwrap();
+        let old_cancel = begin_cancel_session_state(&mut state).unwrap();
+        assert!(begin_cancel_session_state(&mut state).is_none());
+        assert!(begin_recording_abort_before_restore(&mut state, old).is_none());
+        assert_eq!(state.phase, SessionPhase::Starting);
+        finish_cancel_session_state(&mut state, old_cancel);
+
+        let new = begin_session_state(&mut state, Some(2), None).unwrap();
+        let new_cancel = begin_cancel_session_state(&mut state).unwrap();
+        finish_cancel_session_state(&mut state, old_cancel);
+        assert_eq!(state.session_id, new);
+        assert_eq!(state.phase, SessionPhase::Starting);
+        assert_eq!(state.focus_target, Some(2));
+        assert!(state.cancelled);
+
+        finish_cancel_session_state(&mut state, new_cancel);
+        assert_eq!(state.phase, SessionPhase::Idle);
+        assert!(state.focus_target.is_none());
+    }
+
+    #[test]
+    fn recording_error_owns_cleanup_before_a_later_cancel() {
+        let mut state = SessionState::default();
+        let id = begin_session_state(&mut state, None, None).unwrap();
+        let abort = begin_recording_abort_before_restore(&mut state, id).unwrap();
+        assert!(begin_cancel_session_state(&mut state).is_none());
+        assert_eq!(state.phase, SessionPhase::Starting);
+        publish_abort_idle_after_restore(&mut state, abort.session_id);
+        assert_eq!(state.phase, SessionPhase::Idle);
     }
 
     #[test]

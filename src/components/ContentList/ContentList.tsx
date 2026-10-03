@@ -32,7 +32,6 @@ import {
 import { sortContentsForDisplay, resolveSwapSourceStarred } from "../../utils/contentReorder";
 import { executeOrderedContentInsert } from "../../utils/insertExecution";
 import { resolveOrderedSelectionActionContentIds } from "../../utils/actionTargets";
-import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { duplicateContents } from "../../utils/duplicateContents";
 import { isDesktopE2EMode } from "../../utils/desktopE2E";
@@ -378,9 +377,7 @@ export const ContentList: React.FC<ContentListProps> = ({
 
       try {
         const refreshedContents = await getContents(targetLibraryId);
-        const contentDataState = useContentDataStore.getState();
-
-        contentDataState.setContents(mergeRefreshedLibrariesContents(contentDataState.contents, refreshedContents));
+        useContentDataStore.getState().refreshLibrariesContents([targetLibraryId], refreshedContents);
       } catch (refreshError) {
         console.error("Failed to refresh library after save as new content:", refreshError);
         const contentDataState = useContentDataStore.getState();

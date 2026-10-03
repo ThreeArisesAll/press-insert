@@ -36,8 +36,8 @@ vi.mock("../store/useContentStore", async (importOriginal) => {
   const mod = await importOriginal<typeof import("../store/useContentStore")>();
   return mod;
 });
-vi.mock("../store/useContentDataStore", async (importOriginal) => {
-  const mod = await importOriginal<typeof import("../store/useContentDataStore")>();
+vi.mock("../store/stateActions", async (importOriginal) => {
+  const mod = await importOriginal<typeof import("../store/stateActions")>();
   return { ...mod, transferContentsToLibrary: (...args: unknown[]) => mockTransferContentsToLibrary(...args) };
 });
 

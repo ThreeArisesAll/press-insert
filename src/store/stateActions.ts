@@ -5,9 +5,9 @@
  * touch `.getState()` directly for selection-related mutations.
  */
 
-import type { ContentId } from "../types";
-import { useContentDataStore } from "./useContentDataStore";
-import { useSelectionStore, type SelectionScope } from "./useSelectionStore";
+import type { ContentId, LibraryId } from "../types";
+import { useContentDataStore, type TransferResult } from "./useContentDataStore";
+import { useSelectionStore, type SelectionScope, type SelectionStore } from "./useSelectionStore";
 
 // ─────────────────────────────────────────────────────────────
 // Read helpers
@@ -180,4 +180,71 @@ export function setContentFocusId(id: ContentId | null): void {
 export function getSelectionSnapshot(): { selectedContentId: ContentId | null; focusContentId: ContentId | null } {
   const { selectedContentId, focusContentId } = useContentDataStore.getState();
   return { selectedContentId, focusContentId };
+}
+
+export interface TransferSelectionSnapshot {
+  selection: SelectionStore;
+  selectedContentId: ContentId | null;
+  focusContentId: ContentId | null;
+}
+
+export function captureTransferSelection(): TransferSelectionSnapshot {
+  return { selection: useSelectionStore.getState(), ...getSelectionSnapshot() };
+}
+
+function removeMatchingContentSelection(shouldRemove: (id: ContentId) => boolean): void {
+  const selection = useSelectionStore.getState();
+  const remainingIds = selection.selectedContentIds.filter((id) => !shouldRemove(id));
+  if (remainingIds.length !== selection.selectedContentIds.length) {
+    selection.setSelectedContentIds(remainingIds, remainingIds.length === 0 ? null : selection.selectionScope);
+  }
+
+  const contentState = useContentDataStore.getState();
+  if (contentState.selectedContentId !== null && shouldRemove(contentState.selectedContentId)) {
+    contentState.setSelectedContentId(null);
+  }
+  if (contentState.focusContentId !== null && shouldRemove(contentState.focusContentId)) {
+    contentState.setFocusContentId(null);
+  }
+}
+
+/** Remove transferred IDs only when the user has kept the selection that started the transfer. */
+export function reconcileTransferredSelection(
+  start: TransferSelectionSnapshot,
+  movedContentIds: readonly ContentId[],
+  validContentIds: readonly ContentId[],
+): void {
+  const contentState = useContentDataStore.getState();
+  const selectionUnchanged =
+    useSelectionStore.getState() === start.selection &&
+    contentState.selectedContentId === start.selectedContentId &&
+    contentState.focusContentId === start.focusContentId;
+  const movedIds = new Set(movedContentIds);
+  const validIds = new Set(validContentIds);
+  removeMatchingContentSelection((id) => !validIds.has(id) || (selectionUnchanged && movedIds.has(id)));
+}
+
+/** Prune confirmed deletions from the current selection, including selections made during the request. */
+export function removeDeletedContentSelection(deletedContentIds: readonly ContentId[]): void {
+  const deletedIds = new Set(deletedContentIds);
+  removeMatchingContentSelection((id) => deletedIds.has(id));
+}
+
+/** Coordinate committed transfer contents with the selection that started the request. */
+export async function transferContentsToLibrary(
+  contentIds: ContentId[],
+  toLibraryId: LibraryId,
+): Promise<TransferResult> {
+  if (contentIds.length === 0) return { ok: true };
+
+  const selection = captureTransferSelection();
+  const result = await useContentDataStore.getState().transferContentsToLibrary(contentIds, toLibraryId);
+  if (result.ok === false) return result;
+
+  reconcileTransferredSelection(
+    selection,
+    result.movedContentIds,
+    useContentDataStore.getState().contents.map((content) => content.id),
+  );
+  return { ok: true };
 }

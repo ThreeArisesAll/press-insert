@@ -18,7 +18,6 @@ import { buildContentInputBase, persistMediaFiles } from "./shared/contentInputB
 import type { Content } from "../../types";
 import { getContents, setContentTags } from "../../api";
 import { playSound } from "../../utils/sound";
-import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { useI18n } from "../../i18n";
 import { MAX_TEXT_LENGTH, MAX_NOTE_LENGTH, MAX_TAGS_PER_CONTENT, MAX_TAG_LENGTH } from "../../constants/limits";
@@ -161,8 +160,7 @@ export function CreateContentModal(): React.JSX.Element {
 
     try {
       const refreshedContents = await getContents(selectedLibraryId);
-      const contentDataState = useContentDataStore.getState();
-      contentDataState.setContents(mergeRefreshedLibrariesContents(contentDataState.contents, refreshedContents));
+      useContentDataStore.getState().refreshLibrariesContents([selectedLibraryId], refreshedContents);
     } catch (refreshError) {
       console.error("Failed to refresh library after content creation:", refreshError);
       const contentDataState = useContentDataStore.getState();

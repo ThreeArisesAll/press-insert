@@ -160,9 +160,22 @@ pub struct UpdateContentRapidAliasInput {
 }
 
 #[derive(Debug, Deserialize)]
-pub struct TransferContentInput {
-    pub content_id: ContentId,
+pub struct TransferContentsInput {
+    pub content_ids: Vec<ContentId>,
     pub new_library_id: LibraryId,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LibraryContentsSnapshot {
+    pub library_id: LibraryId,
+    pub contents: Vec<Content>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct TransferContentsResult {
+    pub moved_content_ids: Vec<ContentId>,
+    pub affected_libraries: Vec<LibraryContentsSnapshot>,
+    pub content_id_watermark: ContentId,
 }
 
 #[derive(Debug, Deserialize)]

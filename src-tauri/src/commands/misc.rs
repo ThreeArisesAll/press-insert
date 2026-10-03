@@ -56,47 +56,23 @@ pub fn list_microphone_devices() -> Result<Vec<crate::recorder::MicrophoneDevice
 
 #[tauri::command]
 pub async fn start_microphone_level_monitor(
-    app: AppHandle,
+    coord: CoordinatorState<'_>,
     device_name: String,
 ) -> Result<(), PressInsertError> {
-    tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<MicrophoneMonitorState>();
-        if let Some(existing) = state.lock().take() {
-            existing.stop();
-        }
-
-        let microphone_device_name = match device_name.trim() {
-            "" => None,
-            s => Some(s.to_string()),
-        };
-        let consumer: Arc<dyn AudioConsumer> = Arc::new(LevelProbeConsumer);
-        let level_app = app.clone();
-        let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
-            let _ = level_app.emit(
-                crate::events::MICROPHONE_LEVEL,
-                serde_json::json!({ "level": level }),
-            );
-        });
-        let (recorder, _runtime_errors, _archive_active) =
-            Recorder::start(microphone_device_name, consumer, level_handler, None)
-                .map_err(|e| PressInsertError::Internal(e.to_string()))?;
-        *state.lock() = Some(recorder);
-        Ok(())
-    })
-    .await
-    .map_err(|e| PressInsertError::Internal(format!("start microphone monitor task failed: {e}")))?
+    coord
+        .start_microphone_level_monitor(device_name)
+        .await
+        .map_err(PressInsertError::Internal)
 }
 
 #[tauri::command]
-pub async fn stop_microphone_level_monitor(app: AppHandle) {
-    let _ = tauri::async_runtime::spawn_blocking(move || {
-        let state = app.state::<MicrophoneMonitorState>();
-        let recorder = state.lock().take();
-        if let Some(recorder) = recorder {
-            recorder.stop();
-        }
-    })
-    .await;
+pub async fn stop_microphone_level_monitor(
+    coord: CoordinatorState<'_>,
+) -> Result<(), PressInsertError> {
+    coord
+        .stop_microphone_level_monitor()
+        .await
+        .map_err(PressInsertError::Internal)
 }
 
 /// Single source of truth for video extension sets — frontend fetches this

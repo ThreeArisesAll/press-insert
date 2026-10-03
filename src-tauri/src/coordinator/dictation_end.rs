@@ -42,12 +42,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
     let elapsed = inner.session.state.lock().started_at.elapsed().as_millis() as u64;
     emit_capsule(inner, CapsuleState::Transcribing, 0.0, elapsed, None, None);
 
-    if let Some((rec, mute_acquired)) = take_recorder_for_session(inner, current_session_id) {
-        rec.stop();
-        if mute_acquired {
-            release_recording_mute(inner, "dictation");
-        }
-    }
+    stop_recorder_for_session(inner, current_session_id);
 
     let asr = match take_asr_for_session(inner, current_session_id) {
         Some(a) => a,

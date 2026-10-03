@@ -1,282 +1,177 @@
-/**
- * Unit tests for transferContentsToLibrary
- *
- * Covers the full async flow of cross-library content transfer:
- * - Early returns (empty array, in-flight dedup, content not found, already in target)
- * - Optimistic update + API persistence + refresh
- * - Error recovery with getContentsBulk fallback
- * - selectedContentId preservation across transfers
- * - inFlightTransferContentIds cleanup in finally block
- */
-
-import { asContentId, asLibraryId } from "../types";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { TransferContentsResult } from "../api/contents";
+import { asContentId, asLibraryId, type Content } from "../types";
 import { useContentDataStore } from "../store/useContentDataStore";
-import { transferContentsToLibrary } from "../store/useContentDataStore";
-import { createContent } from "./helpers/contentFactory";
-import type { Content } from "../types";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { useSelectionStore } from "../store/useSelectionStore";
+import { transferContentsToLibrary, selectMultipleContents, setContentFocusId } from "../store/stateActions";
+import { createContent, createLibrary } from "./helpers/contentFactory";
 
-// --- API mocks ---
-const mockTransferContentToLibrary = vi.fn();
-const mockGetContentsBulk = vi.fn();
-
-vi.mock("../api", () => ({
-  getContentsBulk: (...args: unknown[]) => mockGetContentsBulk(...args),
-  transferContentToLibrary: (...args: unknown[]) => mockTransferContentToLibrary(...args),
+const { mockTransfer, mockGetContentsBulk } = vi.hoisted(() => ({
+  mockTransfer: vi.fn(),
+  mockGetContentsBulk: vi.fn(),
+}));
+vi.mock("../api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api")>()),
+  transferContentsToLibrary: mockTransfer,
+  getContentsBulk: mockGetContentsBulk,
 }));
 
-// --- helpers ---
+const sourceId = asLibraryId(1);
+const targetId = asLibraryId(2);
+const firstId = asContentId(1);
+const secondId = asContentId(2);
 
-function seedAppStore(contents: Content[], selectedContentId: number | null = null) {
-  useContentDataStore.getState().setContents(contents);
-  // @ts-expect-error strictNullChecks — branded type mismatch in test
-  useContentDataStore.getState().setSelectedContentId(selectedContentId);
+function seed(contents: Content[]): void {
+  useContentDataStore.setState({ contents, selectedContentId: null, focusContentId: null });
+  useSelectionStore.getState().clearSelection();
+  useLibraryStore.getState().setLibraries([createLibrary({ id: sourceId }), createLibrary({ id: targetId })]);
 }
 
-// --- test suite ---
+function result(contents: Content[], movedIds = [firstId]): TransferContentsResult {
+  return {
+    moved_content_ids: movedIds,
+    content_id_watermark: 3,
+    affected_libraries: [
+      { library_id: sourceId, contents: contents.filter((content) => content.library_id === sourceId) },
+      { library_id: targetId, contents: contents.filter((content) => content.library_id === targetId) },
+    ],
+  };
+}
 
 describe("transferContentsToLibrary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    seedAppStore([]);
-    mockGetContentsBulk.mockResolvedValue([]);
-    mockTransferContentToLibrary.mockResolvedValue(null);
+    seed([]);
   });
 
-  it("returns immediately for empty contentIds array", async () => {
-    // @ts-expect-error strictNullChecks — branded type mismatch in test
-    const result = await transferContentsToLibrary([], 2);
-
-    expect(mockTransferContentToLibrary).not.toHaveBeenCalled();
-    expect(result).toEqual({ ok: true });
+  it("returns success for an empty selection without a native operation", async () => {
+    expect(await transferContentsToLibrary([], targetId)).toEqual({ ok: true });
+    expect(mockTransfer).not.toHaveBeenCalled();
   });
 
-  it("sets error when content IDs are not found in app store", async () => {
-    seedAppStore([createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 })]);
-
-    const result = await transferContentsToLibrary([asContentId(999)], asLibraryId(2));
-
-    expect(result).toEqual({ ok: false, reason: "not-found", message: "Cannot find content to transfer" });
-    expect(mockTransferContentToLibrary).not.toHaveBeenCalled();
-  });
-
-  it("sets single-item error message when all content is already in target library", async () => {
-    seedAppStore([createContent({ id: asContentId(1), library_id: asLibraryId(2), position: 0 })]);
-
-    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    expect(result).toEqual({
+  it("rejects a missing selected content before starting the batch", async () => {
+    seed([createContent({ id: firstId })]);
+    expect(await transferContentsToLibrary([firstId, asContentId(999)], targetId)).toEqual({
       ok: false,
-      reason: "same-library",
-      message: "Cannot transfer content within the same library",
+      reason: "not-found",
+      message: "Cannot find content to transfer",
     });
-    expect(mockTransferContentToLibrary).not.toHaveBeenCalled();
+    expect(mockTransfer).not.toHaveBeenCalled();
   });
 
-  it("sets batch error message when multiple contents are already in target library", async () => {
-    seedAppStore([
-      createContent({ id: asContentId(1), library_id: asLibraryId(2), position: 0 }),
-      createContent({ id: asContentId(2), library_id: asLibraryId(2), position: 1 }),
+  it.each([
+    [[firstId], "Cannot transfer content within the same library"],
+    [[firstId, secondId], "Selected content is already in the target library"],
+  ])("rejects a selection entirely in the target library", async (ids, message) => {
+    seed([
+      createContent({ id: firstId, library_id: targetId }),
+      createContent({ id: secondId, library_id: targetId, position: 1 }),
     ]);
+    expect(await transferContentsToLibrary(ids, targetId)).toEqual({ ok: false, reason: "same-library", message });
+    expect(mockTransfer).not.toHaveBeenCalled();
+  });
 
-    const result = await transferContentsToLibrary([asContentId(1), asContentId(2)], asLibraryId(2));
+  it("sends one ordered deduplicated selection including target members and preserves IDs", async () => {
+    const first = createContent({ id: firstId, position: 1 });
+    const second = createContent({ id: secondId, position: 0 });
+    const alreadyThere = createContent({ id: asContentId(3), library_id: targetId });
+    seed([first, second, alreadyThere]);
+    mockTransfer.mockResolvedValueOnce(
+      result(
+        [
+          { ...second, library_id: targetId, position: 0 },
+          { ...first, library_id: targetId, position: 1 },
+          { ...alreadyThere, position: 2 },
+        ],
+        [secondId, firstId],
+      ),
+    );
 
-    expect(result).toEqual({
-      ok: false,
-      reason: "same-library",
-      message: "Selected content is already in the target library",
+    expect(await transferContentsToLibrary([secondId, firstId, secondId, alreadyThere.id], targetId)).toEqual({
+      ok: true,
     });
+    expect(mockTransfer).toHaveBeenCalledExactlyOnceWith([secondId, firstId, alreadyThere.id], targetId);
+    expect(mockGetContentsBulk).not.toHaveBeenCalled();
+    expect(
+      useContentDataStore.getState().contents.map(({ id, library_id, position }) => [id, library_id, position]),
+    ).toEqual([
+      [firstId, targetId, 1],
+      [secondId, targetId, 0],
+      [alreadyThere.id, targetId, 2],
+    ]);
   });
 
-  it("deduplicates content IDs before processing", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content]);
-    const movedContent = { ...content, library_id: asLibraryId(2), id: asContentId(10) };
-    mockTransferContentToLibrary.mockResolvedValue(movedContent);
-    mockGetContentsBulk.mockResolvedValue([movedContent]);
-
-    await transferContentsToLibrary([asContentId(1), asContentId(1), asContentId(1)], asLibraryId(2));
-
-    expect(mockTransferContentToLibrary).toHaveBeenCalledTimes(1);
-  });
-
-  it("performs optimistic update before API call", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content]);
-
-    let resolveApi: ((value: Content) => void) | undefined;
-    mockTransferContentToLibrary.mockReturnValue(
-      new Promise<Content>((resolve) => {
-        resolveApi = resolve;
+  it("keeps the visible source until the native batch commits", async () => {
+    const first = createContent({ id: firstId });
+    seed([first]);
+    let resolve!: (value: TransferContentsResult) => void;
+    mockTransfer.mockReturnValueOnce(
+      new Promise<TransferContentsResult>((done) => {
+        resolve = done;
       }),
     );
-
-    const movePromise = transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    // At this point, the optimistic update should have happened
-    const optimisticContents = useContentDataStore.getState().contents;
-    expect(optimisticContents.find((c) => c.id === asContentId(1))?.library_id).toBe(2);
-
-    resolveApi!({ ...content, library_id: asLibraryId(2), id: asContentId(10) });
-    mockGetContentsBulk.mockResolvedValue([{ ...content, library_id: asLibraryId(2), id: asContentId(10) }]);
-    await movePromise;
+    const pending = transferContentsToLibrary([firstId], targetId);
+    expect(useContentDataStore.getState().contents).toEqual([first]);
+    resolve(result([{ ...first, library_id: targetId }]));
+    await pending;
+    expect(useContentDataStore.getState().contents[0].library_id).toBe(targetId);
   });
 
-  it("returns ok: true on successful move", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content]);
-    mockTransferContentToLibrary.mockResolvedValue({ ...content, library_id: asLibraryId(2) });
-    mockGetContentsBulk.mockResolvedValue([{ ...content, library_id: asLibraryId(2) }]);
-
-    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    expect(result).toEqual({ ok: true });
+  it("allows only one user batch at a time including disjoint selections", async () => {
+    const first = createContent({ id: firstId });
+    const second = createContent({ id: secondId, position: 1 });
+    seed([first, second]);
+    let resolve!: (value: TransferContentsResult) => void;
+    mockTransfer.mockReturnValueOnce(
+      new Promise<TransferContentsResult>((done) => {
+        resolve = done;
+      }),
+    );
+    const pending = transferContentsToLibrary([firstId], targetId);
+    expect(await transferContentsToLibrary([secondId], targetId)).toMatchObject({ ok: false, reason: "in-flight" });
+    expect(mockTransfer).toHaveBeenCalledTimes(1);
+    resolve(
+      result([
+        { ...first, library_id: targetId },
+        { ...second, position: 0 },
+      ]),
+    );
+    await pending;
   });
 
-  it("calls transferContentToLibrary in reverse order for correct positioning", async () => {
-    const callOrder: number[] = [];
-    mockTransferContentToLibrary.mockImplementation(async (contentId: number) => {
-      callOrder.push(contentId);
-      // @ts-expect-error strictNullChecks — branded type mismatch in test
-      return createContent({ id: contentId, library_id: asLibraryId(2), position: 0 });
+  it("clears only moved members of an unchanged selection and preserves remaining focus", async () => {
+    const first = createContent({ id: firstId });
+    const second = createContent({ id: secondId, position: 1 });
+    seed([first, second]);
+    selectMultipleContents([firstId, secondId], "search-results");
+    setContentFocusId(secondId);
+    mockTransfer.mockResolvedValueOnce(
+      result([
+        { ...first, library_id: targetId },
+        { ...second, position: 0 },
+      ]),
+    );
+    await transferContentsToLibrary([firstId], targetId);
+    expect(useSelectionStore.getState().selectedContentIds).toEqual([secondId]);
+    expect(useContentDataStore.getState().selectedContentId).toBe(secondId);
+    expect(useContentDataStore.getState().focusContentId).toBe(secondId);
+  });
+
+  it("releases the batch guard after failure without a recovery query", async () => {
+    const first = createContent({ id: firstId });
+    seed([first]);
+    const errorLog = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockTransfer.mockRejectedValueOnce(new Error("capacity exceeded"));
+    mockTransfer.mockResolvedValueOnce(result([{ ...first, library_id: targetId }]));
+    expect(await transferContentsToLibrary([firstId], targetId)).toEqual({
+      ok: false,
+      reason: "api-error",
+      message: "capacity exceeded",
     });
-    mockGetContentsBulk.mockResolvedValue([]);
-
-    seedAppStore([
-      createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 }),
-      createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1 }),
-      createContent({ id: asContentId(3), library_id: asLibraryId(1), position: 2 }),
-    ]);
-
-    await transferContentsToLibrary([asContentId(1), asContentId(2), asContentId(3)], asLibraryId(2));
-
-    // Should be called in reverse order: 3, 2, 1
-    expect(callOrder).toEqual([3, 2, 1]);
-  });
-
-  it("refreshes affected libraries via getContentsBulk after move", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content]);
-    const movedContent = { ...content, library_id: asLibraryId(2) };
-    mockTransferContentToLibrary.mockResolvedValue(movedContent);
-    mockGetContentsBulk.mockResolvedValue([movedContent]);
-
-    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    // Should refresh both source and target libraries
-    expect(mockGetContentsBulk).toHaveBeenCalledWith([1, 2]);
-  });
-
-  it("falls back to movedContentsByOriginalId when getContentsBulk fails", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content]);
-    const movedContent = { ...content, library_id: asLibraryId(2), id: asContentId(1) };
-    mockTransferContentToLibrary.mockResolvedValue(movedContent);
-    mockGetContentsBulk.mockRejectedValue(new Error("Network error"));
-
-    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    const finalContents = useContentDataStore.getState().contents;
-    expect(finalContents.find((c) => c.id === asContentId(1))?.library_id).toBe(2);
-  });
-
-  it("recovers original contents when API call fails", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content], 1);
-    mockTransferContentToLibrary.mockRejectedValue(new Error("API Failure"));
-    mockGetContentsBulk.mockRejectedValue(new Error("Recovery also failed"));
-
-    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    // Should fall back to originalContents when both API and recovery fail
-    const finalContents = useContentDataStore.getState().contents;
-    expect(finalContents.find((c) => c.id === asContentId(1))?.library_id).toBe(1);
-    expect(result).toEqual({ ok: false, reason: "api-error", message: "API Failure" });
-  });
-
-  it("preserves selectedContentId when selected content was not moved", async () => {
-    seedAppStore(
-      [
-        createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 }),
-        createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1 }),
-      ],
-      2, // selectedContentId = 2 (not being moved)
-    );
-    mockTransferContentToLibrary.mockResolvedValue(
-      createContent({ id: asContentId(1), library_id: asLibraryId(2), position: 0 }),
-    );
-    mockGetContentsBulk.mockResolvedValue([
-      createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 0 }),
-      createContent({ id: asContentId(1), library_id: asLibraryId(2), position: 0 }),
-    ]);
-
-    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    expect(useContentDataStore.getState().selectedContentId).toBe(2);
-  });
-
-  it("clears selectedContentId when moved content gets a new ID", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content], 1);
-    // transferContentToLibrary returns a content with a new ID
-    const movedContent = { ...content, id: asContentId(100), library_id: asLibraryId(2) };
-    mockTransferContentToLibrary.mockResolvedValue(movedContent);
-    mockGetContentsBulk.mockResolvedValue([movedContent]);
-
-    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    // selectedContentId should be null — we intentionally do NOT remap to the new ID
-    expect(useContentDataStore.getState().selectedContentId).toBeNull();
-  });
-
-  it("clears selectedContentId when recovery loses the selected content", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content], 1);
-    mockTransferContentToLibrary.mockRejectedValue(new Error("Failed"));
-    // Recovery returns contents that don't include the original selected content
-    mockGetContentsBulk.mockResolvedValue([
-      createContent({ id: asContentId(99), library_id: asLibraryId(1), position: 0 }),
-    ]);
-
-    await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    expect(useContentDataStore.getState().selectedContentId).toBeNull();
-  });
-
-  it("filters out only movable contents (not already in target library)", async () => {
-    seedAppStore([
-      createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 }),
-      createContent({ id: asContentId(2), library_id: asLibraryId(2), position: 0 }), // already in target
-    ]);
-    mockTransferContentToLibrary.mockResolvedValue(
-      createContent({ id: asContentId(1), library_id: asLibraryId(2), position: 0 }),
-    );
-    mockGetContentsBulk.mockResolvedValue([]);
-
-    await transferContentsToLibrary([asContentId(1), asContentId(2)], asLibraryId(2));
-
-    // Only content 1 should be moved (content 2 is already in library 2)
-    expect(mockTransferContentToLibrary).toHaveBeenCalledTimes(1);
-    expect(mockTransferContentToLibrary).toHaveBeenCalledWith(1, 2);
-  });
-
-  it("sets error when some content IDs are not found in store", async () => {
-    seedAppStore([createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 })]);
-
-    const result = await transferContentsToLibrary([asContentId(1), asContentId(999)], asLibraryId(2));
-
-    expect(result).toEqual({ ok: false, reason: "not-found", message: "Cannot find content to transfer" });
-    expect(mockTransferContentToLibrary).not.toHaveBeenCalled();
-  });
-
-  it("returns error result on failure", async () => {
-    const content = createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0 });
-    seedAppStore([content]);
-    mockTransferContentToLibrary.mockRejectedValue(new Error("Server error"));
-    mockGetContentsBulk.mockResolvedValue([]);
-
-    const result = await transferContentsToLibrary([asContentId(1)], asLibraryId(2));
-
-    expect(result).toEqual({ ok: false, reason: "api-error", message: "Server error" });
+    expect(useContentDataStore.getState().contents).toEqual([first]);
+    expect(await transferContentsToLibrary([firstId], targetId)).toEqual({ ok: true });
+    expect(mockGetContentsBulk).not.toHaveBeenCalled();
+    errorLog.mockRestore();
   });
 });

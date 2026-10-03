@@ -54,7 +54,7 @@ const fixtureDefaults = {
     "has_target_application_focus",
     "start_target_application_tracker",
     "stop_target_application_tracker",
-    "is_foreground_terminal_app",
+    "is_terminal_target",
   ]),
   "shortcut/foreground/windows.rs": declarations([
     "get_window_info_for_hwnd",
@@ -65,7 +65,7 @@ const fixtureDefaults = {
     "has_target_application_focus",
     "start_target_application_tracker",
     "stop_target_application_tracker",
-    "is_foreground_terminal_app",
+    "is_terminal_target",
   ]),
 };
 

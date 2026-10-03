@@ -44,7 +44,7 @@ describe("api/index.ts re-export completeness", () => {
     expect(typeof api.setContentTags).toBe("function");
     expect(typeof api.deleteContent).toBe("function");
     expect(typeof api.clearLibraryContents).toBe("function");
-    expect(typeof api.transferContentToLibrary).toBe("function");
+    expect(typeof api.transferContentsToLibrary).toBe("function");
     expect(typeof api.updateContentsPositions).toBe("function");
     expect(typeof api.setContentStarred).toBe("function");
     expect(typeof api.savePageThumbnailFromPath).toBe("function");

@@ -15,6 +15,7 @@ use tauri::{AppHandle, Manager, Runtime};
 use crate::insert_session::{
     ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
 };
+use crate::shortcut::foreground::InsertTarget;
 use crate::shortcut::insert_flow::{
     execute_insert_transaction, InsertExecutionLifecycle, InsertSequenceError,
     InsertTransactionRequest,
@@ -140,10 +141,20 @@ pub(crate) fn collect_direct_insert_template_variables(
     variables
 }
 
+fn validate_direct_insert_tokens(tokens: &[RapidToken]) -> Result<(), DirectInsertError> {
+    if tokens.is_empty() {
+        return Err(DirectInsertError::Other(
+            "Assembled direct insert content is empty".to_string(),
+        ));
+    }
+    Ok(())
+}
+
 fn lookup_direct_insert_context<R: Runtime>(
     app_handle: &AppHandle<R>,
     tokens: &[RapidToken],
 ) -> Result<DirectInsertLookupContext, DirectInsertError> {
+    validate_direct_insert_tokens(tokens)?;
     let separator = load_setting_or_default(
         app_handle,
         MULTI_TOKEN_SEPARATOR_SETTING_KEY,
@@ -188,44 +199,45 @@ fn restore_focus_and_backspace<B>(
 where
     B: Fn(usize) -> Result<(), String>,
 {
-    if let Some(prev_window) = target_application {
-        if let Some(handle) = &prev_window.window_handle {
-            const PLATFORM: &str = if cfg!(target_os = "macos") {
-                "macOS"
-            } else {
-                "Windows"
-            };
+    let prev_window = crate::shortcut::foreground::validate_insert_target(target_application)?;
+    let handle = prev_window
+        .window_handle
+        .as_deref()
+        .map(str::trim)
+        .filter(|handle| !handle.is_empty())
+        .ok_or_else(|| {
+            crate::shortcut::foreground::TARGET_APPLICATION_UNAVAILABLE_MESSAGE.to_string()
+        })?;
+    const PLATFORM: &str = if cfg!(target_os = "macos") {
+        "macOS"
+    } else {
+        "Windows"
+    };
 
-            if !crate::shortcut::foreground::has_target_application_focus(prev_window) {
-                tracing::warn!(handle = %handle, "{PLATFORM}: focus not on target before backspace, restoring");
-                match crate::shortcut::restore_focus_to_target_application(
-                    handle,
-                    prev_window.focus_handle.as_deref(),
-                ) {
-                    Ok(()) => {
-                        thread::sleep(Duration::from_millis(50));
-                        if !crate::shortcut::foreground::has_target_application_focus(prev_window) {
-                            tracing::error!(
-                                handle = %handle,
-                                "{PLATFORM}: focus still not on target after restore, \
-                                 skipping backspace to avoid deleting in wrong window"
-                            );
-                            return Err(
-                                "Focus restoration failed, trigger prefix may remain".to_string()
-                            );
-                        }
-                    }
-                    Err(e) => {
-                        tracing::error!(
-                            error = %e,
-                            handle = %handle,
-                            "{PLATFORM}: failed to restore focus, skipping backspace"
-                        );
-                        return Err(
-                            "Focus restoration failed, trigger prefix may remain".to_string()
-                        );
-                    }
+    if !crate::shortcut::foreground::has_target_application_focus(prev_window) {
+        tracing::warn!(handle = %handle, "{PLATFORM}: focus not on target before backspace, restoring");
+        match crate::shortcut::restore_focus_to_target_application(
+            handle,
+            prev_window.focus_handle.as_deref(),
+        ) {
+            Ok(()) => {
+                thread::sleep(Duration::from_millis(50));
+                if !crate::shortcut::foreground::has_target_application_focus(prev_window) {
+                    tracing::error!(
+                        handle = %handle,
+                        "{PLATFORM}: focus still not on target after restore, \
+                         skipping backspace to avoid deleting in wrong window"
+                    );
+                    return Err("Focus restoration failed, trigger prefix may remain".to_string());
                 }
+            }
+            Err(e) => {
+                tracing::error!(
+                    error = %e,
+                    handle = %handle,
+                    "{PLATFORM}: failed to restore focus, skipping backspace"
+                );
+                return Err("Focus restoration failed, trigger prefix may remain".to_string());
             }
         }
     }
@@ -266,12 +278,11 @@ where
         Ok(ctx) => ctx,
         Err(error) => {
             if matches!(error, DirectInsertError::NotFound { .. }) {
-                match crate::shortcut::foreground::validate_insert_target(
+                match restore_focus_and_backspace(
                     target_application.as_ref(),
-                )
-                .and_then(|target| {
-                    restore_focus_and_backspace(Some(target), token_length, &simulate_backspace)
-                }) {
+                    token_length,
+                    &simulate_backspace,
+                ) {
                     Ok(()) => {
                         emit_direct_insert_cleared_event(app_handle);
                         return Err(error);
@@ -319,9 +330,8 @@ where
         token_length,
         &simulate_backspace,
     ) {
-        // restore_focus_and_backspace returns focus-restoration failures
-        // ("Focus restoration failed, trigger prefix may remain"), not
-        // focus-drift or paste-simulation errors.
+        // Without a validated target or successful trigger cleanup, Phase 2
+        // cannot safely continue, so no pending request is published.
         return Err(DirectInsertError::Other(clear_error));
     }
 
@@ -392,7 +402,7 @@ where
 /// map to `DirectInsertError::Other` (notification shown).
 fn execute_paste_and_emit<R, P>(
     app_handle: &AppHandle<R>,
-    target_application: Option<&ForegroundWindowInfo>,
+    target: &InsertTarget,
     sequence_parts: &[InsertPart],
     separator: &str,
     sentence_end: &str,
@@ -408,7 +418,7 @@ where
         DirectInsertLifecycle::new(prepare),
         InsertTransactionRequest {
             sequence_parts,
-            target_application,
+            target,
             log_prefix: "[pi_trigger]",
             error_part_label: "insert part",
             separator,
@@ -499,39 +509,32 @@ where
     R: Runtime,
     B: Fn(usize) -> Result<(), String>,
 {
+    let target = InsertTarget::resolve(target_application).map_err(DirectInsertError::Other)?;
+    let target_application = target.application();
     let template_values = HashMap::new();
-
-    // Sync path has no template variables, so target_is_terminal is
-    // irrelevant — sanitize_template_values is a no-op on an empty map.
-    let sequence_parts = match prepare_insert_parts_from_contents(
+    let sequence_parts = prepare_insert_parts_from_contents(
         tokens,
         &lookup_context.contents,
         &template_values,
-        false,
-    ) {
-        Ok(parts) => parts,
-        Err(e) => {
-            return Err(DirectInsertError::Other(e));
-        }
-    };
+        target.is_terminal(),
+    )
+    .map_err(DirectInsertError::Other)?;
 
     execute_paste_and_emit(
         app_handle,
-        target_application,
+        &target,
         &sequence_parts,
         &lookup_context.separator,
         &lookup_context.sentence_end,
         "sync",
         || {
-            restore_focus_and_backspace(target_application, token_length, simulate_backspace)
+            restore_focus_and_backspace(Some(target_application), token_length, simulate_backspace)
                 .map_err(InsertSequenceError::ClipboardCopy)?;
 
             // Fail closed before the first clipboard write if focus already
             // differs from the immutable trigger-time target.
             #[cfg(windows)]
-            if let Some(target_application) = target_application {
-                check_windows_focus_drift(target_application, "sync path")?;
-            }
+            check_windows_focus_drift(target_application, "sync path")?;
 
             Ok(())
         },
@@ -565,45 +568,22 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
             }
         };
 
-    // ── Build parts ──
-    // Determine if the paste target is a terminal so that template variable
-    // values can be sanitized (\n → space, \t → space) to prevent command
-    // injection via newline injection in terminal apps.
-    // When the target is `None` (focus target could not be captured at
-    // trigger time), conservatively assume the target IS a terminal. This
-    // is the safe default: sanitizing non-terminal input is harmless
-    // (newlines are preserved in non-terminal mode regardless), but failing
-    // to sanitize terminal input could allow command injection.
-    #[cfg(target_os = "macos")]
-    let target_is_terminal = pending_job
-        .target_application
-        .as_ref()
-        .and_then(|target| target.window_handle.as_deref())
-        .map(|handle| crate::shortcut::foreground::is_terminal_target(Some(handle)))
-        .unwrap_or(true);
-    // Windows window handles (HWND) don't carry the executable name, so
-    // is_terminal_target always returns false. Use is_foreground_terminal_app
-    // at paste time for reliable terminal detection.
-    #[cfg(windows)]
-    let target_is_terminal = crate::shortcut::foreground::is_foreground_terminal_app();
-
-    let sequence_parts = match prepare_insert_parts_from_contents(
+    validate_direct_insert_tokens(&pending_job.tokens)?;
+    let target = InsertTarget::resolve(pending_job.target_application.as_ref())
+        .map_err(DirectInsertError::Other)?;
+    let sequence_parts = prepare_insert_parts_from_contents(
         &pending_job.tokens,
         &pending_job.lookup_context.contents,
         &template_values,
-        target_is_terminal,
-    ) {
-        Ok(parts) => parts,
-        Err(e) => {
-            return Err(DirectInsertError::Other(e));
-        }
-    };
+        target.is_terminal(),
+    )
+    .map_err(DirectInsertError::Other)?;
 
     // ── Execute paste (no backspace needed — token was cleaned in Phase 1) ──
-    let target_application = pending_job.target_application.as_ref();
+    let target_application = target.application();
     execute_paste_and_emit(
         app_handle,
-        target_application,
+        &target,
         &sequence_parts,
         &pending_job.lookup_context.separator,
         &pending_job.lookup_context.sentence_end,
@@ -613,10 +593,10 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
             // clipboard write. The user may have switched windows while
             // entering template values.
             #[cfg(target_os = "macos")]
-            if let Some(prev_window) = target_application {
+            {
                 let current_fg = crate::shortcut::get_foreground_window_info_internal();
                 if !crate::insert_session::foreground_matches_target_application(
-                    prev_window,
+                    target_application,
                     &current_fg,
                 ) {
                     tracing::warn!("Phase 2: focus drifted just before paste, aborting");
@@ -627,9 +607,7 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
             }
 
             #[cfg(windows)]
-            if let Some(target_application) = target_application {
-                check_windows_focus_drift(target_application, "Phase 2")?;
-            }
+            check_windows_focus_drift(target_application, "Phase 2")?;
 
             Ok(())
         },

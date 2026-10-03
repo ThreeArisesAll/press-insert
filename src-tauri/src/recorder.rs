@@ -74,19 +74,50 @@ impl Recorder {
             })
             .map_err(|e| RecorderError::EngineFailed(format!("spawn audio thread: {e}")))?;
 
-        let startup_result = startup_rx
-            .recv()
-            .map_err(|e| RecorderError::EngineFailed(format!("audio thread vanished: {e}")))?;
-        startup_result?;
+        let recorder = Self {
+            stop_flag,
+            join_handle: Mutex::new(Some(join_handle)),
+        }
+        .await_startup(startup_rx)?;
 
-        Ok((
-            Self {
-                stop_flag,
-                join_handle: Mutex::new(Some(join_handle)),
-            },
-            runtime_error_rx,
-            archive_active,
-        ))
+        Ok((recorder, runtime_error_rx, archive_active))
+    }
+
+    fn await_startup(
+        self,
+        startup_rx: Receiver<Result<(), RecorderError>>,
+    ) -> Result<Self, RecorderError> {
+        let result = startup_rx
+            .recv()
+            .map_err(|error| RecorderError::EngineFailed(format!("audio thread vanished: {error}")))
+            .and_then(|result| result);
+        if let Err(error) = result {
+            // Startup errors may arrive before the audio thread drops its
+            // native stream. Keep teardown inside the caller's recorder owner.
+            self.stop();
+            return Err(error);
+        }
+        Ok(self)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn controlled_test_recorder(
+        stop_observed: Sender<()>,
+        allow_exit: Receiver<()>,
+    ) -> Self {
+        let stop_flag = Arc::new(AtomicBool::new(false));
+        let stop_for_thread = Arc::clone(&stop_flag);
+        let join_handle = thread::spawn(move || {
+            while !stop_for_thread.load(Ordering::SeqCst) {
+                thread::yield_now();
+            }
+            let _ = stop_observed.send(());
+            let _ = allow_exit.recv();
+        });
+        Self {
+            stop_flag,
+            join_handle: Mutex::new(Some(join_handle)),
+        }
     }
 
     pub fn stop(self) {
@@ -581,6 +612,47 @@ impl Drop for WavArchiver {
 mod tests {
     use super::*;
     use std::sync::{Arc, Mutex as StdMutex};
+
+    #[test]
+    fn startup_failure_joins_audio_thread_before_returning_error() {
+        for explicit_error in [true, false] {
+            let (stop_tx, stop_rx) = channel();
+            let (exit_tx, exit_rx) = channel();
+            let recorder = Recorder::controlled_test_recorder(stop_tx, exit_rx);
+            let (startup_tx, startup_rx) = channel();
+            if explicit_error {
+                startup_tx
+                    .send(Err(RecorderError::EngineFailed("startup failed".into())))
+                    .unwrap();
+            }
+            drop(startup_tx);
+            let (finished_tx, finished_rx) = channel();
+            let task = thread::spawn(move || {
+                let error = match recorder.await_startup(startup_rx) {
+                    Ok(recorder) => {
+                        recorder.stop();
+                        panic!("failed startup must not return a recorder");
+                    }
+                    Err(error) => error,
+                };
+                finished_tx.send(error.to_string()).unwrap();
+            });
+            stop_rx
+                .recv_timeout(std::time::Duration::from_secs(2))
+                .unwrap();
+            assert!(finished_rx.try_recv().is_err());
+            exit_tx.send(()).unwrap();
+            let error = finished_rx
+                .recv_timeout(std::time::Duration::from_secs(2))
+                .unwrap();
+            if explicit_error {
+                assert!(error.contains("startup failed"));
+            } else {
+                assert!(error.contains("audio thread vanished"));
+            }
+            task.join().unwrap();
+        }
+    }
 
     #[derive(Default)]
     struct RecordingConsumer {

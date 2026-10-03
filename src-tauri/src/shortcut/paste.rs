@@ -6,10 +6,8 @@
 //!   (modifier keyDown → key keyDown/keyUp → modifier keyUp) for Cmd+V and
 //!   Cmd+Shift+Option+V, following Apple's recommended approach.
 //!
-//! The public entry point is [`simulate_paste_for_app`], which reads the
-//! user's preferred paste mode from settings.
+//! The caller supplies the paste mode resolved from the frozen insertion target.
 
-use crate::shortcut::foreground::is_foreground_terminal_app;
 use crate::shortcut::types::PasteHotkeyMode;
 
 #[cfg(windows)]
@@ -17,15 +15,6 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
     VIRTUAL_KEY,
 };
-
-pub fn simulate_paste_for_app() -> Result<(), String> {
-    let mode = if is_foreground_terminal_app() {
-        PasteHotkeyMode::CtrlShiftV
-    } else {
-        PasteHotkeyMode::Standard
-    };
-    simulate_paste_internal(mode)
-}
 
 #[cfg(windows)]
 pub fn simulate_paste_internal(mode: PasteHotkeyMode) -> Result<(), String> {

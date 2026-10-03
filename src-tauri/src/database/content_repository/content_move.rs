@@ -11,47 +11,95 @@ use crate::error::PressInsertError;
 use sha2::Digest;
 
 impl Database {
-    pub fn transfer_content_to_library(
+    /// Move one ordered selection atomically and return its committed library state.
+    pub fn transfer_contents_to_library(
         &self,
-        input: TransferContentInput,
-    ) -> Result<Content, String> {
-        let now = chrono::Utc::now().timestamp();
-
-        // BEGIN IMMEDIATE before the first read: the source row snapshot feeds the
-        // DELETE/INSERT rebuild below, so it must be taken under the write lock.
-        // Reading first (then locking) lets a concurrent edit commit in between and
-        // be silently overwritten by the stale snapshot — see
-        // transfer_content_to_library_preserves_concurrent_committed_edit.
-        self.conn
-            .execute_batch("BEGIN IMMEDIATE TRANSACTION")
-            .map_err(|e| e.to_string())?;
-
-        let operation_result: SqliteResult<Option<i64>> = (|| {
-            let original_content = self.get_content(input.content_id)?;
-
-            if original_content.library_id == input.new_library_id {
-                return Ok(None);
+        input: TransferContentsInput,
+        app_data_dir: &Path,
+    ) -> Result<TransferContentsResult, PressInsertError> {
+        let mut requested_ids = HashSet::new();
+        let content_ids: Vec<_> = input
+            .content_ids
+            .into_iter()
+            .filter(|id| requested_ids.insert(*id))
+            .collect();
+        // Lock before reading rows. The transaction rolls back on every error,
+        // including a failed commit; concurrent edits cannot feed a stale rebuild.
+        let transaction = rusqlite::Transaction::new_unchecked(
+            &self.conn,
+            rusqlite::TransactionBehavior::Immediate,
+        )?;
+        // The existing AUTOINCREMENT sequence includes deleted rows. Transfers
+        // allocate no IDs, so this boundary remains stable until commit.
+        let content_id_watermark = self.conn.query_row(
+            "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name = 'contents'), 0)",
+            [],
+            |row| row.get::<_, ContentId>(0),
+        )?;
+        if content_ids.is_empty() {
+            transaction.commit()?;
+            return Ok(TransferContentsResult {
+                moved_content_ids: Vec::new(),
+                affected_libraries: Vec::new(),
+                content_id_watermark,
+            });
+        }
+        let target_library = self.get_library(input.new_library_id)?;
+        let requested_contents = content_ids
+            .iter()
+            .map(|id| self.get_content(*id))
+            .collect::<SqliteResult<Vec<_>>>()?;
+        let limit = crate::database::db::capped_library_item_limit(target_library.library_type);
+        if let Some(limit) = limit {
+            if content_ids.len() > limit {
+                return Err(PressInsertError::Validation {
+                    message: format!(
+                        "A transfer selection cannot exceed the target library limit of {} items",
+                        limit
+                    ),
+                });
             }
+        }
 
-            // ponytail: file_path stays as-is — reference counting is global,
-            // so physical relocation between directories is unnecessary.
-            let file_path = original_content.file_path.clone();
-            let thumbnail_path = original_content.thumbnail_path.clone();
-            // Recovery fingerprints are backend-only columns and must survive
-            // the DELETE/INSERT transfer along with the unchanged file paths.
-            let (thumbnail_fingerprint, content_fingerprint): (Option<String>, Option<String>) =
-                self.conn.query_row(
-                    "SELECT thumbnail_fingerprint, content_fingerprint FROM contents WHERE id = ?1",
-                    params![input.content_id],
-                    |row| Ok((row.get(0)?, row.get(1)?)),
-                )?;
+        let moved_content_ids: Vec<_> = requested_contents
+            .iter()
+            .filter(|content| content.library_id != input.new_library_id)
+            .map(|content| content.id)
+            .collect();
+        let mut affected_library_ids = Vec::new();
+        for content in &requested_contents {
+            if !affected_library_ids.contains(&content.library_id) {
+                affected_library_ids.push(content.library_id);
+            }
+        }
+        if !affected_library_ids.contains(&input.new_library_id) {
+            affected_library_ids.push(input.new_library_id);
+        }
 
-            let original_position = original_content.position;
-            let original_library_id = original_content.library_id;
+        // Protect every selected ID, including items already in the target.
+        // Preserve moved IDs even when they are older than same-second target rows.
+        let mut evicted_contents = Vec::new();
+        if let Some(limit) = limit {
+            let target_contents = self.get_contents(input.new_library_id)?;
+            let excess = (target_contents.len() + moved_content_ids.len()).saturating_sub(limit);
+            let mut candidates: Vec<_> = target_contents
+                .into_iter()
+                .filter(|content| !requested_ids.contains(&content.id))
+                .collect();
+            candidates.sort_by_key(|content| (content.created_at, content.id));
+            evicted_contents.extend(candidates.into_iter().take(excess));
+        }
 
-            // ponytail: single-query COALESCE replaces 3–5 sequential
-            // MIN/MAX queries in the original implementation.
-            let insertion_position: i64 = if original_content.is_starred {
+        let now = chrono::Utc::now().timestamp();
+        // Inserting from the end keeps the requested order inside the starred
+        // and ordinary groups, before the target's existing group members.
+        for requested in requested_contents.iter().rev() {
+            if requested.library_id == input.new_library_id {
+                continue;
+            }
+            // Earlier moves may have compacted this source library's positions.
+            let current = self.get_content(requested.id)?;
+            let insertion_position = if current.is_starred {
                 self.conn.query_row(
                     "SELECT COALESCE(
                         MIN(CASE WHEN is_starred = 1 THEN position END),
@@ -59,86 +107,72 @@ impl Database {
                         COALESCE(MAX(position), -1) + 1
                     ) FROM contents WHERE library_id = ?1",
                     params![input.new_library_id],
-                    |row| row.get(0),
+                    |row| row.get::<_, i64>(0),
                 )?
             } else {
                 self.compute_insertion_position(input.new_library_id)?
             };
-
             self.shift_positions_for_insert(input.new_library_id, insertion_position)?;
-
+            // Updating only placement preserves payload, tags and backend fingerprints.
             self.conn.execute(
-                "DELETE FROM contents WHERE id = ?1",
-                params![input.content_id],
+                "UPDATE contents SET library_id = ?1, position = ?2, created_at = ?3, updated_at = ?3
+                 WHERE id = ?4",
+                params![input.new_library_id, insertion_position, now, current.id],
             )?;
-
             self.conn.execute(
                 "UPDATE contents SET position = position - 1
                  WHERE library_id = ?1 AND position > ?2",
-                params![original_library_id, original_position],
+                params![current.library_id, current.position],
             )?;
-
-            let tags_json =
-                serde_json::to_string(&original_content.tags).unwrap_or_else(|_| "[]".to_string());
-            self.conn.execute(
-                "INSERT INTO contents (rapid_id, library_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path, thumbnail_fingerprint, rapid_alias, content_fingerprint)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
-                params![
-                    original_content.rapid_id,
-                    input.new_library_id,
-                    original_content.content_type,
-                    original_content.text_value,
-                    file_path,
-                    original_content.note_text,
-                    tags_json,
-                    original_content.is_starred,
-                    insertion_position,
-                    now,
-                    now,
-                    original_content.url_value,
-                    thumbnail_path,
-                    thumbnail_fingerprint,
-                    original_content.rapid_alias,
-                    content_fingerprint,
-                ],
-            )?;
-
-            Ok(Some(self.conn.last_insert_rowid()))
-        })();
-
-        match operation_result {
-            Ok(new_content_id) => {
-                self.conn
-                    .execute_batch("COMMIT")
-                    .map_err(|e| e.to_string())?;
-                // Same-library no-op returns the untouched row.
-                let content_id = new_content_id.unwrap_or(input.content_id);
-                self.get_content(content_id).map_err(|e| e.to_string())
-            }
-            Err(err) => {
-                let _ = self.conn.execute_batch("ROLLBACK");
-                Err(err.to_string())
-            }
         }
+
+        for evicted in &evicted_contents {
+            let current = self.get_content(evicted.id)?;
+            self.conn
+                .execute("DELETE FROM contents WHERE id = ?1", params![current.id])?;
+            self.conn.execute(
+                "UPDATE contents SET position = position - 1
+                 WHERE library_id = ?1 AND position > ?2",
+                params![current.library_id, current.position],
+            )?;
+        }
+
+        // Read the complete result before commit so a query failure is atomic too.
+        let affected_libraries = affected_library_ids
+            .into_iter()
+            .map(|library_id| {
+                Ok(LibraryContentsSnapshot {
+                    library_id,
+                    contents: self.get_contents(library_id)?,
+                })
+            })
+            .collect::<SqliteResult<Vec<_>>>()?;
+        transaction.commit()?;
+
+        // Only committed evictions may remove media; shared paths remain referenced.
+        for evicted in &evicted_contents {
+            self.cleanup_candidate_file_paths(
+                evicted.id,
+                "transfer_contents_to_library",
+                collect_content_file_paths(evicted),
+                app_data_dir,
+            );
+        }
+        Ok(TransferContentsResult {
+            moved_content_ids,
+            affected_libraries,
+            content_id_watermark,
+        })
     }
 }
 
-pub async fn transfer_content_to_library(
+pub async fn transfer_contents_to_library(
     app_handle: AppHandle,
-    input: TransferContentInput,
-) -> Result<Content, PressInsertError> {
+    input: TransferContentsInput,
+) -> Result<TransferContentsResult, PressInsertError> {
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
-        let transferred_content = db
-            .transfer_content_to_library(input)
-            .map_err(PressInsertError::Internal)?;
-        crate::database::enforce_library_item_limit_with_cleanup(
-            db,
-            transferred_content.library_id,
-            &app_data_dir,
-        )?;
-        db.get_content(transferred_content.id)
-            .map_err(PressInsertError::Database)
+        db.transfer_contents_to_library(input, &app_data_dir)
     })
 }
 

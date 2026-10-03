@@ -13,6 +13,7 @@ mod macos;
 mod windows;
 
 use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
+use crate::shortcut::types::PasteHotkeyMode;
 use crate::shortcut::types::APP_WINDOW_TITLE_SUBSTR;
 
 // ---------------------------------------------------------------------------
@@ -163,66 +164,66 @@ const TERMINAL_EXE_NAMES: &[&str] = &[
     "hyper.exe",
 ];
 
-/// Detect whether the foreground app is a terminal that requires
-/// `Ctrl+Shift+V` for paste instead of `Ctrl+V`.
-#[cfg(target_os = "macos")]
-pub(crate) fn is_foreground_terminal_app() -> bool {
-    macos::is_foreground_terminal_app(TERMINAL_BUNDLE_IDS)
+/// Frozen destination facts shared by template rendering and every paste part.
+#[derive(Debug)]
+pub(crate) struct InsertTarget {
+    application: ForegroundWindowInfo,
+    terminal: bool,
 }
 
-#[cfg(windows)]
-pub(crate) fn is_foreground_terminal_app() -> bool {
-    windows::is_foreground_terminal_app(TERMINAL_EXE_NAMES)
-}
-
-/// Check if a focus target key or window handle corresponds to a known
-/// terminal application.
-///
-/// Accepts the following formats (all used by different parts of the insert
-/// pipeline):
-/// - `focus:bundle:com.apple.Terminal#wid:<u32>` — Phase 2 target key (P1-3)
-/// - `focus:bundle:com.apple.Terminal` — target key (app-level only)
-/// - `bundle:com.apple.Terminal` — `ForegroundWindowInfo.window_handle`
-/// - `bundle:com.apple.Terminal#wid:<u32>` — `focus_handle` (P1-3)
-///
-/// On **macOS**, extracts the bundle ID and checks it against
-/// [`TERMINAL_BUNDLE_IDS`].
-///
-/// On **Windows**, the window handle is a raw HWND pointer (e.g. `0x1234`)
-/// and does not carry the executable name, so this function always returns
-/// `false`. Callers that need reliable terminal detection on Windows should
-/// use [`is_foreground_terminal_app`] at paste time. The `\r`-only
-/// sanitization baseline (applied when `target_is_terminal == false`) still
-/// protects against Windows `\r\n` line-ending injection.
-pub(crate) fn is_terminal_target(target_key: Option<&str>) -> bool {
-    let Some(key) = target_key else {
-        return false;
-    };
-
-    // Strip "focus:" prefix if present (target key format used by
-    // PendingTemplateJob).
-    let handle = key.strip_prefix("focus:").unwrap_or(key);
-
-    #[cfg(target_os = "macos")]
-    {
-        // Extract bundle ID from "bundle:<id>", stripping any "#wid:<u32>"
-        // window-level suffix (P1-3 fix) by splitting on '#'.
-        let bundle_id = handle
-            .strip_prefix("bundle:")
-            .map(|s| s.split('#').next().unwrap_or(s))
-            .unwrap_or("");
-        if bundle_id.is_empty() {
-            return false;
-        }
-        TERMINAL_BUNDLE_IDS
-            .iter()
-            .any(|id| id.eq_ignore_ascii_case(bundle_id))
+impl InsertTarget {
+    pub(crate) fn resolve(captured: Option<&ForegroundWindowInfo>) -> Result<Self, String> {
+        Self::resolve_with(captured, classify_terminal_target)
     }
 
-    #[cfg(not(target_os = "macos"))]
+    pub(super) fn resolve_with(
+        captured: Option<&ForegroundWindowInfo>,
+        classify: impl FnOnce(&str) -> Result<bool, String>,
+    ) -> Result<Self, String> {
+        let application = validate_insert_target(captured)?;
+        let handle = application
+            .window_handle
+            .as_deref()
+            .map(str::trim)
+            .filter(|handle| !handle.is_empty())
+            .ok_or_else(|| TARGET_APPLICATION_UNAVAILABLE_MESSAGE.to_string())?;
+        let terminal = classify(handle)?;
+        Ok(Self {
+            application: application.clone(),
+            terminal,
+        })
+    }
+
+    pub(crate) fn application(&self) -> &ForegroundWindowInfo {
+        &self.application
+    }
+
+    pub(crate) fn is_terminal(&self) -> bool {
+        self.terminal
+    }
+
+    pub(crate) fn paste_hotkey_mode(&self) -> PasteHotkeyMode {
+        if self.terminal {
+            PasteHotkeyMode::CtrlShiftV
+        } else {
+            PasteHotkeyMode::Standard
+        }
+    }
+}
+
+fn classify_terminal_target(window_handle: &str) -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
     {
-        let _ = handle;
-        false
+        macos::is_terminal_target(window_handle, TERMINAL_BUNDLE_IDS)
+    }
+    #[cfg(windows)]
+    {
+        windows::is_terminal_target(window_handle, TERMINAL_EXE_NAMES)
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        let _ = window_handle;
+        Err("This platform is unsupported by PressInsert.".to_string())
     }
 }
 
@@ -579,50 +580,94 @@ mod tests {
     }
 
     // -------------------------------------------------------------------
-    // is_terminal_target
+    // InsertTarget
     // -------------------------------------------------------------------
 
-    #[cfg(target_os = "macos")]
+    fn captured_target(handle: Option<&str>) -> ForegroundWindowInfo {
+        ForegroundWindowInfo {
+            window_title: Some("External target".to_string()),
+            process_name: Some("PID: 99999999".to_string()),
+            window_handle: handle.map(str::to_string),
+            focus_handle: Some("captured-focus".to_string()),
+        }
+    }
+
     #[test]
-    fn is_terminal_target_detects_terminal_bundle_id() {
-        assert!(is_terminal_target(Some("bundle:com.apple.Terminal")));
-        assert!(is_terminal_target(Some("bundle:com.googlecode.iterm2")));
-        assert!(is_terminal_target(Some("bundle:net.kovidgoyal.kitty")));
+    fn insert_target_freezes_destination_and_classification() {
+        let mut captured = captured_target(Some("captured-terminal"));
+        let resolved = InsertTarget::resolve_with(Some(&captured), |handle| {
+            assert_eq!(handle, "captured-terminal");
+            Ok(true)
+        })
+        .unwrap();
+        captured.window_handle = Some("later-editor".to_string());
+
+        assert_eq!(
+            resolved.application().window_handle.as_deref(),
+            Some("captured-terminal")
+        );
+        assert_eq!(
+            resolved.application().focus_handle.as_deref(),
+            Some("captured-focus")
+        );
+        assert!(resolved.is_terminal());
+        assert_eq!(resolved.paste_hotkey_mode(), PasteHotkeyMode::CtrlShiftV);
+    }
+
+    #[test]
+    fn insert_target_preserves_non_terminal_rendering_and_paste_mode() {
+        let captured = captured_target(Some("captured-editor"));
+        let resolved = InsertTarget::resolve_with(Some(&captured), |_| Ok(false)).unwrap();
+        assert!(!resolved.is_terminal());
+        assert_eq!(resolved.paste_hotkey_mode(), PasteHotkeyMode::Standard);
+        let values =
+            std::collections::HashMap::from([("value".to_string(), "a\nb\tc".to_string())]);
+        assert_eq!(
+            crate::template::sanitize_template_values(&values, resolved.is_terminal())["value"],
+            "a\nb\tc"
+        );
+    }
+
+    #[test]
+    fn insert_target_rejects_missing_handle_and_app_owned_target_before_classification() {
+        let missing = captured_target(None);
+        let blank = captured_target(Some(" "));
+        let mut own = captured_target(Some("own-window"));
+        own.process_name = Some(format!("PID: {}", std::process::id()));
+
+        for captured in [None, Some(&missing), Some(&blank), Some(&own)] {
+            assert!(InsertTarget::resolve_with(captured, |_| {
+                panic!("Unavailable destination must not reach native classification")
+            })
+            .is_err());
+        }
+    }
+
+    #[test]
+    fn insert_target_classification_failure_does_not_become_non_terminal() {
+        let captured = captured_target(Some("captured-terminal"));
+        let error = InsertTarget::resolve_with(Some(&captured), |_| {
+            Err("Target executable is unavailable".to_string())
+        })
+        .unwrap_err();
+        assert_eq!(error, "Target executable is unavailable");
     }
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn is_terminal_target_detects_terminal_with_focus_prefix() {
-        assert!(is_terminal_target(Some("focus:bundle:com.apple.Terminal")));
-        assert!(is_terminal_target(Some(
-            "focus:bundle:com.apple.Terminal#window:server1"
-        )));
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn is_terminal_target_detects_terminal_with_window_suffix() {
-        assert!(is_terminal_target(Some(
-            "bundle:com.apple.Terminal#window:server1"
-        )));
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn is_terminal_target_rejects_non_terminal_bundle_id() {
-        assert!(!is_terminal_target(Some("bundle:com.apple.Safari")));
-        assert!(!is_terminal_target(Some("bundle:com.google.Chrome")));
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn is_terminal_target_rejects_non_bundle_handle() {
-        assert!(!is_terminal_target(Some("pid:12345")));
-        assert!(!is_terminal_target(Some("0x1234")));
-    }
-
-    #[test]
-    fn is_terminal_target_returns_false_for_none() {
-        assert!(!is_terminal_target(None));
+    fn insert_target_resolves_captured_bundle_without_foreground_sampling() {
+        for (handle, terminal) in [
+            ("bundle:com.apple.Terminal", true),
+            ("bundle:com.googlecode.iterm2", true),
+            ("bundle:com.apple.Safari", false),
+        ] {
+            let captured = captured_target(Some(handle));
+            assert_eq!(
+                InsertTarget::resolve(Some(&captured))
+                    .unwrap()
+                    .is_terminal(),
+                terminal
+            );
+        }
     }
 }

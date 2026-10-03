@@ -36,7 +36,7 @@ export {
   setContentTags,
   deleteContent,
   clearLibraryContents,
-  transferContentToLibrary,
+  transferContentsToLibrary,
   updateContentsPositions,
   setContentStarred,
   savePageThumbnailFromPath,
@@ -50,7 +50,14 @@ export {
   readContentFileDataUrl,
   captureAndSaveUrlThumbnail,
 } from "./contents";
-export type { FindLostFilesResult, UpdateContentInput, EditContentInput, FileInfo } from "./contents";
+export type {
+  FindLostFilesResult,
+  UpdateContentInput,
+  EditContentInput,
+  FileInfo,
+  LibraryContentsSnapshot,
+  TransferContentsResult,
+} from "./contents";
 
 // ── Clipboard ──
 export {

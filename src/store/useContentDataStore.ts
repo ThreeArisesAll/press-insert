@@ -10,11 +10,12 @@
  */
 
 import { create } from "zustand";
-import { getContentsBulk, transferContentToLibrary } from "../api";
+import { transferContentsToLibrary as transferContentsApi } from "../api";
 import { errorMessage } from "../utils/errors";
 
 import { updateCollectionItemWithTimestamp } from "./shared/updateCollectionItem";
-import { mergeRefreshedLibrariesContents } from "../utils/libraryContentSync";
+import { mergeRefreshedLibrariesContents, mergeTransferredLibrariesContents } from "../utils/libraryContentSync";
+import { useLibraryStore } from "./useLibraryStore";
 import type { Content, ContentId, LibraryId } from "../types";
 
 /**
@@ -26,6 +27,8 @@ export type TransferResult =
   | { ok: false; reason: "in-flight" | "not-found" | "same-library"; message: string }
   | { ok: false; reason: "api-error"; message: string };
 
+export type TransferDataResult = { ok: true; movedContentIds: ContentId[] } | Exclude<TransferResult, { ok: true }>;
+
 function resolveSelectedContentId(contents: Content[], selectedContentId: ContentId | null): ContentId | null {
   if (selectedContentId === null) {
     return null;
@@ -33,7 +36,15 @@ function resolveSelectedContentId(contents: Content[], selectedContentId: Conten
   return contents.some((content) => content.id === selectedContentId) ? selectedContentId : null;
 }
 
-const inFlightTransferContentIds = new Set<ContentId>();
+// A user transfer is one operation. Its deletion facts live only until that
+// operation finishes; ordinary query snapshots cannot establish deletion intent.
+let activeTransfer: {
+  deletedContentIds: Set<ContentId>;
+  clearedLibraryIds: Set<LibraryId>;
+  requestedContentIds: ContentId[];
+  targetLibraryId: LibraryId;
+  targetAbsenceWitnesses: Map<ContentId, number>;
+} | null = null;
 
 export interface ContentDataStoreState {
   contents: Content[];
@@ -42,13 +53,17 @@ export interface ContentDataStoreState {
   focusContentId: ContentId | null;
 
   setContents: (contents: Content[]) => void;
+  refreshLibrariesContents: (queriedLibraryIds: LibraryId[], contents: Content[]) => void;
   createContent: (content: Content) => void;
-  updateContent: (id: ContentId, updates: Partial<Omit<Content, "id" | "created_at">>) => void;
+  updateContent: (
+    id: ContentId,
+    updates: Partial<Omit<Content, "id" | "library_id" | "position" | "created_at">>,
+  ) => void;
   deleteContent: (id: ContentId) => void;
   setSelectedContentId: (id: ContentId | null) => void;
   setFocusContentId: (id: ContentId | null) => void;
   removeContentsByLibrary: (libraryId: LibraryId) => void;
-  transferContentsToLibrary: (contentIds: ContentId[], toLibraryId: LibraryId) => Promise<TransferResult>;
+  transferContentsToLibrary: (contentIds: ContentId[], toLibraryId: LibraryId) => Promise<TransferDataResult>;
 }
 
 export const useContentDataStore = create<ContentDataStoreState>()((set, get) => ({
@@ -57,46 +72,80 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
   focusContentId: null,
 
   setContents: (contents) =>
-    set((state) => ({ contents, selectedContentId: resolveSelectedContentId(contents, state.selectedContentId) })),
+    set((state) => ({
+      contents,
+      selectedContentId: resolveSelectedContentId(contents, state.selectedContentId),
+      focusContentId: resolveSelectedContentId(contents, state.focusContentId),
+    })),
+  refreshLibrariesContents: (queriedLibraryIds, contents) => {
+    const transfer = activeTransfer;
+    if (transfer && queriedLibraryIds.includes(transfer.targetLibraryId)) {
+      const targetContents = contents.filter((content) => content.library_id === transfer.targetLibraryId);
+      const presentIds = new Set(targetContents.map((content) => content.id));
+      const maxObservedId = targetContents.reduce((max, content) => Math.max(max, content.id), 0);
+      for (const id of transfer.requestedContentIds) {
+        if (!presentIds.has(id)) {
+          transfer.targetAbsenceWitnesses.set(
+            id,
+            Math.max(transfer.targetAbsenceWitnesses.get(id) ?? 0, maxObservedId),
+          );
+        }
+      }
+    }
+    get().setContents(mergeRefreshedLibrariesContents(get().contents, contents, queriedLibraryIds));
+  },
   createContent: (content) => set((state) => ({ contents: [...state.contents, content] })),
-  updateContent: (id, updates) =>
-    set((state) => ({ contents: updateCollectionItemWithTimestamp(state.contents, id, updates) })),
-  deleteContent: (id) =>
+  updateContent: (id, updates) => {
+    // Complete edit and thumbnail responses carry placement captured before a
+    // later move. This action updates payload while retaining current placement.
+    const {
+      id: _id,
+      library_id: _libraryId,
+      position: _position,
+      created_at: _createdAt,
+      ...payloadUpdates
+    } = updates as Partial<Content>;
+    set((state) => ({ contents: updateCollectionItemWithTimestamp(state.contents, id, payloadUpdates) }));
+  },
+  deleteContent: (id) => {
+    activeTransfer?.deletedContentIds.add(id);
     set((state) => ({
       contents: state.contents.filter((content) => content.id !== id),
       selectedContentId: state.selectedContentId === id ? null : state.selectedContentId,
-    })),
+      focusContentId: state.focusContentId === id ? null : state.focusContentId,
+    }));
+  },
   setSelectedContentId: (selectedContentId) => set({ selectedContentId }),
   setFocusContentId: (focusContentId) => set({ focusContentId }),
-  removeContentsByLibrary: (libraryId) =>
-    set((state) => ({ contents: state.contents.filter((content) => content.library_id !== libraryId) })),
+  removeContentsByLibrary: (libraryId) => {
+    activeTransfer?.clearedLibraryIds.add(libraryId);
+    set((state) => {
+      const contents = state.contents.filter((content) => content.library_id !== libraryId);
+      return {
+        contents,
+        selectedContentId: resolveSelectedContentId(contents, state.selectedContentId),
+        focusContentId: resolveSelectedContentId(contents, state.focusContentId),
+      };
+    });
+  },
 
   transferContentsToLibrary: async (contentIds, toLibraryId) => {
-    const uniqueContentIds = Array.from(new Set(contentIds));
-    if (uniqueContentIds.length === 0) {
-      return { ok: true as const };
+    const uniqueContentIds = [...new Set(contentIds)];
+    if (uniqueContentIds.length === 0) return { ok: true, movedContentIds: [] };
+    if (activeTransfer) {
+      return { ok: false, reason: "in-flight", message: "Transfer operation is already in progress" };
     }
 
-    if (uniqueContentIds.some((contentId) => inFlightTransferContentIds.has(contentId))) {
-      return { ok: false as const, reason: "in-flight" as const, message: "Transfer operation is already in progress" };
+    const startContents = get().contents;
+    const contentById = new Map(startContents.map((content) => [content.id, content]));
+    const requestedContents = uniqueContentIds.map((id) => contentById.get(id));
+    if (requestedContents.some((content) => !content)) {
+      return { ok: false, reason: "not-found", message: "Cannot find content to transfer" };
     }
-
-    const currentState = get();
-    const contentById = new Map(currentState.contents.map((content) => [content.id, content] as const));
-    const requestedContents = uniqueContentIds
-      .map((contentId) => contentById.get(contentId) ?? null)
-      .filter((content): content is Content => content !== null);
-
-    if (requestedContents.length !== uniqueContentIds.length) {
-      return { ok: false as const, reason: "not-found" as const, message: "Cannot find content to transfer" };
-    }
-
-    const movableContents = requestedContents.filter((content) => content.library_id !== toLibraryId);
-
-    if (movableContents.length === 0) {
+    if (requestedContents.every((content) => content?.library_id === toLibraryId)) {
       return {
-        ok: false as const,
-        reason: "same-library" as const,
+        ok: false,
+        reason: "same-library",
         message:
           uniqueContentIds.length === 1 ?
             "Cannot transfer content within the same library"
@@ -104,104 +153,40 @@ export const useContentDataStore = create<ContentDataStoreState>()((set, get) =>
       };
     }
 
-    const originalContents = currentState.contents.map((content) => ({ ...content }));
-    const originalSelectedContentId = currentState.selectedContentId;
-    const movableContentIds = movableContents.map((content) => content.id);
-    const movableContentIdSet = new Set(movableContentIds);
-    const affectedLibraryIds = Array.from(
-      new Set([...movableContents.map((content) => content.library_id), toLibraryId]),
-    );
-
-    for (const contentId of movableContentIds) {
-      inFlightTransferContentIds.add(contentId);
-    }
-
-    const optimisticContents = currentState.contents
-      .filter((content) => !movableContentIdSet.has(content.id))
-      .concat(movableContents.map((content) => ({ ...content, library_id: toLibraryId })));
-
-    get().setContents(optimisticContents);
-
+    const startLibraryIds = useLibraryStore.getState().libraries.map((library) => library.id);
+    const transfer = {
+      deletedContentIds: new Set<ContentId>(),
+      clearedLibraryIds: new Set<LibraryId>(),
+      requestedContentIds: uniqueContentIds,
+      targetLibraryId: toLibraryId,
+      targetAbsenceWitnesses: new Map<ContentId, number>(),
+    };
+    activeTransfer = transfer;
     try {
-      const movedContentsByOriginalId = new Map<ContentId, Content>();
-      for (const content of [...movableContents].reverse()) {
-        const transferredContent = await transferContentToLibrary(content.id, toLibraryId);
-        movedContentsByOriginalId.set(content.id, transferredContent);
-      }
-
-      let finalContents: Content[];
-
-      try {
-        const refreshedContents = await getContentsBulk(affectedLibraryIds);
-        finalContents = mergeRefreshedLibrariesContents(get().contents, refreshedContents, affectedLibraryIds);
-      } catch (refreshError) {
-        console.error("Failed to refresh libraries after batch move:", refreshError);
-        finalContents = get()
-          .contents.filter((content) => !movableContentIdSet.has(content.id))
-          .concat(
-            movableContents
-              .map((content) => movedContentsByOriginalId.get(content.id) ?? null)
-              .filter((content): content is Content => content !== null),
-          );
-      }
-
-      // setContents already resolves selectedContentId via resolveSelectedContentId —
-      // if the transferred content got a new ID, the old selectedContentId won't be
-      // found and will be set to null. We intentionally do NOT remap to the new ID.
-      get().setContents(finalContents);
-      return { ok: true as const };
+      const result = await transferContentsApi(uniqueContentIds, toLibraryId);
+      const currentLibraryIds = new Set(useLibraryStore.getState().libraries.map((library) => library.id));
+      const deletedContentIds = new Set([
+        ...transfer.deletedContentIds,
+        ...result.moved_content_ids.filter(
+          (id) => (transfer.targetAbsenceWitnesses.get(id) ?? 0) > result.content_id_watermark,
+        ),
+      ]);
+      const contents = mergeTransferredLibrariesContents(startContents, get().contents, result, {
+        deletedContentIds,
+        clearedLibraryIds: transfer.clearedLibraryIds,
+        deletedLibraryIds: new Set(startLibraryIds.filter((id) => !currentLibraryIds.has(id))),
+      });
+      // Commit data synchronously with the merge. The coordinated action owns
+      // selection pruning, so its captured selection remains comparable.
+      set({ contents });
+      return { ok: true, movedContentIds: result.moved_content_ids };
     } catch (error) {
       console.error("Failed to transfer contents between libraries:", error);
-      const errorMsg = errorMessage(error) || "Failed to transfer content";
-
-      try {
-        const refreshedContents = await getContentsBulk(affectedLibraryIds);
-        const recoveredContents = mergeRefreshedLibrariesContents(
-          get().contents,
-          refreshedContents,
-          affectedLibraryIds,
-        );
-        get().setContents(recoveredContents);
-        get().setSelectedContentId(
-          (
-            originalSelectedContentId !== null &&
-              recoveredContents.some((content) => content.id === originalSelectedContentId)
-          ) ?
-            originalSelectedContentId
-          : null,
-        );
-      } catch (refreshError) {
-        console.error("Failed to recover libraries after batch transfer error:", refreshError);
-        get().setContents(
-          mergeRefreshedLibrariesContents(
-            get().contents,
-            originalContents.filter((content) => affectedLibraryIds.includes(content.library_id)),
-            affectedLibraryIds,
-          ),
-        );
-        get().setSelectedContentId(originalSelectedContentId);
-      }
-
-      return { ok: false as const, reason: "api-error" as const, message: errorMsg };
+      return { ok: false, reason: "api-error", message: errorMessage(error) || "Failed to transfer content" };
     } finally {
-      for (const contentId of movableContentIds) {
-        inFlightTransferContentIds.delete(contentId);
-      }
+      activeTransfer = null;
     }
   },
 }));
 
 export const useContents = () => useContentDataStore((state) => state.contents);
-
-/**
- * Transfer multiple pieces of content to another library, with optimistic updates
- * and rollback on failure.
- * Wraps the store method so it can be imported as a named export.
- * The caller is responsible for managing UI transferState based on the returned TransferResult.
- */
-export async function transferContentsToLibrary(
-  contentIds: ContentId[],
-  toLibraryId: LibraryId,
-): Promise<TransferResult> {
-  return useContentDataStore.getState().transferContentsToLibrary(contentIds, toLibraryId);
-}

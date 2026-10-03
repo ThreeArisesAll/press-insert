@@ -31,6 +31,19 @@ window is open and retains it through insertion cleanup; Direct Insert releases 
 while awaiting template values. Dictation claims it before output.
 _Avoid_: global insert lock, paste mutex
 
+**Insert Target**:
+The frozen external application identity and its terminal classification for one
+insertion. Template text preparation, focus checks, and paste shortcut selection
+use this same target throughout the Insert Session.
+_Avoid_: current foreground app, paste destination snapshot
+
+**QA Turn**:
+One recorded question and its answer within the QA conversation. Its identity
+and phase control whether recording callbacks, transcription, and answer
+continuations may publish or commit. Only an accepted answer adds a completed
+user and assistant pair; cancellation or failure preserves earlier pairs.
+_Avoid_: QA stream, pending conversation message
+
 **Direct Insert Template Request**:
 A pending Direct Insert action that needs template values before insertion. The same
 request is tracked from its trigger through the main window and template window to

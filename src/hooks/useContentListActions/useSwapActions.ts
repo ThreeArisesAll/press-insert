@@ -7,6 +7,7 @@ import { useExternalDialogRegistration } from "../useExternalDialogRegistration"
 import { useI18n } from "../../i18n";
 import { computeSingleItemSwap } from "../../utils/contentReorder";
 import { playSound } from "../../utils/sound";
+import { rollbackOptimisticPositions } from "./positionRollback";
 
 export interface UseSwapActionsInput {
   scope: "content-list" | "search-results";
@@ -64,7 +65,9 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
       const sourceIds = swapSourceContentIds;
       if (sourceIds.length === 0) return;
 
-      const targetContent = contentById.get(targetContentId);
+      const allContents = useContentDataStore.getState().contents;
+      const contentMap = new Map(allContents.map((c) => [c.id, c]));
+      const targetContent = contentMap.get(targetContentId);
       if (!targetContent) return;
       if (sourceIds.includes(targetContentId)) return;
 
@@ -72,42 +75,52 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
       // sort-determined). Only cross-library move is allowed in other sort modes.
       if (
         contentSortMode !== "manual" &&
-        sourceIds.every((id) => contentById.get(id)?.library_id === targetContent.library_id)
+        sourceIds.every((id) => contentMap.get(id)?.library_id === targetContent.library_id)
       ) {
         playSound("/sounds/cancel-1.mp3");
         useNotificationStore.getState().enqueue({ message: t("contentItem.swapSameLibraryDisabled"), type: "error" });
         return;
       }
 
-      const allContents = useContentDataStore.getState().contents;
-      const contentMap = new Map(allContents.map((c) => [c.id, c]));
-
       if (sourceIds.length === 1) {
         const swapResult = computeSingleItemSwap(sourceIds[0], targetContentId, allContents);
         if (!swapResult) return;
+        const sourceContent = contentMap.get(sourceIds[0]);
+        if (!sourceContent) return;
 
         useContentDataStore.getState().setContents(swapResult.updated);
         setSwapSourceContentIds([]);
         useContentUiStore.getState().clearSharedSwapContentIds();
 
-        try {
-          const sourceContent = contentById.get(sourceIds[0]);
-          if (!sourceContent) return;
-
-          const sourceLibId = sourceContent.library_id;
-          const targetLibId = targetContent.library_id;
-          if (sourceLibId === targetLibId) {
-            await persistPositions(sourceLibId, swapResult.positions);
-          } else {
-            await Promise.all([
-              persistPositions(sourceLibId, [{ id: sourceIds[0], position: swapResult.positions[0].position }]),
-              persistPositions(targetLibId, [{ id: targetContentId, position: swapResult.positions[1].position }]),
-            ]);
+        const sourceLibId = sourceContent.library_id;
+        const targetLibId = targetContent.library_id;
+        const libraryUpdates: Array<[LibraryId, Array<{ id: ContentId; position: number }>]> =
+          sourceLibId === targetLibId ?
+            [[sourceLibId, swapResult.positions]]
+          : [
+              [sourceLibId, [{ id: sourceIds[0], position: swapResult.positions[0].position }]],
+              [targetLibId, [{ id: targetContentId, position: swapResult.positions[1].position }]],
+            ];
+        const results = await Promise.allSettled(
+          libraryUpdates.map(async ([libraryId, positions]) => persistPositions(libraryId, positions)),
+        );
+        const failedLibraryIds = new Set<LibraryId>();
+        results.forEach((result, index) => {
+          if (result.status === "rejected") {
+            failedLibraryIds.add(libraryUpdates[index][0]);
+            console.error(`Failed to persist content swap from ${scope}:`, result.reason);
           }
+        });
+        if (failedLibraryIds.size > 0) {
+          useContentDataStore.getState().setContents(
+            rollbackOptimisticPositions(
+              useContentDataStore.getState().contents,
+              allContents.filter((content) => failedLibraryIds.has(content.library_id)),
+              swapResult.updated.filter((content) => failedLibraryIds.has(content.library_id)),
+            ),
+          );
+        } else {
           playSound("/sounds/success-3.mp3");
-        } catch (error) {
-          console.error(`Failed to persist content swap from ${scope}:`, error);
-          useContentDataStore.getState().setContents(allContents);
         }
         return;
       }
@@ -156,23 +169,38 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
       setSwapSourceContentIds([]);
       useContentUiStore.getState().clearSharedSwapContentIds();
 
-      try {
-        const libraries = new Map<LibraryId, { id: ContentId; position: number }[]>();
-        for (const r of allRebuilds) {
-          const original = contentMap.get(r.id);
-          if (!original || original.position === r.position) continue;
-          const lib = libraries.get(r.library_id) || [];
-          lib.push({ id: r.id, position: r.position });
-          libraries.set(r.library_id, lib);
+      const libraries = new Map<LibraryId, { id: ContentId; position: number }[]>();
+      for (const r of allRebuilds) {
+        const original = contentMap.get(r.id);
+        if (!original || original.position === r.position) continue;
+        const lib = libraries.get(r.library_id) || [];
+        lib.push({ id: r.id, position: r.position });
+        libraries.set(r.library_id, lib);
+      }
+      const libraryUpdates = [...libraries.entries()];
+      const results = await Promise.allSettled(
+        libraryUpdates.map(async ([libraryId, positions]) => persistPositions(libraryId, positions)),
+      );
+      const failedLibraryIds = new Set<LibraryId>();
+      results.forEach((result, index) => {
+        if (result.status === "rejected") {
+          failedLibraryIds.add(libraryUpdates[index][0]);
+          console.error(`Failed to persist group move from ${scope}:`, result.reason);
         }
-        await Promise.all([...libraries.entries()].map(([lib, pos]) => persistPositions(lib, pos)));
+      });
+      if (failedLibraryIds.size > 0) {
+        useContentDataStore.getState().setContents(
+          rollbackOptimisticPositions(
+            useContentDataStore.getState().contents,
+            allContents.filter((content) => failedLibraryIds.has(content.library_id)),
+            updatedContents.filter((content) => failedLibraryIds.has(content.library_id)),
+          ),
+        );
+      } else {
         playSound("/sounds/success-3.mp3");
-      } catch (error) {
-        console.error(`Failed to persist group move from ${scope}:`, error);
-        useContentDataStore.getState().setContents(allContents);
       }
     },
-    [swapSourceContentIds, contentById, scope, persistPositions, contentSortMode, t],
+    [swapSourceContentIds, scope, persistPositions, contentSortMode, t],
   );
   useExternalDialogRegistration(swapSourceContentIds.length > 0);
 

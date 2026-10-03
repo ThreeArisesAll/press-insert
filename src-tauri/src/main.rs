@@ -391,7 +391,6 @@ fn main() {
         .manage(pending_template_job_store)
         .manage(ai_engine::AiEngineState::new())
         .manage(Arc::clone(&perf_monitor))
-        .manage(pressinsert_commands::MicrophoneMonitorState::new(None))
         .manage(pressinsert_commands::TrayMicrophoneMenuState::new(
             Vec::new(),
         ));
@@ -471,7 +470,7 @@ fn main() {
             database::edit_content,
             database::delete_content,
             database::clear_library_contents,
-            database::transfer_content_to_library,
+            database::transfer_contents_to_library,
             database::save_page_thumbnail_from_path,
             database::update_content_thumbnail,
             database::find_lost_files,

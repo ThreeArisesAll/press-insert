@@ -117,6 +117,6 @@ pub(super) async fn handle_released(inner: &Arc<Inner>) {
 /// An active dictation session always takes priority — otherwise QA would grab the same
 /// microphone, causing double-capture on PipeWire or cpal refusal on macOS/Windows (audit 3.3.1).
 fn edge_routes_to_qa(inner: &Arc<Inner>) -> bool {
-    inner.qa.qa_state.lock().panel_visible
+    inner.qa.qa_state.lock().panel_visible()
         && matches!(inner.session.state.lock().phase, SessionPhase::Idle)
 }

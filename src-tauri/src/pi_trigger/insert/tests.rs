@@ -31,6 +31,108 @@ fn make_content(
     }
 }
 
+#[cfg(feature = "tauri-test")]
+#[test]
+fn empty_direct_insert_request_fails_before_target_resolution_or_backspace() {
+    use crate::insert_session::{InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState};
+    use crate::pi_trigger::PendingTemplateJobStore;
+    use tauri::Manager;
+
+    let app = tauri::test::mock_app();
+    app.manage(ShortcutGlobalState::new());
+    app.manage(PendingTemplateJobStore::new());
+    let error = super::execute_trigger_job(app.app_handle(), &[], 0, None, |_| {
+        panic!("Empty requests must not delete trigger text")
+    })
+    .unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        "Assembled direct insert content is empty"
+    );
+    let state = app.state::<ShortcutGlobalState>();
+    assert!(InsertSessionGuard::new(state.inner(), InsertSessionOwner::DirectInsert).is_ok());
+}
+
+#[cfg(feature = "tauri-test")]
+#[test]
+fn nonempty_direct_insert_template_request_still_requires_its_captured_target() {
+    use super::{DirectInsertLookupContext, PendingTemplateJob};
+    use crate::insert_session::{InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState};
+    use tauri::Manager;
+
+    let app = tauri::test::mock_app();
+    app.manage(ShortcutGlobalState::new());
+    let pending = PendingTemplateJob {
+        tokens: vec![RapidToken::Id(1)],
+        target_application: None,
+        lookup_context: DirectInsertLookupContext {
+            contents: vec![make_content(
+                1,
+                crate::database::ContentType::Text,
+                Some("{{value}}"),
+                None,
+            )],
+            separator: String::new(),
+            sentence_end: String::new(),
+        },
+        request_id: "missing-captured-target".to_string(),
+        variables: vec!["value".to_string()],
+        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+        created_at: std::time::Instant::now(),
+    };
+    let error = super::execute_trigger_job_phase2(
+        app.app_handle(),
+        pending,
+        HashMap::from([("value".to_string(), "content".to_string())]),
+    )
+    .unwrap_err();
+
+    assert_eq!(
+        error.to_string(),
+        crate::shortcut::foreground::TARGET_APPLICATION_UNAVAILABLE_MESSAGE
+    );
+    let state = app.state::<ShortcutGlobalState>();
+    assert!(InsertSessionGuard::new(state.inner(), InsertSessionOwner::DirectInsert).is_ok());
+}
+
+#[cfg(feature = "tauri-test")]
+#[test]
+fn phase2_rejects_a_busy_session_before_target_or_content_validation() {
+    use super::{DirectInsertLookupContext, PendingTemplateJob};
+    use crate::insert_session::{InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState};
+    use tauri::Manager;
+
+    let app = tauri::test::mock_app();
+    app.manage(ShortcutGlobalState::new());
+    let state = app.state::<ShortcutGlobalState>();
+    let main_window_session =
+        InsertSessionGuard::new(state.inner(), InsertSessionOwner::MainWindow).unwrap();
+    let pending = PendingTemplateJob {
+        tokens: vec![],
+        target_application: None,
+        lookup_context: DirectInsertLookupContext {
+            contents: vec![],
+            separator: String::new(),
+            sentence_end: String::new(),
+        },
+        request_id: "busy-phase2".to_string(),
+        variables: vec![],
+        capture_guard: crate::pi_trigger::InputCaptureSuspendGuard::new(),
+        created_at: std::time::Instant::now(),
+    };
+
+    let error =
+        super::execute_trigger_job_phase2(app.app_handle(), pending, HashMap::new()).unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        crate::insert_session::DIRECT_INSERT_CONFLICT_MESSAGE
+    );
+    assert!(InsertSessionGuard::new(state.inner(), InsertSessionOwner::DirectInsert).is_err());
+    drop(main_window_session);
+    assert!(InsertSessionGuard::new(state.inner(), InsertSessionOwner::DirectInsert).is_ok());
+}
+
 // ── request_id allocation tests ──
 
 #[test]
@@ -411,6 +513,54 @@ fn build_direct_insert_parts_removes_cr_in_all_modes() {
     assert_eq!(non_terminal_parts, vec![InsertPart::Text("ab".to_string())]);
 }
 
+#[cfg(target_os = "macos")]
+#[test]
+fn direct_insert_template_and_hotkey_follow_the_same_captured_target() {
+    use crate::insert_session::ForegroundWindowInfo;
+    use crate::shortcut::foreground::InsertTarget;
+    use crate::shortcut::types::PasteHotkeyMode;
+
+    let contents = vec![make_content(
+        11,
+        crate::database::ContentType::Text,
+        Some("{{value}}"),
+        None,
+    )];
+    let values = HashMap::from([("value".to_string(), "first\nsecond\tthird\r".to_string())]);
+    for (handle, expected_text, expected_mode) in [
+        (
+            "bundle:com.apple.Terminal",
+            "first second third",
+            PasteHotkeyMode::CtrlShiftV,
+        ),
+        (
+            "bundle:com.apple.TextEdit",
+            "first\nsecond\tthird",
+            PasteHotkeyMode::Standard,
+        ),
+    ] {
+        let mut captured = ForegroundWindowInfo {
+            window_title: Some("Captured application".to_string()),
+            process_name: Some("PID: 99999999".to_string()),
+            window_handle: Some(handle.to_string()),
+            focus_handle: Some(format!("{handle}#wid:1")),
+        };
+        let target = InsertTarget::resolve(Some(&captured)).unwrap();
+        captured.window_handle = Some("bundle:com.press-insert.desktop".to_string());
+        let parts = prepare_insert_parts_from_contents(
+            &[RapidToken::Id(11)],
+            &contents,
+            &values,
+            target.is_terminal(),
+        )
+        .unwrap();
+
+        assert_eq!(parts, vec![InsertPart::Text(expected_text.to_string())]);
+        assert_eq!(target.paste_hotkey_mode(), expected_mode);
+        assert_eq!(target.application().window_handle.as_deref(), Some(handle));
+    }
+}
+
 #[test]
 fn collect_direct_insert_template_variables_preserves_rapid_id_order() {
     let contents = vec![
@@ -504,33 +654,51 @@ use crate::pi_trigger::template::PendingTemplateJobStore;
 
 // ── restore_focus_and_backspace safety tests ──
 
+fn invalid_trigger_cleanup_targets() -> [Option<crate::insert_session::ForegroundWindowInfo>; 4] {
+    use crate::insert_session::ForegroundWindowInfo;
+
+    [
+        None,
+        Some(ForegroundWindowInfo {
+            window_title: None,
+            process_name: None,
+            window_handle: None,
+            focus_handle: Some("focus:123".to_string()),
+        }),
+        Some(ForegroundWindowInfo {
+            window_title: None,
+            process_name: None,
+            window_handle: Some("  ".to_string()),
+            focus_handle: None,
+        }),
+        Some(ForegroundWindowInfo {
+            window_title: None,
+            process_name: Some(format!("PID: {}", std::process::id())),
+            window_handle: Some("0x1".to_string()),
+            focus_handle: None,
+        }),
+    ]
+}
+
 #[test]
-fn restore_focus_and_backspace_calls_backspace_when_no_target_application() {
-    // When there is no recorded target_application, the function should
-    // proceed directly to simulate_backspace without any focus checks.
-    let backspace_count = RefCell::new(Vec::new());
-
-    let result = super::restore_focus_and_backspace(None, 7, &|count| {
-        backspace_count.borrow_mut().push(count);
-        Ok(())
-    });
-
-    assert!(result.is_ok());
-    assert_eq!(*backspace_count.borrow(), vec![7]);
+fn restore_focus_and_backspace_rejects_unavailable_targets_before_backspace() {
+    for target in invalid_trigger_cleanup_targets() {
+        let error = super::restore_focus_and_backspace(target.as_ref(), 7, &|_| {
+            panic!("An unavailable target must not receive backspace")
+        })
+        .unwrap_err();
+        assert_eq!(
+            error,
+            crate::shortcut::foreground::TARGET_APPLICATION_UNAVAILABLE_MESSAGE
+        );
+    }
 }
 
 #[cfg(target_os = "macos")]
 #[test]
 fn restore_focus_and_backspace_skips_backspace_when_target_app_unreachable() {
-    // Regression test for P1-2: if restore_focus_to_target_application "succeeds"
-    // (osascript exits 0) but the target app is not actually focused
-    // afterwards, backspace must be skipped to avoid deleting text in the
-    // wrong application.
-    //
-    // We point target_application at a nonexistent bundle id. Native activation
-    // will fail, the osascript fallback will run (Cmd+Tab side-effect is
-    // acceptable for this test), but the post-restoration focus check will
-    // fail because no real app matches the handle.
+    // Native activation of a nonexistent bundle cannot establish target focus,
+    // so trigger cleanup must stop before backspace.
     use crate::insert_session::ForegroundWindowInfo;
 
     let target_application = ForegroundWindowInfo {

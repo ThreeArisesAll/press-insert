@@ -1,4 +1,5 @@
-import { asContentId } from "../types";
+import { asContentId, asLibraryId } from "../types";
+import type { TransferContentsResult } from "../api/contents";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   getSelectedContentId as getSelectedContentIdFromStore,
@@ -10,9 +11,21 @@ import {
   selectRangeContent as selectRangeContentInStores,
   extendRangeContent as extendRangeContentInStores,
   selectAllContent as selectAllContentInStores,
+  captureTransferSelection,
+  reconcileTransferredSelection,
+  removeDeletedContentSelection,
+  transferContentsToLibrary,
 } from "../store/stateActions";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useSelectionStore } from "../store/useSelectionStore";
+import { useLibraryStore } from "../store/useLibraryStore";
+import { createContent, createLibrary } from "./helpers/contentFactory";
+
+const { mockTransfer } = vi.hoisted(() => ({ mockTransfer: vi.fn() }));
+vi.mock("../api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../api")>()),
+  transferContentsToLibrary: mockTransfer,
+}));
 
 vi.mock("../store/useContentDataStore", async () => {
   const { create } = await import("zustand");
@@ -28,7 +41,8 @@ vi.mock("../store/useSelectionStore", async () => {
 
 describe("selectedContentSync", () => {
   beforeEach(() => {
-    useContentDataStore.setState({ selectedContentId: null });
+    vi.clearAllMocks();
+    useContentDataStore.setState({ selectedContentId: null, focusContentId: null });
     useSelectionStore.getState().clearSelection();
   });
 
@@ -41,6 +55,204 @@ describe("selectedContentSync", () => {
     it("returns null when no selection", () => {
       useContentDataStore.setState({ selectedContentId: null });
       expect(getSelectedContentIdFromStore()).toBeNull();
+    });
+  });
+
+  describe("transfer selection reconciliation", () => {
+    const firstId = asContentId(1);
+    const secondId = asContentId(2);
+    const thirdId = asContentId(3);
+    const allIds = [firstId, secondId, thirdId];
+
+    it("keeps edits and a new selection made in the microtask after native contents are published", async () => {
+      const sourceId = asLibraryId(1);
+      const targetId = asLibraryId(2);
+      const original = createContent({ id: firstId, library_id: sourceId, text_value: "before transfer" });
+      useContentDataStore.setState({ contents: [original] });
+      useLibraryStore.getState().setLibraries([createLibrary({ id: sourceId }), createLibrary({ id: targetId })]);
+      selectSingleContentInStores(firstId, "content-list");
+      let resolve!: (result: TransferContentsResult) => void;
+      mockTransfer.mockReturnValueOnce(
+        new Promise<TransferContentsResult>((done) => {
+          resolve = done;
+        }),
+      );
+
+      const pending = transferContentsToLibrary([firstId], targetId);
+      resolve({
+        moved_content_ids: [firstId],
+        content_id_watermark: 1,
+        affected_libraries: [
+          { library_id: sourceId, contents: [] },
+          { library_id: targetId, contents: [{ ...original, library_id: targetId }] },
+        ],
+      });
+      await Promise.resolve();
+      expect(useContentDataStore.getState().contents[0].library_id).toBe(targetId);
+
+      useContentDataStore.getState().updateContent(firstId, { text_value: "edited after native completion" });
+      const added = createContent({ id: secondId, library_id: targetId, text_value: "added after native completion" });
+      useContentDataStore.getState().createContent(added);
+      selectSingleContentInStores(secondId, "search-results");
+      useContentDataStore.getState().setFocusContentId(secondId);
+
+      expect(await pending).toEqual({ ok: true });
+      expect(useContentDataStore.getState().contents).toEqual([
+        expect.objectContaining({ id: firstId, text_value: "edited after native completion", library_id: targetId }),
+        added,
+      ]);
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([secondId]);
+      expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+      expect(useContentDataStore.getState().selectedContentId).toBe(secondId);
+      expect(useContentDataStore.getState().focusContentId).toBe(secondId);
+    });
+
+    it("leaves contents and a new selection untouched when an empty transfer is awaited", async () => {
+      const original = createContent({ id: firstId });
+      useContentDataStore.setState({ contents: [original] });
+      const pending = transferContentsToLibrary([], asLibraryId(2));
+      const added = createContent({ id: secondId });
+      useContentDataStore.getState().createContent(added);
+      selectSingleContentInStores(secondId, "search-results");
+
+      expect(await pending).toEqual({ ok: true });
+      expect(useContentDataStore.getState().contents).toEqual([original, added]);
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([secondId]);
+      expect(useContentDataStore.getState().selectedContentId).toBe(secondId);
+      expect(mockTransfer).not.toHaveBeenCalled();
+    });
+
+    it("removes only moved IDs from the unchanged starting selection and keeps its scope", () => {
+      useSelectionStore.getState().setSelectedContentIds(allIds, "search-results");
+      useContentDataStore.setState({ selectedContentId: firstId, focusContentId: thirdId });
+      const start = captureTransferSelection();
+
+      reconcileTransferredSelection(start, [firstId, thirdId], allIds);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([secondId]);
+      expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().focusContentId).toBeNull();
+    });
+
+    it("preserves active and focus IDs that did not move", () => {
+      useSelectionStore.getState().setSelectedContentIds([firstId, secondId], "content-list");
+      useContentDataStore.setState({ selectedContentId: secondId, focusContentId: secondId });
+      const start = captureTransferSelection();
+
+      reconcileTransferredSelection(start, [firstId], allIds);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([secondId]);
+      expect(useContentDataStore.getState().selectedContentId).toBe(secondId);
+      expect(useContentDataStore.getState().focusContentId).toBe(secondId);
+    });
+
+    it("clears the scope when all IDs in the unchanged starting selection have moved", () => {
+      selectSingleContentInStores(firstId, "content-list");
+      const start = captureTransferSelection();
+
+      reconcileTransferredSelection(start, [firstId], allIds);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
+      expect(useSelectionStore.getState().selectionScope).toBeNull();
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
+    });
+
+    it("does not manufacture selection changes when no ID needs to be removed", () => {
+      selectSingleContentInStores(firstId, "content-list");
+      const start = captureTransferSelection();
+
+      reconcileTransferredSelection(start, [secondId], allIds);
+
+      expect(useSelectionStore.getState()).toBe(start.selection);
+      expect(useContentDataStore.getState().selectedContentId).toBe(firstId);
+    });
+
+    it("preserves a new selection made during the transfer", () => {
+      selectSingleContentInStores(firstId, "content-list");
+      const start = captureTransferSelection();
+      selectSingleContentInStores(secondId, "search-results");
+      useContentDataStore.setState({ focusContentId: secondId });
+      const newSelection = useSelectionStore.getState();
+
+      reconcileTransferredSelection(start, [secondId], allIds);
+
+      expect(useSelectionStore.getState()).toBe(newSelection);
+      expect(useContentDataStore.getState().selectedContentId).toBe(secondId);
+      expect(useContentDataStore.getState().focusContentId).toBe(secondId);
+    });
+
+    it("preserves a deliberate reselection of the same moved ID", () => {
+      selectSingleContentInStores(firstId, "content-list");
+      const start = captureTransferSelection();
+      selectSingleContentInStores(firstId, "content-list");
+
+      reconcileTransferredSelection(start, [firstId], allIds);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([firstId]);
+      expect(useContentDataStore.getState().selectedContentId).toBe(firstId);
+    });
+
+    it("preserves the selection when only the active ID changed during the transfer", () => {
+      useSelectionStore.getState().setSelectedContentIds([firstId, secondId], "content-list");
+      useContentDataStore.setState({ selectedContentId: firstId });
+      const start = captureTransferSelection();
+      useContentDataStore.setState({ selectedContentId: secondId });
+
+      reconcileTransferredSelection(start, [firstId, secondId], allIds);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([firstId, secondId]);
+      expect(useContentDataStore.getState().selectedContentId).toBe(secondId);
+    });
+
+    it("preserves the selection when only keyboard focus changed during the transfer", () => {
+      selectSingleContentInStores(firstId, "content-list");
+      const start = captureTransferSelection();
+      useContentDataStore.setState({ focusContentId: secondId });
+
+      reconcileTransferredSelection(start, [firstId, secondId], allIds);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([firstId]);
+      expect(useContentDataStore.getState().selectedContentId).toBe(firstId);
+      expect(useContentDataStore.getState().focusContentId).toBe(secondId);
+    });
+
+    it("prunes genuinely absent IDs from a new selection without clearing remaining selection or scope", () => {
+      selectSingleContentInStores(firstId, "content-list");
+      const start = captureTransferSelection();
+      useSelectionStore.getState().setSelectedContentIds([secondId, thirdId], "search-results");
+      useContentDataStore.setState({ selectedContentId: thirdId, focusContentId: thirdId });
+
+      reconcileTransferredSelection(start, [secondId], [firstId, secondId]);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([secondId]);
+      expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().focusContentId).toBeNull();
+    });
+
+    it("removes confirmed deleted IDs from the latest selection without touching other IDs", () => {
+      useSelectionStore.getState().setSelectedContentIds(allIds, "search-results");
+      useContentDataStore.setState({ selectedContentId: secondId, focusContentId: thirdId });
+
+      removeDeletedContentSelection([firstId, thirdId]);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([secondId]);
+      expect(useSelectionStore.getState().selectionScope).toBe("search-results");
+      expect(useContentDataStore.getState().selectedContentId).toBe(secondId);
+      expect(useContentDataStore.getState().focusContentId).toBeNull();
+    });
+
+    it("clears the scope when all currently selected IDs are confirmed deleted", () => {
+      selectSingleContentInStores(firstId, "search-results");
+      useContentDataStore.setState({ focusContentId: firstId });
+
+      removeDeletedContentSelection([firstId]);
+
+      expect(useSelectionStore.getState().selectedContentIds).toEqual([]);
+      expect(useSelectionStore.getState().selectionScope).toBeNull();
+      expect(useContentDataStore.getState().selectedContentId).toBeNull();
+      expect(useContentDataStore.getState().focusContentId).toBeNull();
     });
   });
 

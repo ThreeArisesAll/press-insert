@@ -1,4 +1,3 @@
-export { transferContentsToLibrary } from "./useContentDataStore";
 export type { TransferResult } from "./useContentDataStore";
 export type { TransferState } from "./useContentStore";
 export { useContentUiStore, useHoveredContentId, useTransferState, useLastAddedContentId } from "./useContentStore";
@@ -21,6 +20,7 @@ export {
   selectAllContent,
   setContentFocusId,
   getSelectionSnapshot,
+  transferContentsToLibrary,
 } from "./stateActions";
 
 // Domain-specific stores (split out of the legacy useAppStore).

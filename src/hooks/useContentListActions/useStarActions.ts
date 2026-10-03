@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { setContentStarred, getContentsBulk } from "../../api";
+import { setContentStarred } from "../../api";
 import { useI18n } from "../../i18n";
 import { Content, ContentId, LibraryId } from "../../types";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { playSound } from "../../utils/sound";
-import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync";
+import { rollbackOptimisticPositions } from "./positionRollback";
 import {
   getStarToggleActionLabel,
   orderStarToggleTargetContentIds,
@@ -92,33 +92,34 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         return;
       }
 
-      const refreshAffectedLibraries = async (libraryIds: LibraryId[]) => {
-        if (libraryIds.length === 0) {
-          return false;
-        }
-
-        try {
-          const refreshed = await getContentsBulk(libraryIds);
-          useContentDataStore
-            .getState()
-            .setContents(mergeRefreshedLibrariesContents(useContentDataStore.getState().contents, refreshed));
-          return true;
-        } catch (refreshError) {
-          console.error(`Failed to recover libraries after ${scope} star reorder failure:`, refreshError);
-          return false;
-        }
-      };
-
       try {
-        const updatedContents: Content[] = [];
+        const updatedContentIds = new Set<ContentId>();
 
         for (const targetContent of targetContentsForUpdate) {
           const updated = await setContentStarred(targetContent.id, !targetContent.is_starred);
-          updatedContents.push(updated);
+          const latestContents = useContentDataStore.getState().contents;
+          useContentDataStore.getState().setContents(
+            latestContents.map((content) => {
+              if (content.id !== updated.id) return content;
+              const observedMove =
+                content.library_id === targetContent.library_id && updated.library_id !== targetContent.library_id;
+              return {
+                ...content,
+                ...(observedMove ?
+                  { library_id: updated.library_id, position: updated.position, created_at: updated.created_at }
+                : {}),
+                is_starred: updated.is_starred,
+                updated_at: updated.updated_at,
+              };
+            }),
+          );
+          updatedContentIds.add(updated.id);
         }
 
+        const preReorderContents = useContentDataStore.getState().contents;
+        const updatedContents = preReorderContents.filter((content) => updatedContentIds.has(content.id));
         const nextContents = repositionContentsAfterStarToggles(
-          currentContents,
+          preReorderContents,
           updatedContents,
           targetContents.map((content) => content.id),
         );
@@ -126,7 +127,7 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         const changedPositionsByLibrary = new Map<LibraryId, Array<{ id: ContentId; position: number }>>();
 
         for (const affectedLibraryId of affectedLibraryIds) {
-          const currentLibraryContents = currentContents.filter((item) => item.library_id === affectedLibraryId);
+          const currentLibraryContents = preReorderContents.filter((item) => item.library_id === affectedLibraryId);
           const currentPositionById = new Map(currentLibraryContents.map((item) => [item.id, item.position]));
           const nextLibraryContents = nextContents.filter((item) => item.library_id === affectedLibraryId);
           const changedPositions = nextLibraryContents
@@ -142,27 +143,29 @@ export function useStarActions(input: UseStarActionsInput): UseStarActionsReturn
         playSound("/sounds/success-3.mp3");
 
         if (changedPositionsByLibrary.size > 0) {
-          try {
-            // ponytail: fan-out is trivial — both callers had identical Promise.all wrappers.
-            await Promise.all(
-              [...changedPositionsByLibrary.entries()].map(([libId, positions]) => persistPositions(libId, positions)),
-            );
-          } catch (positionError) {
-            console.error(`Failed to persist ${scope} star reorder:`, positionError);
-            const recovered = await refreshAffectedLibraries(affectedLibraryIds);
-            if (!recovered) {
-              useContentDataStore.getState().setContents(currentContents);
+          const libraryUpdates = [...changedPositionsByLibrary.entries()];
+          const results = await Promise.allSettled(
+            libraryUpdates.map(async ([libraryId, positions]) => persistPositions(libraryId, positions)),
+          );
+          const failedLibraryIds = new Set<LibraryId>();
+          results.forEach((result, index) => {
+            if (result.status === "rejected") {
+              failedLibraryIds.add(libraryUpdates[index][0]);
+              console.error(`Failed to persist ${scope} star reorder:`, result.reason);
             }
+          });
+
+          if (failedLibraryIds.size > 0) {
+            useContentDataStore.getState().setContents(
+              rollbackOptimisticPositions(
+                useContentDataStore.getState().contents,
+                preReorderContents.filter((content) => failedLibraryIds.has(content.library_id)),
+                nextContents.filter((content) => failedLibraryIds.has(content.library_id)),
+              ),
+            );
           }
         }
       } catch (error) {
-        // ponytail: refresh all *target* libraries, not just succeeded ones —
-        // the invoke loop fails partway so we can't know which wrote; over-refresh is safe.
-        const targetLibraryIds = [...new Set(targetContents.map((content) => content.library_id))];
-        const recovered = await refreshAffectedLibraries(targetLibraryIds);
-        if (!recovered) {
-          useContentDataStore.getState().setContents(currentContents);
-        }
         console.error(`Failed to toggle star from ${scope}:`, error);
       } finally {
         const next = new Set(updatingStarIdsRef.current);

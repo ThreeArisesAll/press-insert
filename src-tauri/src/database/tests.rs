@@ -1344,93 +1344,711 @@ fn update_content_with_file_cleanup_deletes_old_file() {
     assert!(new_file_path.exists(), "new image should be kept");
 }
 
-#[test]
-fn transfer_content_to_library_preserves_file_path() {
-    let db = setup_test_db();
-    let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-    let app_data_dir = temp_dir.path();
+fn create_transfer_library(db: &Database, name: &str, library_type: LibraryType) -> Library {
+    db.create_library(
+        CreateLibraryInput {
+            name: name.to_string(),
+            library_type,
+        },
+        true,
+    )
+    .expect("transfer fixture library should be created")
+}
 
-    let clipboard = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Clipboard".to_string(),
-                library_type: LibraryType::Clipboard,
-            },
-            false,
-        )
-        .expect("clipboard library should be created");
-    let custom = db
-        .create_library(
-            CreateLibraryInput {
-                name: "Custom".to_string(),
-                library_type: LibraryType::Custom,
-            },
-            false,
-        )
-        .expect("custom library should be created");
-
-    let media_dir = app_data_dir.join(CLIPBOARD_MEDIA_FILES_DIR_NAME);
-    fs::create_dir_all(&media_dir).expect("media directory should be created");
-    let source_path = media_dir.join("source-image.png");
-    fs::write(&source_path, b"file-payload").expect("source media file should be created");
-
-    let file_path_str = source_path.to_string_lossy().to_string();
-
-    // Clipboard → Custom
+fn create_transfer_text(
+    db: &Database,
+    library_id: LibraryId,
+    text: &str,
+    is_starred: bool,
+) -> Content {
     let content = db
         .create_content(CreateContentInput {
-            file_path: Some(file_path_str.clone()),
-            library_id: clipboard.id,
-            content_type: "file".to_string(),
-            text_value: None,
+            library_id,
+            content_type: "text".to_string(),
+            text_value: Some(text.to_string()),
+            file_path: None,
             note_text: None,
             url_value: None,
             thumbnail_path: None,
             rapid_alias: None,
         })
-        .expect("content should be created");
-
-    let moved = db
-        .transfer_content_to_library(TransferContentInput {
-            content_id: content.id,
-            new_library_id: custom.id,
+        .expect("transfer fixture content should be created");
+    if is_starred {
+        db.update_content_starred(UpdateContentStarredInput {
+            id: content.id,
+            is_starred,
         })
-        .expect("transfer should succeed");
+        .expect("transfer fixture content should be starred")
+    } else {
+        content
+    }
+}
 
-    // ponytail: file_path stays as-is, no physical relocation
-    assert_eq!(
-        moved.file_path.as_deref(),
-        Some(file_path_str.as_str()),
-        "file_path should be preserved across library transfer"
-    );
-    assert!(source_path.exists(), "file should not be moved or deleted");
+fn transfer_database_snapshot(db: &Database, library_ids: &[LibraryId]) -> serde_json::Value {
+    serde_json::to_value(db.get_contents_bulk(library_ids).unwrap()).unwrap()
+}
 
-    // Custom → Clipboard (reverse direction)
-    let moved_back = db
-        .transfer_content_to_library(TransferContentInput {
-            content_id: moved.id,
-            new_library_id: clipboard.id,
+fn assert_transfer_snapshots_match_database(db: &Database, result: &TransferContentsResult) {
+    for library in &result.affected_libraries {
+        assert_eq!(
+            serde_json::to_value(&library.contents).unwrap(),
+            serde_json::to_value(db.get_contents(library.library_id).unwrap()).unwrap(),
+            "transfer result should contain the complete committed library snapshot"
+        );
+    }
+}
+
+fn transfer_content_fingerprints(db: &Database, id: ContentId) -> (Option<String>, Option<String>) {
+    db.conn
+        .query_row(
+            "SELECT content_fingerprint, thumbnail_fingerprint FROM contents WHERE id = ?1",
+            [id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap()
+}
+
+#[test]
+fn transfer_contents_to_library_preserves_file_paths_and_metadata() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().unwrap();
+    let source = create_transfer_library(&db, "Media source", LibraryType::Clipboard);
+    let target = create_transfer_library(&db, "Media target", LibraryType::Custom);
+    let file_path = temp_dir.path().join("source-file.png");
+    let thumbnail_path = temp_dir.path().join("source-thumbnail.png");
+    fs::write(&file_path, b"file-payload").unwrap();
+    fs::write(&thumbnail_path, b"thumbnail-payload").unwrap();
+    let file = db
+        .create_content(CreateContentInput {
+            library_id: source.id,
+            content_type: "file".to_string(),
+            text_value: None,
+            file_path: Some(file_path.to_string_lossy().into_owned()),
+            note_text: Some("file note".to_string()),
+            url_value: None,
+            thumbnail_path: None,
+            rapid_alias: Some("saved-file".to_string()),
         })
-        .expect("transfer back should succeed");
-
+        .unwrap();
+    let url = db
+        .create_content(CreateContentInput {
+            library_id: source.id,
+            content_type: "url".to_string(),
+            text_value: None,
+            file_path: None,
+            note_text: Some("URL note".to_string()),
+            url_value: Some("https://example.com/saved".to_string()),
+            thumbnail_path: Some(thumbnail_path.to_string_lossy().into_owned()),
+            rapid_alias: Some("saved-url".to_string()),
+        })
+        .unwrap();
+    for content_id in [file.id, url.id] {
+        db.set_content_tags(UpdateContentTagsInput {
+            id: content_id,
+            tags: vec!["work".to_string(), "中文".to_string()],
+        })
+        .unwrap();
+        db.conn
+            .execute(
+                "UPDATE contents SET created_at = 10, updated_at = 11,
+                 content_fingerprint = ?1, thumbnail_fingerprint = ?2 WHERE id = ?3",
+                params![
+                    format!("content-{content_id}"),
+                    format!("thumbnail-{content_id}"),
+                    content_id
+                ],
+            )
+            .unwrap();
+    }
+    let originals: Vec<Content> = [url.id, file.id]
+        .into_iter()
+        .map(|id| db.get_content(id).unwrap())
+        .collect();
+    let result = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: vec![url.id, file.id],
+                new_library_id: target.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert_eq!(result.moved_content_ids, vec![url.id, file.id]);
+    assert_transfer_snapshots_match_database(&db, &result);
+    assert!(result
+        .affected_libraries
+        .iter()
+        .any(|library| library.library_id == source.id && library.contents.is_empty()));
+    for original in &originals {
+        let moved = db.get_content(original.id).unwrap();
+        assert_eq!(moved.id, original.id);
+        assert_eq!(moved.library_id, target.id);
+        assert!(moved.created_at > original.created_at);
+        assert!(moved.updated_at > original.updated_at);
+        let mut expected = original.clone();
+        expected.library_id = target.id;
+        expected.position = moved.position;
+        expected.created_at = moved.created_at;
+        expected.updated_at = moved.updated_at;
+        assert_eq!(
+            serde_json::to_value(&moved).unwrap(),
+            serde_json::to_value(expected).unwrap()
+        );
+        assert_eq!(
+            transfer_content_fingerprints(&db, original.id),
+            (
+                Some(format!("content-{}", original.id)),
+                Some(format!("thumbnail-{}", original.id))
+            )
+        );
+    }
+    let returned = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: vec![file.id, url.id],
+                new_library_id: source.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert_eq!(returned.moved_content_ids, vec![file.id, url.id]);
+    assert_transfer_snapshots_match_database(&db, &returned);
+    assert_eq!(db.get_content(file.id).unwrap().file_path, file.file_path);
     assert_eq!(
-        moved_back.file_path.as_deref(),
-        Some(file_path_str.as_str()),
-        "file_path should be preserved across reverse library move"
+        db.get_content(url.id).unwrap().thumbnail_path,
+        url.thumbnail_path
     );
     assert!(
-        source_path.exists(),
-        "file should still not be moved or deleted"
+        file_path.exists(),
+        "moving a file must not relocate or delete it"
+    );
+    assert!(
+        thumbnail_path.exists(),
+        "moving a URL must preserve its thumbnail"
     );
 }
 
 #[test]
-fn transfer_content_to_library_preserves_concurrent_committed_edit() {
-    // Regression: the source snapshot must be read inside the write transaction.
-    // Reading it first let a concurrent edit commit between the read and
-    // BEGIN IMMEDIATE, and the DELETE/INSERT rebuild then restored the stale
-    // values over the committed ones.
-    let (_temp_dir, db_path) = setup_file_test_db();
+fn transfer_contents_to_library_preserves_order_across_star_groups() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().unwrap();
+    let source_a = create_transfer_library(&db, "Source A", LibraryType::Custom);
+    let source_b = create_transfer_library(&db, "Source B", LibraryType::Custom);
+    let target = create_transfer_library(&db, "Ordered target", LibraryType::Custom);
+    let unrelated = create_transfer_library(&db, "Unrelated", LibraryType::Custom);
+    let normal_a = create_transfer_text(&db, source_a.id, "normal A", false);
+    let star_a = create_transfer_text(&db, source_a.id, "star A", true);
+    let stay = create_transfer_text(&db, source_a.id, "stay", false);
+    let normal_b = create_transfer_text(&db, source_b.id, "normal B", false);
+    let star_b = create_transfer_text(&db, source_b.id, "star B", true);
+    let old_star_a = create_transfer_text(&db, target.id, "old star A", true);
+    let old_star_b = create_transfer_text(&db, target.id, "old star B", true);
+    let old_normal_a = create_transfer_text(&db, target.id, "old normal A", false);
+    let old_normal_b = create_transfer_text(&db, target.id, "old normal B", false);
+    create_transfer_text(&db, unrelated.id, "untouched", false);
+    db.conn
+        .execute(
+            "UPDATE contents SET created_at = 20, updated_at = 21 WHERE id = ?1",
+            [stay.id],
+        )
+        .unwrap();
+    db.conn
+        .execute(
+            "UPDATE contents SET created_at = 40, updated_at = 41 WHERE library_id = ?1",
+            [target.id],
+        )
+        .unwrap();
+    let unrelated_before = transfer_database_snapshot(&db, &[unrelated.id]);
+    let result = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: vec![
+                    normal_b.id,
+                    star_b.id,
+                    normal_a.id,
+                    star_a.id,
+                    normal_b.id,
+                    old_normal_a.id,
+                ],
+                new_library_id: target.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert_eq!(
+        result.moved_content_ids,
+        vec![normal_b.id, star_b.id, normal_a.id, star_a.id]
+    );
+    let target_contents = db.get_contents(target.id).unwrap();
+    assert_eq!(
+        target_contents
+            .iter()
+            .map(|content| content.id)
+            .collect::<Vec<_>>(),
+        vec![
+            star_b.id,
+            star_a.id,
+            old_star_a.id,
+            old_star_b.id,
+            normal_b.id,
+            normal_a.id,
+            old_normal_b.id,
+            old_normal_a.id
+        ]
+    );
+    assert!(target_contents[..4]
+        .iter()
+        .all(|content| content.is_starred));
+    assert!(target_contents[4..]
+        .iter()
+        .all(|content| !content.is_starred));
+    assert_eq!(
+        target_contents
+            .iter()
+            .map(|content| content.position)
+            .collect::<Vec<_>>(),
+        (0..target_contents.len() as i64).collect::<Vec<_>>()
+    );
+    let source_contents = db.get_contents(source_a.id).unwrap();
+    assert_eq!(source_contents.len(), 1);
+    assert_eq!(source_contents[0].id, stay.id);
+    assert_eq!(source_contents[0].position, 0);
+    assert_eq!(source_contents[0].created_at, 20);
+    assert_eq!(source_contents[0].updated_at, 21);
+    for existing_id in [
+        old_star_a.id,
+        old_star_b.id,
+        old_normal_a.id,
+        old_normal_b.id,
+    ] {
+        let existing = db.get_content(existing_id).unwrap();
+        assert_eq!(existing.created_at, 40);
+        assert_eq!(existing.updated_at, 41);
+    }
+    assert!(result
+        .affected_libraries
+        .iter()
+        .any(|library| library.library_id == source_b.id && library.contents.is_empty()));
+    assert_eq!(
+        result
+            .affected_libraries
+            .iter()
+            .map(|library| library.library_id)
+            .collect::<HashSet<_>>(),
+        HashSet::from([source_a.id, source_b.id, target.id])
+    );
+    assert_transfer_snapshots_match_database(&db, &result);
+    assert_eq!(
+        transfer_database_snapshot(&db, &[unrelated.id]),
+        unrelated_before
+    );
+}
+
+#[test]
+fn transfer_contents_to_library_rejects_invalid_batch_atomically() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().unwrap();
+    let source = create_transfer_library(&db, "Atomic source", LibraryType::Custom);
+    let target = create_transfer_library(&db, "Atomic target", LibraryType::Custom);
+    let file_path = temp_dir.path().join("atomic-file.png");
+    fs::write(&file_path, b"atomic-file").unwrap();
+    let file = db
+        .create_content(CreateContentInput {
+            library_id: source.id,
+            content_type: "file".to_string(),
+            text_value: None,
+            file_path: Some(file_path.to_string_lossy().into_owned()),
+            note_text: Some("keep note".to_string()),
+            url_value: None,
+            thumbnail_path: None,
+            rapid_alias: Some("atomic-file".to_string()),
+        })
+        .unwrap();
+    db.set_content_tags(UpdateContentTagsInput {
+        id: file.id,
+        tags: vec!["keep".to_string()],
+    })
+    .unwrap();
+    db.conn
+        .execute(
+            "UPDATE contents SET content_fingerprint = 'keep-fingerprint' WHERE id = ?1",
+            [file.id],
+        )
+        .unwrap();
+    let other = create_transfer_text(&db, source.id, "other", true);
+    create_transfer_text(&db, target.id, "existing target", false);
+    let before = transfer_database_snapshot(&db, &[source.id, target.id]);
+    for input in [
+        TransferContentsInput {
+            content_ids: vec![file.id, i64::MAX, other.id],
+            new_library_id: target.id,
+        },
+        TransferContentsInput {
+            content_ids: vec![file.id, other.id],
+            new_library_id: i64::MAX,
+        },
+    ] {
+        assert!(db
+            .transfer_contents_to_library(input, temp_dir.path())
+            .is_err());
+        assert_eq!(
+            transfer_database_snapshot(&db, &[source.id, target.id]),
+            before
+        );
+        assert_eq!(
+            transfer_content_fingerprints(&db, file.id).0.as_deref(),
+            Some("keep-fingerprint")
+        );
+        assert!(
+            file_path.exists(),
+            "a rejected batch must not clean up media"
+        );
+    }
+    let result = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: vec![file.id, other.id],
+                new_library_id: target.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert_eq!(
+        result.moved_content_ids,
+        vec![file.id, other.id],
+        "failed transactions must leave the connection usable"
+    );
+}
+
+#[test]
+fn transfer_contents_to_library_rejects_over_limit_requests() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().unwrap();
+    let source = create_transfer_library(&db, "Large source", LibraryType::Custom);
+    let target = create_transfer_library(&db, "Large target", LibraryType::Custom);
+    let ids: Vec<ContentId> = (0..=MAX_LIBRARY_CONTENT_ITEMS)
+        .map(|index| create_transfer_text(&db, source.id, &format!("item-{index}"), false).id)
+        .collect();
+    let before = transfer_database_snapshot(&db, &[source.id, target.id]);
+    assert!(db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: ids.clone(),
+                new_library_id: target.id
+            },
+            temp_dir.path()
+        )
+        .is_err());
+    assert_eq!(
+        transfer_database_snapshot(&db, &[source.id, target.id]),
+        before
+    );
+    let accepted_ids = ids[..MAX_LIBRARY_CONTENT_ITEMS].to_vec();
+    let result = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: accepted_ids.clone(),
+                new_library_id: target.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert_eq!(result.moved_content_ids, accepted_ids);
+    assert_eq!(result.content_id_watermark, ids[MAX_LIBRARY_CONTENT_ITEMS]);
+    assert_eq!(
+        db.count_contents(target.id).unwrap() as usize,
+        MAX_LIBRARY_CONTENT_ITEMS
+    );
+    assert_eq!(
+        db.get_contents(source.id).unwrap()[0].id,
+        ids[MAX_LIBRARY_CONTENT_ITEMS]
+    );
+    assert_transfer_snapshots_match_database(&db, &result);
+    let before_noop = transfer_database_snapshot(&db, &[source.id, target.id]);
+    let empty = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: Vec::new(),
+                new_library_id: target.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert!(empty.moved_content_ids.is_empty());
+    assert!(empty.affected_libraries.is_empty());
+    assert_eq!(empty.content_id_watermark, result.content_id_watermark);
+    assert_eq!(
+        transfer_database_snapshot(&db, &[source.id, target.id]),
+        before_noop
+    );
+    let duplicates = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: vec![ids[0]; MAX_LIBRARY_CONTENT_ITEMS + 1],
+                new_library_id: target.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert!(
+        duplicates.moved_content_ids.is_empty(),
+        "the limit applies to unique requested IDs"
+    );
+    assert_eq!(duplicates.affected_libraries.len(), 1);
+    assert_eq!(duplicates.affected_libraries[0].library_id, target.id);
+    assert_eq!(duplicates.content_id_watermark, result.content_id_watermark);
+    assert_transfer_snapshots_match_database(&db, &duplicates);
+    assert_eq!(
+        transfer_database_snapshot(&db, &[source.id, target.id]),
+        before_noop
+    );
+    let sentinel = create_transfer_text(&db, source.id, "deleted highest ID", false);
+    db.delete_content_with_file_cleanup(sentinel.id, temp_dir.path())
+        .unwrap();
+    let max_existing_id: ContentId = db
+        .conn
+        .query_row("SELECT COALESCE(MAX(id), 0) FROM contents", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert!(sentinel.id > max_existing_id);
+    let after_deleted_sentinel = transfer_database_snapshot(&db, &[source.id, target.id]);
+    let historical_watermark = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: Vec::new(),
+                new_library_id: target.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert_eq!(historical_watermark.content_id_watermark, sentinel.id);
+    assert!(historical_watermark.content_id_watermark > max_existing_id);
+    assert_eq!(
+        transfer_database_snapshot(&db, &[source.id, target.id]),
+        after_deleted_sentinel
+    );
+}
+
+#[test]
+fn transfer_contents_to_library_trims_oldest_unrequested_rows_and_cleans_media() {
+    for target_type in [LibraryType::Clipboard, LibraryType::Custom] {
+        let db = setup_test_db();
+        let temp_dir = tempfile::tempdir().unwrap();
+        let source = create_transfer_library(&db, "Capacity source", LibraryType::Custom);
+        let target = create_transfer_library(&db, "Capacity target", target_type);
+        let orphan_path = temp_dir.path().join("orphan.png");
+        let shared_path = temp_dir.path().join("shared.png");
+        fs::write(&orphan_path, b"orphan").unwrap();
+        fs::write(&shared_path, b"shared").unwrap();
+        let moved_file = db
+            .create_content(CreateContentInput {
+                library_id: source.id,
+                content_type: "file".to_string(),
+                text_value: None,
+                file_path: Some(shared_path.to_string_lossy().into_owned()),
+                note_text: None,
+                url_value: None,
+                thumbnail_path: None,
+                rapid_alias: None,
+            })
+            .unwrap();
+        let moved_text = create_transfer_text(&db, source.id, "moved text", false);
+        // Tied target timestamps stay later than refreshed move timestamps, so
+        // both low-ID moved rows would be oldest without request protection.
+        let tied_created_at = i64::MAX / 2;
+        let mut target_ids = Vec::new();
+        for index in 0..MAX_LIBRARY_CONTENT_ITEMS {
+            let content = if index == 1 || index == 2 {
+                let path = if index == 1 {
+                    &orphan_path
+                } else {
+                    &shared_path
+                };
+                db.create_content(CreateContentInput {
+                    library_id: target.id,
+                    content_type: "file".to_string(),
+                    text_value: None,
+                    file_path: Some(path.to_string_lossy().into_owned()),
+                    note_text: None,
+                    url_value: None,
+                    thumbnail_path: None,
+                    rapid_alias: None,
+                })
+                .unwrap()
+            } else {
+                create_transfer_text(&db, target.id, &format!("target-{index}"), false)
+            };
+            db.conn
+                .execute(
+                    "UPDATE contents SET created_at = ?1, updated_at = ?1 WHERE id = ?2",
+                    params![tied_created_at, content.id],
+                )
+                .unwrap();
+            target_ids.push(content.id);
+        }
+        db.conn
+            .execute(
+                "UPDATE contents SET created_at = ?1, updated_at = ?1 WHERE library_id = ?2",
+                params![tied_created_at, source.id],
+            )
+            .unwrap();
+        assert!(moved_file.id < target_ids[0]);
+        let before = transfer_database_snapshot(&db, &[source.id, target.id]);
+        db.conn
+            .execute_batch(&format!(
+                "CREATE TEMP TRIGGER reject_capacity_eviction BEFORE DELETE ON contents
+                 WHEN OLD.id = {} BEGIN SELECT RAISE(ABORT, 'reject capacity eviction'); END;",
+                target_ids[2]
+            ))
+            .unwrap();
+        assert!(db
+            .transfer_contents_to_library(
+                TransferContentsInput {
+                    content_ids: vec![moved_file.id, moved_text.id, target_ids[0]],
+                    new_library_id: target.id,
+                },
+                temp_dir.path(),
+            )
+            .is_err());
+        assert_eq!(
+            transfer_database_snapshot(&db, &[source.id, target.id]),
+            before,
+            "an eviction error must roll back moves and earlier evictions"
+        );
+        assert!(
+            orphan_path.exists(),
+            "rollback must not clean up evicted media"
+        );
+        assert!(shared_path.exists());
+        db.conn
+            .execute_batch("DROP TRIGGER reject_capacity_eviction")
+            .unwrap();
+        let result = db
+            .transfer_contents_to_library(
+                TransferContentsInput {
+                    content_ids: vec![moved_file.id, moved_text.id, target_ids[0]],
+                    new_library_id: target.id,
+                },
+                temp_dir.path(),
+            )
+            .unwrap();
+        assert_eq!(result.moved_content_ids, vec![moved_file.id, moved_text.id]);
+        assert!(db.get_content(moved_file.id).unwrap().created_at < tied_created_at);
+        assert!(db.get_content(moved_text.id).unwrap().created_at < tied_created_at);
+        let contents = db.get_contents(target.id).unwrap();
+        let remaining_ids: HashSet<ContentId> = contents.iter().map(|content| content.id).collect();
+        assert_eq!(contents.len(), MAX_LIBRARY_CONTENT_ITEMS);
+        for protected_id in [moved_file.id, moved_text.id, target_ids[0]] {
+            assert!(
+                remaining_ids.contains(&protected_id),
+                "all requested IDs must survive capacity enforcement"
+            );
+        }
+        assert!(!remaining_ids.contains(&target_ids[1]));
+        assert!(!remaining_ids.contains(&target_ids[2]));
+        assert!(remaining_ids.contains(&target_ids[3]));
+        assert_eq!(
+            contents
+                .iter()
+                .map(|content| content.position)
+                .collect::<Vec<_>>(),
+            (0..MAX_LIBRARY_CONTENT_ITEMS as i64).collect::<Vec<_>>()
+        );
+        assert!(
+            !orphan_path.exists(),
+            "evicted unreferenced media should be removed after commit"
+        );
+        assert!(
+            shared_path.exists(),
+            "a moved row still references the evicted row's shared file"
+        );
+        assert_transfer_snapshots_match_database(&db, &result);
+    }
+}
+
+#[test]
+fn transfer_contents_to_library_snapshot_precedes_later_capacity_eviction() {
+    let db = setup_test_db();
+    let temp_dir = tempfile::tempdir().unwrap();
+    let source = create_transfer_library(&db, "Later eviction source", LibraryType::Custom);
+    let target = create_transfer_library(&db, "Later eviction target", LibraryType::Custom);
+    let original = create_transfer_text(&db, source.id, "moved low ID", false);
+    for index in 0..MAX_LIBRARY_CONTENT_ITEMS {
+        let existing = create_transfer_text(&db, target.id, &format!("target-{index}"), false);
+        assert!(original.id < existing.id);
+    }
+
+    let batch = db
+        .transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: vec![original.id],
+                new_library_id: target.id,
+            },
+            temp_dir.path(),
+        )
+        .unwrap();
+    assert_eq!(batch.moved_content_ids, vec![original.id]);
+    assert!(original.id <= batch.content_id_watermark);
+    assert_transfer_snapshots_match_database(&db, &batch);
+    let batch_target = batch
+        .affected_libraries
+        .iter()
+        .find(|library| library.library_id == target.id)
+        .unwrap();
+    assert_eq!(batch_target.contents.len(), MAX_LIBRARY_CONTENT_ITEMS);
+    assert!(batch_target
+        .contents
+        .iter()
+        .any(|content| content.id == original.id));
+
+    // Model all existing target rows being created in the transfer's second;
+    // the fixture does not depend on creating 1000 rows within a wall-clock second.
+    let moved = db.get_content(original.id).unwrap();
+    db.conn
+        .execute(
+            "UPDATE contents SET created_at = ?1 WHERE library_id = ?2",
+            params![moved.created_at, target.id],
+        )
+        .unwrap();
+    let added = create_transfer_text(&db, target.id, "new after batch", false);
+    assert!(added.id > batch.content_id_watermark);
+    // Keep the subsequent creation strictly newer than the tied existing rows.
+    db.conn
+        .execute(
+            "UPDATE contents SET created_at = ?1, updated_at = ?1 WHERE id = ?2",
+            params![moved.created_at + 1, added.id],
+        )
+        .unwrap();
+    assert_eq!(
+        db.count_contents(target.id).unwrap() as usize,
+        MAX_LIBRARY_CONTENT_ITEMS + 1
+    );
+    assert_eq!(
+        db.get_oldest_content_ids(target.id, 1).unwrap(),
+        vec![original.id]
+    );
+
+    enforce_library_item_limit_with_cleanup(&db, target.id, temp_dir.path()).unwrap();
+    let current = db.get_contents(target.id).unwrap();
+    assert_eq!(current.len(), MAX_LIBRARY_CONTENT_ITEMS);
+    assert!(current.iter().all(|content| content.id != original.id));
+    assert!(current.iter().any(|content| content.id == added.id));
+    assert!(db.get_content(original.id).is_err());
+    assert!(batch_target
+        .contents
+        .iter()
+        .any(|content| content.id == original.id));
+    assert!(batch_target
+        .contents
+        .iter()
+        .all(|content| content.id != added.id));
+}
+
+#[test]
+fn transfer_contents_to_library_preserves_concurrent_committed_edit() {
+    // Acquire the write lock before the transfer reads its source records.
+    let (temp_dir, db_path) = setup_file_test_db();
     let writer = open_file_test_db(&db_path);
     let mover = open_file_test_db(&db_path);
 
@@ -1466,19 +2084,24 @@ fn transfer_content_to_library_preserves_concurrent_committed_edit() {
     writer
         .conn
         .execute(
-            "UPDATE contents SET text_value = 'SAVED NEW', is_starred = 1 WHERE id = ?1",
+            "UPDATE contents SET text_value = 'SAVED NEW', is_starred = 1,
+             tags = '[\"saved\"]', rapid_alias = 'saved-alias' WHERE id = ?1",
             params![content.id],
         )
         .expect("concurrent edit should apply");
 
     let (started_tx, started_rx) = std::sync::mpsc::channel();
     let content_id = content.id;
+    let app_data_dir = temp_dir.path().to_path_buf();
     let worker = thread::spawn(move || {
         started_tx.send(()).expect("mover start signal should send");
-        mover.transfer_content_to_library(TransferContentInput {
-            content_id,
-            new_library_id: destination,
-        })
+        mover.transfer_contents_to_library(
+            TransferContentsInput {
+                content_ids: vec![content_id],
+                new_library_id: destination,
+            },
+            &app_data_dir,
+        )
     });
     started_rx.recv().expect("mover should start");
     // Give the mover time to reach (and block on) BEGIN IMMEDIATE.
@@ -1488,11 +2111,17 @@ fn transfer_content_to_library_preserves_concurrent_committed_edit() {
         .execute_batch("COMMIT")
         .expect("writer commit should succeed");
 
-    let moved = worker
+    let result = worker
         .join()
         .expect("mover thread should not panic")
         .expect("transfer should succeed");
-
+    assert_eq!(result.moved_content_ids, vec![content_id]);
+    assert_transfer_snapshots_match_database(&writer, &result);
+    let moved = writer
+        .get_content(content_id)
+        .expect("original content ID should still exist");
+    assert_eq!(moved.id, content_id);
+    assert_eq!(moved.library_id, destination);
     assert_eq!(
         moved.text_value.as_deref(),
         Some("SAVED NEW"),
@@ -1503,11 +2132,8 @@ fn transfer_content_to_library_preserves_concurrent_committed_edit() {
         "committed concurrent star must survive the transfer"
     );
 
-    let persisted = writer
-        .get_content(moved.id)
-        .expect("moved content should be queryable");
-    assert_eq!(persisted.text_value.as_deref(), Some("SAVED NEW"));
-    assert!(persisted.is_starred);
+    assert_eq!(moved.tags, vec!["saved"]);
+    assert_eq!(moved.rapid_alias.as_deref(), Some("saved-alias"));
 }
 
 #[test]

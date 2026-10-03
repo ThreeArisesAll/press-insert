@@ -4,7 +4,7 @@ use crate::asr_provider::AsrSession;
 use crate::coordinator_state::{SessionId, SessionPhase};
 use crate::recorder::Recorder;
 use crate::types::CapsuleState;
-use tauri::{Emitter, Manager, Runtime};
+use tauri::{Emitter, Runtime};
 
 use super::{emit_capsule, Inner};
 
@@ -25,6 +25,10 @@ impl<T> SessionResource<T> {
 
     fn into_inner(self) -> T {
         self.resource
+    }
+
+    pub(super) fn for_session(&self, session_id: SessionId) -> Option<&T> {
+        (self.session_id == session_id).then_some(&self.resource)
     }
 }
 
@@ -110,6 +114,8 @@ pub(super) fn store_recorder_for_session(
     mute_acquired: bool,
     archive_active: bool,
 ) -> bool {
+    // The startup caller owns native_recorder_operation through a rejected
+    // recorder's stop; do not acquire it again inside this helper.
     let result = {
         let state = inner.session.state.lock();
         let result = store_session_resource(
@@ -152,16 +158,61 @@ pub(super) fn selected_microphone_device_name(inner: &Arc<Inner>) -> Option<Stri
     }
 }
 
-pub(super) fn stop_microphone_preview_monitor(inner: &Arc<Inner>, owner: &str) {
-    let Some(app) = inner.app.lock().as_ref().cloned() else {
-        return;
-    };
-    let state = app.state::<crate::commands::MicrophoneMonitorState>();
-    let recorder = state.lock().take();
+/// The caller owns native_recorder_operation through stop/join. Business
+/// startup calls this after its final admission check, before native start.
+pub(super) fn stop_microphone_preview_with_owner(inner: &Arc<Inner>, owner: &str) {
+    let recorder = inner.microphone_preview.lock().take();
     if let Some(recorder) = recorder {
         log::info!("[recorder] stopping microphone preview monitor before {owner}");
         recorder.stop();
     }
+}
+
+struct LevelProbeConsumer;
+
+impl crate::recorder::AudioConsumer for LevelProbeConsumer {
+    fn consume_pcm_chunk(&self, _pcm: &[u8]) {}
+}
+
+pub(super) fn start_microphone_level_monitor(
+    inner: &Arc<Inner>,
+    device_name: String,
+) -> Result<(), String> {
+    let _operation = inner.native_recorder_operation.lock();
+    {
+        let qa = inner.qa.qa_state.lock();
+        let dictation = inner.session.state.lock();
+        if qa.phase() != super::QaPhase::Idle || dictation.phase != SessionPhase::Idle {
+            return Err("Microphone preview is unavailable during a voice session".into());
+        }
+    }
+    let app = inner
+        .app
+        .lock()
+        .clone()
+        .ok_or_else(|| "Microphone preview requires the desktop application".to_string())?;
+    stop_microphone_preview_with_owner(inner, "microphone preview replacement");
+    let microphone_device_name = match device_name.trim() {
+        "" => None,
+        name => Some(name.to_string()),
+    };
+    let consumer: Arc<dyn crate::recorder::AudioConsumer> = Arc::new(LevelProbeConsumer);
+    let level_handler: Arc<dyn Fn(f32) + Send + Sync> = Arc::new(move |level| {
+        let _ = app.emit(
+            crate::events::MICROPHONE_LEVEL,
+            serde_json::json!({ "level": level }),
+        );
+    });
+    let (recorder, _runtime_errors, _archive_active) =
+        Recorder::start(microphone_device_name, consumer, level_handler, None)
+            .map_err(|error| error.to_string())?;
+    *inner.microphone_preview.lock() = Some(recorder);
+    Ok(())
+}
+
+pub(super) fn stop_microphone_level_monitor(inner: &Arc<Inner>) {
+    let _operation = inner.native_recorder_operation.lock();
+    stop_microphone_preview_with_owner(inner, "microphone preview stop");
 }
 
 /// Acquire system-output mute for the duration of a recording session.
@@ -263,6 +314,9 @@ pub(super) fn release_recording_mute(inner: &Arc<Inner>, owner: &'static str) {
 }
 
 pub(super) fn stop_qa_recorder(inner: &Arc<Inner>, session_id: SessionId) {
+    // Serialize native start/install and every stop/join. Taking the slot alone
+    // does not mean a concurrent stop has finished releasing the microphone.
+    let _operation = inner.native_recorder_operation.lock();
     let recorder = take_session_resource(&mut inner.qa.qa_recorder.lock(), session_id);
     if let Some((rec, mute_acquired)) = recorder {
         rec.stop();
@@ -272,16 +326,10 @@ pub(super) fn stop_qa_recorder(inner: &Arc<Inner>, session_id: SessionId) {
     }
 }
 
-pub(super) fn take_recorder_for_session(
-    inner: &Arc<Inner>,
-    session_id: SessionId,
-) -> Option<(Recorder, bool)> {
-    let mut slot = inner.session.recorder.lock();
-    take_session_resource(&mut slot, session_id)
-}
-
 pub(super) fn stop_recorder_for_session(inner: &Arc<Inner>, session_id: SessionId) {
-    if let Some((recorder, mute_acquired)) = take_recorder_for_session(inner, session_id) {
+    let _operation = inner.native_recorder_operation.lock();
+    let recorder = take_session_resource(&mut inner.session.recorder.lock(), session_id);
+    if let Some((recorder, mute_acquired)) = recorder {
         recorder.stop();
         if mute_acquired {
             release_recording_mute(inner, "dictation");
@@ -295,6 +343,7 @@ pub(super) fn discard_startup_resources_for_session(inner: &Arc<Inner>, session_
 }
 
 pub(super) fn stop_recorder_if_pending_start_stop(inner: &Arc<Inner>, session_id: SessionId) {
+    let _operation = inner.native_recorder_operation.lock();
     let (should_stop, elapsed) = {
         let state = inner.session.state.lock();
         (
@@ -307,7 +356,8 @@ pub(super) fn stop_recorder_if_pending_start_stop(inner: &Arc<Inner>, session_id
     if !should_stop {
         return;
     }
-    if let Some((rec, mute_acquired)) = take_recorder_for_session(inner, session_id) {
+    let recorder = take_session_resource(&mut inner.session.recorder.lock(), session_id);
+    if let Some((rec, mute_acquired)) = recorder {
         rec.stop();
         if mute_acquired {
             release_recording_mute(inner, "dictation");

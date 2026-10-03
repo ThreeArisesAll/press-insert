@@ -57,7 +57,7 @@ pub(crate) fn schedule_capsule_idle(inner: &Arc<Inner>, delay_ms: u64) {
         // Must have both dictation **and** QA idle to hide capsule. Otherwise old dictation Done timer
         // tail would accidentally hide capsule during new QA recording/thinking (issue #118 v2 reproduction).
         let dictation_idle = inner_clone.session.state.lock().phase == SessionPhase::Idle;
-        let qa_idle = inner_clone.qa.qa_state.lock().phase == QaPhase::Idle;
+        let qa_idle = inner_clone.qa.qa_state.lock().phase() == QaPhase::Idle;
         if dictation_idle && qa_idle {
             emit_capsule(&inner_clone, CapsuleState::Idle, 0.0, 0, None, None);
         }

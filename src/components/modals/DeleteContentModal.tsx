@@ -1,6 +1,6 @@
 import React from "react";
 import { useModalStore, useContentDataStore } from "../../store";
-import { deleteContent } from "../../api";
+import { deleteContents } from "../../utils/deleteContents";
 import { CONTENT_TYPE } from "../../constants/contentType";
 import { useI18n } from "../../i18n";
 import { getContentRapidId } from "../../utils/contentRapidId";
@@ -8,7 +8,6 @@ import { playSound } from "../../utils/sound";
 import { MODAL_FOOTER_BUTTON_CLASS } from "./common/modalStyles";
 import ModalTemplate, { ModalActions, ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import { ContentPreviewCard } from "./shared/ContentPreviewCard";
-import { clearContentSelection } from "../../store/stateActions";
 import type { ContentId } from "../../types";
 
 export const DeleteContentModal: React.FC = () => {
@@ -19,7 +18,6 @@ export const DeleteContentModal: React.FC = () => {
   const deletingContentId = (params?.contentId as ContentId | undefined) ?? null;
   const deletingContentIds = (params?.contentIds as ContentId[] | undefined) ?? [];
   const contents = useContentDataStore((s) => s.contents);
-  const setContents = useContentDataStore((s) => s.setContents);
   const { t } = useI18n();
   const { markSuccess, successRef } = useModalSuccess();
 
@@ -39,13 +37,7 @@ export const DeleteContentModal: React.FC = () => {
     }
 
     try {
-      for (const contentId of resolvedDeletingContentIds) {
-        await deleteContent(contentId);
-      }
-
-      const deletedContentIdSet = new Set(resolvedDeletingContentIds);
-      setContents(contents.filter((content) => !deletedContentIdSet.has(content.id)));
-      clearContentSelection();
+      await deleteContents(resolvedDeletingContentIds);
       playSound("/sounds/success-3.mp3");
       markSuccess();
       closeDeleteContentModal();
