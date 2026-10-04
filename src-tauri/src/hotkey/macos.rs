@@ -5,20 +5,20 @@ use std::sync::Arc;
 
 use super::shared::{
     install_error, reset_shared_held_state, send_or_log, start_listener_thread,
-    update_shared_binding, update_shared_modifier_shortcuts, Shared, StartupTx,
+    update_shared_dictation_trigger, update_shared_modifier_shortcuts, Shared, StartupTx,
 };
 use super::HotkeyEvent;
 use crate::macos_cg::*;
-use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
+use crate::types::{HotkeyAdapterKind, HotkeyInstallError, HotkeyTrigger};
 
 pub(super) type HotkeyAdapter = MacHotkeyAdapter;
 
 pub(super) fn start_adapter(
-    binding: HotkeyBinding,
+    dictation_trigger: Option<HotkeyTrigger>,
     tx: Sender<HotkeyEvent>,
 ) -> Result<MacHotkeyAdapter, HotkeyInstallError> {
     let listener = start_listener_thread(
-        binding,
+        dictation_trigger,
         tx,
         "pressinsert-hotkey-mac-event-tap",
         "hotkey hook start timeout",
@@ -48,8 +48,8 @@ impl MacHotkeyAdapter {
         HotkeyAdapterKind::MacEventTap
     }
 
-    pub(super) fn update_binding(&self, binding: HotkeyBinding) {
-        update_shared_binding(&self.shared, binding);
+    pub(super) fn update_dictation_trigger(&self, trigger: Option<HotkeyTrigger>) {
+        update_shared_dictation_trigger(&self.shared, trigger);
     }
 
     pub(super) fn update_modifier_shortcuts(
@@ -194,10 +194,9 @@ fn handle_flags_changed(ctx: &CallbackContext, event: CGEventRef) {
         HotkeyEvent::TranslationModifierPressed,
     );
 
-    let trigger = ctx.shared.binding.read().trigger;
-    if trigger == HotkeyTrigger::Custom {
+    let Some(trigger) = *ctx.shared.dictation_trigger.read() else {
         return;
-    }
+    };
     let expected_keycode = trigger_to_keycode(trigger);
     if keycode != expected_keycode {
         return;
@@ -226,7 +225,7 @@ fn handle_optional_modifier_trigger(
     let Some(trigger) = trigger else {
         return;
     };
-    if trigger == HotkeyTrigger::Custom || keycode != trigger_to_keycode(trigger) {
+    if keycode != trigger_to_keycode(trigger) {
         return;
     }
     let active = (flags & trigger_to_flag_mask(trigger)) != 0;
@@ -256,7 +255,6 @@ fn trigger_to_keycode(trigger: HotkeyTrigger) -> i64 {
         HotkeyTrigger::LeftCommand => 55,
         HotkeyTrigger::Fn => 63,
         HotkeyTrigger::MediaPlayPause => 0,
-        HotkeyTrigger::Custom => unreachable!("custom combo hotkeys use ComboHotkeyMonitor"),
     }
 }
 
@@ -269,7 +267,6 @@ fn trigger_to_flag_mask(trigger: HotkeyTrigger) -> CGEventFlags {
         }
         HotkeyTrigger::Fn => KCG_EVENT_FLAG_MASK_SECONDARY_FN,
         HotkeyTrigger::MediaPlayPause => 0,
-        HotkeyTrigger::Custom => unreachable!("custom combo hotkeys use ComboHotkeyMonitor"),
     }
 }
 
@@ -281,10 +278,7 @@ mod tests {
 
     fn shared(trigger: HotkeyTrigger) -> Arc<Shared> {
         Arc::new(Shared {
-            binding: RwLock::new(HotkeyBinding {
-                trigger,
-                ..HotkeyBinding::default()
-            }),
+            dictation_trigger: RwLock::new(Some(trigger)),
             ..Shared::default()
         })
     }

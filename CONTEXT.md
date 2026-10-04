@@ -40,6 +40,15 @@ or explicitly discarded after a pending save finishes. Compensation is not
 crash-atomic across files.
 _Avoid_: preference notification as draft reset, asset deletion before commit
 
+**Shortcut Binding**:
+The single persisted representation of a dictation, QA or translation shortcut:
+one primary key plus zero or more modifiers. Dictation mode is stored separately.
+At runtime the native shortcut resolver is the only place that classifies bindings
+as disabled, bare Shift, a side-specific modifier, or a global key combination. Platform hooks
+handle modifier-only shortcuts; the shared global-hotkey runtime handles ordinary
+keys and combinations.
+_Avoid_: legacy trigger field, custom combo mirror, per-listener shortcut parsing
+
 **ASR Provider**:
 A user-configurable connection that turns recorded audio into a transcript.
 _Avoid_: ASR engine, speech backend, Whisper provider

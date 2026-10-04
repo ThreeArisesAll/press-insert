@@ -26,9 +26,8 @@ pub use dictionary::{CorrectionRule, DictionaryEntry, VocabPresetStore};
 #[cfg(test)]
 pub use dictionary::VocabPreset;
 pub use hotkey::{
-    ComboBinding, HotkeyAdapterKind, HotkeyBinding, HotkeyCapability, HotkeyInstallError,
-    HotkeyMode, HotkeyStatus, HotkeyStatusState, HotkeyTrigger, ShortcutBinding,
-    WindowsImeInstallState, WindowsImeStatus,
+    HotkeyAdapterKind, HotkeyCapability, HotkeyInstallError, HotkeyMode, HotkeyStatus,
+    HotkeyStatusState, HotkeyTrigger, ShortcutBinding, WindowsImeInstallState, WindowsImeStatus,
 };
 pub use insert::InsertStatus;
 #[cfg(target_os = "macos")]

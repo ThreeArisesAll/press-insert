@@ -14,10 +14,10 @@ pub(crate) use crate::persistence::{
     sync_style_pack_preferences, CredentialAccount, CredentialsVault,
 };
 pub(crate) use crate::types::{
-    builtin_style_pack_id, default_active_style_pack_id, ComboBinding, CorrectionRule,
-    CredentialsStatus, DictationSession, DictionaryEntry, HotkeyCapability, HotkeyStatus,
-    PolishMode, ShortcutBinding, StylePack, StylePackRuntimeDiagnostics, StyleSystemPrompts,
-    SupportedVariants, UserPreferences, VocabPresetStore, WindowsImeStatus,
+    builtin_style_pack_id, default_active_style_pack_id, CorrectionRule, CredentialsStatus,
+    DictationSession, DictionaryEntry, HotkeyCapability, HotkeyStatus, PolishMode, ShortcutBinding,
+    StylePack, StylePackRuntimeDiagnostics, StyleSystemPrompts, SupportedVariants, UserPreferences,
+    VocabPresetStore, WindowsImeStatus,
 };
 
 // Submodules are `pub` so `main.rs` can reference each command by its full
@@ -38,10 +38,7 @@ pub mod settings;
 pub mod style_packs;
 
 // Crate-internal hotkey helpers shared across sibling submodules via `use super::*`.
-pub(crate) use hotkeys::{
-    reject_bare_shift_dictation_shortcut, reject_hotkey_collisions,
-    sync_dictation_hotkey_legacy_fields,
-};
+pub(crate) use hotkeys::{reject_bare_shift_dictation_shortcut, reject_hotkey_collisions};
 // Crate-internal helper used by `tray.rs` via `commands::activate_builtin_style_mode`.
 pub(crate) use style_packs::activate_builtin_style_mode;
 
@@ -79,10 +76,7 @@ mod tests {
     use crate::asr_provider::{active_from_snapshot, configured as asr_configured_for_provider};
     use crate::commands::settings::{edit_settings, SettingsWriter};
     use crate::persistence::CredentialsSnapshot;
-    use crate::types::{
-        ComboBinding, HotkeyBinding, HotkeyMode, HotkeyTrigger, PreferencesSnapshot,
-        ShortcutBinding, UserPreferences,
-    };
+    use crate::types::{HotkeyMode, PreferencesSnapshot, ShortcutBinding, UserPreferences};
     use std::io::{Read, Write};
     use std::net::TcpListener;
     use std::sync::Mutex;
@@ -103,7 +97,6 @@ mod tests {
         active_provider_sync_errors: Mutex<Vec<Option<String>>>,
         dictation_refreshes: Mutex<u32>,
         qa_refreshes: Mutex<u32>,
-        combo_refreshes: Mutex<u32>,
         translation_refreshes: Mutex<u32>,
     }
 
@@ -279,10 +272,6 @@ mod tests {
             *self.qa_refreshes.lock().unwrap() += 1;
         }
 
-        fn refresh_combo_hotkey(&self) {
-            *self.combo_refreshes.lock().unwrap() += 1;
-        }
-
         fn refresh_translation_hotkey(&self) -> Result<(), String> {
             *self.translation_refreshes.lock().unwrap() += 1;
             let mut errors = self.translation_refresh_errors.lock().unwrap();
@@ -430,7 +419,6 @@ mod tests {
         assert_eq!(actual.dictation_hotkey.primary, "D");
         assert_eq!(actual.qa_hotkey.primary, "Q");
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 1);
-        assert_eq!(*writer.combo_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 1);
         assert_eq!(
             writer.published.lock().unwrap()[0].dictation_hotkey.primary,
@@ -509,11 +497,7 @@ mod tests {
                 primary: "T".to_string(),
                 modifiers: vec!["ctrl".to_string(), "alt".to_string()],
             },
-            hotkey: HotkeyBinding {
-                trigger: HotkeyTrigger::Custom,
-                mode: HotkeyMode::Hold,
-                ..Default::default()
-            },
+            dictation_hotkey_mode: HotkeyMode::Hold,
             ..Default::default()
         };
 
@@ -529,15 +513,13 @@ mod tests {
             .unwrap()
             .clone()
             .expect("settings saved");
-        assert_eq!(saved.hotkey.trigger, HotkeyTrigger::Custom);
-        assert_eq!(saved.hotkey.mode, prefs.hotkey.mode);
+        assert_eq!(saved.dictation_hotkey_mode, HotkeyMode::Hold);
         assert_eq!(
             saved.dictation_hotkey.primary,
             prefs.dictation_hotkey.primary
         );
         assert_eq!(saved.qa_hotkey.primary, "Q");
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 1);
-        assert_eq!(*writer.combo_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 1);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 1);
     }
@@ -551,7 +533,6 @@ mod tests {
             active_asr_provider: "whisper".to_string(),
             active_llm_provider: "codex_oauth".to_string(),
             microphone_device_name: "External Mic".to_string(),
-            hotkey: previous.hotkey,
             dictation_hotkey: previous.dictation_hotkey,
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
@@ -581,7 +562,6 @@ mod tests {
             )]
         );
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
     }
@@ -595,7 +575,6 @@ mod tests {
         let prefs = UserPreferences {
             active_asr_provider: "whisper".to_string(),
             microphone_device_name: "External Mic".to_string(),
-            hotkey: previous.hotkey,
             dictation_hotkey: previous.dictation_hotkey,
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
@@ -625,7 +604,6 @@ mod tests {
             vec![("whisper".to_string(), previous.active_llm_provider.clone())]
         );
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
     }
@@ -639,7 +617,6 @@ mod tests {
         let prefs = UserPreferences {
             active_asr_provider: "whisper".to_string(),
             microphone_device_name: "External Mic".to_string(),
-            hotkey: previous.hotkey,
             dictation_hotkey: previous.dictation_hotkey,
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
@@ -675,7 +652,6 @@ mod tests {
             ]
         );
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
     }
@@ -691,7 +667,6 @@ mod tests {
         let prefs = UserPreferences {
             active_asr_provider: "whisper".to_string(),
             microphone_device_name: "External Mic".to_string(),
-            hotkey: previous.hotkey,
             dictation_hotkey: previous.dictation_hotkey,
             qa_hotkey: previous.qa_hotkey,
             translation_hotkey: previous.translation_hotkey,
@@ -723,95 +698,8 @@ mod tests {
             ]
         );
         assert_eq!(*writer.dictation_refreshes.lock().unwrap(), 0);
-        assert_eq!(*writer.combo_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.qa_refreshes.lock().unwrap(), 0);
         assert_eq!(*writer.translation_refreshes.lock().unwrap(), 0);
-    }
-
-    #[test]
-    fn sync_dictation_hotkey_sets_modifier_trigger_and_clears_combo() {
-        let mut prefs = UserPreferences {
-            hotkey: HotkeyBinding {
-                trigger: HotkeyTrigger::Custom,
-                mode: HotkeyMode::Toggle,
-                keys: None,
-            },
-            custom_combo_hotkey: Some(ComboBinding {
-                primary: "D".into(),
-                modifiers: vec!["cmd".into(), "shift".into()],
-            }),
-            dictation_hotkey: ShortcutBinding {
-                primary: "RightControl".into(),
-                modifiers: vec![],
-            },
-            ..Default::default()
-        };
-
-        super::sync_dictation_hotkey_legacy_fields(&mut prefs);
-
-        assert_eq!(prefs.hotkey.trigger, HotkeyTrigger::RightControl);
-        assert!(prefs.custom_combo_hotkey.is_none());
-    }
-
-    #[test]
-    fn sync_dictation_hotkey_sets_custom_trigger_and_combo_binding() {
-        let mut prefs = UserPreferences {
-            hotkey: HotkeyBinding {
-                trigger: HotkeyTrigger::RightControl,
-                mode: HotkeyMode::Toggle,
-                keys: None,
-            },
-            dictation_hotkey: ShortcutBinding {
-                primary: "D".into(),
-                modifiers: vec!["cmd".into(), "shift".into()],
-            },
-            ..Default::default()
-        };
-
-        super::sync_dictation_hotkey_legacy_fields(&mut prefs);
-
-        assert_eq!(prefs.hotkey.trigger, HotkeyTrigger::Custom);
-        let combo = prefs.custom_combo_hotkey.expect("combo binding saved");
-        assert_eq!(combo.primary, "D");
-        assert_eq!(
-            combo.modifiers,
-            vec!["cmd".to_string(), "shift".to_string()]
-        );
-    }
-
-    #[test]
-    fn sync_dictation_hotkey_clears_empty_custom_binding() {
-        let mut prefs = UserPreferences {
-            hotkey: HotkeyBinding {
-                trigger: HotkeyTrigger::RightControl,
-                mode: HotkeyMode::Toggle,
-                keys: None,
-            },
-            custom_combo_hotkey: Some(ComboBinding {
-                primary: "D".into(),
-                modifiers: vec!["cmd".into(), "shift".into()],
-            }),
-            dictation_hotkey: ShortcutBinding {
-                primary: " ".into(),
-                modifiers: vec!["cmd".into()],
-            },
-            ..Default::default()
-        };
-
-        super::sync_dictation_hotkey_legacy_fields(&mut prefs);
-
-        assert_eq!(prefs.hotkey.trigger, HotkeyTrigger::Custom);
-        assert!(prefs.custom_combo_hotkey.is_none());
-    }
-
-    #[test]
-    fn validate_combo_hotkey_rejects_bare_shift() {
-        let result = super::hotkeys::validate_combo_hotkey(ComboBinding {
-            primary: "Shift".into(),
-            modifiers: vec![],
-        });
-
-        assert!(result.is_err());
     }
 
     #[test]

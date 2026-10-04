@@ -10,7 +10,7 @@ use super::{HotkeyMode, ShortcutBinding, UserPreferences};
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct PreferencesPatch {
-    pub hotkey_mode: Option<HotkeyMode>,
+    pub dictation_hotkey_mode: Option<HotkeyMode>,
     pub dictation_hotkey: Option<ShortcutBinding>,
     pub qa_hotkey: Option<ShortcutBinding>,
     pub translation_hotkey: Option<ShortcutBinding>,
@@ -77,8 +77,8 @@ impl PreferencesPatch {
             record_audio_for_debug,
             audio_recording_max_entries,
         );
-        if let Some(mode) = self.hotkey_mode {
-            prefs.hotkey.mode = mode;
+        if let Some(mode) = self.dictation_hotkey_mode {
+            prefs.dictation_hotkey_mode = mode;
         }
         if let Some(variants) = self.output_language_variants {
             for (family, variant) in variants {
@@ -135,6 +135,18 @@ mod tests {
     #[test]
     fn obsolete_full_snapshot_and_derived_fields_are_rejected() {
         assert!(serde_json::from_str::<PreferencesPatch>(r#"{"hotkey":{"mode":"hold"}}"#).is_err());
+        assert!(serde_json::from_str::<PreferencesPatch>(r#"{"hotkeyMode":"hold"}"#).is_err());
         assert!(serde_json::from_str::<PreferencesPatch>(r#"{"defaultMode":"raw"}"#).is_err());
+    }
+
+    #[test]
+    fn dictation_hotkey_mode_is_applied_directly() {
+        let mut prefs = UserPreferences::default();
+
+        serde_json::from_str::<PreferencesPatch>(r#"{"dictationHotkeyMode":"hold"}"#)
+            .unwrap()
+            .apply(&mut prefs);
+
+        assert_eq!(prefs.dictation_hotkey_mode, HotkeyMode::Hold);
     }
 }

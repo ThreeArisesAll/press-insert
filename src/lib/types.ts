@@ -58,20 +58,9 @@ export type HotkeyTrigger =
   | "leftCommand"
   | "fn"
   | "rightAlt"
-  | "mediaPlayPause"
-  | "custom";
+  | "mediaPlayPause";
 
-export type HotkeyMode = "toggle" | "hold" | "doubleClick";
-
-export interface HotkeyKey {
-  code: string;
-}
-
-export interface HotkeyBinding {
-  trigger: HotkeyTrigger;
-  mode: HotkeyMode;
-  keys?: HotkeyKey[] | null;
-}
+export type HotkeyMode = "toggle" | "hold";
 
 export type HotkeyAdapterKind = "macEventTap" | "windowsLowLevel";
 
@@ -101,10 +90,6 @@ export interface ShortcutBinding {
   primary: string;
   modifiers: string[];
 }
-
-export type QaHotkeyBinding = ShortcutBinding;
-
-export type ComboBinding = ShortcutBinding;
 
 export type PasteShortcut = "ctrlV" | "ctrlShiftV";
 
@@ -183,7 +168,7 @@ export interface StylePackRuntimeDiagnostics {
 }
 
 export interface UserPreferences {
-  hotkey: HotkeyBinding;
+  dictationHotkeyMode: HotkeyMode;
   dictationHotkey: ShortcutBinding;
   defaultMode: PolishMode;
   enabledModes: PolishMode[];
@@ -201,9 +186,8 @@ export interface UserPreferences {
   allowNonTsfInsertionFallback: boolean;
   translationTargetLanguage: string;
   outputLanguageVariants: Record<string, string>;
-  qaHotkey: QaHotkeyBinding;
+  qaHotkey: ShortcutBinding;
   qaSaveHistory: boolean;
-  customComboHotkey: ComboBinding | null;
   translationHotkey: ShortcutBinding;
   historyRetentionDays: number;
   polishContextWindowMinutes: number;
@@ -229,6 +213,7 @@ export interface PreferencesSnapshot {
 export type PreferencesPatch = Partial<
   Pick<
     UserPreferences,
+    | "dictationHotkeyMode"
     | "dictationHotkey"
     | "qaHotkey"
     | "translationHotkey"
@@ -252,7 +237,7 @@ export type PreferencesPatch = Partial<
     | "recordAudioForDebug"
     | "audioRecordingMaxEntries"
   >
-> & { hotkeyMode?: HotkeyMode; outputLanguageVariants?: Record<string, string | null> };
+> & { outputLanguageVariants?: Record<string, string | null> };
 
 export type QaStateKind = "idle" | "recording" | "loading" | "thinking" | "answer_delta" | "answer" | "error";
 

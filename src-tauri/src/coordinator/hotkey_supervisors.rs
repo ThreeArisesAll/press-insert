@@ -49,15 +49,16 @@ pub(crate) fn hotkey_supervisor_loop(inner: Arc<Inner>) {
             )),
             last_error: None,
         };
-        let trigger = crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey)
-            .unwrap_or(crate::types::HotkeyTrigger::Custom);
-        let binding = crate::types::HotkeyBinding {
-            trigger,
-            mode: prefs.hotkey.mode,
-            keys: None,
+        let trigger = match resolve_binding(&prefs.dictation_hotkey) {
+            Ok(ResolvedShortcut::ModifierOnly(trigger)) => Some(trigger),
+            Ok(_) => None,
+            Err(error) => {
+                log::warn!("[coord] dictation hotkey is invalid: {error}");
+                None
+            }
         };
         let (tx, rx) = mpsc::channel::<HotkeyEvent>();
-        match HotkeyMonitor::start(binding, tx) {
+        match HotkeyMonitor::start(trigger, tx) {
             Ok(monitor) => {
                 let adapter = monitor.kind();
                 let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&inner);
@@ -119,19 +120,15 @@ enum ComboStartOutcome {
 ///
 /// global-hotkey uses Carbon `RegisterEventHotKey` on macOS, which requires the manager to be
 /// constructed on the main thread (issue #118). Shared by all three combo hotkey supervisor loops.
-fn try_start_combo_on_main_thread(
-    inner: &Arc<Inner>,
-    binding: &crate::types::ShortcutBinding,
-) -> ComboStartOutcome {
+fn try_start_combo_on_main_thread(inner: &Arc<Inner>, hotkey: HotKey) -> ComboStartOutcome {
     let app = match inner.app.lock().clone() {
         Some(a) => a,
         None => return ComboStartOutcome::NoApp,
     };
     let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
     let (init_tx, init_rx) = mpsc::sync_channel::<Result<ComboHotkeyMonitor, ComboHotkeyError>>(1);
-    let binding_for_main = binding.clone();
     let _ = app.run_on_main_thread(move || {
-        let _ = init_tx.send(ComboHotkeyMonitor::start(binding_for_main, tx));
+        let _ = init_tx.send(ComboHotkeyMonitor::start(hotkey, tx));
     });
     match init_rx.recv_timeout(std::time::Duration::from_secs(5)) {
         Ok(Ok(monitor)) => ComboStartOutcome::Installed { monitor, rx },
@@ -148,16 +145,30 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
         if inner.shutdown.load(Ordering::SeqCst) {
             return;
         }
-        let binding = inner.stores.prefs.get().qa_hotkey.clone();
-        if crate::shortcut_binding::legacy_modifier_trigger(&binding).is_some() {
-            inner.qa.qa_hotkey.lock().take();
-            if let Some(monitor) = inner.hotkeys.hotkey.lock().as_ref() {
-                let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&inner);
-                monitor.update_modifier_shortcuts(qa_trigger, translation_trigger);
+        let binding = inner.stores.prefs.get().qa_hotkey;
+        let hotkey = match resolve_binding(&binding) {
+            Ok(ResolvedShortcut::Global(hotkey)) => hotkey,
+            Ok(ResolvedShortcut::ModifierOnly(_)) => {
+                take_combo_monitor_on_main_thread(&inner, |inner| &inner.qa.qa_hotkey);
+                if let Some(monitor) = inner.hotkeys.hotkey.lock().as_ref() {
+                    let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&inner);
+                    monitor.update_modifier_shortcuts(qa_trigger, translation_trigger);
+                }
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                continue;
             }
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            continue;
-        }
+            Ok(ResolvedShortcut::Disabled | ResolvedShortcut::BareShift) => {
+                take_combo_monitor_on_main_thread(&inner, |inner| &inner.qa.qa_hotkey);
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                continue;
+            }
+            Err(error) => {
+                log::warn!("[coord] QA hotkey is invalid: {error}");
+                take_combo_monitor_on_main_thread(&inner, |inner| &inner.qa.qa_hotkey);
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                continue;
+            }
+        };
 
         if inner.qa.qa_hotkey.lock().is_some() {
             // Already registered successfully — skip re-install; sleep 5s to re-check
@@ -166,7 +177,7 @@ pub(crate) fn qa_hotkey_supervisor_loop(inner: Arc<Inner>) {
             continue;
         }
 
-        match try_start_combo_on_main_thread(&inner, &binding) {
+        match try_start_combo_on_main_thread(&inner, hotkey) {
             ComboStartOutcome::NoApp => {
                 std::thread::sleep(std::time::Duration::from_secs(1));
                 continue;
@@ -232,28 +243,28 @@ pub(crate) fn combo_hotkey_supervisor_loop(inner: Arc<Inner>) {
         if inner.shutdown.load(Ordering::SeqCst) {
             return;
         }
-        // Read current prefs
-        let prefs = inner.stores.prefs.get();
-        if crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey).is_some() {
-            // Not Custom → sleep and wait for prefs change
-            take_combo_hotkey_on_main_thread(&inner);
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            continue;
-        }
-
-        let binding = prefs.dictation_hotkey.clone();
-        if is_unconfigured_shortcut(&binding) {
-            take_combo_hotkey_on_main_thread(&inner);
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            continue;
-        }
+        let binding = inner.stores.prefs.get().dictation_hotkey;
+        let hotkey = match resolve_binding(&binding) {
+            Ok(ResolvedShortcut::Global(hotkey)) => hotkey,
+            Ok(_) => {
+                take_combo_hotkey_on_main_thread(&inner);
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                continue;
+            }
+            Err(error) => {
+                log::warn!("[coord] dictation hotkey is invalid: {error}");
+                take_combo_hotkey_on_main_thread(&inner);
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                continue;
+            }
+        };
 
         if inner.hotkeys.combo_hotkey.lock().is_some() {
             std::thread::sleep(std::time::Duration::from_secs(5));
             continue;
         }
 
-        match try_start_combo_on_main_thread(&inner, &binding) {
+        match try_start_combo_on_main_thread(&inner, hotkey) {
             ComboStartOutcome::NoApp => {
                 std::thread::sleep(std::time::Duration::from_secs(1));
                 continue;
@@ -327,24 +338,36 @@ pub(crate) fn translation_hotkey_supervisor_loop(inner: Arc<Inner>) {
             return;
         }
         let binding = inner.stores.prefs.get().translation_hotkey;
-        if is_builtin_translation_shift(&binding)
-            || crate::shortcut_binding::legacy_modifier_trigger(&binding).is_some()
-        {
-            take_translation_hotkey_on_main_thread(&inner);
-            if let Some(monitor) = inner.hotkeys.hotkey.lock().as_ref() {
-                let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&inner);
-                monitor.update_modifier_shortcuts(qa_trigger, translation_trigger);
+        let hotkey = match resolve_binding(&binding) {
+            Ok(ResolvedShortcut::Global(hotkey)) => hotkey,
+            Ok(ResolvedShortcut::BareShift | ResolvedShortcut::ModifierOnly(_)) => {
+                take_translation_hotkey_on_main_thread(&inner);
+                if let Some(monitor) = inner.hotkeys.hotkey.lock().as_ref() {
+                    let (qa_trigger, translation_trigger) = modifier_shortcut_triggers(&inner);
+                    monitor.update_modifier_shortcuts(qa_trigger, translation_trigger);
+                }
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                continue;
             }
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            continue;
-        }
+            Ok(ResolvedShortcut::Disabled) => {
+                take_translation_hotkey_on_main_thread(&inner);
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                continue;
+            }
+            Err(error) => {
+                log::warn!("[coord] translation hotkey is invalid: {error}");
+                take_translation_hotkey_on_main_thread(&inner);
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                continue;
+            }
+        };
 
         if inner.hotkeys.translation_hotkey.lock().is_some() {
             std::thread::sleep(std::time::Duration::from_secs(5));
             continue;
         }
 
-        match try_start_combo_on_main_thread(&inner, &binding) {
+        match try_start_combo_on_main_thread(&inner, hotkey) {
             ComboStartOutcome::NoApp => {
                 std::thread::sleep(std::time::Duration::from_secs(1));
                 continue;
@@ -379,13 +402,13 @@ pub(crate) fn translation_hotkey_supervisor_loop(inner: Arc<Inner>) {
 
 pub(crate) fn update_translation_hotkey_on_main_thread(
     inner: Arc<Inner>,
-    binding: crate::types::ShortcutBinding,
+    hotkey: HotKey,
 ) -> Result<(), ComboHotkeyError> {
     if let Some(monitor) = inner.hotkeys.translation_hotkey.lock().as_ref() {
-        return monitor.update_binding(binding);
+        return monitor.update_binding(hotkey);
     }
     let (tx, rx) = mpsc::channel::<ComboHotkeyEvent>();
-    let monitor = ComboHotkeyMonitor::start(binding, tx)?;
+    let monitor = ComboHotkeyMonitor::start(hotkey, tx)?;
     *inner.hotkeys.translation_hotkey.lock() = Some(monitor);
     let bridge_inner = Arc::clone(&inner);
     std::thread::Builder::new()
@@ -442,14 +465,6 @@ pub(crate) fn take_translation_hotkey_on_main_thread(inner: &Arc<Inner>) {
     take_combo_monitor_on_main_thread(inner, |inner| &inner.hotkeys.translation_hotkey);
 }
 
-pub(crate) fn is_unconfigured_shortcut(binding: &crate::types::ShortcutBinding) -> bool {
-    binding.primary.trim().is_empty()
-}
-
-pub(crate) fn is_builtin_translation_shift(binding: &crate::types::ShortcutBinding) -> bool {
-    crate::shortcut_binding::is_bare_shift(binding)
-}
-
 pub(crate) fn modifier_shortcut_triggers(
     inner: &Arc<Inner>,
 ) -> (
@@ -457,12 +472,12 @@ pub(crate) fn modifier_shortcut_triggers(
     Option<crate::types::HotkeyTrigger>,
 ) {
     let prefs = inner.stores.prefs.get();
-    let qa_trigger = crate::shortcut_binding::legacy_modifier_trigger(&prefs.qa_hotkey);
-    let translation_trigger = if is_builtin_translation_shift(&prefs.translation_hotkey) {
-        None
-    } else {
-        crate::shortcut_binding::legacy_modifier_trigger(&prefs.translation_hotkey)
+    let modifier_trigger = |binding| match resolve_binding(binding) {
+        Ok(ResolvedShortcut::ModifierOnly(trigger)) => Some(trigger),
+        _ => None,
     };
+    let qa_trigger = modifier_trigger(&prefs.qa_hotkey);
+    let translation_trigger = modifier_trigger(&prefs.translation_hotkey);
     (qa_trigger, translation_trigger)
 }
 
@@ -515,10 +530,10 @@ pub(crate) fn hotkey_bridge_loop(inner: Arc<Inner>, rx: mpsc::Receiver<HotkeyEve
             }
             HotkeyEvent::TranslationModifierPressed => {
                 let translation_hotkey = inner_cloned.stores.prefs.get().translation_hotkey;
-                if is_builtin_translation_shift(&translation_hotkey)
-                    || crate::shortcut_binding::legacy_modifier_trigger(&translation_hotkey)
-                        .is_some()
-                {
+                if matches!(
+                    resolve_binding(&translation_hotkey),
+                    Ok(ResolvedShortcut::BareShift | ResolvedShortcut::ModifierOnly(_))
+                ) {
                     mark_translation_modifier_seen(&inner_cloned);
                 }
             }
@@ -538,18 +553,16 @@ pub(crate) fn reset_shortcut_held_state(inner: &Arc<Inner>) {
         monitor.reset_held_state();
     }
     let prefs = inner.stores.prefs.get();
-    if crate::shortcut_binding::legacy_modifier_trigger(&prefs.qa_hotkey).is_none() {
+    if let Ok(ResolvedShortcut::Global(hotkey)) = resolve_binding(&prefs.qa_hotkey) {
         if let Some(monitor) = inner.qa.qa_hotkey.lock().as_ref() {
-            if let Err(e) = monitor.update_binding(prefs.qa_hotkey.clone()) {
+            if let Err(e) = monitor.update_binding(hotkey) {
                 log::warn!("[coord] reset QA hotkey latch failed: {e}");
             }
         }
     }
-    if !is_builtin_translation_shift(&prefs.translation_hotkey)
-        && crate::shortcut_binding::legacy_modifier_trigger(&prefs.translation_hotkey).is_none()
-    {
+    if let Ok(ResolvedShortcut::Global(hotkey)) = resolve_binding(&prefs.translation_hotkey) {
         if let Some(monitor) = inner.hotkeys.translation_hotkey.lock().as_ref() {
-            if let Err(e) = monitor.update_binding(prefs.translation_hotkey.clone()) {
+            if let Err(e) = monitor.update_binding(hotkey) {
                 log::warn!("[coord] reset translation hotkey latch failed: {e}");
             }
         }

@@ -31,7 +31,6 @@ pub(crate) trait SettingsWriter {
     fn sync_active_providers(&self, asr: &str, llm: &str) -> Result<(), String>;
     fn refresh_dictation_hotkey(&self);
     fn refresh_qa_hotkey(&self);
-    fn refresh_combo_hotkey(&self);
     fn refresh_translation_hotkey(&self) -> Result<(), String>;
     fn publish_settings(&self, prefs: &UserPreferences);
 }
@@ -64,9 +63,6 @@ impl SettingsWriter for DesktopSettings<'_> {
     }
     fn refresh_qa_hotkey(&self) {
         self.coord.update_qa_hotkey_binding();
-    }
-    fn refresh_combo_hotkey(&self) {
-        self.coord.update_combo_hotkey_binding();
     }
     fn refresh_translation_hotkey(&self) -> Result<(), String> {
         self.coord.try_update_translation_hotkey_binding()
@@ -162,7 +158,6 @@ fn edit_settings_locked<T: SettingsWriter, R>(
             }
         }
     }
-    sync_dictation_hotkey_legacy_fields(&mut prefs);
     reject_hotkey_collisions(&prefs)?;
     if prefs == previous {
         // Style edits still need invalidation, but unrelated custom prompt
@@ -244,12 +239,9 @@ fn refresh_other_hotkeys<T: SettingsWriter>(
     prefs: &UserPreferences,
 ) {
     if previous.dictation_hotkey != prefs.dictation_hotkey
-        || previous.hotkey.mode != prefs.hotkey.mode
+        || previous.dictation_hotkey_mode != prefs.dictation_hotkey_mode
     {
         writer.refresh_dictation_hotkey();
-    }
-    if previous.dictation_hotkey != prefs.dictation_hotkey {
-        writer.refresh_combo_hotkey();
     }
     if previous.qa_hotkey != prefs.qa_hotkey {
         writer.refresh_qa_hotkey();

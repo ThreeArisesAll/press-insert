@@ -12,10 +12,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use super::shared::{
     install_error, reset_shared_held_state, send_or_log, start_listener_thread,
-    update_shared_binding, update_shared_modifier_shortcuts, Shared, StartupTx,
+    update_shared_dictation_trigger, update_shared_modifier_shortcuts, Shared, StartupTx,
 };
 use super::HotkeyEvent;
-use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
+use crate::types::{HotkeyAdapterKind, HotkeyInstallError, HotkeyTrigger};
 
 const WM_KEYDOWN: usize = 0x0100;
 const WM_KEYUP: usize = 0x0101;
@@ -41,11 +41,11 @@ static HOOK_CONTEXT: AtomicPtr<CallbackContext> = AtomicPtr::new(std::ptr::null_
 pub(super) type HotkeyAdapter = WindowsHotkeyAdapter;
 
 pub(super) fn start_adapter(
-    binding: HotkeyBinding,
+    dictation_trigger: Option<HotkeyTrigger>,
     tx: Sender<HotkeyEvent>,
 ) -> Result<WindowsHotkeyAdapter, HotkeyInstallError> {
     let listener = start_listener_thread(
-        binding,
+        dictation_trigger,
         tx,
         "pressinsert-hotkey-win-ll-hook",
         "Windows hotkey hook startup timeout",
@@ -67,8 +67,8 @@ impl WindowsHotkeyAdapter {
         HotkeyAdapterKind::WindowsLowLevel
     }
 
-    pub(super) fn update_binding(&self, binding: HotkeyBinding) {
-        update_shared_binding(&self.shared, binding);
+    pub(super) fn update_dictation_trigger(&self, trigger: Option<HotkeyTrigger>) {
+        update_shared_dictation_trigger(&self.shared, trigger);
     }
 
     pub(super) fn update_modifier_shortcuts(
@@ -213,10 +213,9 @@ fn dispatch_keyboard_event(ctx: &CallbackContext, vk_code: u32, message: usize) 
         HotkeyEvent::TranslationModifierPressed,
     );
 
-    let trigger = ctx.shared.binding.read().trigger;
-    if trigger == HotkeyTrigger::Custom {
+    let Some(trigger) = *ctx.shared.dictation_trigger.read() else {
         return false;
-    }
+    };
     if vk_code != trigger_to_vk_code(trigger) {
         return false;
     }
@@ -252,7 +251,7 @@ fn handle_optional_modifier_trigger(
     let Some(trigger) = trigger else {
         return;
     };
-    if trigger == HotkeyTrigger::Custom || vk_code != trigger_to_vk_code(trigger) {
+    if vk_code != trigger_to_vk_code(trigger) {
         return;
     }
     match message {
@@ -279,7 +278,6 @@ fn trigger_to_vk_code(trigger: HotkeyTrigger) -> u32 {
         HotkeyTrigger::LeftOption => VK_LMENU,
         HotkeyTrigger::Fn => VK_RCONTROL,
         HotkeyTrigger::MediaPlayPause => VK_MEDIA_PLAY_PAUSE,
-        HotkeyTrigger::Custom => unreachable!("custom combo hotkeys use ComboHotkeyMonitor"),
     }
 }
 
@@ -295,10 +293,7 @@ mod tests {
 
     fn shared(trigger: HotkeyTrigger) -> Arc<Shared> {
         Arc::new(Shared {
-            binding: RwLock::new(HotkeyBinding {
-                trigger,
-                ..HotkeyBinding::default()
-            }),
+            dictation_trigger: RwLock::new(Some(trigger)),
             ..Shared::default()
         })
     }

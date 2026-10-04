@@ -168,7 +168,7 @@ export {
 export { listHistory, deleteHistoryEntry, clearHistory, readAudioRecording } from "./history";
 
 // ── Hotkeys ──
-export { validateShortcutBinding, validateComboHotkey, setShortcutRecordingActive } from "./hotkeys";
+export { validateShortcutBinding, setShortcutRecordingActive } from "./hotkeys";
 
 // ── QA window ──
 export { getQaHotkeyLabel, qaWindowDismiss, qaWindowPin } from "./qa";

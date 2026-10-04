@@ -2,7 +2,7 @@ mod shared;
 
 use std::sync::mpsc::Sender;
 
-use crate::types::{HotkeyAdapterKind, HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
+use crate::types::{HotkeyAdapterKind, HotkeyInstallError, HotkeyTrigger};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HotkeyEvent {
@@ -19,16 +19,16 @@ pub struct HotkeyMonitor {
 
 impl HotkeyMonitor {
     pub fn start(
-        binding: HotkeyBinding,
+        dictation_trigger: Option<HotkeyTrigger>,
         tx: Sender<HotkeyEvent>,
     ) -> Result<Self, HotkeyInstallError> {
         Ok(Self {
-            adapter: platform::start_adapter(binding, tx)?,
+            adapter: platform::start_adapter(dictation_trigger, tx)?,
         })
     }
 
-    pub fn update_binding(&self, binding: HotkeyBinding) {
-        self.adapter.update_binding(binding);
+    pub fn update_dictation_trigger(&self, trigger: Option<HotkeyTrigger>) {
+        self.adapter.update_dictation_trigger(trigger);
     }
 
     pub fn update_modifier_shortcuts(

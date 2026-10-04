@@ -757,7 +757,6 @@ export const ja: typeof zhCN = {
       fn: "Fn (地球キー)",
       rightAlt: "右 Alt",
       mediaPlayPause: "⏯ メディア再生/一時停止",
-      custom: "カスタム組み合わせ…",
     },
     fallback: "グローバルショートカット",
     modeHoldSuffix: "（押し続けて話す）",

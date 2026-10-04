@@ -141,8 +141,8 @@ export function RecordingInputOutput() {
         label={t("settings.recording.modeLabel")}
         description={t("settings.recording.modeDesc")}
         options={modeOptions}
-        value={prefs.hotkey.mode}
-        onChange={(mode) => void savePrefs({ hotkeyMode: mode })}
+        value={prefs.dictationHotkeyMode}
+        onChange={(mode) => void savePrefs({ dictationHotkeyMode: mode })}
       />
 
       {/* Shortcuts group */}

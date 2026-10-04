@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use super::hotkey::{ComboBinding, HotkeyBinding, HotkeyTrigger, ShortcutBinding};
+use super::hotkey::{HotkeyMode, ShortcutBinding};
 use super::insert::PasteShortcut;
 use super::polish::PolishMode;
 use super::style_pack::{builtin_style_pack_id, default_active_style_pack_id};
@@ -34,6 +34,21 @@ fn default_active_asr_provider() -> String {
 
 fn default_qa_hotkey() -> ShortcutBinding {
     ShortcutBinding::default_qa()
+}
+
+fn default_dictation_hotkey() -> ShortcutBinding {
+    #[cfg(target_os = "windows")]
+    let primary = "RightControl";
+    #[cfg(not(target_os = "windows"))]
+    let primary = "RightOption";
+    ShortcutBinding {
+        primary: primary.into(),
+        modifiers: Vec::new(),
+    }
+}
+
+fn default_dictation_hotkey_mode() -> HotkeyMode {
+    HotkeyMode::Toggle
 }
 
 fn default_translation_hotkey() -> ShortcutBinding {
@@ -93,30 +108,10 @@ fn migrate_legacy_output_language_variants(
     output
 }
 
-fn default_dictation_hotkey_from_legacy(
-    hotkey: &HotkeyBinding,
-    custom_combo_hotkey: &Option<ComboBinding>,
-) -> Result<ShortcutBinding, String> {
-    if hotkey.trigger == HotkeyTrigger::Custom {
-        if let Some(combo) = custom_combo_hotkey {
-            return Ok(ShortcutBinding {
-                primary: combo.primary.clone(),
-                modifiers: combo.modifiers.clone(),
-            });
-        }
-        return Err(
-            "hotkey.trigger is custom but dictationHotkey/customComboHotkey is missing".into(),
-        );
-    }
-    Ok(crate::shortcut_binding::binding_from_legacy_trigger(
-        hotkey.trigger,
-    ))
-}
-
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct UserPreferences {
-    pub hotkey: HotkeyBinding,
+    pub dictation_hotkey_mode: HotkeyMode,
     pub dictation_hotkey: ShortcutBinding,
     pub default_mode: PolishMode,
     pub enabled_modes: Vec<PolishMode>,
@@ -160,8 +155,6 @@ pub struct UserPreferences {
     #[serde(default)]
     pub qa_save_history: bool,
 
-    #[serde(default)]
-    pub custom_combo_hotkey: Option<ComboBinding>,
     #[serde(default = "default_translation_hotkey")]
     pub translation_hotkey: ShortcutBinding,
 
@@ -204,8 +197,8 @@ pub struct PreferencesSnapshot {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct UserPreferencesWire {
-    hotkey: HotkeyBinding,
-    dictation_hotkey: Option<ShortcutBinding>,
+    dictation_hotkey_mode: HotkeyMode,
+    dictation_hotkey: ShortcutBinding,
     default_mode: PolishMode,
     enabled_modes: Vec<PolishMode>,
     #[serde(default)]
@@ -237,7 +230,6 @@ struct UserPreferencesWire {
     #[serde(default = "default_qa_hotkey")]
     qa_hotkey: ShortcutBinding,
     qa_save_history: bool,
-    custom_combo_hotkey: Option<ComboBinding>,
     translation_hotkey: Option<ShortcutBinding>,
     #[serde(default = "default_history_retention_days")]
     history_retention_days: u32,
@@ -263,8 +255,8 @@ impl Default for UserPreferencesWire {
     fn default() -> Self {
         let prefs = UserPreferences::default();
         Self {
-            hotkey: prefs.hotkey,
-            dictation_hotkey: None,
+            dictation_hotkey_mode: prefs.dictation_hotkey_mode,
+            dictation_hotkey: prefs.dictation_hotkey,
             default_mode: prefs.default_mode,
             enabled_modes: prefs.enabled_modes,
             active_style_pack_id: Some(prefs.active_style_pack_id),
@@ -285,7 +277,6 @@ impl Default for UserPreferencesWire {
             output_language_variants: None,
             qa_hotkey: prefs.qa_hotkey,
             qa_save_history: prefs.qa_save_history,
-            custom_combo_hotkey: prefs.custom_combo_hotkey,
             translation_hotkey: None,
             history_retention_days: prefs.history_retention_days,
             polish_context_window_minutes: prefs.polish_context_window_minutes,
@@ -306,11 +297,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
         D: serde::Deserializer<'de>,
     {
         let wire = UserPreferencesWire::deserialize(deserializer)?;
-        let dictation_hotkey = match wire.dictation_hotkey {
-            Some(binding) => binding,
-            None => default_dictation_hotkey_from_legacy(&wire.hotkey, &wire.custom_combo_hotkey)
-                .map_err(serde::de::Error::custom)?,
-        };
         let streaming_insert_default_migrated = wire.streaming_insert_default_migrated;
         let streaming_insert = if streaming_insert_default_migrated {
             wire.streaming_insert
@@ -327,8 +313,8 @@ impl<'de> Deserialize<'de> for UserPreferences {
         });
 
         Ok(Self {
-            hotkey: wire.hotkey,
-            dictation_hotkey,
+            dictation_hotkey_mode: wire.dictation_hotkey_mode,
+            dictation_hotkey: wire.dictation_hotkey,
             default_mode: wire.default_mode,
             enabled_modes: wire.enabled_modes,
             active_style_pack_id: wire
@@ -352,7 +338,6 @@ impl<'de> Deserialize<'de> for UserPreferences {
             output_language_variants,
             qa_hotkey: wire.qa_hotkey,
             qa_save_history: wire.qa_save_history,
-            custom_combo_hotkey: wire.custom_combo_hotkey,
             translation_hotkey: wire
                 .translation_hotkey
                 .unwrap_or_else(default_translation_hotkey),
@@ -372,12 +357,8 @@ impl<'de> Deserialize<'de> for UserPreferences {
 impl Default for UserPreferences {
     fn default() -> Self {
         Self {
-            hotkey: HotkeyBinding::default(),
-            dictation_hotkey: default_dictation_hotkey_from_legacy(
-                &HotkeyBinding::default(),
-                &None,
-            )
-            .expect("default legacy hotkey is not custom"),
+            dictation_hotkey_mode: default_dictation_hotkey_mode(),
+            dictation_hotkey: default_dictation_hotkey(),
             default_mode: PolishMode::Structured,
             enabled_modes: vec![
                 PolishMode::Raw,
@@ -401,7 +382,6 @@ impl Default for UserPreferences {
             output_language_variants: HashMap::new(),
             qa_hotkey: default_qa_hotkey(),
             qa_save_history: false,
-            custom_combo_hotkey: None,
             translation_hotkey: default_translation_hotkey(),
             history_retention_days: default_history_retention_days(),
             polish_context_window_minutes: default_polish_context_window_minutes(),
@@ -734,41 +714,22 @@ mod tests {
     }
 
     #[test]
-    fn legacy_custom_hotkey_without_custom_binding_is_rejected() {
-        let result = serde_json::from_str::<UserPreferences>(
-            r#"{
-                "hotkey": { "trigger": "custom", "mode": "toggle" }
-            }"#,
-        );
+    fn dictation_hotkey_and_mode_round_trip_as_the_only_persisted_representation() {
+        let prefs = UserPreferences {
+            dictation_hotkey_mode: HotkeyMode::Hold,
+            dictation_hotkey: ShortcutBinding {
+                primary: "Space".into(),
+                modifiers: vec!["ctrl".into()],
+            },
+            ..Default::default()
+        };
 
-        assert!(result.is_err());
-    }
+        let value = serde_json::to_value(&prefs).unwrap();
+        let restored: UserPreferences = serde_json::from_value(value.clone()).unwrap();
 
-    #[test]
-    fn legacy_custom_hotkey_uses_custom_combo_binding() {
-        let prefs: UserPreferences = serde_json::from_str(
-            r#"{
-                "hotkey": { "trigger": "custom", "mode": "toggle" },
-                "customComboHotkey": { "primary": "D", "modifiers": ["cmd", "shift"] }
-            }"#,
-        )
-        .unwrap();
-
-        assert_eq!(prefs.dictation_hotkey.primary, "D");
-        assert_eq!(prefs.dictation_hotkey.modifiers, vec!["cmd", "shift"]);
-    }
-
-    #[test]
-    fn custom_hotkey_with_dictation_hotkey_preserves_dictation_binding() {
-        let prefs: UserPreferences = serde_json::from_str(
-            r#"{
-                "hotkey": { "trigger": "custom", "mode": "toggle" },
-                "dictationHotkey": { "primary": "Space", "modifiers": ["ctrl"] }
-            }"#,
-        )
-        .unwrap();
-
-        assert_eq!(prefs.dictation_hotkey.primary, "Space");
-        assert_eq!(prefs.dictation_hotkey.modifiers, vec!["ctrl"]);
+        assert_eq!(restored.dictation_hotkey_mode, HotkeyMode::Hold);
+        assert_eq!(restored.dictation_hotkey, prefs.dictation_hotkey);
+        assert!(value.get("hotkey").is_none());
+        assert!(value.get("customComboHotkey").is_none());
     }
 }

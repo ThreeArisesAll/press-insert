@@ -1,12 +1,8 @@
 import { invokeOrMock } from "./_invoke";
-import type { ComboBinding, ShortcutBinding } from "../lib/types";
+import type { ShortcutBinding } from "../lib/types";
 
 export function validateShortcutBinding(binding: ShortcutBinding): Promise<void> {
   return invokeOrMock("validate_shortcut_binding", { binding }, () => undefined);
-}
-
-export function validateComboHotkey(binding: ComboBinding): Promise<void> {
-  return invokeOrMock("validate_combo_hotkey", { binding }, () => undefined);
 }
 
 export function setShortcutRecordingActive(active: boolean): Promise<void> {

@@ -1024,7 +1024,6 @@ mod tests {
         }
         fn refresh_dictation_hotkey(&self) {}
         fn refresh_qa_hotkey(&self) {}
-        fn refresh_combo_hotkey(&self) {}
         fn refresh_translation_hotkey(&self) -> Result<(), String> {
             Ok(())
         }
@@ -1063,7 +1062,6 @@ mod tests {
         }
         fn refresh_dictation_hotkey(&self) {}
         fn refresh_qa_hotkey(&self) {}
-        fn refresh_combo_hotkey(&self) {}
         fn refresh_translation_hotkey(&self) -> Result<(), String> {
             Ok(())
         }

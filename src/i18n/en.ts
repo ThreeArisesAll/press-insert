@@ -773,7 +773,6 @@ export const en: typeof zhCN = {
       fn: "Fn (Globe key)",
       rightAlt: "Right Alt",
       mediaPlayPause: "⏯ Media Play/Pause",
-      custom: "Custom combination\u2026",
     },
     fallback: "Global hotkey",
     modeHoldSuffix: " (push-to-talk)",

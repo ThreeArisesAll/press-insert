@@ -5,13 +5,13 @@ use std::time::Duration;
 
 use parking_lot::RwLock;
 
-use crate::types::{HotkeyBinding, HotkeyInstallError, HotkeyTrigger};
+use crate::types::{HotkeyInstallError, HotkeyTrigger};
 
 use super::HotkeyEvent;
 
 #[derive(Default)]
 pub(super) struct Shared {
-    pub(super) binding: RwLock<HotkeyBinding>,
+    pub(super) dictation_trigger: RwLock<Option<HotkeyTrigger>>,
     pub(super) trigger_held: AtomicBool,
     pub(super) qa_trigger: RwLock<Option<HotkeyTrigger>>,
     pub(super) qa_trigger_held: AtomicBool,
@@ -41,7 +41,7 @@ pub(super) struct ListenerThread<T> {
 }
 
 pub(super) fn start_listener_thread<T, F>(
-    binding: HotkeyBinding,
+    dictation_trigger: Option<HotkeyTrigger>,
     tx: Sender<HotkeyEvent>,
     thread_name: &str,
     startup_timeout_message: &'static str,
@@ -52,7 +52,7 @@ where
     F: FnOnce(Arc<Shared>, Sender<HotkeyEvent>, StartupTx<T>) + Send + 'static,
 {
     let shared = Arc::new(Shared {
-        binding: RwLock::new(binding),
+        dictation_trigger: RwLock::new(dictation_trigger),
         ..Shared::default()
     });
 
@@ -70,13 +70,13 @@ where
     }
 }
 
-pub(super) fn update_shared_binding(shared: &Shared, binding: HotkeyBinding) {
+pub(super) fn update_shared_dictation_trigger(shared: &Shared, trigger: Option<HotkeyTrigger>) {
     {
-        let mut current = shared.binding.write();
-        if *current == binding {
+        let mut current = shared.dictation_trigger.write();
+        if *current == trigger {
             return;
         }
-        *current = binding;
+        *current = trigger;
     }
     shared.trigger_held.store(false, Ordering::SeqCst);
 }
@@ -133,15 +133,11 @@ mod tests {
     #[test]
     fn update_binding_resets_only_dictation_latch() {
         let shared = shared_with_held_latches();
-        let next = HotkeyBinding {
-            trigger: HotkeyTrigger::LeftControl,
-            mode: crate::types::HotkeyMode::Hold,
-            keys: None,
-        };
+        let next = Some(HotkeyTrigger::LeftControl);
 
-        update_shared_binding(&shared, next.clone());
+        update_shared_dictation_trigger(&shared, next);
 
-        assert_eq!(*shared.binding.read(), next);
+        assert_eq!(*shared.dictation_trigger.read(), next);
         assert!(!shared.trigger_held.load(Ordering::SeqCst));
         assert!(shared.qa_trigger_held.load(Ordering::SeqCst));
         assert!(shared.translation_trigger_held.load(Ordering::SeqCst));
@@ -172,9 +168,9 @@ mod tests {
     #[test]
     fn update_shared_binding_ignores_unchanged_binding_keeps_held_latch() {
         let shared = shared_with_held_latches();
-        let current = shared.binding.read().clone();
+        let current = *shared.dictation_trigger.read();
 
-        update_shared_binding(&shared, current);
+        update_shared_dictation_trigger(&shared, current);
 
         assert!(shared.trigger_held.load(Ordering::SeqCst));
         assert!(shared.qa_trigger_held.load(Ordering::SeqCst));

@@ -4,6 +4,19 @@ use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 
 use crate::types::{HotkeyTrigger, ShortcutBinding};
 
+/// One normalized execution plan for a user-configured shortcut.
+///
+/// Callers decide what each action does, but they do not re-parse or reclassify
+/// the binding. Modifier-only shortcuts use the low-level platform hook;
+/// ordinary keys and combos use the shared `global-hotkey` runtime.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ResolvedShortcut {
+    Disabled,
+    BareShift,
+    ModifierOnly(HotkeyTrigger),
+    Global(HotKey),
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum ShortcutBindingError {
     #[error("Unsupported modifier: {0}")]
@@ -14,18 +27,32 @@ pub enum ShortcutBindingError {
 
 /// Bare `Shift` with no modifiers — handled by the keyboard hook, not `global_hotkey`.
 pub fn is_bare_shift(binding: &ShortcutBinding) -> bool {
-    binding.modifiers.is_empty() && binding.primary.eq_ignore_ascii_case("shift")
+    binding.modifiers.is_empty() && binding.primary.trim().eq_ignore_ascii_case("shift")
 }
 
 pub fn validate_binding(binding: &ShortcutBinding) -> Result<(), ShortcutBindingError> {
-    if legacy_modifier_trigger(binding).is_some() || is_bare_shift(binding) {
-        return Ok(());
+    match resolve_binding(binding)? {
+        ResolvedShortcut::Disabled => Err(ShortcutBindingError::UnsupportedKey("(empty)".into())),
+        _ => Ok(()),
     }
-    parse_global_hotkey(binding)?;
-    Ok(())
 }
 
-pub fn parse_global_hotkey(binding: &ShortcutBinding) -> Result<HotKey, ShortcutBindingError> {
+pub fn resolve_binding(
+    binding: &ShortcutBinding,
+) -> Result<ResolvedShortcut, ShortcutBindingError> {
+    if binding.primary.trim().is_empty() {
+        return Ok(ResolvedShortcut::Disabled);
+    }
+    if is_bare_shift(binding) {
+        return Ok(ResolvedShortcut::BareShift);
+    }
+    if let Some(trigger) = modifier_only_trigger(binding) {
+        return Ok(ResolvedShortcut::ModifierOnly(trigger));
+    }
+    parse_global_hotkey(binding).map(ResolvedShortcut::Global)
+}
+
+fn parse_global_hotkey(binding: &ShortcutBinding) -> Result<HotKey, ShortcutBindingError> {
     let mut mods = Modifiers::empty();
     for raw in &binding.modifiers {
         let tag = normalize_modifier_tag(raw);
@@ -43,12 +70,12 @@ pub fn parse_global_hotkey(binding: &ShortcutBinding) -> Result<HotKey, Shortcut
     Ok(HotKey::new(mods, code))
 }
 
-pub fn legacy_modifier_trigger(binding: &ShortcutBinding) -> Option<HotkeyTrigger> {
+fn modifier_only_trigger(binding: &ShortcutBinding) -> Option<HotkeyTrigger> {
     if !binding.modifiers.is_empty() {
         return None;
     }
     match normalize_primary(&binding.primary).as_str() {
-        "rightoption" | "rightalt" => Some(HotkeyTrigger::RightOption),
+        "rightoption" | "rightalt" => Some(platform_right_option_trigger()),
         "leftoption" | "leftalt" => Some(HotkeyTrigger::LeftOption),
         "rightcontrol" | "rightctrl" => Some(HotkeyTrigger::RightControl),
         "leftcontrol" | "leftctrl" => Some(HotkeyTrigger::LeftControl),
@@ -62,21 +89,14 @@ pub fn legacy_modifier_trigger(binding: &ShortcutBinding) -> Option<HotkeyTrigge
     }
 }
 
-pub fn binding_from_legacy_trigger(trigger: HotkeyTrigger) -> ShortcutBinding {
-    let primary = match trigger {
-        HotkeyTrigger::RightOption | HotkeyTrigger::RightAlt => "RightOption",
-        HotkeyTrigger::LeftOption => "LeftOption",
-        HotkeyTrigger::RightControl => "RightControl",
-        HotkeyTrigger::LeftControl => "LeftControl",
-        HotkeyTrigger::RightCommand => "RightCommand",
-        HotkeyTrigger::LeftCommand => "LeftCommand",
-        HotkeyTrigger::Fn => "Fn",
-        HotkeyTrigger::MediaPlayPause => "MediaPlayPause",
-        HotkeyTrigger::Custom => "RightOption",
-    };
-    ShortcutBinding {
-        primary: primary.into(),
-        modifiers: Vec::new(),
+fn platform_right_option_trigger() -> HotkeyTrigger {
+    #[cfg(target_os = "windows")]
+    {
+        HotkeyTrigger::RightAlt
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        HotkeyTrigger::RightOption
     }
 }
 
@@ -212,7 +232,10 @@ mod tests {
             primary: "D".into(),
             modifiers: vec!["cmd".into(), "shift".into()],
         };
-        let parsed = parse_global_hotkey(&combo).expect("combo parses");
+        let ResolvedShortcut::Global(parsed) = resolve_binding(&combo).expect("combo resolves")
+        else {
+            panic!("combo should use global-hotkey");
+        };
         #[cfg(target_os = "windows")]
         assert!(parsed.mods.contains(Modifiers::CONTROL));
         #[cfg(not(target_os = "windows"))]
@@ -224,20 +247,60 @@ mod tests {
             primary: "F8".into(),
             modifiers: vec![],
         };
-        let parsed = parse_global_hotkey(&single).expect("single key parses");
+        let ResolvedShortcut::Global(parsed) =
+            resolve_binding(&single).expect("single key resolves")
+        else {
+            panic!("single key should use global-hotkey");
+        };
         assert!(parsed.mods.is_empty());
         assert_eq!(parsed.key, Code::F8);
     }
 
     #[test]
-    fn detects_legacy_modifier_only() {
+    fn resolves_modifier_only_without_a_second_persisted_representation() {
         let binding = ShortcutBinding {
             primary: "RightControl".into(),
             modifiers: vec![],
         };
         assert_eq!(
-            legacy_modifier_trigger(&binding),
-            Some(HotkeyTrigger::RightControl)
+            resolve_binding(&binding).unwrap(),
+            ResolvedShortcut::ModifierOnly(HotkeyTrigger::RightControl)
+        );
+
+        let right_option = resolve_binding(&ShortcutBinding {
+            primary: "RightAlt".into(),
+            modifiers: vec![],
+        })
+        .unwrap();
+        #[cfg(target_os = "windows")]
+        assert_eq!(
+            right_option,
+            ResolvedShortcut::ModifierOnly(HotkeyTrigger::RightAlt)
+        );
+        #[cfg(not(target_os = "windows"))]
+        assert_eq!(
+            right_option,
+            ResolvedShortcut::ModifierOnly(HotkeyTrigger::RightOption)
+        );
+    }
+
+    #[test]
+    fn resolves_disabled_and_translation_shift_explicitly() {
+        assert_eq!(
+            resolve_binding(&ShortcutBinding {
+                primary: " ".into(),
+                modifiers: vec![],
+            })
+            .unwrap(),
+            ResolvedShortcut::Disabled
+        );
+        assert_eq!(
+            resolve_binding(&ShortcutBinding {
+                primary: " Shift ".into(),
+                modifiers: vec![],
+            })
+            .unwrap(),
+            ResolvedShortcut::BareShift
         );
     }
 
@@ -257,7 +320,11 @@ mod tests {
                 primary: primary.into(),
                 modifiers: vec!["shift".into()],
             };
-            let parsed = parse_global_hotkey(&binding).expect("shifted printable parses");
+            let ResolvedShortcut::Global(parsed) =
+                resolve_binding(&binding).expect("shifted printable resolves")
+            else {
+                panic!("shifted printable should use global-hotkey");
+            };
             assert_eq!(parsed.key, expected);
             assert!(parsed.mods.contains(Modifiers::SHIFT));
         }

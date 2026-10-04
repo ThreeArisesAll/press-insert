@@ -88,7 +88,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const { setTheme, setWindowBehavior, setAutoAppendMultiTokenSpace, setContentItemTooltipEnabled, setSoundEnabled } =
     useUIActions();
   const { prefs, updatePrefs } = useHotkeySettings();
-  const triggerMode = prefs?.hotkey.mode ?? "toggle";
+  const triggerMode = prefs?.dictationHotkeyMode ?? "toggle";
   const openModal = useModalStore((s) => s.openModal);
   const [suppressedToggleHover, setSuppressedToggleHover] = useState<QuickSettingsToggle | null>(null);
 
@@ -159,7 +159,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   const handleTriggerModeToggle = () => {
     if (!prefs) return;
     const nextMode = triggerMode === "toggle" ? "hold" : "toggle";
-    void updatePrefs({ hotkeyMode: nextMode });
+    void updatePrefs({ dictationHotkeyMode: nextMode });
   };
 
   const getTriggerModeIcon = () => {

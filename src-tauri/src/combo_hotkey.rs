@@ -11,12 +11,11 @@
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::Arc;
 
+use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 use parking_lot::Mutex;
 
 use crate::global_hotkey_runtime::{GlobalHotkeyRuntime, RegisteredHotkey};
-use crate::shortcut_binding::{parse_global_hotkey, ShortcutBindingError};
-use crate::types::ShortcutBinding;
 
 #[derive(Debug, Clone, Copy)]
 pub enum ComboHotkeyEvent {
@@ -28,10 +27,6 @@ pub enum ComboHotkeyEvent {
 
 #[derive(Debug, thiserror::Error)]
 pub enum ComboHotkeyError {
-    #[error("Unsupported modifier: {0}")]
-    UnsupportedModifier(String),
-    #[error("Unsupported key: {0}")]
-    UnsupportedKey(String),
     #[error("Failed to register global hotkey: {0}")]
     RegisterFailed(String),
     #[error("Failed to initialize global hotkey manager: {0}")]
@@ -61,11 +56,7 @@ impl ComboHotkeyMonitor {
     ///
     /// **Note**: The `global-hotkey` crate requires the manager to be constructed on the main
     /// thread on macOS. The caller must ensure this is triggered from the main thread.
-    pub fn start(
-        binding: ShortcutBinding,
-        tx: Sender<ComboHotkeyEvent>,
-    ) -> Result<Self, ComboHotkeyError> {
-        let hotkey = parse_binding(&binding)?;
+    pub fn start(hotkey: HotKey, tx: Sender<ComboHotkeyEvent>) -> Result<Self, ComboHotkeyError> {
         let registered = register_and_forward(hotkey, &tx)?;
         Ok(Self {
             inner: Arc::new(Inner {
@@ -76,8 +67,7 @@ impl ComboHotkeyMonitor {
     }
 
     /// Replace the currently registered combo key (when user changed it in Settings).
-    pub fn update_binding(&self, binding: ShortcutBinding) -> Result<(), ComboHotkeyError> {
-        let next = parse_binding(&binding)?;
+    pub fn update_binding(&self, next: HotKey) -> Result<(), ComboHotkeyError> {
         let mut current = self.inner.registered.lock();
         if let Some(prev) = current.as_ref() {
             if prev.hotkey() == next {
@@ -130,100 +120,9 @@ fn forward_loop(rx: Receiver<GlobalHotKeyEvent>, tx: Sender<ComboHotkeyEvent>) {
     log::info!("[hotkey] forward thread exited");
 }
 
-/// Test if a combo key can be registered (does not actually register, only validates format).
-pub fn validate_binding(binding: &ShortcutBinding) -> Result<(), ComboHotkeyError> {
-    parse_binding(binding)?;
-    Ok(())
-}
-
-fn parse_binding(
-    binding: &ShortcutBinding,
-) -> Result<global_hotkey::hotkey::HotKey, ComboHotkeyError> {
-    parse_global_hotkey(binding).map_err(|e| match e {
-        ShortcutBindingError::UnsupportedModifier(m) => ComboHotkeyError::UnsupportedModifier(m),
-        ShortcutBindingError::UnsupportedKey(k) => ComboHotkeyError::UnsupportedKey(k),
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use global_hotkey::hotkey::{Code, Modifiers};
-
-    #[test]
-    fn parse_cmd_shift_d() {
-        let binding = ShortcutBinding {
-            primary: "D".into(),
-            modifiers: vec!["cmd".into(), "shift".into()],
-        };
-        let parsed = parse_binding(&binding).expect("binding parses");
-        #[cfg(target_os = "windows")]
-        assert!(parsed.mods.contains(Modifiers::CONTROL));
-        #[cfg(not(target_os = "windows"))]
-        assert!(parsed.mods.contains(Modifiers::SUPER));
-        assert!(parsed.mods.contains(Modifiers::SHIFT));
-        assert_eq!(parsed.key, Code::KeyD);
-    }
-
-    #[test]
-    fn parse_ctrl_shift_space() {
-        let binding = ShortcutBinding {
-            primary: "Space".into(),
-            modifiers: vec!["ctrl".into(), "shift".into()],
-        };
-        let parsed = parse_binding(&binding).expect("binding parses");
-        assert!(parsed.mods.contains(Modifiers::CONTROL));
-        assert!(parsed.mods.contains(Modifiers::SHIFT));
-        assert_eq!(parsed.key, Code::Space);
-    }
-
-    #[test]
-    fn unsupported_modifier_rejected() {
-        let binding = ShortcutBinding {
-            primary: "D".into(),
-            modifiers: vec!["hyper".into()],
-        };
-        assert!(matches!(
-            parse_binding(&binding),
-            Err(ComboHotkeyError::UnsupportedModifier(_))
-        ));
-    }
-
-    #[test]
-    fn empty_primary_rejected() {
-        let binding = ShortcutBinding {
-            primary: "".into(),
-            modifiers: vec!["cmd".into()],
-        };
-        assert!(matches!(
-            parse_binding(&binding),
-            Err(ComboHotkeyError::UnsupportedKey(_))
-        ));
-    }
-
-    #[test]
-    fn bare_shift_is_rejected_for_combo_hotkey() {
-        let binding = ShortcutBinding {
-            primary: "Shift".into(),
-            modifiers: vec![],
-        };
-        assert!(matches!(
-            validate_binding(&binding),
-            Err(ComboHotkeyError::UnsupportedKey(_))
-        ));
-    }
-
-    #[test]
-    fn legacy_modifier_only_is_rejected_for_combo_hotkey() {
-        let binding = ShortcutBinding {
-            primary: "RightOption".into(),
-            modifiers: vec![],
-        };
-        assert!(matches!(
-            validate_binding(&binding),
-            Err(ComboHotkeyError::UnsupportedKey(_))
-        ));
-    }
 
     #[test]
     fn forward_loop_maps_state_and_exits_on_close() {
@@ -249,48 +148,5 @@ mod tests {
         assert!(matches!(out_rx.recv().unwrap(), ComboHotkeyEvent::Pressed));
         assert!(matches!(out_rx.recv().unwrap(), ComboHotkeyEvent::Released));
         assert!(out_rx.try_recv().is_err());
-    }
-
-    #[test]
-    fn parse_default_qa_binding() {
-        let binding = ShortcutBinding::default_qa();
-        let parsed = parse_binding(&binding).expect("default binding parses");
-        assert!(parsed.mods.contains(Modifiers::SHIFT));
-        assert_eq!(parsed.key, Code::Semicolon);
-    }
-
-    #[test]
-    fn parse_letter_binding() {
-        let binding = ShortcutBinding {
-            primary: "k".into(),
-            modifiers: vec!["cmd".into(), "alt".into()],
-        };
-        let parsed = parse_binding(&binding).expect("letter binding parses");
-        assert_eq!(parsed.key, Code::KeyK);
-        #[cfg(target_os = "windows")]
-        assert!(parsed.mods.contains(Modifiers::CONTROL));
-        #[cfg(not(target_os = "windows"))]
-        assert!(parsed.mods.contains(Modifiers::SUPER));
-        assert!(parsed.mods.contains(Modifiers::ALT));
-    }
-
-    #[test]
-    fn cmd_modifier_normalizes_per_platform() {
-        let binding = ShortcutBinding {
-            primary: ";".into(),
-            modifiers: vec!["cmd".into(), "shift".into()],
-        };
-        let parsed = parse_binding(&binding).expect("binding parses");
-
-        #[cfg(target_os = "windows")]
-        {
-            assert!(parsed.mods.contains(Modifiers::CONTROL));
-            assert!(!parsed.mods.contains(Modifiers::SUPER));
-        }
-
-        #[cfg(not(target_os = "windows"))]
-        {
-            assert!(parsed.mods.contains(Modifiers::SUPER));
-        }
     }
 }

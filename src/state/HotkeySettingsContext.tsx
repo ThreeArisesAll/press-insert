@@ -31,7 +31,7 @@ export function HotkeySettingsProvider({ children }: { children: ReactNode }) {
   const publishDraft = useCallback(() => {
     const accepted = acceptedPrefsRef.current;
     if (!accepted) return;
-    const draft = pendingEditsRef.current.reduce(applyPreferencesPatch, accepted);
+    const draft = pendingEditsRef.current.reduce<UserPreferences>(applyPreferencesPatch, accepted);
     latestPrefsRef.current = draft;
     setPrefs(draft);
   }, []);

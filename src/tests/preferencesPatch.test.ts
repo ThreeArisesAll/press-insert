@@ -25,9 +25,9 @@ describe("preference edit drafts", () => {
     expect(current.outputLanguageVariants).toEqual({ en: "en-GB", zh: "zh-Hant-TW" });
   });
 
-  it("edits hotkey mode without changing its derived binding fields", () => {
-    const next = applyPreferencesPatch(mockSettings, { hotkeyMode: "hold" });
-    expect(next.hotkey).toEqual({ ...mockSettings.hotkey, mode: "hold" });
+  it("edits dictation mode without changing the binding", () => {
+    const next = applyPreferencesPatch(mockSettings, { dictationHotkeyMode: "hold" });
+    expect(next.dictationHotkeyMode).toBe("hold");
     expect(next.dictationHotkey).toEqual(mockSettings.dictationHotkey);
   });
 });

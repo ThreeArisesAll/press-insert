@@ -46,7 +46,7 @@ pub(super) async fn handle_pressed_edge(inner: &Arc<Inner>) {
 }
 
 pub(super) async fn handle_pressed(inner: &Arc<Inner>) {
-    let mode = inner.stores.prefs.get().hotkey.mode;
+    let mode = inner.stores.prefs.get().dictation_hotkey_mode;
     let phase = inner.session.state.lock().phase;
     log::info!("[coord] hotkey pressed (mode={mode:?}, phase={phase:?})");
     match (mode, phase) {
@@ -97,7 +97,7 @@ pub(super) async fn handle_released_edge(inner: &Arc<Inner>) {
 }
 
 pub(super) async fn handle_released(inner: &Arc<Inner>) {
-    let mode = inner.stores.prefs.get().hotkey.mode;
+    let mode = inner.stores.prefs.get().dictation_hotkey_mode;
     let phase = inner.session.state.lock().phase;
     log::info!("[coord] hotkey released (mode={mode:?}, phase={phase:?})");
     match (mode, phase) {
@@ -108,7 +108,7 @@ pub(super) async fn handle_released(inner: &Arc<Inner>) {
         (HotkeyMode::Hold, SessionPhase::Starting) => {
             request_stop_during_starting(inner, "hold release edge");
         }
-        // Toggle: release is no-op (one tap stops). DoubleClick: handled elsewhere.
+        // Toggle release is a no-op; the next press stops the session.
         _ => {}
     }
 }

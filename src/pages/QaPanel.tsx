@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getSettings, isTauri, qaWindowDismiss, qaWindowPin } from "../api";
 import type { QaChatMessage, QaStatePayload } from "../lib/types";
-import { getHotkeyBindingLabel } from "../lib/hotkey";
+import { formatComboLabel } from "../lib/hotkey";
 import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";
 import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
 import { Pin, X } from "../components/Icon";
@@ -37,7 +37,7 @@ export function QaPanel() {
         .catch(() => undefined)
         .then(async () => {
           const { prefs } = await getSettings();
-          if (!cancelled) setRecordHotkeyLabel(getHotkeyBindingLabel(prefs.hotkey));
+          if (!cancelled) setRecordHotkeyLabel(formatComboLabel(prefs.dictationHotkey));
         });
       void prefsReads.catch((error) => console.warn("[QaPanel] load hotkey label failed", error));
     };

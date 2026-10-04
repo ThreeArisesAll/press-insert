@@ -1,6 +1,6 @@
 use super::dictation_session::abort_recording_with_error;
 use super::*;
-use crate::types::{HotkeyMode, HotkeyTrigger};
+use crate::types::HotkeyMode;
 use std::sync::OnceLock;
 
 static ENV_LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
@@ -413,11 +413,7 @@ async fn repeated_pressed_edge_during_hold_session_does_not_restart() {
         .stores
         .prefs
         .write(crate::types::UserPreferences {
-            hotkey: crate::types::HotkeyBinding {
-                trigger: HotkeyTrigger::RightControl,
-                mode: HotkeyMode::Hold,
-                keys: None,
-            },
+            dictation_hotkey_mode: HotkeyMode::Hold,
             ..Default::default()
         })
         .unwrap();

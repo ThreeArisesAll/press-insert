@@ -36,7 +36,7 @@ import { defaultQaShortcut } from "../lib/hotkey";
 let mockSettingsRevision = 0;
 
 export let mockSettings: UserPreferences = {
-  hotkey: { trigger: "rightControl", mode: "toggle", keys: [{ code: "ControlRight" }] },
+  dictationHotkeyMode: "toggle",
   dictationHotkey: { primary: "RightControl", modifiers: [] },
   defaultMode: "structured",
   enabledModes: ["raw", "light", "structured", "formal"],
@@ -61,7 +61,6 @@ export let mockSettings: UserPreferences = {
   qaHotkey: defaultQaShortcut(),
   outputLanguageVariants: {},
   qaSaveHistory: false,
-  customComboHotkey: null,
   translationHotkey: { primary: "Shift", modifiers: [] },
   historyRetentionDays: 7,
   polishContextWindowMinutes: 5,
@@ -357,7 +356,7 @@ export function setMockStylePacks(next: StylePack[]): void {
 
 export const mockHotkeyCapability: HotkeyCapability = {
   adapter: "windowsLowLevel",
-  availableTriggers: ["rightControl", "rightAlt", "leftControl", "rightCommand", "custom"],
+  availableTriggers: ["rightControl", "rightAlt", "leftControl", "rightCommand"],
   requiresAccessibilityPermission: false,
   explicitFallbackAvailable: false,
   statusHint:

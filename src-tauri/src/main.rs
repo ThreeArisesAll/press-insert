@@ -542,7 +542,6 @@ fn main() {
             pressinsert_commands::history::read_audio_recording,
             // — hotkeys —
             pressinsert_commands::hotkeys::validate_shortcut_binding,
-            pressinsert_commands::hotkeys::validate_combo_hotkey,
             // — misc —
             pressinsert_commands::misc::check_network,
             pressinsert_commands::misc::get_hotkey_status,

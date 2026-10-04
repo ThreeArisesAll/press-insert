@@ -6,14 +6,6 @@ pub fn validate_shortcut_binding(binding: ShortcutBinding) -> Result<(), PressIn
         .map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
-// ponytail: ComboBinding is a type alias for ShortcutBinding, no conversion needed
-#[tauri::command]
-pub fn validate_combo_hotkey(binding: ComboBinding) -> Result<(), PressInsertError> {
-    reject_bare_shift_dictation_shortcut(&binding)?;
-    crate::combo_hotkey::validate_binding(&binding)
-        .map_err(|e| PressInsertError::Internal(e.to_string()))
-}
-
 pub(crate) fn reject_bare_shift_dictation_shortcut(
     binding: &ShortcutBinding,
 ) -> Result<(), String> {
@@ -23,24 +15,6 @@ pub(crate) fn reject_bare_shift_dictation_shortcut(
         );
     }
     Ok(())
-}
-
-pub(crate) fn sync_dictation_hotkey_legacy_fields(prefs: &mut UserPreferences) {
-    if let Some(trigger) = crate::shortcut_binding::legacy_modifier_trigger(&prefs.dictation_hotkey)
-    {
-        prefs.hotkey.trigger = trigger;
-        prefs.custom_combo_hotkey = None;
-        return;
-    }
-    prefs.hotkey.trigger = crate::types::HotkeyTrigger::Custom;
-    prefs.custom_combo_hotkey = if prefs.dictation_hotkey.primary.trim().is_empty() {
-        None
-    } else {
-        Some(ComboBinding {
-            primary: prefs.dictation_hotkey.primary.clone(),
-            modifiers: prefs.dictation_hotkey.modifiers.clone(),
-        })
-    };
 }
 
 pub(crate) fn reject_dictation_qa_hotkey_overlap(
@@ -98,19 +72,13 @@ pub(crate) fn reject_qa_translation_hotkey_overlap(
 }
 
 fn shortcut_bindings_overlap(left: &ShortcutBinding, right: &ShortcutBinding) -> bool {
-    let left_legacy = crate::shortcut_binding::legacy_modifier_trigger(left);
-    let right_legacy = crate::shortcut_binding::legacy_modifier_trigger(right);
-    match (left_legacy, right_legacy) {
-        (Some(left), Some(right)) => left == right,
-        (Some(_), None) | (None, Some(_)) => false,
-        (None, None) => {
-            let Ok(left) = crate::shortcut_binding::parse_global_hotkey(left) else {
-                return false;
-            };
-            let Ok(right) = crate::shortcut_binding::parse_global_hotkey(right) else {
-                return false;
-            };
-            left == right
-        }
-    }
+    use crate::shortcut_binding::ResolvedShortcut;
+
+    let (Ok(left), Ok(right)) = (
+        crate::shortcut_binding::resolve_binding(left),
+        crate::shortcut_binding::resolve_binding(right),
+    ) else {
+        return false;
+    };
+    !matches!(left, ResolvedShortcut::Disabled) && left == right
 }
