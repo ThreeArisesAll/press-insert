@@ -36,6 +36,7 @@ import { defaultQaShortcut } from "../lib/hotkey";
 let mockSettingsRevision = 0;
 
 export let mockSettings: UserPreferences = {
+  rapidRules: { enabled: true, separator: " ", sentenceEnd: "" },
   dictationHotkeyMode: "toggle",
   dictationHotkey: { primary: "RightControl", modifiers: [] },
   defaultMode: "structured",

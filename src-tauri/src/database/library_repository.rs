@@ -165,6 +165,7 @@ impl Database {
         id: i64,
         app_data_dir: &Path,
     ) -> Result<(), PressInsertError> {
+        let _media = super::content_repository::media::lock_media_lifecycle();
         let candidate_paths = self.collect_library_file_paths(id)?;
         self.delete_library(id)?;
         self.cleanup_candidate_file_paths(id, "delete_library", candidate_paths, app_data_dir);
@@ -172,7 +173,7 @@ impl Database {
     }
 }
 
-pub async fn create_library(
+pub fn create_library(
     app_handle: AppHandle,
     input: CreateLibraryInput,
     is_premium: bool,
@@ -180,25 +181,26 @@ pub async fn create_library(
     crate::database::with_database(&app_handle, |db| db.create_library(input, is_premium))
 }
 
-pub async fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, PressInsertError> {
+pub fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.get_libraries()?))
 }
 
-pub async fn update_library(
+pub fn update_library(
     app_handle: AppHandle,
     input: UpdateLibraryInput,
 ) -> Result<Library, PressInsertError> {
     crate::database::with_database(&app_handle, |db| db.update_library(input))
 }
 
-pub async fn update_library_position(
+pub fn update_library_position(
     app_handle: AppHandle,
     input: UpdateLibraryPositionInput,
 ) -> Result<(), PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.update_library_position(input)?))
 }
 
-pub async fn delete_library(app_handle: AppHandle, id: LibraryId) -> Result<(), PressInsertError> {
+pub fn delete_library(app_handle: AppHandle, id: LibraryId) -> Result<(), PressInsertError> {
+    let _media = super::content_repository::media::lock_media_lifecycle();
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
         db.delete_library_with_file_cleanup(id, &app_data_dir)

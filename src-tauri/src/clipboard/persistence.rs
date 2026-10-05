@@ -18,15 +18,13 @@ use crate::ErrorContext;
 pub fn build_clipboard_filename(extension: &str) -> String {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    thread_local! {
-        static COUNTER: AtomicUsize = const { AtomicUsize::new(0) };
-    }
+    static COUNTER: AtomicUsize = AtomicUsize::new(0);
 
     let millis = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis() as u64;
-    let seq = COUNTER.with(|c| c.fetch_add(1, Ordering::Relaxed));
+    let seq = COUNTER.fetch_add(1, Ordering::Relaxed);
     format!("clipboard_media_{}_{}.{}", millis, seq, extension)
 }
 
@@ -42,6 +40,7 @@ pub fn save_content_static<R: Runtime>(
     content: ClipboardContent,
     app_data_dir: &Path,
 ) -> Result<(), String> {
+    let _media = crate::database::content_repository::media::lock_media_lifecycle();
     let saved_library_id = match content {
         ClipboardContent::Text(ref text) => {
             crate::services::create_clipboard_text_content(app_handle, app_data_dir, text)?
@@ -54,9 +53,7 @@ pub fn save_content_static<R: Runtime>(
             // find-lost-files can recover FilePath clipboard content too.
             // Read failure → None: falls back to file_path dedup (existing
             // behavior) and is simply not recoverable by fingerprint.
-            let fingerprint = fs::read(file_path)
-                .ok()
-                .map(|bytes| format!("{:x}", Sha256::digest(&bytes)));
+            let fingerprint = crate::file_utils::sha256_file(Path::new(file_path)).ok();
             crate::services::create_clipboard_file_content(
                 app_handle,
                 app_data_dir,

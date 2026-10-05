@@ -9,6 +9,7 @@ pub mod bailian;
 mod frame;
 pub mod mimo;
 pub mod pcm;
+pub(crate) mod response;
 pub mod volcengine;
 pub mod wav;
 pub mod whisper;

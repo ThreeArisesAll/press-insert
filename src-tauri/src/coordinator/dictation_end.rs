@@ -455,12 +455,17 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         dictionary_entry_count: Some(total_hits.min(u32::MAX as u64) as u32),
         has_audio_recording: Some(inner.session.audio_archive_active.load(Ordering::Relaxed)),
     };
-    if let Err(e) = inner.stores.history.append_with_retention(
-        session,
-        prefs_snapshot.history_retention_days,
-        prefs_snapshot.history_max_entries,
-    ) {
-        log::error!("[coord] history append failed: {e}");
+    let history_save_error = inner
+        .stores
+        .history
+        .append_with_retention(
+            session,
+            prefs_snapshot.history_retention_days,
+            prefs_snapshot.history_max_entries,
+        )
+        .err();
+    if let Some(error) = &history_save_error {
+        log::error!("[coord] history append failed: {error}");
     }
     #[cfg(target_os = "windows")]
     let insert_session_error =
@@ -480,6 +485,17 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         Some("TSF insertion failed, non-TSF fallback disabled".to_string())
     } else {
         default_done_message(status, polish_error.is_some())
+    };
+
+    let done_message = if history_save_error.is_some() {
+        Some(match done_message {
+            Some(message) => {
+                format!("{message}; history could not be saved. Check History in settings")
+            }
+            None => "History could not be saved. Check History in settings".into(),
+        })
+    } else {
+        done_message
     };
 
     emit_capsule(

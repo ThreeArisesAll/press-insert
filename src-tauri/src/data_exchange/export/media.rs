@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use super::super::{
@@ -76,7 +75,7 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
         return policy_skip(policy, warning);
     }
 
-    let bytes = match fs::read(path) {
+    let bytes = match crate::file_utils::read_file_bounded(Path::new(path), max_bytes as u64) {
         Ok(value) => value,
         Err(error) => {
             let warning = format!(
@@ -86,14 +85,6 @@ pub(in crate::data_exchange) fn resolve_export_media_asset(
             return policy_skip(policy, warning);
         }
     };
-
-    if bytes.len() > max_bytes {
-        let warning = format!(
-            "Skipped {} content {} in library '{}': '{}' exceeds max size ({} bytes)",
-            media_kind, rapid_id, library_name, path, max_bytes
-        );
-        return policy_skip(policy, warning);
-    }
 
     Ok(ExportMediaAssetResolution::Include(ExportMediaAsset {
         sha256: hash_hex(&bytes),

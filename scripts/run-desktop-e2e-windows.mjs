@@ -1,3 +1,4 @@
+import { sourceIdentity, attestBuild, verifyBuild, writeEvidence } from "./desktop-e2e-evidence.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -73,6 +74,7 @@ async function main() {
     throw new Error("APPDATA is unavailable; refusing to resolve the isolated E2E data directory");
   }
 
+  const identity = sourceIdentity(projectRoot);
   if (!skipBuild) {
     run("npx.cmd", ["tauri", "build", "--debug", "--no-bundle", "--config", e2eConfigPath]);
   }
@@ -80,6 +82,8 @@ async function main() {
     throw new Error(`PressInsert E2E executable does not exist: ${executablePath}`);
   }
 
+  const build = skipBuild ? verifyBuild(executablePath, identity) : attestBuild(projectRoot, executablePath, identity);
+  let evidenceStatus = "not-run";
   const runId = Date.now().toString();
   const targetWindowTitle = `PressInsert E2E Insertion Target ${runId}`;
   const libraryName = `E2E Library ${runId}`;
@@ -141,6 +145,7 @@ async function main() {
       ...process.env,
       PRESSINSERT_DESKTOP_E2E: "1",
       PRESSINSERT_E2E_DATA_DIR: appDataDirectory,
+      PRESSINSERT_E2E_MEDIA_FILE: fileFixturePath,
       PRESSINSERT_E2E_CREDENTIAL_NAMESPACE: runId,
       PRESSINSERT_SHOW_MAIN_ON_START: "1",
       PRESSINSERT_E2E_ENABLE_DIRECT_INSERT: "1",
@@ -181,6 +186,7 @@ async function main() {
     await waitFor("the backend to report the unavailable file payload skip", () =>
       app.output().includes("All parts were skipped due to unavailable file payloads"),
     );
+    evidenceStatus = "passed";
     process.stdout.write(result);
   } catch (error) {
     const commandOutput = [error.stdout, error.stderr].filter(Boolean).join("\n").trim();
@@ -199,6 +205,7 @@ async function main() {
     await stopProcess(insertionTarget);
     await stopProcess(secondaryInsertionTarget);
     rmSync(fixtureDirectory, { recursive: true, force: true });
+    console.log(`Desktop evidence: ${writeEvidence(projectRoot, build, process.platform, evidenceStatus)}`);
   }
 }
 

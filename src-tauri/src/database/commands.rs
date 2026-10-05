@@ -1,3 +1,4 @@
+use super::blocking::run_storage_task;
 use tauri::AppHandle;
 
 use super::content_repository::{FindLostFilesInput, FindLostFilesResult};
@@ -12,7 +13,7 @@ macro_rules! db_command {
         $(#[$meta])*
         #[tauri::command]
         pub async fn $name(app_handle: AppHandle) -> Result<$output, PressInsertError> {
-            $repo_fn(app_handle).await
+            run_storage_task(move || $repo_fn(app_handle)).await
         }
     };
     // Single "input" arg
@@ -21,7 +22,7 @@ macro_rules! db_command {
         $(#[$meta])*
         #[tauri::command]
         pub async fn $name(app_handle: AppHandle, input: $input) -> Result<$output, PressInsertError> {
-            $repo_fn(app_handle, input).await
+            run_storage_task(move || $repo_fn(app_handle, input)).await
         }
     };
     // Named arg
@@ -30,7 +31,7 @@ macro_rules! db_command {
         $(#[$meta])*
         #[tauri::command]
         pub async fn $name(app_handle: AppHandle, $arg_name: $arg_type) -> Result<$output, PressInsertError> {
-            $repo_fn(app_handle, $arg_name).await
+            run_storage_task(move || $repo_fn(app_handle, $arg_name)).await
         }
     };
 }
@@ -52,8 +53,11 @@ pub async fn create_library(
     app_handle: AppHandle,
     input: CreateLibraryInput,
 ) -> Result<Library, PressInsertError> {
-    let is_premium = crate::services::is_premium_entitled(&app_handle);
-    super::library_repository::create_library(app_handle, input, is_premium).await
+    run_storage_task(move || {
+        let is_premium = crate::services::is_premium_entitled(&app_handle);
+        super::library_repository::create_library(app_handle, input, is_premium)
+    })
+    .await
 }
 
 db_command!(
@@ -127,7 +131,16 @@ pub async fn get_contents(
     app_handle: AppHandle,
     library_id: LibraryId,
 ) -> Result<Vec<Content>, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| Ok(db.get_contents(library_id)?))
+    run_storage_task(move || {
+        crate::database::with_database(&app_handle, |db| {
+            let contents = db.get_contents(library_id)?;
+            for content in &contents {
+                crate::media_protocol::allow_content_media(&app_handle, content)?;
+            }
+            Ok(contents)
+        })
+    })
+    .await
 }
 
 /// Get content items across multiple libraries in bulk.
@@ -136,9 +149,16 @@ pub async fn get_contents_bulk(
     app_handle: AppHandle,
     input: GetContentsBulkInput,
 ) -> Result<Vec<Content>, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| {
-        Ok(db.get_contents_bulk(&input.library_ids)?)
+    run_storage_task(move || {
+        crate::database::with_database(&app_handle, |db| {
+            let contents = db.get_contents_bulk(&input.library_ids)?;
+            for content in &contents {
+                crate::media_protocol::allow_content_media(&app_handle, content)?;
+            }
+            Ok(contents)
+        })
     })
+    .await
 }
 
 /// Get a single content item by ID.
@@ -147,7 +167,14 @@ pub async fn get_content(
     app_handle: AppHandle,
     id: ContentId,
 ) -> Result<Content, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| Ok(db.get_content(id)?))
+    run_storage_task(move || {
+        crate::database::with_database(&app_handle, |db| {
+            let content = db.get_content(id)?;
+            crate::media_protocol::allow_content_media(&app_handle, &content)?;
+            Ok(content)
+        })
+    })
+    .await
 }
 
 db_command!(

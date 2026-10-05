@@ -296,6 +296,13 @@ pub async fn update_settings(
     changes: PreferencesPatch,
 ) -> Result<PreferencesSnapshot, PressInsertError> {
     let (accepted, ()) = edit_preferences(coord.inner().clone(), app, move |_, prefs| {
+        if let Some(rules) = &changes.rapid_rules {
+            if rules.separator.chars().count() > 24 || rules.sentence_end.chars().count() > 24 {
+                return Err(
+                    "Rapid separator and sentence end must be at most 24 characters".into(),
+                );
+            }
+        }
         changes.apply(prefs);
         Ok(())
     })

@@ -12,8 +12,7 @@ use crate::error::PressInsertError;
 use crate::services::is_premium_entitled;
 
 /// Export custom libraries to a ZIP file at the specified path.
-#[tauri::command]
-pub async fn export_custom_libraries_to_file(
+fn export_custom_libraries_to_file_sync(
     app_handle: AppHandle,
     input: ExportCustomLibrariesToFileInput,
 ) -> Result<ExportCustomLibrariesToFileResult, PressInsertError> {
@@ -76,8 +75,7 @@ pub async fn export_custom_libraries_to_file(
 }
 
 /// Detect and validate the format of an import JSON payload.
-#[tauri::command]
-pub async fn detect_import_json_format(
+fn detect_import_json_format_sync(
     app_handle: AppHandle,
     input: DetectImportJsonFormatInput,
 ) -> Result<DetectImportJsonFormatResult, PressInsertError> {
@@ -118,8 +116,7 @@ pub async fn detect_import_json_format(
 }
 
 /// Import custom libraries from a JSON payload with add/update/skip conflict modes.
-#[tauri::command]
-pub async fn import_custom_libraries_json(
+fn import_custom_libraries_json_sync(
     app_handle: AppHandle,
     input: ImportCustomLibrariesJsonInput,
 ) -> Result<ImportCustomLibrariesJsonResult, PressInsertError> {
@@ -196,4 +193,37 @@ fn ensure_data_transfer_license_active(
         return Err(super::DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE.to_string());
     }
     Ok(())
+}
+
+#[tauri::command]
+pub async fn export_custom_libraries_to_file(
+    app_handle: AppHandle,
+    input: ExportCustomLibrariesToFileInput,
+) -> Result<ExportCustomLibrariesToFileResult, PressInsertError> {
+    crate::database::blocking::run_storage_task(move || {
+        export_custom_libraries_to_file_sync(app_handle, input)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn detect_import_json_format(
+    app_handle: AppHandle,
+    input: DetectImportJsonFormatInput,
+) -> Result<DetectImportJsonFormatResult, PressInsertError> {
+    crate::database::blocking::run_storage_task(move || {
+        detect_import_json_format_sync(app_handle, input)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn import_custom_libraries_json(
+    app_handle: AppHandle,
+    input: ImportCustomLibrariesJsonInput,
+) -> Result<ImportCustomLibrariesJsonResult, PressInsertError> {
+    crate::database::blocking::run_storage_task(move || {
+        import_custom_libraries_json_sync(app_handle, input)
+    })
+    .await
 }

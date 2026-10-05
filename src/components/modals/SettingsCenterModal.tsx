@@ -40,9 +40,6 @@ import {
   useTheme,
   useWindowBehavior,
   useIsPro,
-  useAutoAppendMultiTokenSpace,
-  useMultiTokenSeparator,
-  useMultiTokenSentenceEnd,
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useQuickSettingsBarVisible,
@@ -103,23 +100,38 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
   const isPro = useIsPro();
-  const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
-  const multiTokenSeparator = useMultiTokenSeparator();
-  const multiTokenSentenceEnd = useMultiTokenSentenceEnd();
+
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
   const quickSettingsBarVisible = useQuickSettingsBarVisible();
-  const {
-    setTheme,
-    setWindowBehavior,
-    setAutoAppendMultiTokenSpace,
-    setMultiTokenSeparator,
-    setMultiTokenSentenceEnd,
-    setContentItemTooltipEnabled,
-    setSoundEnabled,
-    setQuickSettingsBarVisible,
-  } = useUIActions();
+  const { setTheme, setWindowBehavior, setContentItemTooltipEnabled, setSoundEnabled, setQuickSettingsBarVisible } =
+    useUIActions();
   const { prefs: hotkeyPrefs, error: prefsError, updatePrefs: saveHotkeyPrefs } = useHotkeySettings();
+  const [rapidDraft, setRapidDraft] = useState<{ enabled: boolean; separator: string; sentenceEnd: string } | null>(
+    null,
+  );
+  const [rapidSaving, setRapidSaving] = useState(false);
+  const rapidRules = rapidDraft ?? hotkeyPrefs?.rapidRules ?? { enabled: true, separator: " ", sentenceEnd: "" };
+  const {
+    enabled: autoAppendMultiTokenSpace,
+    separator: multiTokenSeparator,
+    sentenceEnd: multiTokenSentenceEnd,
+  } = rapidRules;
+  const updateRapidDraft = (change: Partial<typeof rapidRules>) =>
+    setRapidDraft((current) => ({
+      ...(current ?? hotkeyPrefs?.rapidRules ?? { enabled: true, separator: " ", sentenceEnd: "" }),
+      ...change,
+    }));
+  const setAutoAppendMultiTokenSpace = (enabled: boolean) => updateRapidDraft({ enabled });
+  const setMultiTokenSeparator = (separator: string) => updateRapidDraft({ separator });
+  const setMultiTokenSentenceEnd = (sentenceEnd: string) => updateRapidDraft({ sentenceEnd });
+  const saveRapidRules = async () => {
+    setRapidSaving(true);
+    const draft = rapidRules;
+    const saved = await saveHotkeyPrefs({ rapidRules: { ...draft, separator: commitSeparatorInput(draft.separator) } });
+    if (saved) setRapidDraft((current) => (current === draft ? null : current));
+    setRapidSaving(false);
+  };
   const [autostartEnabled, setAutostartEnabled] = useState(false);
   const autostartEffectId = useRef(0);
   const { markSuccess, successRef } = useModalSuccess();
@@ -406,6 +418,18 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 </div>
               </div>
             </div>
+            {prefsError && (
+              <p role="alert" className="text-xs text-destructive">
+                {prefsError}
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={rapidSaving || !hotkeyPrefs || !rapidDraft}
+              onClick={() => void saveRapidRules()}
+            >
+              {t("common.save")}
+            </button>
             <LibraryContentOverview onOpenImportExportWizard={onOpenImportExportWizard} />
           </ModalSection>
         )}

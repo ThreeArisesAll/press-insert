@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useWindowBehaviorSync } from "./hooks/useWindowBehaviorSync";
-import { useDesktopSettings } from "./hooks/useDesktopSettings";
 import { useTauriEventListener } from "./hooks/useTauriEventListener";
 import { useSelectionStore, useNotificationStore } from "./store";
 import i18n from "./i18n";
@@ -32,7 +31,6 @@ export function handleClipboardRestoreFailed(payload: unknown): void {
 
 export function AppInitializer({ children, isSearchActive }: AppInitializerProps) {
   useWindowBehaviorSync();
-  useDesktopSettings();
 
   const isTauri = checkTauriInternals();
 

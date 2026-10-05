@@ -1,3 +1,4 @@
+import { mockSettings } from "../api/_mocks";
 import { asContentId, asLibraryId } from "../types";
 import { renderHook, act } from "./testUtils";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
@@ -582,3 +583,5 @@ describe("useQuickInsert debounced not-found detection (no Enter needed)", () =>
     expect(result.current.error).toBeNull();
   });
 });
+
+vi.mock("../state/HotkeySettingsContext", () => ({ useHotkeySettings: () => ({ acceptedPrefs: mockSettings }) }));

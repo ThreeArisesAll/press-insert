@@ -1,3 +1,4 @@
+import { mockSettings } from "../api/_mocks";
 import { asContentId, asLibraryId } from "../types";
 import { renderHook, act } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,7 +66,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   });
 
   it("confirms an ID on + separator and allows typing the next ID", () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Type "1"
     act(() => {
@@ -92,7 +93,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   });
 
   it("confirms an ID on , separator", () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "1", bubbles: true, cancelable: true }));
@@ -106,7 +107,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   });
 
   it("inserts multiple contents on Enter after chaining with +", async () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Type 1 + 2
     act(() => {
@@ -143,7 +144,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   });
 
   it("Backspace on empty buffer removes last confirmed ID and restores it", () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Type 1 + 2
     act(() => {
@@ -172,7 +173,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   });
 
   it("Backspace on single-char buffer with confirmed IDs clears the char", () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Type 1 + 2
     act(() => {
@@ -198,7 +199,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   });
 
   it("shows not-found error when separator pressed with non-matching buffer", () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Type 9 (non-existent) then +
     act(() => {
@@ -214,7 +215,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   });
 
   it("shows not-found error when Enter pressed with non-matching ID in chain", async () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Type 1 + 9 (non-existent)
     act(() => {
@@ -239,7 +240,7 @@ describe("useQuickInsert multi token insert chaining", () => {
   });
 
   it("provides previewItems for confirmed + current buffer", () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Type 1 + 2
     act(() => {
@@ -259,9 +260,9 @@ describe("useQuickInsert multi token insert chaining", () => {
 
   it("joins multi-content preview per Auto-Space setting", () => {
     act(() => {
-      useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(true);
+      mockSettings.rapidRules.enabled = true;
     });
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Type 1 + 2 (Alpha + Beta)
     act(() => {
@@ -275,21 +276,23 @@ describe("useQuickInsert multi token insert chaining", () => {
     });
 
     // Auto-Space on (default) → space between text items, not a newline
+    rerender();
     expect(result.current.multiPreviewText).toBe("Alpha Beta");
 
     // Auto-Space off → no separator between text items
     act(() => {
-      useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(false);
+      mockSettings.rapidRules.enabled = false;
     });
+    rerender();
     expect(result.current.multiPreviewText).toBe("AlphaBeta");
 
     act(() => {
-      useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(true);
+      mockSettings.rapidRules.enabled = true;
     });
   });
 
   it("ignores separator in normal mode with no buffer and no confirmed IDs", () => {
-    const { result } = renderHook(() => useQuickInsert());
+    const { result, rerender } = renderHook(() => useQuickInsert());
 
     // Press + in normal mode — should be ignored
     act(() => {
@@ -301,3 +304,5 @@ describe("useQuickInsert multi token insert chaining", () => {
     expect(result.current.currentIdBuffer).toBe("");
   });
 });
+
+vi.mock("../state/HotkeySettingsContext", () => ({ useHotkeySettings: () => ({ acceptedPrefs: mockSettings }) }));

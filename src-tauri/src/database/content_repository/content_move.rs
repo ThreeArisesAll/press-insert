@@ -166,24 +166,34 @@ impl Database {
     }
 }
 
-pub async fn transfer_contents_to_library(
+pub fn transfer_contents_to_library(
     app_handle: AppHandle,
     input: TransferContentsInput,
 ) -> Result<TransferContentsResult, PressInsertError> {
+    let _media = super::media::lock_media_lifecycle();
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
         db.transfer_contents_to_library(input, &app_data_dir)
     })
 }
 
-pub async fn update_content_thumbnail(
+pub fn update_content_thumbnail(
     app_handle: AppHandle,
     input: crate::database::UpdateContentThumbnailInput,
 ) -> Result<Content, PressInsertError> {
+    let _media = super::media::lock_media_lifecycle();
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    crate::media_protocol::validate_media_grants(&app_handle, &None, &input.thumbnail_path)?;
     // ponytail: compute thumbnail fingerprint before acquiring the DB lock —
     // file I/O outside the transaction. sha256(thumbnail_bytes) lets
     // find-lost-files recover URL thumbnails moved/renamed on disk.
+    if let Some(path) = input
+        .thumbnail_path
+        .as_deref()
+        .filter(|p| !p.trim().is_empty())
+    {
+        super::media::validate_media_path(path)?;
+    }
     let thumbnail_fingerprint: Option<String> = match &input.thumbnail_path {
         Some(path) if !path.trim().is_empty() => std::fs::read(path)
             .ok()

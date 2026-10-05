@@ -16,13 +16,17 @@ mod update;
 use crate::database::*;
 use crate::error::PressInsertError;
 
-use sha2::Digest;
-
-pub async fn create_content(
+pub fn create_content(
     app_handle: AppHandle,
     input: CreateContentInput,
 ) -> Result<Content, PressInsertError> {
+    let _media = super::media::lock_media_lifecycle();
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    crate::media_protocol::validate_media_grants(
+        &app_handle,
+        &input.file_path,
+        &input.thumbnail_path,
+    )?;
     super::media::validate_content_media_paths(&input)?;
 
     // sha256 fingerprint for file-type content so find-lost-files can recover
@@ -31,8 +35,7 @@ pub async fn create_content(
         input
             .file_path
             .as_deref()
-            .and_then(|path| std::fs::read(path).ok())
-            .map(|bytes| format!("{:x}", sha2::Sha256::digest(&bytes)))
+            .and_then(|path| crate::file_utils::sha256_file(std::path::Path::new(path)).ok())
     } else {
         None
     };
@@ -57,70 +60,84 @@ pub async fn create_content(
     })
 }
 
-pub async fn update_content(
+pub fn update_content(
     app_handle: AppHandle,
     input: UpdateContentInput,
 ) -> Result<Content, PressInsertError> {
+    let _media = super::media::lock_media_lifecycle();
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    crate::media_protocol::validate_media_grants(
+        &app_handle,
+        &input.file_path,
+        &input.thumbnail_path,
+    )?;
     crate::database::with_database(&app_handle, |db| {
         db.update_content_with_file_cleanup(input, &app_data_dir)
     })
 }
 
-pub async fn set_content_tags(
+pub fn set_content_tags(
     app_handle: AppHandle,
     input: UpdateContentTagsInput,
 ) -> Result<SetContentTagsResult, PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.set_content_tags(input)?))
 }
 
-pub async fn update_content_position(
+pub fn update_content_position(
     app_handle: AppHandle,
     input: UpdateContentPositionInput,
 ) -> Result<(), PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.update_content_position(input)?))
 }
 
-pub async fn update_contents_positions(
+pub fn update_contents_positions(
     app_handle: AppHandle,
     input: UpdateContentPositionsInput,
 ) -> Result<(), PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.update_contents_positions(input)?))
 }
 
-pub async fn update_content_starred(
+pub fn update_content_starred(
     app_handle: AppHandle,
     input: UpdateContentStarredInput,
 ) -> Result<Content, PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.update_content_starred(input)?))
 }
 
-pub async fn update_content_rapid_id(
+pub fn update_content_rapid_id(
     app_handle: AppHandle,
     input: UpdateContentRapidIdInput,
 ) -> Result<Content, PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.update_content_rapid_id(input)?))
 }
 
-pub async fn edit_content(
+pub fn edit_content(
     app_handle: AppHandle,
     input: EditContentInput,
 ) -> Result<SetContentTagsResult, PressInsertError> {
+    let _media = super::media::lock_media_lifecycle();
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
+    crate::media_protocol::validate_media_grants(
+        &app_handle,
+        &input.fields.file_path,
+        &input.fields.thumbnail_path,
+    )?;
     crate::database::with_database(&app_handle, |db| db.edit_content(input, &app_data_dir))
 }
 
-pub async fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), PressInsertError> {
+pub fn delete_content(app_handle: AppHandle, id: i64) -> Result<(), PressInsertError> {
+    let _media = super::media::lock_media_lifecycle();
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
         Ok(db.delete_content_with_file_cleanup(id, &app_data_dir)?)
     })
 }
 
-pub async fn clear_library_contents(
+pub fn clear_library_contents(
     app_handle: AppHandle,
     library_id: i64,
 ) -> Result<(), PressInsertError> {
+    let _media = super::media::lock_media_lifecycle();
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     crate::database::with_database(&app_handle, |db| {
         let contents = db.get_contents(library_id)?;

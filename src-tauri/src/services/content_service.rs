@@ -59,6 +59,7 @@ pub fn create_clipboard_text_content<R: Runtime>(
         return Ok(None);
     }
 
+    let _media = database::content_repository::media::lock_media_lifecycle();
     let text = database::truncate_at_char_boundary(text, database::MAX_TEXT_LENGTH);
 
     database::with_database(app_handle, |db| {
@@ -83,6 +84,7 @@ pub fn create_clipboard_url_content<R: Runtime>(
     app_data_dir: &Path,
     url: &str,
 ) -> Result<Option<i64>, String> {
+    let _media = database::content_repository::media::lock_media_lifecycle();
     let url = database::truncate_at_char_boundary(url, database::MAX_TEXT_LENGTH);
 
     database::with_database(app_handle, |db| {
@@ -114,6 +116,7 @@ pub fn create_clipboard_file_content<R: Runtime>(
     file_path: &str,
     content_fingerprint: Option<&str>,
 ) -> Result<Option<i64>, String> {
+    let _media = database::content_repository::media::lock_media_lifecycle();
     database::with_database(app_handle, |db| {
         let lib_id = get_or_create_clipboard_library(db)?;
         let content = db
@@ -174,56 +177,11 @@ pub fn get_content<R: Runtime>(
     db(app_handle, |db| db.get_content(content_id))
 }
 
-/// Count custom libraries.
-///
-/// Used by the export module to get the total number of custom libraries.
-pub fn count_custom_libraries<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
-    db(app_handle, |db| db.count_custom_libraries())
-}
-
-/// Count contents in custom libraries.
-///
-/// Used by the export module to get the total number of contents in custom libraries.
-pub fn count_custom_contents<R: Runtime>(app_handle: &AppHandle<R>) -> Result<usize, String> {
-    db(app_handle, |db| db.count_custom_contents())
-}
-
-/// Get custom libraries with their metadata for export.
-///
-/// Returns a vector of tuples: (id, name, position, created_at, updated_at).
-#[allow(clippy::type_complexity)]
-pub fn get_custom_libraries_for_export<R: Runtime>(
+/// Capture custom-library metadata in one read transaction.
+pub(crate) fn custom_export_snapshot<R: Runtime>(
     app_handle: &AppHandle<R>,
-) -> Result<Vec<(i64, String, i64, i64, i64)>, String> {
-    db(app_handle, |db| db.get_custom_libraries_for_export())
-}
-
-/// Get contents for export by library ID.
-///
-/// Returns a vector of tuples with content metadata for export.
-#[allow(clippy::type_complexity)]
-pub fn get_contents_for_export<R: Runtime>(
-    app_handle: &AppHandle<R>,
-    library_id: i64,
-) -> Result<
-    Vec<(
-        i64,
-        String,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-        i32,
-        i64,
-        i64,
-        i64,
-        Option<String>,
-        Option<String>,
-        Option<String>,
-    )>,
-    String,
-> {
-    db(app_handle, |db| db.get_contents_for_export(library_id))
+) -> Result<Vec<(database::Library, Vec<Content>)>, String> {
+    db(app_handle, |db| db.custom_export_snapshot())
 }
 
 /// Execute import operation within a transaction.
@@ -234,6 +192,7 @@ pub fn execute_import<R: Runtime, F, T>(app_handle: &AppHandle<R>, f: F) -> Resu
 where
     F: FnOnce(&rusqlite::Connection) -> Result<T, String>,
 {
+    let _media = database::content_repository::media::lock_media_lifecycle();
     database::with_database(app_handle, |db| {
         f(&db.conn).map_err(PressInsertError::Internal)
     })

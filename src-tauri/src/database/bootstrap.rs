@@ -79,6 +79,11 @@ impl Database {
             [],
         )?;
 
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS pending_media_cleanup (path TEXT PRIMARY KEY)",
+            [],
+        )?;
+
         // ponytail: idempotent ALTER for pre-existing DBs created before
         // thumbnail_fingerprint existed. SQLite errors on duplicate column;
         // that single case is the no-op success path.
@@ -188,7 +193,7 @@ impl Database {
     }
 }
 
-pub async fn reset_database(_app_handle: AppHandle) -> Result<(), PressInsertError> {
+pub fn reset_database(_app_handle: AppHandle) -> Result<(), PressInsertError> {
     #[cfg(debug_assertions)]
     {
         crate::database::with_database(&_app_handle, |db| Ok(db.reset_database()?))

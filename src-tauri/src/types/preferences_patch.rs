@@ -10,6 +10,7 @@ use super::{HotkeyMode, ShortcutBinding, UserPreferences};
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
 pub struct PreferencesPatch {
+    pub rapid_rules: Option<super::user_preferences::RapidRules>,
     pub dictation_hotkey_mode: Option<HotkeyMode>,
     pub dictation_hotkey: Option<ShortcutBinding>,
     pub qa_hotkey: Option<ShortcutBinding>,
@@ -54,6 +55,7 @@ impl PreferencesPatch {
             };
         }
         apply_fields!(
+            rapid_rules,
             dictation_hotkey,
             qa_hotkey,
             translation_hotkey,

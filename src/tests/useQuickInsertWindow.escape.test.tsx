@@ -1,3 +1,4 @@
+import { mockSettings } from "../api/_mocks";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useInputModeStore } from "../store/useInputModeStore";
@@ -86,3 +87,5 @@ describe("useQuickInsertWindow Escape handling", () => {
     unmount();
   });
 });
+
+vi.mock("../state/HotkeySettingsContext", () => ({ useHotkeySettings: () => ({ acceptedPrefs: mockSettings }) }));

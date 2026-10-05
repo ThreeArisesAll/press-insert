@@ -1,3 +1,4 @@
+import { mockSettings } from "../api/_mocks";
 /**
  * Tests for the Cmd/Ctrl + A shortcut wired up in useGlobalAppShortcuts.
  *
@@ -464,3 +465,5 @@ describe("useGlobalAppShortcuts — Cmd/Ctrl + A select all (real dispatch)", ()
     document.body.removeChild(input);
   });
 });
+
+vi.mock("../state/HotkeySettingsContext", () => ({ useHotkeySettings: () => ({ acceptedPrefs: mockSettings }) }));

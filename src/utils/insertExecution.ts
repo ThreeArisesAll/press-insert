@@ -1,5 +1,4 @@
-import { multiTokenPerformInsertSequence, type CopyPasteResult } from "../api";
-import { getEffectiveMultiTokenSeparator, getEffectiveMultiTokenSentenceEnd } from "../store/useUiPreferencesStore";
+import { getSettings, multiTokenPerformInsertSequence, type CopyPasteResult } from "../api";
 import type { Content } from "../types";
 import { CONTENT_TYPE } from "../constants/contentType";
 import { getContentPlaceholder, isFileContent } from "./contentType";
@@ -18,11 +17,11 @@ export interface PreparedContentInsert {
 
 export function prepareContentInsert(
   contents: Array<Content | null | undefined>,
-  separator?: string,
-  sentenceEnd?: string,
+  separator = " ",
+  sentenceEnd = "",
 ): PreparedContentInsert {
-  const effectiveSeparator = separator ?? getEffectiveMultiTokenSeparator();
-  const effectiveSentenceEnd = sentenceEnd ?? getEffectiveMultiTokenSentenceEnd();
+  const effectiveSeparator = separator;
+  const effectiveSentenceEnd = sentenceEnd;
   const sourceParts: InsertPlanPart[] = [];
 
   for (const content of contents) {
@@ -52,13 +51,7 @@ export function prepareContentInsert(
     .filter((part): part is { kind: "text"; text: string } => part.kind === "text")
     .map((part) => part.text);
 
-  return {
-    text,
-    templateVariableTexts,
-    sourceParts,
-    separator: effectiveSeparator,
-    sentenceEnd: effectiveSentenceEnd,
-  };
+  return { text, templateVariableTexts, sourceParts, separator: effectiveSeparator, sentenceEnd: effectiveSentenceEnd };
 }
 
 export async function executePreparedContentInsert(
@@ -92,7 +85,12 @@ export async function executeOrderedContentInsert(
     return null;
   }
 
-  const prepared = prepareContentInsert(orderedContents);
+  const { rapidRules } = (await getSettings()).prefs;
+  const prepared = prepareContentInsert(
+    orderedContents,
+    rapidRules.enabled ? rapidRules.separator : "",
+    rapidRules.enabled ? rapidRules.sentenceEnd : "",
+  );
   const result = await executePreparedContentInsert(prepared);
   if (result?.success) {
     playSound("/sounds/success-2.mp3");

@@ -120,6 +120,32 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
+    fn rapid_rules_commit_is_one_snapshot_and_survives_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("prefs.json");
+        let store = PreferencesStore::for_test(path.clone(), UserPreferences::default());
+        let mut prefs = store.get();
+        prefs.rapid_rules.separator = ", ".into();
+        prefs.rapid_rules.sentence_end = "。".into();
+        store.write(prefs.clone()).unwrap();
+        let frozen = store.get().rapid_rules;
+        assert_eq!(read_preferences(&path).unwrap().rapid_rules, frozen);
+        let mut next = prefs.clone();
+        next.rapid_rules.enabled = false;
+        super::super::shared::with_atomic_write_fault(
+            super::super::shared::AtomicWriteFault::BeforePublish,
+            || assert!(store.write(next.clone()).is_err()),
+        );
+        assert_eq!(store.get().rapid_rules, frozen);
+        store.write(next).unwrap();
+        assert_eq!(
+            store.get().rapid_rules.effective(),
+            (String::new(), String::new())
+        );
+        assert_eq!(frozen.effective(), (", ".into(), "。".into()));
+    }
+
+    #[test]
     fn accepted_snapshot_advances_only_after_persistence_and_keeps_revision_off_disk() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("preferences.json");

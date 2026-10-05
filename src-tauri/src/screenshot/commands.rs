@@ -15,10 +15,10 @@ pub async fn capture_and_save_url_thumbnail(
 ) -> Result<String, PressInsertError> {
     let screenshot = screenshot::capture_page_screenshot(app_handle.clone(), input).await?;
 
-    let thumbnail_path =
+    let thumbnail_path = crate::database::blocking::run_storage_task(move || {
         media_store::compress_and_save_thumbnail_bytes(&app_handle, &screenshot.png_bytes)
-            .await
-            .map_err(|e| e.to_string())?;
+    })
+    .await?;
 
     Ok(thumbnail_path)
 }

@@ -1,3 +1,4 @@
+import { mockSettings } from "../api/_mocks";
 import { renderHook, act } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuickInsertWindow } from "../hooks/useQuickInsertWindow";
@@ -34,3 +35,5 @@ describe("useQuickInsertWindow listener cleanup", () => {
     expect(unlisten).toHaveBeenCalledTimes(1);
   });
 });
+
+vi.mock("../state/HotkeySettingsContext", () => ({ useHotkeySettings: () => ({ acceptedPrefs: mockSettings }) }));

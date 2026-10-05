@@ -15,9 +15,6 @@ beforeEach(() => {
   useUiPreferencesStore.setState({
     theme: "system",
     windowBehavior: "normal",
-    autoAppendMultiTokenSpace: true,
-    multiTokenSeparator: " ",
-    multiTokenSentenceEnd: "",
     contentItemTooltipEnabled: false,
     soundEnabled: true,
     contentSortMode: "manual",
@@ -32,21 +29,6 @@ describe("useUiPreferencesStore — simple setters", () => {
   it("sets theme", () => {
     useUiPreferencesStore.getState().setTheme("dark");
     expect(useUiPreferencesStore.getState().theme).toBe("dark");
-  });
-
-  it("sets autoAppendMultiTokenSpace", () => {
-    useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(false);
-    expect(useUiPreferencesStore.getState().autoAppendMultiTokenSpace).toBe(false);
-  });
-
-  it("sets multiTokenSeparator", () => {
-    useUiPreferencesStore.getState().setMultiTokenSeparator(", ");
-    expect(useUiPreferencesStore.getState().multiTokenSeparator).toBe(", ");
-  });
-
-  it("sets multiTokenSentenceEnd", () => {
-    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("。");
-    expect(useUiPreferencesStore.getState().multiTokenSentenceEnd).toBe("。");
   });
 
   it("sets contentItemTooltipEnabled", () => {
@@ -205,4 +187,22 @@ describe("getPersistedTheme", () => {
 
     getItemSpy.mockRestore();
   });
+});
+
+it("does not hydrate or persist obsolete Rapid copies", async () => {
+  localStorage.setItem(
+    "press-insert-ui-storage",
+    JSON.stringify({
+      state: { theme: "dark", textJoinSeparator: "stale", rapidRules: { enabled: false } },
+      version: 0,
+    }),
+  );
+  await useUiPreferencesStore.persist.rehydrate();
+  expect(useUiPreferencesStore.getState().theme).toBe("dark");
+  expect(useUiPreferencesStore.getState()).not.toHaveProperty("rapidRules");
+  expect(useUiPreferencesStore.getState()).not.toHaveProperty("textJoinSeparator");
+  useUiPreferencesStore.getState().setTheme("light");
+  const persisted = JSON.parse(localStorage.getItem("press-insert-ui-storage")!);
+  expect(persisted.state).not.toHaveProperty("rapidRules");
+  expect(persisted.state).not.toHaveProperty("textJoinSeparator");
 });

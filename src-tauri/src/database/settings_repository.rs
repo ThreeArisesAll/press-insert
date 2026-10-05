@@ -23,16 +23,10 @@ impl Database {
     }
 }
 
-pub async fn get_setting(
-    app_handle: AppHandle,
-    key: String,
-) -> Result<Option<String>, PressInsertError> {
+pub fn get_setting(app_handle: AppHandle, key: String) -> Result<Option<String>, PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.get_setting(&key)?))
 }
 
-pub async fn set_setting(
-    app_handle: AppHandle,
-    input: SetSettingInput,
-) -> Result<(), PressInsertError> {
+pub fn set_setting(app_handle: AppHandle, input: SetSettingInput) -> Result<(), PressInsertError> {
     crate::database::with_database(&app_handle, |db| Ok(db.set_setting(input)?))
 }

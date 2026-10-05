@@ -25,6 +25,7 @@ impl Database {
         id: i64,
         app_data_dir: &Path,
     ) -> SqliteResult<()> {
+        let _media = super::super::media::lock_media_lifecycle();
         let content_before_delete = self.get_content(id).optional()?;
         self.delete_content(id)?;
 

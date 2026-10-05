@@ -2,7 +2,7 @@ import { asContentId } from "../types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createContent } from "./helpers/contentFactory";
 import { useContentDataStore } from "../store/useContentDataStore";
-import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
+import { mockSettings } from "../api/_mocks";
 import {
   prepareContentInsert,
   executeOrderedContentInsert,
@@ -15,6 +15,7 @@ const mockResolveTemplateValuesForTexts = vi.fn();
 const mockPlaySound = vi.fn();
 
 vi.mock("../api", () => ({
+  getSettings: async () => ({ prefs: mockSettings, revision: 0 }),
   multiTokenPerformInsertSequence: (...args: unknown[]) => mockMultiTokenPerformInsertSequence(...args),
 }));
 
@@ -28,9 +29,6 @@ vi.mock("../utils/sound", () => ({ playSound: (...args: unknown[]) => mockPlaySo
 describe("insertExecution", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useUiPreferencesStore.getState().setAutoAppendMultiTokenSpace(true);
-    useUiPreferencesStore.getState().setMultiTokenSeparator(" ");
-    useUiPreferencesStore.getState().setMultiTokenSentenceEnd("");
     useContentDataStore.getState().setContents([]);
     mockMultiTokenPerformInsertSequence.mockResolvedValue({ success: true, message: "ok" });
     mockResolveTemplateValuesForTexts.mockResolvedValue({});

@@ -43,9 +43,9 @@ describe("resolveMediaSrc", () => {
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 
-  it("returns asset URL as-is without conversion", () => {
+  it("rejects obsolete asset URLs", () => {
     const url = "asset://localhost/abc123";
-    expect(resolveMediaSrc(url)).toBe(url);
+    expect(resolveMediaSrc(url)).toBe("");
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 
@@ -55,15 +55,15 @@ describe("resolveMediaSrc", () => {
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 
-  it("returns tauri URL as-is without conversion", () => {
+  it("rejects tauri URLs", () => {
     const url = "tauri://localhost/resource";
-    expect(resolveMediaSrc(url)).toBe(url);
+    expect(resolveMediaSrc(url)).toBe("");
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 
-  it("returns file URL as-is without conversion", () => {
+  it("rejects file URLs", () => {
     const url = "file:///Users/test/img.png";
-    expect(resolveMediaSrc(url)).toBe(url);
+    expect(resolveMediaSrc(url)).toBe("");
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 
@@ -103,27 +103,27 @@ describe("resolveMediaSrc", () => {
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 
-  it("returns original path when convertFileSrc throws an error", () => {
+  it("rejects the path when convertFileSrc throws an error", () => {
     convertFileSrcMock.mockImplementation(() => {
       throw new Error("Conversion failed");
     });
 
     const path = "C:\\Users\\test\\img.png";
-    expect(resolveMediaSrc(path)).toBe(path);
+    expect(() => resolveMediaSrc(path)).toThrow();
   });
 
-  it("returns original path when convertFileSrc is not a function", () => {
+  it("rejects the path when convertFileSrc is not a function", () => {
     convertFileSrcMock.mockImplementation(() => {
       throw new TypeError("convertFileSrc is not a function");
     });
 
     const path = "C:\\Users\\test\\img.png";
-    expect(resolveMediaSrc(path)).toBe(path);
+    expect(() => resolveMediaSrc(path)).toThrow();
   });
 
-  it("returns data:text/plain URL as-is since it does not match the image/video/audio pattern", () => {
+  it("rejects non-media data URLs", () => {
     const url = "data:text/plain;base64,abc";
-    expect(resolveMediaSrc(url)).toBe(url);
+    expect(resolveMediaSrc(url)).toBe("");
     expect(convertFileSrcMock).not.toHaveBeenCalled();
   });
 });

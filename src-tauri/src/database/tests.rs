@@ -689,6 +689,14 @@ fn enforce_library_item_limit_with_cleanup_trims_oldest_custom_content() {
 
 #[test]
 fn create_and_update_content_notes_follow_type_rules() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.mp4");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let library = db
         .create_library(
@@ -719,7 +727,7 @@ fn create_and_update_content_notes_follow_type_rules() {
             library_id: library.id,
             content_type: "file".to_string(),
             text_value: None,
-            file_path: Some("C:/tmp/main-image.png".to_string()),
+            file_path: Some(fixture_file_0.to_string()),
             note_text: Some("image note".to_string()),
             url_value: None,
             thumbnail_path: None,
@@ -733,7 +741,7 @@ fn create_and_update_content_notes_follow_type_rules() {
             library_id: library.id,
             content_type: "file".to_string(),
             text_value: None,
-            file_path: Some("C:/tmp/main-video.mp4".to_string()),
+            file_path: Some(fixture_file_1.to_string()),
             note_text: Some("video note".to_string()),
             url_value: None,
             thumbnail_path: None,
@@ -759,7 +767,7 @@ fn create_and_update_content_notes_follow_type_rules() {
     let blank_image_note = db.update_content(UpdateContentInput {
         id: image_content.id,
         text_value: None,
-        file_path: Some("C:/tmp/main-image.png".to_string()),
+        file_path: Some(fixture_file_0.to_string()),
         note_text: Some("   ".to_string()),
         url_value: None,
         thumbnail_path: None,
@@ -769,7 +777,7 @@ fn create_and_update_content_notes_follow_type_rules() {
     let blank_video_note = db.update_content(UpdateContentInput {
         id: video_content.id,
         text_value: None,
-        file_path: Some("C:/tmp/main-video.mp4".to_string()),
+        file_path: Some(fixture_file_1.to_string()),
         note_text: Some("   ".to_string()),
         url_value: None,
         thumbnail_path: None,

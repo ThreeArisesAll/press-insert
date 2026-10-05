@@ -402,42 +402,58 @@ fn update_content_url_type_rejects_invalid_url() {
 
 #[test]
 fn update_content_file_type_updates_file_path() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.png");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let library = create_test_library(&db, LibraryType::Custom);
     let content = db
-        .create_content(make_file_input(library.id, "/old/file.png"))
+        .create_content(make_file_input(library.id, fixture_file_0))
         .expect("file content should be created");
 
     let updated = db
         .update_content(UpdateContentInput {
-            file_path: Some("/new/file.png".to_string()),
+            file_path: Some(fixture_file_1.to_string()),
             ..make_update_input(content.id)
         })
         .expect("should update file content");
     assert_eq!(
         updated.file_path.as_deref(),
-        Some("/new/file.png"),
+        Some(fixture_file_1),
         "file_path should be updated"
     );
 }
 
 #[test]
 fn update_content_file_type_accepts_any_extension() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.xyz");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.abc");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let library = create_test_library(&db, LibraryType::Custom);
     let content = db
-        .create_content(make_file_input(library.id, "/old/file.xyz"))
+        .create_content(make_file_input(library.id, fixture_file_0))
         .expect("file content with any extension should be created");
 
     let updated = db
         .update_content(UpdateContentInput {
-            file_path: Some("/new/file.abc".to_string()),
+            file_path: Some(fixture_file_1.to_string()),
             ..make_update_input(content.id)
         })
         .expect("should update file content with any extension");
     assert_eq!(
         updated.file_path.as_deref(),
-        Some("/new/file.abc"),
+        Some(fixture_file_1),
         "file_path should be updated regardless of extension"
     );
 }
@@ -699,12 +715,17 @@ fn replacing_duplicates_creates_new_when_no_match() {
 
 #[test]
 fn file_replacing_duplicates_preserves_existing_record() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
 
     let original = db
-        .create_content(make_file_input(library.id, "/data/photo.png"))
+        .create_content(make_file_input(library.id, fixture_file_0))
         .expect("file content should be created");
 
     // Simulate other content being copied in between.
@@ -712,12 +733,7 @@ fn file_replacing_duplicates_preserves_existing_record() {
         .expect("other content should be created");
 
     let result = db
-        .create_file_content_replacing_duplicates(
-            library.id,
-            "/data/photo.png",
-            None,
-            temp_dir.path(),
-        )
+        .create_file_content_replacing_duplicates(library.id, fixture_file_0, None, temp_dir.path())
         .expect("file dedup should succeed");
 
     assert_eq!(
@@ -733,27 +749,30 @@ fn file_replacing_duplicates_preserves_existing_record() {
 
 #[test]
 fn file_replacing_duplicates_creates_new_when_no_match() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.png");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
 
-    db.create_content(make_file_input(library.id, "/data/old.png"))
+    db.create_content(make_file_input(library.id, fixture_file_0))
         .expect("existing file should be created");
 
     let result = db
-        .create_file_content_replacing_duplicates(
-            library.id,
-            "/data/new.png",
-            None,
-            temp_dir.path(),
-        )
+        .create_file_content_replacing_duplicates(library.id, fixture_file_1, None, temp_dir.path())
         .expect("should create new file content");
 
     let contents = db.get_contents(library.id).expect("should query");
     assert_eq!(contents.len(), 2, "new file content should be added");
     assert_eq!(
         result.file_path.as_deref(),
-        Some("/data/new.png"),
+        Some(fixture_file_1),
         "new content should have the correct file_path"
     );
     assert_eq!(result.position, 0, "new content should be at the top");
@@ -775,6 +794,11 @@ fn file_replacing_duplicates_rejects_empty_path() {
 
 #[test]
 fn file_replacing_duplicates_keeps_top_and_removes_extras() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
@@ -783,22 +807,17 @@ fn file_replacing_duplicates_keeps_top_and_removes_extras() {
     // at position 0. The dedup query orders by position ASC, so the top record
     // should be preserved and older duplicates removed.
     let _oldest = db
-        .create_content(make_file_input(library.id, "/data/dup.png"))
+        .create_content(make_file_input(library.id, fixture_file_0))
         .expect("first file should be created");
     let _middle = db
-        .create_content(make_file_input(library.id, "/data/dup.png"))
+        .create_content(make_file_input(library.id, fixture_file_0))
         .expect("second file should be created");
     let newest = db
-        .create_content(make_file_input(library.id, "/data/dup.png"))
+        .create_content(make_file_input(library.id, fixture_file_0))
         .expect("third file should be created");
 
     let result = db
-        .create_file_content_replacing_duplicates(
-            library.id,
-            "/data/dup.png",
-            None,
-            temp_dir.path(),
-        )
+        .create_file_content_replacing_duplicates(library.id, fixture_file_0, None, temp_dir.path())
         .expect("file dedup should succeed");
 
     let contents = db.get_contents(library.id).expect("should query");
@@ -823,6 +842,14 @@ fn file_replacing_duplicates_keeps_top_and_removes_extras() {
 
 #[test]
 fn file_replacing_duplicates_by_fingerprint_detects_identical_content() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.png");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
@@ -832,7 +859,7 @@ fn file_replacing_duplicates_by_fingerprint_detects_identical_content() {
     let original = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/old_path.png",
+            fixture_file_0,
             Some("abc123"),
             temp_dir.path(),
         )
@@ -846,7 +873,7 @@ fn file_replacing_duplicates_by_fingerprint_detects_identical_content() {
     let result = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/new_path.png",
+            fixture_file_1,
             Some("abc123"),
             temp_dir.path(),
         )
@@ -858,7 +885,7 @@ fn file_replacing_duplicates_by_fingerprint_detects_identical_content() {
     );
     assert_eq!(
         result.file_path.as_deref(),
-        Some("/data/new_path.png"),
+        Some(fixture_file_1),
         "file_path should be updated to the new path"
     );
     assert_eq!(result.position, 0, "record should be moved to top");
@@ -876,6 +903,14 @@ fn file_replacing_duplicates_by_fingerprint_detects_identical_content() {
 
 #[test]
 fn file_replacing_duplicates_by_fingerprint_creates_new_when_no_match() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.png");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
@@ -883,7 +918,7 @@ fn file_replacing_duplicates_by_fingerprint_creates_new_when_no_match() {
     let _existing = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/first.png",
+            fixture_file_0,
             Some("fp1"),
             temp_dir.path(),
         )
@@ -893,7 +928,7 @@ fn file_replacing_duplicates_by_fingerprint_creates_new_when_no_match() {
     let result = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/second.png",
+            fixture_file_1,
             Some("fp2"),
             temp_dir.path(),
         )
@@ -907,7 +942,7 @@ fn file_replacing_duplicates_by_fingerprint_creates_new_when_no_match() {
     );
     assert_eq!(
         result.file_path.as_deref(),
-        Some("/data/second.png"),
+        Some(fixture_file_1),
         "new content should have the correct file_path"
     );
     assert_eq!(result.position, 0, "new content should be at the top");
@@ -915,28 +950,23 @@ fn file_replacing_duplicates_by_fingerprint_creates_new_when_no_match() {
 
 #[test]
 fn file_replacing_duplicates_fallbacks_to_path_when_no_fingerprint() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
 
     // FilePath path: no fingerprint, dedup by file_path.
     let original = db
-        .create_file_content_replacing_duplicates(
-            library.id,
-            "/data/same_path.png",
-            None,
-            temp_dir.path(),
-        )
+        .create_file_content_replacing_duplicates(library.id, fixture_file_0, None, temp_dir.path())
         .expect("first file should be created");
 
     // Same path, no fingerprint — should dedup by path.
     let result = db
-        .create_file_content_replacing_duplicates(
-            library.id,
-            "/data/same_path.png",
-            None,
-            temp_dir.path(),
-        )
+        .create_file_content_replacing_duplicates(library.id, fixture_file_0, None, temp_dir.path())
         .expect("path dedup should succeed");
 
     assert_eq!(
@@ -945,21 +975,29 @@ fn file_replacing_duplicates_fallbacks_to_path_when_no_fingerprint() {
     );
     assert_eq!(
         result.file_path.as_deref(),
-        Some("/data/same_path.png"),
+        Some(fixture_file_0),
         "file_path should be unchanged"
     );
 }
 
 #[test]
 fn file_replacing_duplicates_by_fingerprint_collects_old_path_for_cleanup() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.png");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
 
-    // First save with fingerprint "fp" and path "/data/old.png".
+    // First save with fingerprint "fp" and path fixture_file_0.
     db.create_file_content_replacing_duplicates(
         library.id,
-        "/data/old.png",
+        fixture_file_0,
         Some("fp"),
         temp_dir.path(),
     )
@@ -969,7 +1007,7 @@ fn file_replacing_duplicates_by_fingerprint_collects_old_path_for_cleanup() {
     let result = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/new.png",
+            fixture_file_1,
             Some("fp"),
             temp_dir.path(),
         )
@@ -979,13 +1017,21 @@ fn file_replacing_duplicates_by_fingerprint_collects_old_path_for_cleanup() {
     // We verify by checking the content's file_path was updated to the new path.
     assert_eq!(
         result.file_path.as_deref(),
-        Some("/data/new.png"),
+        Some(fixture_file_1),
         "file_path should be updated to new path"
     );
 }
 
 #[test]
 fn file_replacing_duplicates_by_fingerprint_preserves_rapid_id_and_created_at() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.png");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
@@ -993,7 +1039,7 @@ fn file_replacing_duplicates_by_fingerprint_preserves_rapid_id_and_created_at() 
     let original = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/v1.png",
+            fixture_file_0,
             Some("same-fp"),
             temp_dir.path(),
         )
@@ -1005,7 +1051,7 @@ fn file_replacing_duplicates_by_fingerprint_preserves_rapid_id_and_created_at() 
     let result = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/v2.png",
+            fixture_file_1,
             Some("same-fp"),
             temp_dir.path(),
         )
@@ -1024,6 +1070,14 @@ fn file_replacing_duplicates_by_fingerprint_preserves_rapid_id_and_created_at() 
 
 #[test]
 fn file_replacing_duplicates_by_fingerprint_noop_when_already_at_top() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+    let fixture_file_1_path = media_fixture_root.path().join("file1.png");
+    std::fs::write(&fixture_file_1_path, b"fixture-media").unwrap();
+    let fixture_file_1 = fixture_file_1_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
@@ -1032,7 +1086,7 @@ fn file_replacing_duplicates_by_fingerprint_noop_when_already_at_top() {
     let top = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/top.png",
+            fixture_file_0,
             Some("fp"),
             temp_dir.path(),
         )
@@ -1044,7 +1098,7 @@ fn file_replacing_duplicates_by_fingerprint_noop_when_already_at_top() {
     let result = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/top2.png",
+            fixture_file_1,
             Some("fp"),
             temp_dir.path(),
         )
@@ -1057,7 +1111,7 @@ fn file_replacing_duplicates_by_fingerprint_noop_when_already_at_top() {
     );
     assert_eq!(
         result.file_path.as_deref(),
-        Some("/data/top2.png"),
+        Some(fixture_file_1),
         "file_path should still be updated even when position doesn't change"
     );
 
@@ -1217,6 +1271,11 @@ fn replacing_duplicates_non_starred_still_goes_below_starred() {
 
 #[test]
 fn move_by_fingerprint_moves_existing_record_to_top() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
@@ -1225,7 +1284,7 @@ fn move_by_fingerprint_moves_existing_record_to_top() {
     let original = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/v1.png",
+            fixture_file_0,
             Some("fp"),
             temp_dir.path(),
         )
@@ -1253,7 +1312,7 @@ fn move_by_fingerprint_moves_existing_record_to_top() {
     assert_eq!(moved.id, original.id, "record ID should be preserved");
     assert_eq!(
         moved.file_path.as_deref(),
-        Some("/data/v1.png"),
+        Some(fixture_file_0),
         "file_path should NOT be updated — no new file was written"
     );
     assert_eq!(moved.position, 0, "should be at top after move");
@@ -1276,6 +1335,11 @@ fn move_by_fingerprint_returns_none_when_no_match() {
 
 #[test]
 fn move_by_fingerprint_starred_moves_to_position_zero() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
@@ -1294,7 +1358,7 @@ fn move_by_fingerprint_starred_moves_to_position_zero() {
     let target = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/target.png",
+            fixture_file_0,
             Some("fp-target"),
             temp_dir.path(),
         )
@@ -1320,6 +1384,11 @@ fn move_by_fingerprint_starred_moves_to_position_zero() {
 
 #[test]
 fn move_by_fingerprint_noop_when_already_at_top() {
+    let media_fixture_root = tempfile::tempdir().unwrap();
+    let fixture_file_0_path = media_fixture_root.path().join("file0.png");
+    std::fs::write(&fixture_file_0_path, b"fixture-media").unwrap();
+    let fixture_file_0 = fixture_file_0_path.to_str().unwrap();
+
     let db = setup_test_db();
     let temp_dir = tempfile::tempdir().expect("temp dir should be created");
     let library = create_test_library(&db, LibraryType::Clipboard);
@@ -1327,7 +1396,7 @@ fn move_by_fingerprint_noop_when_already_at_top() {
     let top = db
         .create_file_content_replacing_duplicates(
             library.id,
-            "/data/top.png",
+            fixture_file_0,
             Some("fp-top"),
             temp_dir.path(),
         )

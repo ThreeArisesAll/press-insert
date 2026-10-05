@@ -225,45 +225,11 @@ impl WhisperBatchASR {
             request.header("Authorization", format!("Bearer {}", self.api_key))
         };
 
-        let resp = request.send().await.map_err(|error| {
-            if validation {
-                if error.is_timeout() {
-                    anyhow::anyhow!("providerRequestTimeout")
-                } else {
-                    anyhow::anyhow!("providerNetworkError")
-                }
-            } else {
-                anyhow::Error::new(error).context("Whisper HTTP request failed")
-            }
-        })?;
-
-        let status = resp.status();
-        if validation && !status.is_success() {
-            anyhow::bail!("providerHttpStatus:{}", status.as_u16());
-        }
-        let body = if validation {
-            read_response_with_limit(resp, 1024 * 1024).await?
-        } else {
-            resp.bytes()
-                .await
-                .context("read Whisper response")?
-                .to_vec()
-        };
-        if !status.is_success() {
-            anyhow::bail!(
-                "Whisper API error {}: {}",
-                status,
-                String::from_utf8_lossy(&body)
-            );
-        }
-
-        let json: serde_json::Value = serde_json::from_slice(&body).map_err(|error| {
-            if validation {
-                anyhow::anyhow!("asrInvalidJson")
-            } else {
-                anyhow::Error::new(error).context("parse Whisper response")
-            }
-        })?;
+        let resp = request
+            .send()
+            .await
+            .map_err(super::response::request_error)?;
+        let json = super::response::read_json_response(resp).await?;
         extract_whisper_text(&json, self.verbose_json).map_err(|error| {
             if validation {
                 anyhow::anyhow!("asrMissingTextField")
@@ -330,11 +296,10 @@ fn extract_confident_text(json: &serde_json::Value) -> String {
             (no_speech > 0.6 && avg_logprob < -0.5) || compression > 2.4 || avg_logprob < -1.0;
         if is_hallucination {
             log::warn!(
-                "[whisper] Discarded suspected hallucination segment: no_speech={:.2} avg_logprob={:.2} compression={:.2} text={:?}",
+                "[whisper] Discarded suspected hallucination segment: no_speech={:.2} avg_logprob={:.2} compression={:.2}",
                 no_speech,
                 avg_logprob,
-                compression,
-                text.trim()
+                compression
             );
             continue;
         }
@@ -388,26 +353,6 @@ pub(crate) fn transcription_url(base_url: &str) -> Result<String> {
     url.set_path(&next_path);
     url.set_fragment(None);
     Ok(url.to_string())
-}
-
-async fn read_response_with_limit(response: reqwest::Response, limit: usize) -> Result<Vec<u8>> {
-    if response
-        .content_length()
-        .is_some_and(|len| len > limit as u64)
-    {
-        anyhow::bail!("providerResponseTooLarge");
-    }
-    use futures_util::StreamExt;
-    let mut body = Vec::new();
-    let mut chunks = response.bytes_stream();
-    while let Some(chunk) = chunks.next().await {
-        let chunk = chunk.map_err(|_| anyhow::anyhow!("providerReadResponseFailed"))?;
-        if body.len().saturating_add(chunk.len()) > limit {
-            anyhow::bail!("providerResponseTooLarge");
-        }
-        body.extend_from_slice(&chunk);
-    }
-    Ok(body)
 }
 
 pub(crate) fn join_transcript_chunks(chunks: &[String]) -> String {
@@ -974,7 +919,7 @@ mod tests {
             let _request = read_http_request(&mut stream);
             write!(
                 stream,
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 1048577\r\nConnection: close\r\n\r\n"
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 16777217\r\nConnection: close\r\n\r\n"
             )
             .unwrap();
         });
@@ -1071,7 +1016,7 @@ mod tests {
                 .unwrap_err();
             assert!(transcription
                 .to_string()
-                .contains(&format!("Whisper API error {status}")));
+                .contains(&format!("providerHttpStatus:{status}")));
             server.join().unwrap();
         }
     }
@@ -1161,5 +1106,52 @@ mod tests {
             body
         )
         .unwrap();
+    }
+    #[tokio::test(flavor = "current_thread")]
+    async fn service_error_marker_cannot_reach_logs_or_ipc_and_audio_is_retained() {
+        super::super::response::log_capture::begin();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let marker = "asr-sensitive-unique-test-marker";
+        let server = thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().unwrap();
+                read_http_request(&mut stream);
+                write!(
+                    stream,
+                    "HTTP/1.1 500 Test\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+                    marker.len(),
+                    marker
+                )
+                .unwrap();
+            }
+        });
+        let asr = WhisperBatchASR::new(
+            String::new(),
+            format!("http://{addr}"),
+            "model".into(),
+            None,
+            None,
+            false,
+        );
+        let pcm = vec![0; 8000];
+        asr.consume_pcm_chunk(&pcm);
+        assert_eq!(asr.validate().await.unwrap_err(), "providerHttpStatus:500");
+        let error = asr.transcribe().await.unwrap_err();
+        log::error!("ASR failed: {error}");
+        let ipc_error = crate::error::PressInsertError::Internal(error.to_string());
+        assert!(!serde_json::to_string(&ipc_error).unwrap().contains(marker));
+        assert_eq!(*asr.buffer.lock(), pcm);
+        let json = serde_json::json!({"text": marker, "segments": [{"text": marker, "no_speech_prob": 0.9, "avg_logprob": -2.0, "compression_ratio": 1.0}]});
+        assert_eq!(extract_confident_text(&json), "");
+        let logs = super::super::response::log_capture::finish();
+        assert!(logs
+            .iter()
+            .any(|message| message.contains("providerHttpStatus:500")));
+        assert!(
+            logs.iter().all(|message| !message.contains(marker)),
+            "logs must redact response values"
+        );
+        server.join().unwrap();
     }
 }

@@ -52,6 +52,59 @@ describe("HotkeySettingsContext persistence", () => {
     updateSettings.mockImplementation(async (changes: PreferencesPatch) => commit(changes));
   });
 
+  it("commits Rapid rules together and retains the accepted snapshot on failure", async () => {
+    const { result } = await mountSettings();
+    const old = structuredClone(result.current.acceptedPrefs!.rapidRules);
+    updateSettings.mockRejectedValueOnce(new Error("save failed"));
+    await act(async () => {
+      expect(
+        await result.current.updatePrefs({ rapidRules: { enabled: true, separator: ", ", sentenceEnd: "。" } }),
+      ).toBe(false);
+    });
+    expect(result.current.acceptedPrefs!.rapidRules).toEqual(old);
+    expect(result.current.error).toContain("save failed");
+    await act(async () => {
+      expect(
+        await result.current.updatePrefs({ rapidRules: { enabled: true, separator: ", ", sentenceEnd: "。" } }),
+      ).toBe(true);
+    });
+    expect(result.current.acceptedPrefs!.rapidRules).toEqual({ enabled: true, separator: ", ", sentenceEnd: "。" });
+    expect(updateSettings).toHaveBeenLastCalledWith({
+      rapidRules: { enabled: true, separator: ", ", sentenceEnd: "。" },
+    });
+  });
+
+  it("keeps newer confirmed Rapid rules when an old acknowledgement arrives and reloads them after restart", async () => {
+    let acknowledge!: () => void;
+    updateSettings.mockImplementationOnce(async (changes: PreferencesPatch) => {
+      const old = commit(changes);
+      await new Promise<void>((resolve) => {
+        acknowledge = resolve;
+      });
+      return old;
+    });
+    const hook = await mountSettings();
+    let saving!: Promise<boolean>;
+    act(() => {
+      saving = hook.result.current.updatePrefs({ rapidRules: { enabled: true, separator: ",", sentenceEnd: "." } });
+    });
+    await waitFor(() => expect(updateSettings).toHaveBeenCalledTimes(1));
+    const newer = { enabled: true, separator: " / ", sentenceEnd: "。" };
+    commit({ rapidRules: newer });
+    act(() => prefsChanged?.());
+    await waitFor(() => expect(hook.result.current.acceptedPrefs?.rapidRules).toEqual(newer));
+    getSettings.mockRejectedValueOnce(new Error("confirmation read failed"));
+    await act(async () => {
+      acknowledge();
+      expect(await saving).toBe(true);
+    });
+    expect(hook.result.current.acceptedPrefs?.rapidRules).toEqual(newer);
+    hook.unmount();
+    const restarted = renderHook(() => useHotkeySettings(), { wrapper });
+    await waitFor(() => expect(restarted.result.current.loading).toBe(false));
+    expect(restarted.result.current.acceptedPrefs?.rapidRules).toEqual(newer);
+  });
+
   it("preserves a tray microphone edit between two queued provider edits", async () => {
     let finishFirst!: () => void;
     updateSettings.mockImplementationOnce(async (changes: PreferencesPatch) => {

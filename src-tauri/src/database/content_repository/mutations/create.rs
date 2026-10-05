@@ -24,6 +24,9 @@ impl Database {
     /// - `url_value` does not start with `http://` or `https://`
     /// - rapid_id space is exhausted
     pub fn create_content(&self, input: CreateContentInput) -> SqliteResult<Content> {
+        let _media = super::super::media::lock_media_lifecycle();
+        super::super::media::validate_content_media_paths(&input)
+            .map_err(|error| rusqlite::Error::InvalidParameterName(error.to_string()))?;
         let normalized_content_type = ContentType::parse(&input.content_type)
             .map_err(rusqlite::Error::InvalidParameterName)?;
         let text_value = if normalized_content_type.is_text() {
@@ -224,6 +227,11 @@ impl Database {
         cleanup_label: &str,
         app_data_dir: &Path,
     ) -> Result<Content, String> {
+        let _media = super::super::media::lock_media_lifecycle();
+        if content_type == ContentType::File {
+            super::super::media::validate_media_path(value_field)
+                .map_err(|error| error.to_string())?;
+        }
         let now = chrono::Utc::now().timestamp();
         self.conn
             .execute_batch("BEGIN IMMEDIATE TRANSACTION")
@@ -442,6 +450,7 @@ impl Database {
         library_id: i64,
         content_fingerprint: &str,
     ) -> Result<Option<Content>, String> {
+        let _media = super::super::media::lock_media_lifecycle();
         let now = chrono::Utc::now().timestamp();
         self.conn
             .execute_batch("BEGIN IMMEDIATE TRANSACTION")

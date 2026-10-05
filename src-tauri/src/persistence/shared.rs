@@ -4,7 +4,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
-use uuid::Uuid;
+use std::io::Write;
 
 /// Hard cap on history entries and recordings count.
 pub(crate) const HISTORY_CAP: usize = 200;
@@ -207,13 +207,13 @@ pub fn recording_path_for_session(session_id: &str) -> Result<PathBuf> {
 
 // ───────────────────────── atomic I/O ─────────────────────────
 
-/// Atomic write: write to a unique `*.tmp-<uuid>` first, then rename onto the
+/// Atomic write: sync a unique `.publish-*` first, then replace the
 /// target path. The unique suffix lets concurrent writers each own their own
 /// tmp file, so a parallel rename never finds its source already taken.
 ///
 /// `private` tightens the tmp file to 0o600 (unix) **before** rename (issue #609 M-01):
-/// avoids a world-readable window between rename and chmod. Used for history.json and its
-/// HMAC sidecar (plaintext/integrity data); other configs pass `false`.
+/// avoids a world-readable window between rename and chmod. Used for the history.json
+/// envelope (plaintext/integrity data); other configs pass `false`.
 pub(crate) fn atomic_write(path: &Path, contents: &[u8]) -> Result<()> {
     atomic_write_impl(path, contents, false)
 }
@@ -223,24 +223,78 @@ pub(crate) fn atomic_write_private(path: &Path, contents: &[u8]) -> Result<()> {
 }
 
 fn atomic_write_impl(path: &Path, contents: &[u8], private: bool) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        ensure_dir(parent)?;
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    ensure_dir(parent)?;
+    let mut staged = tempfile::Builder::new()
+        .prefix(".publish-")
+        .tempfile_in(parent)?;
+    let prepared: Result<()> = (|| {
+        #[cfg(unix)]
+        if private {
+            use std::os::unix::fs::PermissionsExt;
+            staged
+                .as_file()
+                .set_permissions(fs::Permissions::from_mode(0o600))?;
+        }
+        #[cfg(not(unix))]
+        let _ = private;
+        #[cfg(test)]
+        if ATOMIC_WRITE_FAULT.with(|fault| fault.get() == Some(AtomicWriteFault::DuringWrite)) {
+            staged.write_all(&contents[..contents.len() / 2])?;
+            anyhow::bail!("Injected write failure");
+        }
+        staged.write_all(contents)?;
+        staged.as_file().sync_all()?;
+        #[cfg(test)]
+        if ATOMIC_WRITE_FAULT.with(|fault| fault.get() == Some(AtomicWriteFault::BeforePublish)) {
+            anyhow::bail!("Injected publication interruption");
+        }
+        Ok(())
+    })();
+    if let Err(error) = prepared {
+        let recovery = staged.keep().context("Retain interrupted write failed")?.1;
+        return Err(error)
+            .with_context(|| format!("Write failed; recovery file: {}", recovery.display()));
     }
-    let file_name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let tmp_path = path.with_file_name(format!("{file_name}.tmp-{}", Uuid::new_v4().simple()));
-    fs::write(&tmp_path, contents)
-        .with_context(|| format!("write tmp failed: {}", tmp_path.display()))?;
-    if private {
-        restrict_file_permissions_best_effort(&tmp_path);
+    if let Err(error) = staged.persist(path) {
+        let recovery = error
+            .file
+            .keep()
+            .context("Retain unpublished file failed")?
+            .1;
+        return Err(error.error)
+            .with_context(|| format!("Publication failed; recovery file: {}", recovery.display()));
     }
-    if let Err(err) = fs::rename(&tmp_path, path) {
-        let _ = fs::remove_file(&tmp_path);
-        return Err(err).with_context(|| format!("rename failed: {}", path.display()));
-    }
+    // No fallible work after publish: a failed acknowledgement must not leave
+    // preference memory behind a successfully replaced file. File sync plus
+    // atomic replacement does not promise power-loss durability of the directory.
     Ok(())
+}
+
+#[cfg(test)]
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum AtomicWriteFault {
+    DuringWrite,
+    BeforePublish,
+}
+#[cfg(test)]
+thread_local! {
+    static ATOMIC_WRITE_FAULT: std::cell::Cell<Option<AtomicWriteFault>> = const { std::cell::Cell::new(None) };
+}
+#[cfg(test)]
+pub(crate) fn with_atomic_write_fault(fault: AtomicWriteFault, action: impl FnOnce()) {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            ATOMIC_WRITE_FAULT.with(|f| f.set(None));
+        }
+    }
+    ATOMIC_WRITE_FAULT.with(|f| f.set(Some(fault)));
+    let _reset = Reset;
+    action();
 }
 
 pub(crate) fn read_or_default<T: for<'de> serde::Deserialize<'de> + Default>(
@@ -255,25 +309,6 @@ pub(crate) fn read_or_default<T: for<'de> serde::Deserialize<'de> + Default>(
     }
     serde_json::from_slice::<T>(&bytes)
         .with_context(|| format!("decode failed: {}", path.display()))
-}
-
-/// issue #609 F-04: unix tightens file permissions to 0o600 (owner-only read/write).
-/// Windows / other platforms no-op (relies on user dir ACL). Best-effort: failures only warn.
-fn restrict_file_permissions_best_effort(path: &Path) {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if let Err(e) = fs::set_permissions(path, fs::Permissions::from_mode(0o600)) {
-            log::warn!(
-                "[history] failed to set {} permissions to 0o600: {e}",
-                path.display()
-            );
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = path;
-    }
 }
 
 #[cfg(test)]

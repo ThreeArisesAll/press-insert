@@ -1,3 +1,4 @@
+import { mockSettings } from "../api/_mocks";
 /**
  * useQuickInsertKeyHandler Arbitration Tests
  *
@@ -279,3 +280,5 @@ describe("defaultPrevented handoff", () => {
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 });
+
+vi.mock("../state/HotkeySettingsContext", () => ({ useHotkeySettings: () => ({ acceptedPrefs: mockSettings }) }));

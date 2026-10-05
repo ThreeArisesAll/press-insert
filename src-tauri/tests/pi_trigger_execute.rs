@@ -26,7 +26,23 @@ fn create_test_app() -> (
     tauri::App<tauri::test::MockRuntime>,
     tauri::AppHandle<tauri::test::MockRuntime>,
 ) {
+    // Direct Insert reads the same native confirmed preferences as Quick. Keep
+    // fixture storage isolated and initialize that actual owner once per process.
+    static COORDINATOR: std::sync::OnceLock<Arc<pi_lib::coordinator::Coordinator>> =
+        std::sync::OnceLock::new();
+    let coordinator = COORDINATOR.get_or_init(|| {
+        static ROOT: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+        let root = ROOT.get_or_init(|| tempfile::tempdir().unwrap());
+        std::env::set_var("PRESSINSERT_DESKTOP_E2E", "1");
+        std::env::set_var("PRESSINSERT_E2E_DATA_DIR", root.path());
+        std::env::set_var(
+            "PRESSINSERT_E2E_CREDENTIAL_NAMESPACE",
+            "direct-insert-integration-fixture",
+        );
+        Arc::new(pi_lib::coordinator::Coordinator::try_new().unwrap())
+    });
     let app = tauri::test::mock_app();
+    app.manage(Arc::clone(coordinator));
     let app_handle = app.app_handle().clone();
 
     let database_state = DatabaseState::in_memory().expect("failed to create in-memory database");

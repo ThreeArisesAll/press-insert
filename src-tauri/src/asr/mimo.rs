@@ -90,15 +90,9 @@ impl MimoBatchASR {
             .json(&body)
             .send()
             .await
-            .context("MiMo ASR HTTP request failed")?;
+            .map_err(super::response::request_error)?;
 
-        if !resp.status().is_success() {
-            let status = resp.status();
-            let body = resp.text().await.unwrap_or_default();
-            anyhow::bail!("MiMo ASR API error {}: {}", status, body);
-        }
-
-        let json: Value = resp.json().await.context("parse MiMo ASR response")?;
+        let json = super::response::read_json_response(resp).await?;
         Ok(extract_mimo_text(&json)?.trim().to_string())
     }
 
@@ -321,7 +315,7 @@ mod tests {
 
             assert!(error
                 .to_string()
-                .contains(&format!("MiMo ASR API error {status}")));
+                .contains(&format!("providerHttpStatus:{status}")));
             assert_eq!(*asr.buffer.lock(), pcm);
             assert!(matches!(
                 destination.accept(),

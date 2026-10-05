@@ -614,3 +614,52 @@ fn compute_resize_dims(orig_w: u32, orig_h: u32, max_w: u32, max_h: u32) -> (u32
     let new_h = ((orig_h as f64) * scale).round() as u32;
     (new_w.max(1), new_h.max(1))
 }
+
+/// Bounded even if another process grows the file after metadata inspection.
+pub(crate) fn read_file_bounded(path: &std::path::Path, max: u64) -> std::io::Result<Vec<u8>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(max.saturating_add(1))
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > max {
+        return Err(std::io::Error::other("File exceeds the read limit"));
+    }
+    Ok(bytes)
+}
+
+/// Fingerprint large referenced files without buffering their entire contents.
+pub(crate) fn sha256_file(path: &Path) -> std::io::Result<String> {
+    use sha2::{Digest, Sha256};
+    use std::io::Read;
+    let mut file = fs::File::open(path)?;
+    let mut hash = Sha256::new();
+    let mut buffer = [0; 64 * 1024];
+    loop {
+        let count = file.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        hash.update(&buffer[..count]);
+    }
+    Ok(format!("{:x}", hash.finalize()))
+}
+
+#[cfg(test)]
+mod bounded_file_tests {
+    use super::*;
+    #[test]
+    fn bounded_read_and_streaming_hash_cover_real_files() {
+        use sha2::{Digest, Sha256};
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("media.bin");
+        let data = vec![17; 128 * 1024 + 1];
+        fs::write(&path, &data).unwrap();
+        assert_eq!(
+            sha256_file(&path).unwrap(),
+            format!("{:x}", Sha256::digest(&data))
+        );
+        assert!(read_file_bounded(&path, 128 * 1024).is_err());
+        assert_eq!(read_file_bounded(&path, data.len() as u64).unwrap(), data);
+    }
+}

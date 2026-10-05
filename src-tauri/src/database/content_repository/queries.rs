@@ -179,99 +179,129 @@ impl Database {
         )
     }
 
-    /// Count custom libraries (for export).
-    pub fn count_custom_libraries(&self) -> SqliteResult<usize> {
-        self.conn.query_row(
-            "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
-            [],
-            |row| row.get(0),
-        )
+    /// All exported metadata comes from one committed SQLite read snapshot.
+    /// Owned rows leave the connection before media I/O and ZIP compression.
+    pub(crate) fn custom_export_snapshot(&self) -> SqliteResult<Vec<(Library, Vec<Content>)>> {
+        let tx = self.conn.unchecked_transaction()?;
+        let libraries: Vec<_> = self
+            .get_libraries()?
+            .into_iter()
+            .filter(|l| l.library_type == LibraryType::Custom)
+            .collect();
+        #[cfg(test)]
+        AFTER_EXPORT_LIBRARIES.with(|hook| {
+            if let Some(hook) = hook.borrow_mut().take() {
+                hook();
+            }
+        });
+        let snapshot = libraries
+            .into_iter()
+            .map(|library| {
+                let contents = self.get_contents(library.id)?;
+                Ok((library, contents))
+            })
+            .collect::<SqliteResult<Vec<_>>>()?;
+        tx.commit()?;
+        Ok(snapshot)
     }
+}
 
-    /// Count contents in custom libraries (for export).
-    pub fn count_custom_contents(&self) -> SqliteResult<usize> {
-        self.conn.query_row(
-            "SELECT COUNT(*)
-             FROM contents c
-             JOIN libraries l ON c.library_id = l.id
-             WHERE l.library_type = 'custom'",
-            [],
-            |row| row.get(0),
-        )
-    }
+#[cfg(test)]
+thread_local! { static AFTER_EXPORT_LIBRARIES: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) }; }
 
-    /// Get custom libraries with their metadata (for export).
-    #[allow(clippy::type_complexity)]
-    pub fn get_custom_libraries_for_export(
-        &self,
-    ) -> SqliteResult<Vec<(i64, String, i64, i64, i64)>> {
-        let mut stmt = self.conn.prepare(
-            "SELECT id, name, position, created_at, updated_at
-             FROM libraries
-             WHERE library_type = 'custom'
-             ORDER BY position ASC, id ASC",
-        )?;
+#[cfg(test)]
+mod export_snapshot_tests {
+    use super::*;
+    use std::sync::{Arc, Barrier};
 
-        let rows = stmt.query_map([], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, i64>(2)?,
-                row.get::<_, i64>(3)?,
-                row.get::<_, i64>(4)?,
-            ))
-        })?;
-
-        rows.collect()
-    }
-
-    /// Get contents for export by library ID (for export).
-    #[allow(clippy::type_complexity)]
-    pub fn get_contents_for_export(
-        &self,
-        library_id: i64,
-    ) -> SqliteResult<
-        Vec<(
-            i64,
-            String,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-            i32,
-            i64,
-            i64,
-            i64,
-            Option<String>,
-            Option<String>,
-            Option<String>,
-        )>,
-    > {
-        let mut stmt = self.conn.prepare(
-            "SELECT rapid_id, content_type, text_value, file_path, note_text, tags, is_starred, position, created_at, updated_at, url_value, thumbnail_path, rapid_alias
-             FROM contents
-             WHERE library_id = ?1
-             ORDER BY position ASC, id ASC",
-        )?;
-
-        let rows = stmt.query_map(params![library_id], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
-                row.get::<_, Option<String>>(4)?,
-                row.get::<_, Option<String>>(5)?,
-                row.get::<_, i32>(6)?,
-                row.get::<_, i64>(7)?,
-                row.get::<_, i64>(8)?,
-                row.get::<_, i64>(9)?,
-                row.get::<_, Option<String>>(10)?,
-                row.get::<_, Option<String>>(11)?,
-                row.get::<_, Option<String>>(12)?,
-            ))
-        })?;
-
-        rows.collect()
+    #[test]
+    fn multi_connection_export_keeps_one_state_across_moves_deletes_and_renames() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut databases =
+            crate::database::db::test_file_databases(&dir.path().join("db.sqlite"), 2);
+        let reader = databases.remove(0);
+        let writer = databases.remove(0);
+        let a = writer
+            .create_library(
+                CreateLibraryInput {
+                    name: "A".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )
+            .unwrap();
+        let b = writer
+            .create_library(
+                CreateLibraryInput {
+                    name: "B".into(),
+                    library_type: LibraryType::Custom,
+                },
+                false,
+            )
+            .unwrap();
+        let input = |text: &str| CreateContentInput {
+            library_id: a.id,
+            content_type: "text".into(),
+            text_value: Some(text.into()),
+            file_path: None,
+            note_text: None,
+            url_value: None,
+            thumbnail_path: None,
+            rapid_alias: None,
+        };
+        let moved = writer.create_content(input("move")).unwrap();
+        let deleted = writer.create_content(input("delete")).unwrap();
+        let barrier = Arc::new(Barrier::new(2));
+        let read_barrier = barrier.clone();
+        let read = std::thread::spawn(move || {
+            AFTER_EXPORT_LIBRARIES.with(|hook| {
+                *hook.borrow_mut() = Some(Box::new(move || {
+                    read_barrier.wait();
+                    read_barrier.wait();
+                }))
+            });
+            reader.custom_export_snapshot().unwrap()
+        });
+        barrier.wait();
+        writer
+            .conn
+            .execute(
+                "UPDATE contents SET library_id = ?1 WHERE id = ?2",
+                params![b.id, moved.id],
+            )
+            .unwrap();
+        writer
+            .conn
+            .execute("DELETE FROM contents WHERE id = ?1", [deleted.id])
+            .unwrap();
+        writer
+            .conn
+            .execute(
+                "UPDATE libraries SET name = 'renamed' WHERE id = ?1",
+                [a.id],
+            )
+            .unwrap();
+        barrier.wait();
+        let snapshot = read.join().unwrap();
+        let exported_a = snapshot.iter().find(|(l, _)| l.id == a.id).unwrap();
+        assert_eq!(exported_a.0.name, "A");
+        assert_eq!(exported_a.1.len(), 2);
+        assert_eq!(
+            snapshot
+                .iter()
+                .flat_map(|(_, c)| c)
+                .filter(|c| c.id == moved.id)
+                .count(),
+            1
+        );
+        assert!(snapshot
+            .iter()
+            .find(|(l, _)| l.id == b.id)
+            .unwrap()
+            .1
+            .is_empty());
+        let next = writer.custom_export_snapshot().unwrap();
+        assert_eq!(next.iter().flat_map(|(_, c)| c).count(), 1);
+        assert!(next.iter().any(|(l, _)| l.name == "renamed"));
     }
 }

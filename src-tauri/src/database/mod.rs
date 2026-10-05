@@ -1,3 +1,4 @@
+pub(crate) mod blocking;
 mod commands;
 mod constants;
 mod content_type;

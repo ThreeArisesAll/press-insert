@@ -1,3 +1,4 @@
+import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import { useEffect, useCallback, useMemo, useRef } from "react";
 import { useInputModeStore } from "../store/useInputModeStore";
 import { useContentDataStore } from "../store/useContentDataStore";
@@ -7,11 +8,7 @@ import type { Content } from "../types";
 import { getContentPreviewText, isFileContent } from "../utils/contentType";
 import { buildContentTokenIndex, findContentByToken } from "../utils/contentRapidId";
 import { executeOrderedContentInsert, prepareContentInsert } from "../utils/insertExecution";
-import {
-  useAutoAppendMultiTokenSpace,
-  useMultiTokenSeparator,
-  useMultiTokenSentenceEnd,
-} from "../store/useUiPreferencesStore";
+import {} from "../store/useUiPreferencesStore";
 import { playSound } from "../utils/sound";
 import { stopGlobalKeydownDispatch, useGlobalKeydown } from "./useGlobalKeydown";
 import { shouldSkipKeyboardEvent } from "../utils/keyboardInputGuard";
@@ -287,9 +284,10 @@ export function useQuickInsert(callbacks?: QuickInsertCallbacks): UseQuickInsert
   const isFile = isFileContent(matchedContent);
   const filePath = isFile ? (matchedContent?.file_path ?? null) : null;
 
-  const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
-  const multiTokenSeparator = useMultiTokenSeparator();
-  const multiTokenSentenceEnd = useMultiTokenSentenceEnd();
+  const { acceptedPrefs } = useHotkeySettings();
+  const autoAppendMultiTokenSpace = acceptedPrefs?.rapidRules.enabled ?? true;
+  const multiTokenSeparator = acceptedPrefs?.rapidRules.separator ?? " ";
+  const multiTokenSentenceEnd = acceptedPrefs?.rapidRules.sentenceEnd ?? "";
 
   const { previewItems, multiPreviewText } = useMemo(() => {
     const items: Array<{ token: string; previewText: string; isFile: boolean; filePath: string | null }> = [];

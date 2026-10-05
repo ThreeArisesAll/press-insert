@@ -62,9 +62,10 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
 
+tempfile = "3"
+
 # Test dependencies
 [dev-dependencies]
-tempfile = "3"
 filetime = "0.2"
 env_logger = "0.11"
 

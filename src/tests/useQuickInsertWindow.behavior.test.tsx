@@ -1,3 +1,4 @@
+import { mockSettings } from "../api/_mocks";
 import { act, renderHook } from "./testUtils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuickInsertWindow } from "../hooks/useQuickInsertWindow";
@@ -162,3 +163,5 @@ describe("useQuickInsertWindow behavior", () => {
     consoleErrorSpy.mockRestore();
   });
 });
+
+vi.mock("../state/HotkeySettingsContext", () => ({ useHotkeySettings: () => ({ acceptedPrefs: mockSettings }) }));

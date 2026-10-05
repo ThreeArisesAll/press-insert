@@ -31,7 +31,6 @@ import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import {
   useTheme,
   useWindowBehavior,
-  useAutoAppendMultiTokenSpace,
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useIsPro,
@@ -80,14 +79,13 @@ export interface QuickSettingsBarProps {
 export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideClick, onLicenseClick }) => {
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
-  const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
   const isPro = useIsPro();
   const devTogglePremium = useLicenseStore((state) => state.devTogglePremium);
-  const { setTheme, setWindowBehavior, setAutoAppendMultiTokenSpace, setContentItemTooltipEnabled, setSoundEnabled } =
-    useUIActions();
-  const { prefs, updatePrefs } = useHotkeySettings();
+  const { setTheme, setWindowBehavior, setContentItemTooltipEnabled, setSoundEnabled } = useUIActions();
+  const { prefs, error: prefsError, updatePrefs } = useHotkeySettings();
+  const autoAppendMultiTokenSpace = prefs?.rapidRules.enabled ?? true;
   const triggerMode = prefs?.dictationHotkeyMode ?? "toggle";
   const openModal = useModalStore((s) => s.openModal);
   const [suppressedToggleHover, setSuppressedToggleHover] = useState<QuickSettingsToggle | null>(null);
@@ -265,9 +263,11 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   }, [translationTargetLangOpen]);
 
   const handleAutoSpaceToggle = () => {
-    const current = useUiPreferencesStore.getState().autoAppendMultiTokenSpace;
+    const current = autoAppendMultiTokenSpace;
     prepareToggleStateChange("autoSpace", current);
-    setAutoAppendMultiTokenSpace(!current);
+    void updatePrefs((currentPrefs) => ({
+      rapidRules: { ...currentPrefs.rapidRules, enabled: !currentPrefs.rapidRules.enabled },
+    }));
   };
 
   // Keyboard shortcut: Cmd/Ctrl+B toggles auto-append multi-token space.
@@ -432,7 +432,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
         </Tooltip>
 
         <Tooltip
-          content={`${autoAppendMultiTokenSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} (${autoSpaceShortcutLabel})`}
+          content={`${prefsError ? `${prefsError} — ` : ""}${autoAppendMultiTokenSpace ? t("nav.autoSpaceOn") : t("nav.autoSpaceOff")} (${autoSpaceShortcutLabel})`}
           placement="bottom"
         >
           <button
@@ -449,6 +449,12 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             <AutoSpaceOn className="w-4 h-4" />
           </button>
         </Tooltip>
+
+        {prefsError && (
+          <span role="alert" className="text-xs text-destructive">
+            {prefsError}
+          </span>
+        )}
 
         <Tooltip content={t("nav.findLostFiles")} placement="bottom">
           <button

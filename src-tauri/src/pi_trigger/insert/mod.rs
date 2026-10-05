@@ -24,10 +24,7 @@ use crate::shortcut::insert_flow::{
 use super::emit_direct_insert_cleared_event;
 use super::emit_insert_success_event;
 use super::template::{publish_template_request, PendingTemplateJobStore};
-use super::types::{
-    MULTI_TOKEN_SENTENCE_END_DEFAULT, MULTI_TOKEN_SENTENCE_END_SETTING_KEY,
-    MULTI_TOKEN_SEPARATOR_DEFAULT, MULTI_TOKEN_SEPARATOR_SETTING_KEY,
-};
+
 use crate::insert_types::{content_matches_token, InsertPart, RapidToken};
 use crate::shortcut::types::{prepare_insert_parts_from_contents, renderable_text_for_content};
 use uuid::Uuid;
@@ -105,17 +102,6 @@ impl std::fmt::Display for DirectInsertError {
     }
 }
 
-fn load_setting_or_default<R: Runtime>(
-    app_handle: &AppHandle<R>,
-    key: &str,
-    default: &str,
-) -> String {
-    crate::services::get_setting(app_handle, key)
-        .ok()
-        .flatten()
-        .unwrap_or_else(|| default.to_string())
-}
-
 pub(crate) fn collect_direct_insert_template_variables(
     tokens: &[RapidToken],
     contents: &[crate::database::Content],
@@ -155,16 +141,10 @@ fn lookup_direct_insert_context<R: Runtime>(
     tokens: &[RapidToken],
 ) -> Result<DirectInsertLookupContext, DirectInsertError> {
     validate_direct_insert_tokens(tokens)?;
-    let separator = load_setting_or_default(
-        app_handle,
-        MULTI_TOKEN_SEPARATOR_SETTING_KEY,
-        MULTI_TOKEN_SEPARATOR_DEFAULT,
-    );
-    let sentence_end = load_setting_or_default(
-        app_handle,
-        MULTI_TOKEN_SENTENCE_END_SETTING_KEY,
-        MULTI_TOKEN_SENTENCE_END_DEFAULT,
-    );
+    let coordinator = app_handle
+        .try_state::<std::sync::Arc<crate::coordinator::Coordinator>>()
+        .ok_or_else(|| DirectInsertError::Other("Preferences are not initialized".into()))?;
+    let (separator, sentence_end) = coordinator.prefs().get().rapid_rules.effective();
 
     let contents = crate::services::get_contents_by_tokens(app_handle, tokens)
         .map_err(DirectInsertError::Other)?;

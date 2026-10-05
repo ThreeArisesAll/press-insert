@@ -494,7 +494,7 @@ async fn fetch_models(endpoint: &str, api_key: &str) -> Result<Vec<String>, Stri
     let client = crate::polish::http_client_builder(endpoint, 15)
         .redirect(reqwest::redirect::Policy::none())
         .build()
-        .map_err(|error| format!("HTTP client initialization failed: {error}"))?;
+        .map_err(|_| "providerClientInitFailed".to_string())?;
     let mut request = client.get(&url);
     if !api_key.trim().is_empty() {
         request = request.header("Authorization", format!("Bearer {api_key}"));
@@ -503,7 +503,7 @@ async fn fetch_models(endpoint: &str, api_key: &str) -> Result<Vec<String>, Stri
         if error.is_timeout() {
             "Request timeout".to_string()
         } else {
-            format!("Network error: {error}")
+            "providerNetworkError".to_string()
         }
     })?;
     let status = response.status();
@@ -516,8 +516,8 @@ async fn fetch_models(endpoint: &str, api_key: &str) -> Result<Vec<String>, Stri
             crate::provider_models::ModelResponseError::TooLarge => {
                 "providerResponseTooLarge".to_string()
             }
-            crate::provider_models::ModelResponseError::Read(message) => {
-                format!("Failed to read response: {message}")
+            crate::provider_models::ModelResponseError::Read(_) => {
+                "providerReadResponseFailed".into()
             }
         })?;
     crate::provider_models::parse_openai_model_ids(&body)

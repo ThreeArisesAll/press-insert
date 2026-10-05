@@ -5,6 +5,7 @@ use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use base64::Engine as _;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
+use tauri::Manager;
 
 /// Monotonic counter guaranteeing filename uniqueness even when two calls
 /// share the same nanosecond timestamp (possible under parallel test
@@ -54,12 +55,13 @@ fn canonicalize_and_validate_file(raw_path: &str) -> Result<PathBuf, PressInsert
     Ok(canonical_path)
 }
 
-pub async fn read_content_file_data_url(
-    _app_handle: AppHandle,
+pub fn read_content_file_data_url(
+    app_handle: AppHandle,
     input: ReadContentFileDataUrlInput,
 ) -> Result<String, PressInsertError> {
     let raw_path = require_non_empty_path(&input.file_path)?;
-    let canonical_file_path = fs::canonicalize(raw_path)?;
+    let canonical_file_path =
+        crate::media_protocol::authorized_media_path(&app_handle, Path::new(raw_path))?;
 
     let metadata = fs::metadata(&canonical_file_path)?;
     if metadata.len() > MAX_IMAGE_DATA_URL_FILE_BYTES {
@@ -72,7 +74,7 @@ pub async fn read_content_file_data_url(
         });
     }
 
-    let bytes = fs::read(&canonical_file_path)?;
+    let bytes = file_utils::read_file_bounded(&canonical_file_path, MAX_IMAGE_DATA_URL_FILE_BYTES)?;
     let mime_type = file_utils::infer_mime(canonical_file_path.to_string_lossy().as_ref())
         .unwrap_or_else(|| "application/octet-stream".to_string());
     let encoded = BASE64_STANDARD.encode(bytes);
@@ -82,25 +84,32 @@ pub async fn read_content_file_data_url(
 
 /// Check whether a file exists at the given path.
 /// Returns `true` if the path points to an existing file (not a directory).
-pub async fn check_file_exists(
-    _app_handle: AppHandle,
+pub fn check_file_exists(
+    app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<bool, PressInsertError> {
     let raw_path = input.file_path.trim();
     if raw_path.is_empty() {
         return Ok(false);
     }
-    let path = std::path::Path::new(raw_path);
-    Ok(path.is_file())
+    match crate::media_protocol::authorized_media_path(&app_handle, Path::new(raw_path)) {
+        Ok(path) => Ok(path.is_file()),
+        Err(PressInsertError::Io(error)) if error.kind() == std::io::ErrorKind::NotFound => {
+            Ok(false)
+        }
+        Err(error) => Err(error),
+    }
 }
 
 /// Return basic metadata for a file at the given path.
-pub async fn get_file_info(
-    _app_handle: AppHandle,
+pub fn get_file_info(
+    app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<super::FileInfo, PressInsertError> {
     let raw_path = require_non_empty_path(&input.file_path)?;
-    let metadata = fs::metadata(raw_path)?;
+    let authorized =
+        crate::media_protocol::authorized_media_path(&app_handle, Path::new(raw_path))?;
+    let metadata = fs::metadata(authorized)?;
     Ok(super::FileInfo {
         size: metadata.len(),
     })
@@ -110,18 +119,24 @@ pub async fn get_file_info(
 ///
 /// The shell plugin's `open` is scoped for URLs and rejects absolute file
 /// paths, so this command invokes the platform's native file opener directly.
-pub async fn open_in_system(
-    _app_handle: AppHandle,
+pub fn open_in_system(
+    app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<(), PressInsertError> {
     let raw_path = require_non_empty_path(&input.file_path)?;
-    if !Path::new(raw_path).exists() {
+    let authorized =
+        crate::media_protocol::authorized_media_path(&app_handle, Path::new(raw_path))?;
+    if !authorized.exists() {
         return Err(PressInsertError::Validation {
             message: format!("File does not exist: {}", raw_path),
         });
     }
-    open_path_with_system_default(raw_path)
-        .map_err(|e| PressInsertError::Internal(format!("Failed to open file: {}", e)))?;
+    open_path_with_system_default(authorized.to_str().ok_or_else(|| {
+        PressInsertError::Validation {
+            message: "Invalid file path".into(),
+        }
+    })?)
+    .map_err(|e| PressInsertError::Internal(format!("Failed to open file: {}", e)))?;
     Ok(())
 }
 
@@ -167,29 +182,41 @@ fn open_path_with_system_default(_path: &str) -> std::io::Result<()> {
 /// Validate and save a file path reference without copying the file.
 /// This is used when the user selects an existing file from their filesystem.
 /// The function validates that the file exists and returns its canonical absolute path.
-pub async fn save_content_file_path(
-    _app_handle: AppHandle,
+pub fn save_content_file_path(
+    app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<String, PressInsertError> {
     let raw_path = require_non_empty_path(&input.file_path)?;
-    let canonical_path = canonicalize_and_validate_file(raw_path)?;
+    let authorized =
+        crate::media_protocol::authorized_media_path(&app_handle, Path::new(raw_path))?;
+    let canonical_path = canonicalize_and_validate_file(authorized.to_str().ok_or_else(|| {
+        PressInsertError::Validation {
+            message: "Invalid file path".into(),
+        }
+    })?)?;
     Ok(canonical_path.to_string_lossy().to_string())
 }
 
 /// Save a page thumbnail from a filesystem path. The file is read and
 /// compressed on the backend, avoiding IPC binary transfer of the raw image
 /// bytes (which causes 6-8x JSON payload bloat when sent as `number[]`).
-pub async fn save_page_thumbnail_from_path(
+pub fn save_page_thumbnail_from_path(
     app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<String, PressInsertError> {
     let raw_path = require_non_empty_path(&input.file_path)?;
-    let canonical_path = canonicalize_and_validate_file(raw_path)?;
-    let bytes = fs::read(&canonical_path)?;
-    compress_and_save_thumbnail_bytes(&app_handle, &bytes).await
+    let authorized =
+        crate::media_protocol::authorized_media_path(&app_handle, Path::new(raw_path))?;
+    let canonical_path = canonicalize_and_validate_file(authorized.to_str().ok_or_else(|| {
+        PressInsertError::Validation {
+            message: "Invalid file path".into(),
+        }
+    })?)?;
+    let bytes = file_utils::read_file_bounded(&canonical_path, MAX_IMAGE_DATA_URL_FILE_BYTES)?;
+    compress_and_save_thumbnail_bytes(&app_handle, &bytes)
 }
 
-pub(crate) async fn compress_and_save_thumbnail_bytes(
+pub(crate) fn compress_and_save_thumbnail_bytes(
     app_handle: &AppHandle,
     bytes: &[u8],
 ) -> Result<String, PressInsertError> {
@@ -198,21 +225,15 @@ pub(crate) async fn compress_and_save_thumbnail_bytes(
             message: "Thumbnail data is empty".to_string(),
         });
     }
-    // Image decode + resize is CPU-heavy (Lanczos/Bilinear convolution, JPEG
-    // IDCT). Run it on a blocking thread to avoid stalling Tauri's async
-    // worker pool — especially important when several thumbnails land at once.
-    let bytes_owned: Vec<u8> = bytes.to_vec();
-    let compressed_bytes = tokio::task::spawn_blocking(move || {
-        file_utils::compress_and_resize_image(
-            &bytes_owned,
-            THUMBNAIL_MAX_WIDTH,
-            THUMBNAIL_MAX_HEIGHT,
-            THUMBNAIL_JPEG_QUALITY,
-        )
-    })
-    .await
-    .map_err(|e| PressInsertError::Internal(format!("Thumbnail compression task panicked: {}", e)))?
-    .map_err(|e| PressInsertError::Internal(format!("Failed to compress thumbnail: {}", e)))?;
+    let compressed_bytes = file_utils::compress_and_resize_image(
+        bytes,
+        THUMBNAIL_MAX_WIDTH,
+        THUMBNAIL_MAX_HEIGHT,
+        THUMBNAIL_JPEG_QUALITY,
+    )
+    .map_err(|error| {
+        PressInsertError::Internal(format!("Failed to compress thumbnail: {error}"))
+    })?;
 
     if compressed_bytes.len() as u64 > MAX_THUMBNAIL_FILE_BYTES {
         return Err(PressInsertError::Validation {
@@ -235,20 +256,29 @@ pub(crate) async fn compress_and_save_thumbnail_bytes(
 
     fs::write(&file_path, &compressed_bytes)?;
 
+    app_handle
+        .asset_protocol_scope()
+        .allow_file(&file_path)
+        .map_err(|error| {
+            PressInsertError::Internal(format!("Media authorization failed: {error}"))
+        })?;
     Ok(file_path.to_string_lossy().to_string())
 }
 
 /// Probe a video file for codec compatibility warnings. Non-fatal: returns
 /// an empty list for non-video files, unreadable files, or parse failures.
-pub async fn probe_video_codec(
-    _app_handle: AppHandle,
+pub fn probe_video_codec(
+    app_handle: AppHandle,
     input: super::SaveContentFilePathInput,
 ) -> Result<super::VideoProbeWarnings, PressInsertError> {
-    let path = std::path::Path::new(input.file_path.trim());
+    let path = crate::media_protocol::authorized_media_path(
+        &app_handle,
+        Path::new(input.file_path.trim()),
+    )?;
     if !path.is_file() {
         return Ok(super::VideoProbeWarnings { warnings: vec![] });
     }
-    let Some(result) = crate::video_codec::probe_video(path) else {
+    let Some(result) = crate::video_codec::probe_video(&path) else {
         return Ok(super::VideoProbeWarnings { warnings: vec![] });
     };
     Ok(super::VideoProbeWarnings {
@@ -261,11 +291,14 @@ pub async fn probe_video_codec(
 /// JPEG, or an empty string when generation is unavailable or the codec is
 /// unsupported. Returns `Validation` error only when the input path does not
 /// point to a file.
-pub async fn generate_video_thumbnail(
+pub fn generate_video_thumbnail(
     app_handle: AppHandle,
     input: super::GenerateVideoThumbnailInput,
 ) -> Result<String, PressInsertError> {
-    let video_path = std::path::PathBuf::from(input.video_path.trim());
+    let video_path = crate::media_protocol::authorized_media_path(
+        &app_handle,
+        Path::new(input.video_path.trim()),
+    )?;
     if !video_path.is_file() {
         return Err(PressInsertError::Validation {
             message: "Video file does not exist".to_string(),
@@ -275,16 +308,18 @@ pub async fn generate_video_thumbnail(
     let app_data_dir = crate::database::app_data_dir(&app_handle)?;
     let thumb_dir = app_data_dir.join(VIDEO_THUMBNAILS_DIR_NAME);
 
-    // qlmanage spawns a subprocess and polls (up to 30s); run off the async
-    // executor so it cannot stall other commands.
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        crate::video_thumb::generate_video_thumbnail(&video_path, &thumb_dir)
-    })
-    .await
-    .map_err(|e| PressInsertError::Internal(format!("Thumbnail task panicked: {}", e)))?;
+    let result = crate::video_thumb::generate_video_thumbnail(&video_path, &thumb_dir);
 
     match result {
-        Some(path) => Ok(path.to_string_lossy().to_string()),
+        Some(path) => {
+            app_handle
+                .asset_protocol_scope()
+                .allow_file(&path)
+                .map_err(|error| {
+                    PressInsertError::Internal(format!("Media authorization failed: {error}"))
+                })?;
+            Ok(path.to_string_lossy().to_string())
+        }
         None => Ok(String::new()),
     }
 }

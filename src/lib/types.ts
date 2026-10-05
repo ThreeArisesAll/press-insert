@@ -167,7 +167,14 @@ export interface StylePackRuntimeDiagnostics {
   previewOmitsFrontApp: boolean;
 }
 
+export interface RapidRules {
+  enabled: boolean;
+  separator: string;
+  sentenceEnd: string;
+}
+
 export interface UserPreferences {
+  rapidRules: RapidRules;
   dictationHotkeyMode: HotkeyMode;
   dictationHotkey: ShortcutBinding;
   defaultMode: PolishMode;
@@ -213,6 +220,7 @@ export interface PreferencesSnapshot {
 export type PreferencesPatch = Partial<
   Pick<
     UserPreferences,
+    | "rapidRules"
     | "dictationHotkeyMode"
     | "dictationHotkey"
     | "qaHotkey"

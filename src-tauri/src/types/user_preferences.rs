@@ -111,6 +111,8 @@ fn migrate_legacy_output_language_variants(
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 #[serde(default, rename_all = "camelCase")]
 pub struct UserPreferences {
+    #[serde(default)]
+    pub rapid_rules: RapidRules,
     pub dictation_hotkey_mode: HotkeyMode,
     pub dictation_hotkey: ShortcutBinding,
     pub default_mode: PolishMode,
@@ -188,6 +190,34 @@ pub struct UserPreferences {
 
 /// A confirmed in-process state. The revision orders command acknowledgements
 /// against query responses; it is never part of preferences.json.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RapidRules {
+    pub enabled: bool,
+    pub separator: String,
+    pub sentence_end: String,
+}
+
+impl Default for RapidRules {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            separator: " ".into(),
+            sentence_end: String::new(),
+        }
+    }
+}
+
+impl RapidRules {
+    pub fn effective(&self) -> (String, String) {
+        if self.enabled {
+            (self.separator.clone(), self.sentence_end.clone())
+        } else {
+            (String::new(), String::new())
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct PreferencesSnapshot {
     pub prefs: UserPreferences,
@@ -197,6 +227,8 @@ pub struct PreferencesSnapshot {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct UserPreferencesWire {
+    #[serde(default)]
+    rapid_rules: RapidRules,
     dictation_hotkey_mode: HotkeyMode,
     dictation_hotkey: ShortcutBinding,
     default_mode: PolishMode,
@@ -255,6 +287,7 @@ impl Default for UserPreferencesWire {
     fn default() -> Self {
         let prefs = UserPreferences::default();
         Self {
+            rapid_rules: prefs.rapid_rules,
             dictation_hotkey_mode: prefs.dictation_hotkey_mode,
             dictation_hotkey: prefs.dictation_hotkey,
             default_mode: prefs.default_mode,
@@ -313,6 +346,7 @@ impl<'de> Deserialize<'de> for UserPreferences {
         });
 
         Ok(Self {
+            rapid_rules: wire.rapid_rules,
             dictation_hotkey_mode: wire.dictation_hotkey_mode,
             dictation_hotkey: wire.dictation_hotkey,
             default_mode: wire.default_mode,
@@ -357,6 +391,7 @@ impl<'de> Deserialize<'de> for UserPreferences {
 impl Default for UserPreferences {
     fn default() -> Self {
         Self {
+            rapid_rules: RapidRules::default(),
             dictation_hotkey_mode: default_dictation_hotkey_mode(),
             dictation_hotkey: default_dictation_hotkey(),
             default_mode: PolishMode::Structured,

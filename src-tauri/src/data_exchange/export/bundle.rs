@@ -9,13 +9,14 @@ use tauri::AppHandle;
 use crate::file_utils::ext_from_mime;
 
 use super::super::{
-    events::emit_progress, parse_db_tags, ExportAppInfo, ExportContent,
-    ExportCustomLibrariesToFileResult, ExportLibrary, ExportMedia, ExportMediaAsset,
-    ExportMediaAssetResolution, ExportPayload, MissingMediaPolicy, EXPORT_BUNDLE_MANIFEST_FILE,
-    EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT, EXPORT_VERSION, MAX_FILE_BYTES, MAX_THUMBNAIL_BYTES,
+    events::emit_progress, ExportAppInfo, ExportContent, ExportCustomLibrariesToFileResult,
+    ExportLibrary, ExportMedia, ExportMediaAsset, ExportMediaAssetResolution, ExportPayload,
+    MissingMediaPolicy, EXPORT_BUNDLE_MANIFEST_FILE, EXPORT_BUNDLE_MEDIA_DIR, EXPORT_FORMAT,
+    EXPORT_VERSION, MAX_FILE_BYTES, MAX_THUMBNAIL_BYTES,
 };
 use super::io::{
-    build_temp_export_path, ensure_export_parent_dir, resolve_export_output_file_name,
+    cleanup_export_after_failure, create_export_file, publish_export_file,
+    resolve_export_output_file_name,
 };
 use super::media::{push_export_warning, resolve_export_media_asset};
 use crate::database::LibraryType;
@@ -96,7 +97,7 @@ fn resolve_media_for_collection(
 /// This function performs all I/O-heavy work (DB queries, file reads for media)
 /// but does NOT write any ZIP data.
 fn collect_export_items(
-    library_rows: &[(i64, String, i64, i64, i64)],
+    snapshot: &[(crate::database::Library, Vec<crate::database::Content>)],
     missing_media_policy: MissingMediaPolicy,
     app_handle: &AppHandle,
     total_content_count: usize,
@@ -107,29 +108,30 @@ fn collect_export_items(
     let mut warnings: Vec<String> = Vec::new();
     let mut processed_contents = 0usize;
     let mut media_map: HashMap<String, ExportMediaAsset> = HashMap::new();
-    let mut libraries = Vec::with_capacity(library_rows.len());
+    let mut libraries = Vec::with_capacity(snapshot.len());
 
-    for (library_id, library_name, position, created_at, updated_at) in library_rows.iter() {
-        let rows = crate::services::get_contents_for_export(app_handle, *library_id)?;
-
+    for (library, rows) in snapshot {
+        let (library_name, position, created_at, updated_at) = (
+            &library.name,
+            &library.position,
+            &library.created_at,
+            &library.updated_at,
+        );
         let mut contents = Vec::new();
         for row in rows {
-            let (
-                rapid_id,
-                content_type,
-                text_value,
-                file_path,
-                note_text,
-                tags_json,
-                is_starred,
-                content_position,
-                content_created,
-                content_updated,
-                url_value,
-                thumbnail_path,
-                rapid_alias,
-            ) = row;
-            let tags = parse_db_tags(tags_json.as_deref());
+            let rapid_id = row.rapid_id;
+            let content_type = row.content_type.as_str().to_string();
+            let text_value = row.text_value.clone();
+            let file_path = row.file_path.clone();
+            let note_text = row.note_text.clone();
+            let tags = row.tags.clone();
+            let is_starred = row.is_starred;
+            let content_position = row.position;
+            let content_created = row.created_at;
+            let content_updated = row.updated_at;
+            let url_value = row.url_value.clone();
+            let thumbnail_path = row.thumbnail_path.clone();
+            let rapid_alias = row.rapid_alias.clone();
 
             let resolved_file = if content_type == "file" {
                 Some(resolve_export_media_asset(
@@ -196,7 +198,7 @@ fn collect_export_items(
                 note_text,
                 file,
                 tags,
-                is_starred: is_starred == 1,
+                is_starred,
                 position: content_position,
                 created_at: content_created,
                 updated_at: content_updated,
@@ -261,12 +263,8 @@ fn collect_export_items(
 fn write_zip_archive(
     media_map: &HashMap<String, ExportMediaAsset>,
     payload: &ExportPayload,
-    temp_path: &Path,
+    file: &mut fs::File,
 ) -> Result<(), String> {
-    let file = fs::File::create(temp_path).context(format!(
-        "Failed to create export file '{}'",
-        temp_path.display()
-    ))?;
     let mut zip_writer = ZipWriter::new(BufWriter::new(file));
 
     // media_map is already deduplicated by entry_path during the collect phase
@@ -312,43 +310,32 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
     output_path: &Path,
     missing_media_policy: MissingMediaPolicy,
 ) -> Result<ExportCustomLibrariesToFileResult, String> {
-    ensure_export_parent_dir(output_path)?;
-    let temp_path = build_temp_export_path(output_path);
     let export_file_name = resolve_export_output_file_name(output_path);
 
-    // Phase 1: collect export data via the shared database connection
-    let library_count = crate::services::count_custom_libraries(app_handle)?;
-    let total_content_count = crate::services::count_custom_contents(app_handle)?;
-    let library_rows = crate::services::get_custom_libraries_for_export(app_handle)?;
+    // Keep application-owned media alive from snapshot capture until byte
+    // collection completes; the DB connection is already returned during I/O.
+    let media_guard = crate::database::content_repository::media::lock_media_lifecycle();
+    let snapshot = crate::services::custom_export_snapshot(app_handle)?;
+    let library_count = snapshot.len();
+    let total_content_count = snapshot.iter().map(|(_, contents)| contents.len()).sum();
 
     let collection = collect_export_items(
-        &library_rows,
+        &snapshot,
         missing_media_policy,
         app_handle,
         total_content_count,
-    )
-    .inspect_err(|_error| {
-        let _ = fs::remove_file(&temp_path);
-    })?;
+    )?;
 
-    // Phase 2: write ZIP archive
-    if let Err(error) = write_zip_archive(&collection.media_map, &collection.payload, &temp_path) {
-        let _ = fs::remove_file(&temp_path);
-        return Err(error);
+    drop(media_guard);
+    let mut staged = create_export_file(output_path)?;
+    if let Err(error) = write_zip_archive(
+        &collection.media_map,
+        &collection.payload,
+        staged.as_file_mut(),
+    ) {
+        return Err(cleanup_export_after_failure(staged, error));
     }
-
-    // Phase 3: replace output file with temp file
-    if output_path.exists() {
-        fs::remove_file(output_path).context(format!(
-            "Failed to replace existing export file '{}'",
-            output_path.display()
-        ))?;
-    }
-    fs::rename(&temp_path, output_path).context(format!(
-        "Failed to finalize export file '{}' -> '{}'",
-        temp_path.display(),
-        output_path.display()
-    ))?;
+    publish_export_file(staged, output_path)?;
 
     Ok(ExportCustomLibrariesToFileResult {
         file_path: output_path.to_string_lossy().to_string(),
@@ -365,6 +352,44 @@ pub(in crate::data_exchange) fn export_custom_libraries_to_file_internal(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zip_replacement_failure_preserves_old_bytes_and_cleans_staging() {
+        let dir = tempfile::tempdir().unwrap();
+        let output = dir.path().join("backup.zip");
+        fs::write(&output, b"previous-backup").unwrap();
+        let payload = ExportPayload {
+            format: EXPORT_FORMAT.into(),
+            version: EXPORT_VERSION,
+            exported_at: 0,
+            app: ExportAppInfo {
+                name: "PressInsert".into(),
+                version: "test".into(),
+            },
+            libraries: vec![],
+        };
+        let mut staged = create_export_file(&output).unwrap();
+        write_zip_archive(&HashMap::new(), &payload, staged.as_file_mut()).unwrap();
+        let staged_path = staged.path().to_path_buf();
+        super::super::io::FAIL_EXPORT_PUBLISH.with(|fault| fault.set(true));
+        let result = publish_export_file(staged, &output);
+        super::super::io::FAIL_EXPORT_PUBLISH.with(|fault| fault.set(false));
+        assert!(result.is_err());
+        assert_eq!(fs::read(&output).unwrap(), b"previous-backup");
+        assert!(!staged_path.exists());
+        let mut staged = create_export_file(&output).unwrap();
+        write_zip_archive(&HashMap::new(), &payload, staged.as_file_mut()).unwrap();
+        publish_export_file(staged, &output).unwrap();
+        let mut zip = ::zip::ZipArchive::new(fs::File::open(&output).unwrap()).unwrap();
+        let mut json = String::new();
+        std::io::Read::read_to_string(
+            &mut zip.by_name(EXPORT_BUNDLE_MANIFEST_FILE).unwrap(),
+            &mut json,
+        )
+        .unwrap();
+        let roundtrip: ExportPayload = serde_json::from_str(&json).unwrap();
+        assert_eq!(roundtrip.format, EXPORT_FORMAT);
+    }
 
     fn make_test_asset() -> ExportMediaAsset {
         ExportMediaAsset {

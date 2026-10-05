@@ -18,7 +18,7 @@ use tokio::sync::{mpsc, oneshot, Mutex as AsyncMutex, Notify};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::header::HeaderValue;
 use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::{connect_async, MaybeTlsStream, WebSocketStream};
+use tokio_tungstenite::{connect_async_with_config, MaybeTlsStream, WebSocketStream};
 use uuid::Uuid;
 
 use super::RawTranscript;
@@ -140,17 +140,18 @@ impl BailianRealtimeASR {
         let endpoint = self.credentials.normalized_endpoint();
         let mut request = endpoint
             .into_client_request()
-            .map_err(|e| BailianASRError::ConnectionFailed(e.to_string()))?;
+            .map_err(|_| BailianASRError::ConnectionFailed("providerNetworkError".into()))?;
         let auth = format!("bearer {}", self.credentials.api_key.trim());
         request.headers_mut().insert(
             "Authorization",
             HeaderValue::from_str(&auth)
-                .map_err(|e| BailianASRError::ConnectionFailed(e.to_string()))?,
+                .map_err(|_| BailianASRError::ConnectionFailed("providerNetworkError".into()))?,
         );
 
-        let (ws, _resp) = connect_async(request)
-            .await
-            .map_err(|e| BailianASRError::ConnectionFailed(e.to_string()))?;
+        let (ws, _resp) =
+            connect_async_with_config(request, Some(super::response::websocket_config()), false)
+                .await
+                .map_err(|_| BailianASRError::ConnectionFailed("providerNetworkError".into()))?;
         let (write, read) = ws.split();
         *self.writer.lock().await = Some(write);
 
@@ -216,10 +217,10 @@ impl BailianRealtimeASR {
                         break;
                     }
                     Ok(_) => {}
-                    Err(e) => {
-                        log::error!("[bailian-asr] receive loop error: {e}");
+                    Err(_) => {
+                        log::error!("[bailian-asr] receive loop error");
                         this.finish_with_partial_or_error(BailianASRError::ConnectionFailed(
-                            e.to_string(),
+                            "providerNetworkError".into(),
                         ));
                         break;
                     }
@@ -326,8 +327,8 @@ impl BailianRealtimeASR {
     fn handle_text_message(&self, text: &str) -> bool {
         let value: Value = match serde_json::from_str(text) {
             Ok(v) => v,
-            Err(e) => {
-                log::warn!("[bailian-asr] invalid json event: {e}");
+            Err(_) => {
+                log::warn!("[bailian-asr] invalid json event");
                 return true;
             }
         };
@@ -350,13 +351,7 @@ impl BailianRealtimeASR {
                 false
             }
             "task-failed" => {
-                let message = value
-                    .get("header")
-                    .and_then(|h| h.get("error_message"))
-                    .and_then(Value::as_str)
-                    .unwrap_or("task failed")
-                    .to_string();
-                self.finish_error(BailianASRError::TaskFailed(message));
+                self.finish_error(BailianASRError::TaskFailed("providerTaskFailed".into()));
                 false
             }
             _ => true,

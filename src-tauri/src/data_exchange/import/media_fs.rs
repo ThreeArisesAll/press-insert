@@ -1,4 +1,3 @@
-use chrono::Utc;
 use rusqlite::{Connection, Transaction};
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -10,9 +9,21 @@ use crate::file_utils::{ext_from_mime, normalize_path_key};
 use super::super::{NormalizedMedia, IMPORTED_MEDIA_FILES_DIR_NAME};
 use crate::ErrorContext;
 
-pub(in crate::data_exchange) fn cleanup_written_files(paths: &[PathBuf]) {
+pub(in crate::data_exchange) fn cleanup_written_files(conn: &Connection, paths: &[PathBuf]) {
     for path in paths {
-        let _ = fs::remove_file(path);
+        if let Err(error) = fs::remove_file(path) {
+            if error.kind() != std::io::ErrorKind::NotFound {
+                if let Err(queue_error) =
+                    crate::database::content_repository::media::queue_media_cleanup(
+                        conn,
+                        [path.to_string_lossy().into_owned()],
+                    )
+                {
+                    tracing::error!(error = %queue_error, "Failed to retain rollback media cleanup candidate");
+                }
+                tracing::warn!(error = %error, "Rollback media cleanup remains pending");
+            }
+        }
     }
 }
 
@@ -167,7 +178,16 @@ pub(in crate::data_exchange) fn cleanup_unreferenced_imported_media_files(
 ) -> Result<(), String> {
     let media_dir = resolve_import_media_dir(app_handle)?;
     let referenced_paths = collect_referenced_file_paths(conn)?;
-    remove_unreferenced_files(&media_dir, &referenced_paths)
+    let result = remove_unreferenced_files(&media_dir, &referenced_paths);
+    if result.is_err() {
+        let paths = fs::read_dir(&media_dir)
+            .context("Failed to retain orphaned media paths")?
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.path().to_string_lossy().into_owned());
+        crate::database::content_repository::media::queue_media_cleanup(conn, paths)
+            .context("Failed to retain media cleanup candidates")?;
+    }
+    result
 }
 
 pub(in crate::data_exchange) fn cleanup_candidate_imported_media_files(
@@ -201,6 +221,11 @@ pub(in crate::data_exchange) fn cleanup_candidate_imported_media_files(
             continue;
         }
 
+        crate::database::content_repository::media::queue_media_cleanup(
+            conn,
+            [candidate_path.clone()],
+        )
+        .context("Failed to retain media cleanup candidate")?;
         fs::remove_file(path).map_err(|e| {
             format!(
                 "Failed to remove stale imported media '{}': {}",
@@ -223,22 +248,22 @@ pub(in crate::data_exchange) fn write_import_media(
         return Ok(cached.clone());
     }
 
-    let short_hash = &media.sha256[..16.min(media.sha256.len())];
     let target_path = media_dir.join(format!(
-        "imported_{}_{}.{}",
-        Utc::now().timestamp_millis(),
-        short_hash,
+        "imported_{}.{}",
+        uuid::Uuid::new_v4(),
         ext_from_mime(media.mime.as_deref())
     ));
-
-    fs::write(&target_path, &media.bytes).map_err(|e| {
-        format!(
-            "Failed to write imported media file '{}': {}",
-            target_path.display(),
-            e
-        )
-    })?;
+    use std::io::Write;
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&target_path)
+        .map_err(|error| format!("Failed to create imported media: {error}"))?;
+    // Track partial files too, so a transaction failure can clean this job's
+    // files without ever deleting an earlier import's published asset.
     written_files.push(target_path.clone());
+    file.write_all(&media.bytes)
+        .map_err(|error| format!("Failed to write imported media: {error}"))?;
 
     let final_path = target_path.to_string_lossy().to_string();
     cached_paths.insert(media.sha256.clone(), final_path.clone());

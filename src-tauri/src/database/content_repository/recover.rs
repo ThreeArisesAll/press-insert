@@ -185,6 +185,9 @@ impl Database {
         target: LostTarget,
         new_path: &str,
     ) -> rusqlite::Result<()> {
+        let _media = super::media::lock_media_lifecycle();
+        super::media::validate_media_path(new_path)
+            .map_err(|error| rusqlite::Error::InvalidParameterName(error.to_string()))?;
         let sql = match target {
             LostTarget::FilePath => {
                 "UPDATE contents SET file_path = ?1, updated_at = ?2 WHERE id = ?3"
@@ -301,11 +304,10 @@ fn walk_dir(
                 Some(c) if !c.is_empty() => c,
                 _ => continue,
             };
-            let data = match std::fs::read(&path) {
+            let file_hash = match crate::file_utils::sha256_file(&path) {
                 Ok(d) => d,
                 Err(_) => continue,
             };
-            let file_hash = format!("{:x}", Sha256::digest(&data));
             let path_str = path.to_string_lossy().to_string();
             // ponytail: retain unmatched, collect matched — single pass via swap_remove
             let mut i = 0;
@@ -322,7 +324,7 @@ fn walk_dir(
 }
 
 /// Async orchestrator: find lost file contents, scan directories, relink matches.
-pub async fn find_lost_files(
+pub fn find_lost_files(
     app_handle: AppHandle,
     input: FindLostFilesInput,
 ) -> Result<FindLostFilesResult, PressInsertError> {
@@ -354,65 +356,56 @@ pub async fn find_lost_files(
         .map(|p| p.to_string_lossy().to_string())
         .collect();
 
-    // Heavy work in spawn_blocking to avoid blocking the async runtime
-    let app_handle = app_handle.clone();
-    let result = tauri::async_runtime::spawn_blocking(
-        move || -> Result<FindLostFilesResult, PressInsertError> {
-            // 1. Query lost file contents
-            let lost_contents = with_database(&app_handle, |db| {
-                db.get_lost_file_contents()
-                    .map_err(PressInsertError::Database)
-            })?;
+    // 1. Query lost file contents
+    let lost_contents = with_database(&app_handle, |db| {
+        db.get_lost_file_contents()
+            .map_err(PressInsertError::Database)
+    })?;
 
-            let lost_count = lost_contents.len();
-            if lost_count == 0 || scan_dirs.is_empty() {
-                return Ok(FindLostFilesResult {
-                    lost_count,
-                    found_count: 0,
-                    scanned_directories,
-                });
+    let lost_count = lost_contents.len();
+    if lost_count == 0 || scan_dirs.is_empty() {
+        return Ok(FindLostFilesResult {
+            lost_count,
+            found_count: 0,
+            scanned_directories,
+        });
+    }
+
+    // 2. Build extension → [LostFileContent] map
+    let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
+    for lost in lost_contents {
+        ext_map
+            .entry(lost.extension.clone())
+            .or_default()
+            .push(lost);
+    }
+
+    // 3. Walk directories, collect matches
+    let mut found: Vec<(i64, LostTarget, String)> = Vec::new();
+    for dir in &scan_dirs {
+        if ext_map.values().all(|v| v.is_empty()) {
+            break; // all fingerprints matched
+        }
+        walk_dir(dir, &mut ext_map, &mut found);
+    }
+
+    // 4. Relink matched contents in DB
+    if !found.is_empty() {
+        let _media = super::media::lock_media_lifecycle();
+        with_database(&app_handle, |db| {
+            for (id, target, new_path) in &found {
+                db.relink_content_path(*id, *target, new_path)
+                    .map_err(PressInsertError::Database)?;
             }
+            Ok(())
+        })?;
+    }
 
-            // 2. Build extension → [LostFileContent] map
-            let mut ext_map: HashMap<String, Vec<LostFileContent>> = HashMap::new();
-            for lost in lost_contents {
-                ext_map
-                    .entry(lost.extension.clone())
-                    .or_default()
-                    .push(lost);
-            }
-
-            // 3. Walk directories, collect matches
-            let mut found: Vec<(i64, LostTarget, String)> = Vec::new();
-            for dir in &scan_dirs {
-                if ext_map.values().all(|v| v.is_empty()) {
-                    break; // all fingerprints matched
-                }
-                walk_dir(dir, &mut ext_map, &mut found);
-            }
-
-            // 4. Relink matched contents in DB
-            if !found.is_empty() {
-                with_database(&app_handle, |db| {
-                    for (id, target, new_path) in &found {
-                        db.relink_content_path(*id, *target, new_path)
-                            .map_err(PressInsertError::Database)?;
-                    }
-                    Ok(())
-                })?;
-            }
-
-            Ok(FindLostFilesResult {
-                lost_count,
-                found_count: found.len(),
-                scanned_directories,
-            })
-        },
-    )
-    .await
-    .map_err(|e| PressInsertError::Internal(format!("Scan task failed: {e}")))??;
-
-    Ok(result)
+    Ok(FindLostFilesResult {
+        lost_count,
+        found_count: found.len(),
+        scanned_directories,
+    })
 }
 
 #[cfg(test)]
@@ -525,6 +518,11 @@ mod tests {
 
     #[test]
     fn relink_updates_file_path_preserving_fingerprint() {
+        let fixture_dir = tempfile::tempdir().unwrap();
+        let new_path = fixture_dir.path().join("new-media.jpg");
+        std::fs::write(&new_path, b"fixture-media").unwrap();
+        let new_fixture = new_path.to_str().unwrap();
+
         let db = setup_db();
         let lib = create_clipboard_library(&db);
 
@@ -538,7 +536,7 @@ mod tests {
             )
             .unwrap();
 
-        db.relink_content_path(id, LostTarget::FilePath, "/new/path.png")
+        db.relink_content_path(id, LostTarget::FilePath, new_fixture)
             .unwrap();
 
         let (path, fp): (String, String) = db
@@ -549,7 +547,7 @@ mod tests {
                 |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .unwrap();
-        assert_eq!(path, "/new/path.png");
+        assert_eq!(path, new_fixture);
         assert_eq!(fp, "abc123", "fingerprint must be preserved");
     }
 
@@ -826,6 +824,11 @@ mod tests {
 
     #[test]
     fn relink_updates_thumbnail_path_preserving_fingerprint() {
+        let fixture_dir = tempfile::tempdir().unwrap();
+        let new_path = fixture_dir.path().join("new-media.jpg");
+        std::fs::write(&new_path, b"fixture-media").unwrap();
+        let new_fixture = new_path.to_str().unwrap();
+
         let db = setup_db();
         let lib = create_clipboard_library(&db);
 
@@ -839,7 +842,7 @@ mod tests {
             )
             .unwrap();
 
-        db.relink_content_path(id, LostTarget::ThumbnailPath, "/new/thumb.jpg")
+        db.relink_content_path(id, LostTarget::ThumbnailPath, new_fixture)
             .unwrap();
 
         let (path, fp): (String, String) = db
@@ -850,7 +853,7 @@ mod tests {
                 |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .unwrap();
-        assert_eq!(path, "/new/thumb.jpg");
+        assert_eq!(path, new_fixture);
         assert_eq!(fp, "thumb-fp", "thumbnail_fingerprint must be preserved");
     }
 
@@ -906,6 +909,11 @@ mod tests {
 
     #[test]
     fn update_content_preserves_thumbnail_fingerprint_when_path_unchanged() {
+        let fixture_dir = tempfile::tempdir().unwrap();
+        let new_path = fixture_dir.path().join("new-media.jpg");
+        std::fs::write(&new_path, b"fixture-media").unwrap();
+        let new_fixture = new_path.to_str().unwrap();
+
         // update_content for URL type must preserve thumbnail_fingerprint when
         // the thumbnail_path is the same (e.g. user only edited the note).
         let db = setup_db();
@@ -958,7 +966,7 @@ mod tests {
             file_path: None,
             note_text: Some("new note".to_string()),
             url_value: Some("https://example.com".to_string()),
-            thumbnail_path: Some("/different/thumb.jpg".to_string()),
+            thumbnail_path: Some(new_fixture.to_string()),
         })
         .unwrap();
 

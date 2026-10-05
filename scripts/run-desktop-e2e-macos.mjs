@@ -1,3 +1,4 @@
+import { sourceIdentity, attestBuild, verifyBuild, writeEvidence } from "./desktop-e2e-evidence.mjs";
 import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -330,13 +331,14 @@ function readClipboardText() {
   return run("/usr/bin/pbpaste", [], { capture: true });
 }
 
-function launchApp(executablePath, insertionTargetProcessId, targetStatePath, credentialNamespace) {
+function launchApp(executablePath, insertionTargetProcessId, targetStatePath, credentialNamespace, fileFixturePath) {
   const child = spawn(executablePath, [], {
     cwd: projectRoot,
     env: {
       ...process.env,
       PRESSINSERT_DESKTOP_E2E: "1",
       PRESSINSERT_E2E_DATA_DIR: appDataDirectory,
+      PRESSINSERT_E2E_MEDIA_FILE: fileFixturePath,
       PRESSINSERT_E2E_CREDENTIAL_NAMESPACE: credentialNamespace,
       PRESSINSERT_SHOW_MAIN_ON_START: "1",
       PRESSINSERT_SKIP_ACCESSIBILITY_PROMPT: "1",
@@ -398,6 +400,7 @@ async function main() {
     throw new Error("The initial desktop E2E harness currently supports macOS only");
   }
 
+  const identity = sourceIdentity(projectRoot);
   if (!skipBuild) {
     run("npx", ["tauri", "build", "--debug", "--bundles", "app", "--config", e2eConfigPath]);
   }
@@ -405,6 +408,8 @@ async function main() {
   const appPath = findE2eApp();
   const executableName = plistValue(appPath, "CFBundleExecutable");
   const executablePath = join(appPath, "Contents", "MacOS", executableName);
+  const build = skipBuild ? verifyBuild(executablePath, identity) : attestBuild(projectRoot, executablePath, identity);
+  let evidenceStatus = "not-run";
   const databasePath = join(appDataDirectory, "pi.db");
   const runId = Date.now().toString();
   const libraryName = `E2E Library ${runId}`;
@@ -476,7 +481,7 @@ async function main() {
     prepareInsertionTarget(insertionTarget.pid);
     writeInsertionTargetState(targetStatePath, insertionTarget.pid);
 
-    app = launchApp(executablePath, insertionTarget.pid, targetStatePath, runId);
+    app = launchApp(executablePath, insertionTarget.pid, targetStatePath, runId, canonicalFileFixturePath);
     await waitFor("the E2E database", () => existsSync(databasePath));
     assertAppRunning(app);
     await sleep(1_500);
@@ -527,7 +532,7 @@ async function main() {
       databasePath,
       "INSERT OR REPLACE INTO settings (key, value) VALUES ('window_behavior', 'always-on-top'); SELECT changes();",
     );
-    app = launchApp(executablePath, insertionTarget.pid, targetStatePath, runId);
+    app = launchApp(executablePath, insertionTarget.pid, targetStatePath, runId, canonicalFileFixturePath);
     await waitFor("the restarted desktop app", () => {
       assertAppRunning(app);
       return existsSync(databasePath);
@@ -804,6 +809,7 @@ async function main() {
     }
 
     assertAppRunning(app);
+    evidenceStatus = "passed";
     console.log(
       [
         "Desktop E2E passed:",
@@ -844,6 +850,9 @@ async function main() {
       }
     }
     rmSync(insertionTargetDirectory, { recursive: true, force: true });
+    console.log(
+      `Desktop evidence: ${writeEvidence(projectRoot, build, process.platform, evidenceStatus, { skipDirectInsert })}`,
+    );
   }
 }
 

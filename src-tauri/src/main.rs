@@ -412,6 +412,11 @@ fn main() {
             bootstrap_database(app, &perf_monitor)?;
             init_windows(app, &coordinator, is_autostart_launch, &perf_monitor)?;
             if desktop_e2e_mode {
+                // The isolated native runner owns this one fixture; production
+                // authorization continues to come from dialogs and database refs.
+                if let Some(path) = std::env::var_os("PRESSINSERT_E2E_MEDIA_FILE") {
+                    app.asset_protocol_scope().allow_file(std::fs::canonicalize(path)?)?;
+                }
                 shortcut::configure_desktop_e2e_target(app.handle());
             }
             request_system_permissions();

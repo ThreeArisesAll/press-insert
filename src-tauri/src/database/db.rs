@@ -94,6 +94,7 @@ impl DatabaseState {
     const POOL_MAX_SIZE: u32 = 8;
 
     pub fn new<R: Runtime>(app_handle: &AppHandle<R>) -> Result<Self, PressInsertError> {
+        let _media = super::content_repository::media::lock_media_lifecycle();
         let db_path = Database::get_db_path(app_handle)?;
         let manager = DbConnectionManager::file(db_path);
         let pool = r2d2::Pool::builder()
@@ -107,6 +108,7 @@ impl DatabaseState {
         })?;
         let db = Database { conn };
         db.create_tables()?;
+        db.retry_pending_media_cleanup(&app_data_dir(app_handle)?)?;
         drop(db); // Return connection to pool.
 
         Ok(Self { pool })
@@ -253,4 +255,23 @@ pub(crate) fn enforce_library_item_limit_with_cleanup(
     }
 
     Ok(())
+}
+
+#[cfg(test)]
+pub(crate) fn test_file_databases(path: &Path, count: u32) -> Vec<Database> {
+    let pool = r2d2::Pool::builder()
+        .max_size(count)
+        .build(DbConnectionManager::file(path.to_path_buf()))
+        .unwrap();
+    let first = Database {
+        conn: pool.get().unwrap(),
+    };
+    first.create_tables().unwrap();
+    let mut databases = vec![first];
+    for _ in 1..count {
+        databases.push(Database {
+            conn: pool.get().unwrap(),
+        });
+    }
+    databases
 }

@@ -314,12 +314,14 @@ pub(in crate::data_exchange) fn run_import(
 
     if let Err(error) = import_result {
         let _ = tx.rollback();
-        cleanup_written_files(&written_files);
+        cleanup_written_files(conn, &written_files);
         return Err(error);
     }
 
-    tx.commit()
-        .context("Failed to commit import transaction")?;
+    if let Err(error) = tx.commit() {
+        cleanup_written_files(conn, &written_files);
+        return Err(format!("Failed to commit import transaction: {error}"));
+    }
 
     let should_full_sweep = matches!(mode, ImportMode::Overwrite)
         || stale_media_candidates.len() > IMPORT_MEDIA_FULL_SWEEP_THRESHOLD;

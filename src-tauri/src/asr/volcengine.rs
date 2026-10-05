@@ -17,7 +17,7 @@ use tokio::sync::{mpsc, oneshot, Mutex as AsyncMutex, Notify};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::http::header::HeaderValue;
 use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::{connect_async, MaybeTlsStream, WebSocketStream};
+use tokio_tungstenite::{connect_async_with_config, MaybeTlsStream, WebSocketStream};
 use uuid::Uuid;
 
 use super::frame::{self, Flags, MessageType, Serialization};
@@ -135,32 +135,33 @@ impl VolcengineStreamingASR {
         let connect_id = Uuid::new_v4().to_string();
         let mut request = endpoint
             .into_client_request()
-            .map_err(|e| VolcengineASRError::ConnectionFailed(e.to_string()))?;
+            .map_err(|_| VolcengineASRError::ConnectionFailed("providerNetworkError".into()))?;
         let headers = request.headers_mut();
         headers.insert(
             "X-Api-App-Key",
             HeaderValue::from_str(&self.credentials.app_id)
-                .map_err(|e| VolcengineASRError::ConnectionFailed(e.to_string()))?,
+                .map_err(|_| VolcengineASRError::ConnectionFailed("providerNetworkError".into()))?,
         );
         headers.insert(
             "X-Api-Access-Key",
             HeaderValue::from_str(&self.credentials.access_token)
-                .map_err(|e| VolcengineASRError::ConnectionFailed(e.to_string()))?,
+                .map_err(|_| VolcengineASRError::ConnectionFailed("providerNetworkError".into()))?,
         );
         headers.insert(
             "X-Api-Resource-Id",
             HeaderValue::from_str(&self.credentials.resource_id)
-                .map_err(|e| VolcengineASRError::ConnectionFailed(e.to_string()))?,
+                .map_err(|_| VolcengineASRError::ConnectionFailed("providerNetworkError".into()))?,
         );
         headers.insert(
             "X-Api-Connect-Id",
             HeaderValue::from_str(&connect_id)
-                .map_err(|e| VolcengineASRError::ConnectionFailed(e.to_string()))?,
+                .map_err(|_| VolcengineASRError::ConnectionFailed("providerNetworkError".into()))?,
         );
 
-        let (ws, _resp) = connect_async(request)
-            .await
-            .map_err(classify_connect_error)?;
+        let (ws, _resp) =
+            connect_async_with_config(request, Some(super::response::websocket_config()), false)
+                .await
+                .map_err(classify_connect_error)?;
         let (write, read) = ws.split();
 
         let (tx, rx) = oneshot::channel();
@@ -244,11 +245,11 @@ impl VolcengineStreamingASR {
                         break;
                     }
                     Ok(_) => { /* ignore text/ping/pong */ }
-                    Err(e) => {
-                        log::error!("[asr] receive loop error: {}", e);
+                    Err(_) => {
+                        log::error!("[asr] receive loop error");
                         // Network interruption also falls back to partial, so user at least gets what was already recognized.
                         this.fallback_to_partial_or_error(VolcengineASRError::ConnectionFailed(
-                            e.to_string(),
+                            "providerNetworkError".into(),
                         ));
                         break;
                     }
@@ -425,21 +426,15 @@ impl VolcengineStreamingASR {
     /// Returns `false` once the session has terminated (caller should stop reading).
     fn handle_frame(&self, data: &[u8]) -> bool {
         let Some(parsed) = frame::parse(data) else {
-            log::error!("[asr] frame parse failed raw={}", hex_prefix(data, 32));
+            log::error!("[asr] frame parse failed");
             return true;
         };
 
         if parsed.message_type == Some(MessageType::ErrorMessage) {
-            let body = String::from_utf8_lossy(&parsed.payload).to_string();
             let code = parsed.error_code.unwrap_or(0);
-            log::error!(
-                "[asr] error frame code={} body={}",
-                code,
-                body.chars().take(200).collect::<String>()
-            );
+            log::error!("[asr] provider error code={code}");
             self.signal_error(VolcengineASRError::ConnectionFailed(format!(
-                "ASR error {}: {}",
-                code, body
+                "providerAsrCode:{code}"
             )));
             self.state.lock().is_connected = false;
             *self.audio_tx.lock() = None;
@@ -448,13 +443,6 @@ impl VolcengineStreamingASR {
 
         if parsed.message_type != Some(MessageType::FullServerResponse) {
             return true;
-        }
-
-        if let Ok(payload_str) = std::str::from_utf8(&parsed.payload) {
-            log::info!(
-                "[asr] server JSON: {}",
-                payload_str.chars().take(400).collect::<String>()
-            );
         }
 
         let json: Value = match serde_json::from_slice(&parsed.payload) {
@@ -615,15 +603,7 @@ async fn send_binary(writer: &SharedWriter, data: Vec<u8>) -> Result<(), Volceng
     };
     sink.send(Message::Binary(data))
         .await
-        .map_err(|e| VolcengineASRError::ConnectionFailed(e.to_string()))
-}
-
-fn hex_prefix(data: &[u8], n: usize) -> String {
-    data.iter()
-        .take(n)
-        .map(|b| format!("{:02x}", b))
-        .collect::<Vec<_>>()
-        .join("")
+        .map_err(|_| VolcengineASRError::ConnectionFailed("providerNetworkError".into()))
 }
 
 fn normalized_result(json: &Value) -> Option<&Value> {
@@ -655,7 +635,7 @@ fn classify_connect_error(err: tokio_tungstenite::tungstenite::Error) -> Volceng
             return VolcengineASRError::AuthRejected(status);
         }
     }
-    VolcengineASRError::ConnectionFailed(err.to_string())
+    VolcengineASRError::ConnectionFailed("providerNetworkError".into())
 }
 
 fn hotword_context(entries: &[DictionaryHotword]) -> Option<String> {
@@ -921,5 +901,29 @@ mod tests {
 
         assert_eq!(transcript.text, "preserved partial");
         server.await.unwrap();
+    }
+    #[test]
+    fn websocket_json_payload_values_are_not_logged() {
+        super::super::response::log_capture::begin();
+        let asr = VolcengineStreamingASR::new(
+            VolcengineCredentials {
+                app_id: "test-app".into(),
+                access_token: "test-token".into(),
+                resource_id: "test-resource".into(),
+            },
+            vec![],
+        );
+        let marker = "volcengine-sensitive-test-marker";
+        let payload = serde_json::to_vec(&json!({"result": {"text": marker}})).unwrap();
+        let frame = frame::build(
+            MessageType::FullServerResponse,
+            Flags::PositiveSequence,
+            Serialization::Json,
+            &payload,
+            Some(1),
+        );
+        assert!(asr.handle_frame(&frame));
+        let logs = super::super::response::log_capture::finish();
+        assert!(logs.iter().all(|message| !message.contains(marker)));
     }
 }

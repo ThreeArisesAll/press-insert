@@ -1,3 +1,4 @@
+import { mockSettings } from "../api/_mocks";
 import { asContentId, asLibraryId } from "../types";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "./testUtils";
@@ -212,3 +213,5 @@ describe("useQuickInsertKeyHandler", () => {
     expect(mockInvoke).not.toHaveBeenCalled();
   });
 });
+
+vi.mock("../state/HotkeySettingsContext", () => ({ useHotkeySettings: () => ({ acceptedPrefs: mockSettings }) }));

@@ -15,14 +15,63 @@ pub(in crate::data_exchange) fn ensure_export_parent_dir(path: &Path) -> Result<
     Ok(())
 }
 
-pub(in crate::data_exchange) fn build_temp_export_path(path: &Path) -> PathBuf {
-    path.with_file_name(format!(
-        "{}.tmp",
-        path.file_name()
-            .and_then(|v| v.to_str())
-            .unwrap_or("press-insert-export.zip")
-    ))
+pub(in crate::data_exchange) fn create_export_file(
+    output_path: &Path,
+) -> Result<tempfile::NamedTempFile, String> {
+    ensure_export_parent_dir(output_path)?;
+    let parent = output_path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."));
+    tempfile::Builder::new()
+        .prefix(".export-")
+        .suffix(".zip.tmp")
+        .tempfile_in(parent)
+        .map_err(|error| format!("Failed to create export file: {error}"))
 }
+
+pub(in crate::data_exchange) fn cleanup_export_after_failure(
+    staged: tempfile::NamedTempFile,
+    error: String,
+) -> String {
+    let recovery_path = staged.path().to_path_buf();
+    match staged.close() {
+        Ok(()) => error,
+        Err(cleanup_error) => format!(
+            "{error}; temporary file cleanup failed: {cleanup_error}; recovery file: {}",
+            recovery_path.display()
+        ),
+    }
+}
+
+pub(in crate::data_exchange) fn publish_export_file(
+    staged: tempfile::NamedTempFile,
+    output_path: &Path,
+) -> Result<(), String> {
+    #[cfg(test)]
+    if FAIL_EXPORT_PUBLISH.with(|fault| fault.get()) {
+        return Err(cleanup_export_after_failure(
+            staged,
+            "Failed to finalize export file (injected failure)".into(),
+        ));
+    }
+    // persist atomically replaces the destination. On failure, explicitly close
+    // the returned staged file so cleanup failure reports its recovery path.
+    match staged.persist(output_path) {
+        Ok(_) => Ok(()),
+        Err(error) => {
+            let message = format!(
+                "Failed to finalize export file '{}': {}",
+                output_path.display(),
+                error.error
+            );
+            Err(cleanup_export_after_failure(error.file, message))
+        }
+    }
+}
+
+#[cfg(test)]
+thread_local! { pub(super) static FAIL_EXPORT_PUBLISH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
 
 pub(in crate::data_exchange) fn resolve_export_output_file_name(output_path: &Path) -> String {
     output_path
@@ -115,4 +164,46 @@ pub(in crate::data_exchange) fn validate_export_path(path: &Path) -> Result<Path
     }
 
     Ok(path.to_path_buf())
+}
+
+#[cfg(test)]
+mod publish_tests {
+    use super::*;
+    use std::io::Write;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn macos_replace_preserves_old_open_handle_and_publishes_new_bytes() {
+        use std::io::Read;
+        let root = tempfile::tempdir().unwrap();
+        let target = root.path().join("backup.zip");
+        fs::write(&target, b"old backup").unwrap();
+        let mut old_handle = fs::File::open(&target).unwrap();
+        let mut staged = create_export_file(&target).unwrap();
+        staged.write_all(b"new backup").unwrap();
+        publish_export_file(staged, &target).unwrap();
+        assert_eq!(fs::read(&target).unwrap(), b"new backup");
+        let mut old = Vec::new();
+        old_handle.read_to_end(&mut old).unwrap();
+        assert_eq!(old, b"old backup");
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn windows_occupied_target_preserves_old_backup_on_failed_replace() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let root = tempfile::tempdir().unwrap();
+        let target = root.path().join("backup.zip");
+        fs::write(&target, b"old backup").unwrap();
+        let _occupied = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&target)
+            .unwrap();
+        let mut staged = create_export_file(&target).unwrap();
+        staged.write_all(b"new backup").unwrap();
+        assert!(publish_export_file(staged, &target).is_err());
+        assert_eq!(fs::read(&target).unwrap(), b"old backup");
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+    }
 }

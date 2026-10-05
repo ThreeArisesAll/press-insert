@@ -26,7 +26,14 @@ impl Database {
     /// - `text_value` exceeds `MAX_TEXT_LENGTH`, or `note_text` exceeds `MAX_NOTE_LENGTH`
     /// - `url_value` does not start with `http://` or `https://`
     pub fn update_content(&self, input: UpdateContentInput) -> SqliteResult<Content> {
+        let _media = super::super::media::lock_media_lifecycle();
         let existing = self.get_content(input.id)?;
+        validate_media_paths_for_type(
+            existing.content_type,
+            &input.file_path,
+            &input.thumbnail_path,
+        )
+        .map_err(|error| rusqlite::Error::InvalidParameterName(error.to_string()))?;
         // ponytail: note_text validation hoisted — all content types use the same logic
         let note_text = normalize_optional_non_empty_text("note_text", &input.note_text)?;
         if let Some(ref note) = note_text {
@@ -99,6 +106,7 @@ impl Database {
         input: EditContentInput,
         app_data_dir: &Path,
     ) -> Result<SetContentTagsResult, PressInsertError> {
+        let _media = super::super::media::lock_media_lifecycle();
         let id = input.fields.id;
         let tx = self.conn.unchecked_transaction()?;
         let before = self.get_content(id)?;
@@ -192,7 +200,9 @@ impl Database {
             params![existing.id],
             |row| row.get(0),
         )?;
-        let Some(bytes) = file_path.and_then(|path| std::fs::read(path).ok()) else {
+        let Some(file_hash) =
+            file_path.and_then(|path| crate::file_utils::sha256_file(Path::new(path)).ok())
+        else {
             // Without the bytes we cannot distinguish a raw hash from an
             // import composite or rebuild it with changed metadata.
             if previous.is_some()
@@ -210,7 +220,6 @@ impl Database {
                 None
             });
         };
-        let file_hash = format!("{:x}", Sha256::digest(&bytes));
         if previous.as_deref() == Some(file_hash.as_str()) {
             return Ok(Some(file_hash));
         }
@@ -388,6 +397,7 @@ impl Database {
         input: UpdateContentInput,
         app_data_dir: &Path,
     ) -> Result<Content, PressInsertError> {
+        let _media = super::super::media::lock_media_lifecycle();
         let content_id = input.id;
         let before_update = self.get_content(content_id)?;
 
