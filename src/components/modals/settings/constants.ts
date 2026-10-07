@@ -55,24 +55,24 @@ export const X_POST_MAX_LENGTH_OPTIONS: Array<{ value: AiXPostMaxLength; label: 
 export const STYLES = {
   labelPrimary: "text-xs text-foreground",
   sectionTitle: "text-xs font-semibold text-foreground",
-  section: "rounded-2xl border border-border/20 p-4 perfect-flat",
-  aiCard: "rounded-xl bg-surface p-4 perfect-flat",
-  aiCardInner: "rounded-lg bg-background p-4 perfect-flat",
+  section: "rounded-2xl border border-border/20 p-4",
+  aiCard: "rounded-xl bg-surface p-4",
+  aiCardInner: "rounded-lg bg-background p-4",
   aiSubtitle: "text-xs text-foreground-variant",
   aiInput:
-    "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
+    "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant disabled:cursor-not-allowed disabled:opacity-40",
   aiSelect:
-    "!rounded-sm !bg-surface-variant !min-w-[192px] !px-3 !py-2 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
+    "!rounded-sm !bg-surface-variant !min-w-[192px] !px-3 !py-2 disabled:cursor-not-allowed disabled:opacity-40",
   aiTextarea:
-    "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant disabled:cursor-not-allowed disabled:opacity-40 perfect-flat min-h-32 resize-none block",
-  actionButton: "text-xs rounded-sm uppercase disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
+    "w-full rounded-sm bg-surface-variant px-3 py-2 text-xs text-foreground placeholder:text-foreground-variant disabled:cursor-not-allowed disabled:opacity-40 min-h-32 resize-none block",
+  actionButton: "text-xs rounded-sm uppercase disabled:cursor-not-allowed disabled:opacity-40",
   aiInlineButton:
-    "inline-flex items-center justify-center uppercase rounded-sm bg-surface px-3 py-2 gap-1.5 text-xs text-foreground transition-colors duration-200 hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
+    "inline-flex items-center justify-center uppercase rounded-sm bg-surface px-3 py-2 gap-1.5 text-xs text-foreground transition-colors duration-200 hover:bg-surface-variant disabled:cursor-not-allowed disabled:opacity-40",
   aiDangerButton:
-    "inline-flex items-center justify-center uppercase rounded-sm bg-destructive/20 px-3 py-2 gap-1.5 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/40 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
+    "inline-flex items-center justify-center uppercase rounded-sm bg-destructive/20 px-3 py-2 gap-1.5 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/40 disabled:cursor-not-allowed disabled:opacity-40",
   smallActionButton:
-    "inline-flex items-center gap-1.5 rounded-full uppercase px-2 py-1 text-xs text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
+    "inline-flex items-center gap-1.5 rounded-full uppercase px-2 py-1 text-xs text-foreground-variant bg-surface-variant hover:bg-primary hover:text-foreground transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40",
   segmentButton:
-    "rounded-sm px-3 py-2 text-xs uppercase transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 perfect-flat",
-  pillBase: "inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs whitespace-nowrap shrink-0 perfect-flat",
+    "rounded-sm px-3 py-2 text-xs uppercase transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40",
+  pillBase: "inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs whitespace-nowrap shrink-0",
 };

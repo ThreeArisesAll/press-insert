@@ -114,7 +114,7 @@ export const RapidIdInlineEditor: React.FC<RapidIdInlineEditorProps> = ({ conten
         onKeyDown={handleRapidIdKeyDown}
         onBlur={handleRapidIdBlur}
         onFocus={(e) => e.target.select()}
-        className="bg-background text-[10px] text-foreground font-mono text-center perfect-flat [field-sizing:content] min-w-[6ch]"
+        className="bg-background text-[10px] text-foreground font-mono text-center [field-sizing:content] min-w-[6ch]"
         size={Math.max(6, rapidIdInput.length || 1)}
         autoFocus
         onClick={(e) => e.stopPropagation()}

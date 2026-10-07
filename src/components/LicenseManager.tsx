@@ -220,7 +220,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
           <div className="animate-spin w-6 h-6 border-2 border-secondary border-t-transparent rounded-full" />
         </div>
       : <div className="space-y-4">
-          <div className={`rounded-xl p-4 perfect-flat ${lifecycleUI[lifecycleStatus].containerClass}`}>
+          <div className={`rounded-xl p-4 ${lifecycleUI[lifecycleStatus].containerClass}`}>
             <div className="flex items-center gap-2">
               <div className="flex-1">
                 <div className="text-xs text-foreground mb-1">{t("license.statusSection")}</div>
@@ -237,7 +237,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
               <div className="space-y-4">
                 <ModalButton
                   variant="secondary"
-                  className="w-full perfect-flat !rounded-xl !p-4"
+                  className="w-full !rounded-xl !p-4"
                   onClick={handlePurchase}
                   disabled={isPurchasing}
                 >
@@ -245,7 +245,7 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
                 </ModalButton>
                 <ModalButton
                   variant="secondary"
-                  className="w-full perfect-flat !rounded-xl !p-4"
+                  className="w-full !rounded-xl !p-4"
                   onClick={handleRestore}
                   disabled={isRestoring}
                 >
@@ -258,12 +258,12 @@ export const LicenseManager: React.FC<LicenseManagerProps> = ({ onClose }) => {
                   value={licenseKey}
                   onChange={(e) => setLicenseKey(e.target.value)}
                   placeholder={t("license.enterKey")}
-                  className="w-full p-4 bg-surface rounded-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
+                  className="w-full p-4 bg-surface rounded-xl text-foreground text-xs placeholder:text-foreground-variant"
                   disabled={isActivating}
                 />
                 <ModalButton
                   variant="secondary"
-                  className="w-full perfect-flat !rounded-xl !p-4"
+                  className="w-full !rounded-xl !p-4"
                   onClick={handleActivate}
                   disabled={isActivating || !licenseKey.trim()}
                 >

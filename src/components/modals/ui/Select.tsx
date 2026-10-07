@@ -218,7 +218,7 @@ export function Select({
           <div
             ref={setPopoverRef}
             role="listbox"
-            className="fixed rounded-sm bg-surface z-[9999] text-xs perfect-flat pointer-events-auto scrollbar-hide"
+            className="fixed rounded-sm bg-surface z-[9999] text-xs pointer-events-auto scrollbar-hide"
             onClick={(event) => event.preventDefault()}
             style={{
               left: anchor.left,
@@ -239,7 +239,7 @@ export function Select({
                   data-option-index={index}
                   role="option"
                   aria-selected={isSelected}
-                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors duration-200 perfect-flat ${
+                  className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors duration-200 ${
                     isSelected ? "bg-secondary text-foreground font-semibold"
                     : isHighlighted ? "bg-primary text-foreground"
                     : "bg-transparent text-foreground hover:bg-primary"

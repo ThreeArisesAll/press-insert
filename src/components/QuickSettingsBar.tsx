@@ -41,7 +41,7 @@ import {
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { dropdownTransitionClass } from "../hooks/useMountedTransition";
 const QUICK_SETTINGS_BUTTON_CLASS =
-  "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
+  "flex items-center justify-center transition-colors duration-200 hover:text-primary";
 
 type QuickSettingsToggle = "sound" | "contentTooltip" | "autoSpace" | "devPremium";
 
@@ -354,7 +354,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           <div
             role="menu"
             aria-hidden={!langOpen}
-            className={`absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(langOpen)}`}
+            className={`absolute right-0 top-full mt-2 z-30 min-w-[112px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] overflow-hidden ${dropdownTransitionClass(langOpen)}`}
           >
             {langOptions.map((opt, i) => (
               <button
@@ -364,7 +364,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
                   setLocale(opt.value);
                   setLangOpen(false);
                 }}
-                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2 ${
+                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 flex items-center justify-between gap-2 ${
                   locale === opt.value ?
                     "text-foreground bg-secondary/80 font-semibold"
                   : "text-foreground/80 hover:bg-primary"
@@ -520,14 +520,14 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           <div
             role="menu"
             aria-hidden={!translationTargetLangOpen}
-            className={`absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(translationTargetLangOpen)}`}
+            className={`absolute right-0 top-full mt-2 z-30 min-w-[200px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] overflow-hidden ${dropdownTransitionClass(translationTargetLangOpen)}`}
           >
             {translationTargetLangOptions.map((opt, i) => (
               <button
                 key={opt.value}
                 ref={i === 0 ? translationTargetLangFirstButtonRef : undefined}
                 onClick={() => handleTranslationTargetChange(opt.value)}
-                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center justify-between gap-2 ${
+                className={`w-full px-3 py-2 text-left text-xs transition-colors duration-200 flex items-center justify-between gap-2 ${
                   prefs?.translationTargetLanguage === opt.value ?
                     "text-foreground bg-secondary/80 font-semibold"
                   : "text-foreground/80 hover:bg-primary"
@@ -628,7 +628,7 @@ export const ThemeToggleButton: React.FC<{
       onClick={handleToggle}
       onFocus={blurOnFocus}
       onMouseDown={blurAfterClick}
-      className={`transition-colors duration-200 perfect-flat text-foreground hover:text-secondary ${className}`}
+      className={`transition-colors duration-200 text-foreground hover:text-secondary ${className}`}
       aria-label={t("nav.toggleTheme")}
       title={t("nav.currentTheme", {
         mode: t(

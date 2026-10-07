@@ -109,13 +109,13 @@ export function FindLostFilesModal(): React.JSX.Element {
                   onChange={(e) => handleDirectoryChange(index, e.target.value)}
                   placeholder={t("findLostFiles.directoryPlaceholder")}
                   disabled={isScanning}
-                  className="flex-1 p-3 bg-background rounded-sm text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
+                  className="flex-1 p-3 bg-background rounded-sm text-foreground text-xs placeholder:text-foreground-variant"
                 />
                 <button
                   type="button"
                   onClick={() => handleBrowse(index)}
                   disabled={isScanning}
-                  className="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-background text-foreground shrink-0 transition-colors duration-200 hover:bg-primary perfect-flat disabled:opacity-40"
+                  className="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-background text-foreground shrink-0 transition-colors duration-200 hover:bg-primary disabled:opacity-40"
                   aria-label={t("findLostFiles.browse")}
                 >
                   <Folder className="w-4 h-4" />
@@ -125,7 +125,7 @@ export function FindLostFilesModal(): React.JSX.Element {
                     type="button"
                     onClick={() => handleRemoveDirectory(index)}
                     disabled={isScanning}
-                    className="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-background text-foreground shrink-0 transition-colors duration-200 hover:bg-destructive perfect-flat disabled:opacity-40"
+                    className="inline-flex items-center justify-center w-10 h-10 rounded-sm bg-background text-foreground shrink-0 transition-colors duration-200 hover:bg-destructive disabled:opacity-40"
                     aria-label={t("findLostFiles.removeDirectory")}
                   >
                     <X className="w-4 h-4" />
@@ -138,7 +138,7 @@ export function FindLostFilesModal(): React.JSX.Element {
                 type="button"
                 onClick={handleAddDirectory}
                 disabled={isScanning}
-                className="inline-flex items-center gap-1.5 !mt-4 text-xs text-foreground-variant hover:text-primary transition-colors duration-200 perfect-flat"
+                className="inline-flex items-center gap-1.5 !mt-4 text-xs text-foreground-variant hover:text-primary transition-colors duration-200"
               >
                 <Plus className="w-3 h-3" />
                 {t("findLostFiles.addDirectory")}

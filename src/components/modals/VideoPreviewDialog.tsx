@@ -40,7 +40,7 @@ export default function VideoPreviewDialog({
   return (
     <PreviewDialogShell isOpen={isOpen} onOpenChange={onOpenChange}>
       {loadError ?
-        <div className="flex flex-col items-center gap-4 rounded-2xl perfect-flat bg-background p-4 max-w-lg">
+        <div className="flex flex-col items-center gap-4 rounded-2xl bg-background p-4 max-w-lg">
           <p className="bg-destructive/20 rounded-xl p-4 text-xs text-destructive">{loadError}</p>
           {systemFilePath && (
             <ModalActions>
@@ -60,7 +60,7 @@ export default function VideoPreviewDialog({
             autoPlay
             playsInline
             aria-label={t("previewDialog.videoPlayer")}
-            className="max-h-[90vh] max-w-[90vw] perfect-flat"
+            className="max-h-[90vh] max-w-[90vw]"
             onError={() => setLoadError(t("previewDialog.videoLoadError"))}
           />
         </div>

@@ -221,7 +221,7 @@ export function CreateContentModal(): React.JSX.Element {
           onChange={(e) => setUrlValue(e.target.value)}
           placeholder={t("createContent.urlPlaceholder")}
           autoFocus
-          className="w-full p-4 rounded-xl bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none perfect-flat"
+          className="w-full p-4 rounded-xl bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none"
         />
         <NoteInput
           value={noteText}
@@ -304,7 +304,7 @@ export function CreateContentModal(): React.JSX.Element {
               id={isDesktopE2EMode() ? `desktop-e2e-create-content-tab-${type}` : undefined}
               type="button"
               onClick={() => setContentType(type)}
-              className={`flex items-center justify-center p-4 transition-colors duration-200 perfect-flat text-foreground uppercase text-xs font-semibold ${contentType === type ? "bg-secondary" : "bg-surface hover:bg-primary"}`}
+              className={`flex items-center justify-center p-4 transition-colors duration-200 text-foreground uppercase text-xs font-semibold ${contentType === type ? "bg-secondary" : "bg-surface hover:bg-primary"}`}
             >
               <span>{contentTypeLabels[type]}</span>
             </button>

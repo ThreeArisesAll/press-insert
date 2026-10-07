@@ -17,9 +17,9 @@ export interface AiActionMenuProps extends Pick<React.AriaAttributes, "aria-hidd
 
 const menuButtonClasses = {
   active:
-    "w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center gap-2 bg-secondary/80 font-semibold text-foreground",
+    "w-full px-3 py-2 text-left text-xs transition-colors duration-200 flex items-center gap-2 bg-secondary/80 font-semibold text-foreground",
   inactive:
-    "w-full px-3 py-2 text-left text-xs transition-colors duration-200 perfect-flat flex items-center gap-2 text-foreground/80 hover:bg-primary",
+    "w-full px-3 py-2 text-left text-xs transition-colors duration-200 flex items-center gap-2 text-foreground/80 hover:bg-primary",
 };
 
 export function AiActionMenu({

@@ -58,7 +58,7 @@ const App = () => {
         <button
           type="button"
           onClick={() => void retryDataLoad()}
-          className="p-4 bg-secondary text-lg uppercase text-foreground rounded-xl hover:bg-primary transition-colors duration-200 perfect-flat"
+          className="p-4 bg-secondary text-lg uppercase text-foreground rounded-xl hover:bg-primary transition-colors duration-200"
         >
           {t("common.retry")}
         </button>

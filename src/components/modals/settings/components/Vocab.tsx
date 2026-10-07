@@ -410,7 +410,7 @@ function CorrectionRuleChip({ rule, onToggle, onRemove }: CorrectionRuleChipProp
       <button
         onClick={onRemove}
         aria-label={t("vocab.corrections.removeAria")}
-        className="p-2 rounded-full border-0 bg-foreground text-background hover:bg-primary transition-colors duration-200 perfect-flat"
+        className="p-2 rounded-full border-0 bg-foreground text-background hover:bg-primary transition-colors duration-200"
       >
         ×
       </button>

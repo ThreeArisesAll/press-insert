@@ -24,7 +24,7 @@ export function NotificationCenter() {
         {notifications.map((notification) => (
           <div
             key={notification.id}
-            className={`w-fit max-w-full rounded-xl p-3 transition-colors duration-200 pointer-events-auto perfect-flat ${notificationTypeStyles[notification.type]}`}
+            className={`w-fit max-w-full rounded-xl p-3 transition-colors duration-200 pointer-events-auto ${notificationTypeStyles[notification.type]}`}
             role={notification.type === "error" ? "alert" : "status"}
             aria-live={notification.type === "error" ? "assertive" : "polite"}
             onMouseEnter={() => notifications.forEach((n) => pauseAutoDismiss(n.id))}
@@ -34,7 +34,7 @@ export function NotificationCenter() {
               <button
                 type="button"
                 onClick={() => dismiss(notification.id)}
-                className="flex items-center justify-center p-1 rounded-full bg-foreground text-background hover:bg-primary transition-colors duration-200 perfect-flat flex-shrink-0"
+                className="flex items-center justify-center p-1 rounded-full bg-foreground text-background hover:bg-primary transition-colors duration-200 flex-shrink-0"
                 aria-label={t("notification.dismiss")}
               >
                 <X className="h-3 w-3" />

@@ -85,7 +85,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
           handleThumbnailManualRetry();
         }}
         disabled={isRefreshingThumbnail}
-        className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-foreground/40 text-background leading-none transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+        className="inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-foreground/40 text-background leading-none transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed"
       >
         <span
           className={`inline-flex h-3.5 w-3.5 items-center justify-center ${isRefreshingThumbnail ? "pi-thumbnail-spin" : ""}`}
@@ -105,7 +105,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             onClick={handleOpenUrl}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 perfect-flat"
+            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0"
             aria-label={t("contentItem.clickToOpenUrl")}
           >
             <img
@@ -133,7 +133,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
             onClick={handleOpenUrl}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 perfect-flat"
+            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0"
             aria-label={t("contentItem.clickToOpenUrl")}
           >
             <div className="relative h-full w-full">

@@ -154,7 +154,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           className={`
             h-10 px-3 ${
               hasFollowingButtons ? "rounded-l-xl" : "rounded-xl"
-            } text-xs font-semibold perfect-flat transition-colors duration-200
+            } text-xs font-semibold transition-colors duration-200
             flex items-center justify-center
             border border-border/20
             ${
@@ -173,7 +173,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
         role="dialog"
         aria-label={t("libraryManagementBar.title")}
         aria-hidden={!isOpen}
-        className={`absolute right-0 top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(isOpen)}`}
+        className={`absolute right-0 top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px] overflow-hidden ${dropdownTransitionClass(isOpen)}`}
       >
         <div className="p-2 border-b border-border/20">
           <input
@@ -184,7 +184,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
             placeholder={t("libraryManagementBar.searchPlaceholder")}
             aria-label={t("libraryManagementBar.searchPlaceholder")}
             ref={inputRef}
-            className="w-full px-3 py-2 rounded-sm bg-background text-xs text-foreground placeholder:text-foreground-variant perfect-flat"
+            className="w-full px-3 py-2 rounded-sm bg-background text-xs text-foreground placeholder:text-foreground-variant"
           />
         </div>
 
@@ -205,7 +205,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                       type="button"
                       onClick={() => handleSelectFromMenu(library.id)}
                       className={`
-                          w-full p-3 text-left text-xs transition-colors duration-200 perfect-flat
+                          w-full p-3 text-left text-xs transition-colors duration-200
                           flex items-center justify-between gap-1.5
                           ${isSelected ? "text-foreground bg-secondary/80 font-semibold" : "text-foreground/80 hover:bg-primary"}
                         `}
@@ -491,7 +491,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 aria-label={t("libraryItem.rename")}
                 onClick={() => onRenameLibrary(selectedLibraryId)}
                 className="
-                  h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
+                  h-10 w-8 rounded-none text-xs font-semibold transition-colors duration-200
                   flex items-center justify-center
                   border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
                 "
@@ -509,7 +509,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 onClick={() => onMoveLibraryLeft(selectedLibraryId)}
                 disabled={!canMoveLibraryLeft}
                 className={`
-                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -532,7 +532,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 onClick={() => onMoveLibraryRight(selectedLibraryId)}
                 disabled={!canMoveLibraryRight}
                 className={`
-                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -555,7 +555,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 onClick={onClearLibrary}
                 disabled={isSelectedLibraryEmpty}
                 className={`
-                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20
                 ${
@@ -577,7 +577,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 aria-label={t("libraryItem.delete")}
                 onClick={() => onDeleteLibrary(selectedLibraryId)}
                 className="
-                h-10 w-8 rounded-none text-xs font-semibold perfect-flat transition-colors duration-200
+                h-10 w-8 rounded-none text-xs font-semibold transition-colors duration-200
                 flex items-center justify-center
                 border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
               "
@@ -595,7 +595,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 aria-label={t("libraryManagementBar.createNew")}
                 onClick={onCreateLibrary}
                 className="
-                  h-10 px-3 rounded-r-xl text-xs font-semibold perfect-flat transition-colors duration-200
+                  h-10 px-3 rounded-r-xl text-xs font-semibold transition-colors duration-200
                   flex items-center justify-center
                   border-y border-r border-border/20 bg-surface text-foreground hover:bg-surface-variant
                 "
@@ -615,7 +615,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
               aria-label={t("nav.openSettings")}
               onClick={onOpenSettings}
               className="
-                mt-1.5 text-xs font-semibold perfect-flat transition-colors duration-200
+                mt-1.5 text-xs font-semibold transition-colors duration-200
                 flex items-center justify-center text-foreground hover:text-primary
               "
             >

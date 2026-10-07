@@ -95,7 +95,7 @@ export const ImagePreview: React.FC<ImagePreviewProps> = ({ content, isSelected,
             onClick={(e) => handleOpenImagePreview(e, displayImageSrc)}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="h-full aspect-square rounded-sm flex-shrink-0 perfect-flat"
+            className="h-full aspect-square rounded-sm flex-shrink-0"
             aria-label={t("contentItem.clickToPreviewFile")}
           >
             <img

@@ -7,7 +7,6 @@ export default {
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
-        ring: "hsl(var(--ring))",
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         surface: "hsl(var(--surface))",
@@ -25,6 +24,20 @@ export default {
       },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
     },
+  },
+  corePlugins: {
+    boxShadow: false,
+    boxShadowColor: false,
+    dropShadow: false,
+    outlineStyle: false,
+    outlineColor: false,
+    outlineWidth: false,
+    outlineOffset: false,
+    ringWidth: false,
+    ringColor: false,
+    ringOpacity: false,
+    ringOffsetWidth: false,
+    ringOffsetColor: false,
   },
   plugins: [],
 };

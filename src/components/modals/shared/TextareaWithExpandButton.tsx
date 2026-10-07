@@ -77,7 +77,7 @@ export const TextareaWithExpandButton = memo(
     );
 
     const defaultClassName =
-      "w-full block resize-none overflow-y-auto bg-surface p-4 text-xs scrollbar-hide placeholder:text-foreground-variant perfect-flat";
+      "w-full block resize-none overflow-y-auto bg-surface p-4 text-xs scrollbar-hide placeholder:text-foreground-variant";
 
     return (
       <div className="relative flex flex-col mb-4">
@@ -97,7 +97,7 @@ export const TextareaWithExpandButton = memo(
           <button
             type="button"
             onClick={handleExpand}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/40 text-background leading-none transition-colors duration-200 hover:bg-primary perfect-flat"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/40 text-background leading-none transition-colors duration-200 hover:bg-primary"
             aria-label={t("textarea.expandEditor")}
           >
             <span className="inline-flex h-4 w-4 items-center justify-center">

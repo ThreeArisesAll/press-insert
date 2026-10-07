@@ -91,12 +91,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ isOpen, onClose,
             </ModalButton>
           </ModalActions>
 
-          <label className="flex w-full items-center justify-center bg-surface p-4 rounded-xl gap-1.5 select-none text-left text-xs text-foreground-variant !mt-4 perfect-flat cursor-pointer">
+          <label className="flex w-full items-center justify-center bg-surface p-4 rounded-xl gap-1.5 select-none text-left text-xs text-foreground-variant !mt-4 cursor-pointer">
             <input
               type="checkbox"
               checked={hideOnStartup}
               onChange={(event) => setHideOnStartup(event.target.checked)}
-              className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-primary checked:bg-primary perfect-flat cursor-pointer"
+              className="h-3 w-3 appearance-none rounded-full border-2 border-foreground-variant checked:border-primary checked:bg-primary cursor-pointer"
             />
             <span>{t("userGuide.hideOnStartup")}</span>
           </label>
@@ -116,7 +116,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({ isOpen, onClose,
         ))}
       </div>
 
-      <div className="flex-1 min-h-0 bg-surface p-4 rounded-xl overflow-y-auto scrollbar-hide text-left text-xs text-foreground perfect-flat">
+      <div className="flex-1 min-h-0 bg-surface p-4 rounded-xl overflow-y-auto scrollbar-hide text-left text-xs text-foreground">
         {steps[currentStep].description}
       </div>
     </ModalTemplate>

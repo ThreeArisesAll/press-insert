@@ -122,7 +122,7 @@ export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisi
               id="desktop-e2e-create-content"
               type="button"
               onClick={onCreateContent}
-              className="flex items-center justify-center w-16 h-16 bg-surface-variant/60 backdrop-blur-[2px] text-foreground rounded-full border border-border/20 hover:bg-primary hover:text-background transition-colors duration-200 perfect-flat"
+              className="flex items-center justify-center w-16 h-16 bg-surface-variant/60 backdrop-blur-[2px] text-foreground rounded-full border border-border/20 hover:bg-primary hover:text-background transition-colors duration-200"
               aria-label={t("tooltip.createContent")}
             >
               <Plus className="w-8 h-8" />

@@ -147,7 +147,7 @@ export const ContentItemTooltip: React.FC<ContentItemTooltipProps> = ({ enabled,
       {visible &&
         createPortal(
           <div
-            className="tooltip perfect-flat"
+            className="tooltip"
             style={{
               position: "fixed",
               top: position.top - TOOLTIP_OFFSET,

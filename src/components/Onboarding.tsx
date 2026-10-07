@@ -72,16 +72,16 @@ export function Onboarding({ onComplete }: OnboardingProps) {
   };
 
   return (
-    <div className="flex-1 flex items-center justify-center perfect-flat w-full">
-      <div className="w-[560px] perfect-flat space-y-4">
-        <div className="flex items-center p-4 bg-border/20 rounded-xl perfect-flat">
+    <div className="flex-1 flex items-center justify-center w-full">
+      <div className="w-[560px] space-y-4">
+        <div className="flex items-center p-4 bg-border/20 rounded-xl">
           <div>
             <div className="text-lg text-foreground font-semibold">{t("onboarding.welcome")}</div>
             <div className="text-xs text-foreground-variant mt-1">{t("onboarding.intro")}</div>
           </div>
         </div>
 
-        <div className="bg-surface rounded-xl perfect-flat overflow-hidden">
+        <div className="bg-surface rounded-xl overflow-hidden">
           <PermissionStep
             className="border-b border-border/20"
             index={1}
@@ -156,7 +156,7 @@ function PermissionStep({ className, index, title, desc, status, actionLabel, on
   return (
     <div
       className={[
-        "flex gap-4 p-4 hover:bg-border/20 items-start perfect-flat overflow-hidden transition-colors duration-200",
+        "flex gap-4 p-4 hover:bg-border/20 items-start overflow-hidden transition-colors duration-200",
         className,
       ]
         .filter(Boolean)
@@ -183,7 +183,7 @@ function PermissionStep({ className, index, title, desc, status, actionLabel, on
       <button
         onClick={disabled ? undefined : onAction}
         disabled={disabled}
-        className={`shrink-0 px-3 py-2 text-xs rounded-sm uppercase border-0 perfect-flat transition-colors duration-200 ${
+        className={`shrink-0 px-3 py-2 text-xs rounded-sm uppercase border-0 transition-colors duration-200 ${
           granted ? "bg-foreground text-background" : "bg-secondary text-foreground"
         } ${disabled && !granted ? "opacity-40" : "opacity-100"} ${disabled ? "cursor-not-allowed" : "hover:bg-primary cursor-pointer"}`}
       >

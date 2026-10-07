@@ -401,7 +401,7 @@ export function StylePacks() {
                   onClick={closeEditor}
                   disabled={isSaving}
                   aria-label={t("style.pack.closeEditor")}
-                  className="p-2 rounded-lg bg-surface hover:bg-primary text-foreground transition-colors duration-200 perfect-flat"
+                  className="p-2 rounded-lg bg-surface hover:bg-primary text-foreground transition-colors duration-200"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -559,7 +559,7 @@ export function StylePacks() {
 }
 
 const inputClasses =
-  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs placeholder:text-foreground-variant perfect-flat";
+  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs placeholder:text-foreground-variant";
 
 const textareaClasses =
-  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs resize-none placeholder:text-foreground-variant perfect-flat";
+  "w-full px-4 py-3 rounded-sm bg-surface-variant text-foreground text-xs resize-none placeholder:text-foreground-variant";

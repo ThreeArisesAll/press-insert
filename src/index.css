@@ -18,7 +18,6 @@
 
     --border: 250 5% 50%;
     --input: 250 5% 50%;
-    --ring: 15 65% 55%;
 
     --primary-foreground: 0 0% 98%;
     --secondary-foreground: 0 0% 98%;
@@ -80,10 +79,13 @@
   }
 }
 
-.perfect-flat:focus {
-  ring: 0;
-  outline: 0;
-  box-shadow: 0 0 0 0 transparent;
+/* Apply to every state, including browser and component focus defaults. */
+*,
+*::before,
+*::after {
+  outline: none !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
 }
 
 @keyframes pi-thumbnail-spin {

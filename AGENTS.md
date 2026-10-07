@@ -13,6 +13,7 @@
 - Route production frontend Tauri commands through domain wrappers in `src/api/`; do not call `invoke` outside that layer. `check:api-layer` enforces this boundary.
 - Preserve macOS and Windows support when changing shared behavior, using the existing conditional-compilation boundaries.
 - Keep provider configuration in desktop settings and secrets in the native credential store. Never commit credentials or log secrets, clipboard contents, or LLM response bodies.
+- Globally disable outline, ring, and shadow styles (including box shadows, text shadows, and drop shadows) for every element and state, including hover, focus, and focus-visible. Never add them through CSS, utility classes, inline styles, or component defaults.
 
 ## Verification
 

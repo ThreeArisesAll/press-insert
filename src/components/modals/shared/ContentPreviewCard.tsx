@@ -96,7 +96,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
       <div className="flex items-center gap-3">
         {content.content_type !== CONTENT_TYPE.TEXT &&
           (content.content_type === CONTENT_TYPE.FILE && fileExists === false ?
-            <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm bg-background perfect-flat">
+            <div className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm bg-background">
               <DefaultThumbnail
                 contentType={content.content_type}
                 className="h-full w-full opacity-40"
@@ -107,7 +107,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             <button
               type="button"
               onClick={handleOpenPreview}
-              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm perfect-flat"
+              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm"
               aria-label={t("contentItem.clickToPreviewFile")}
             >
               <img
@@ -121,7 +121,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             <button
               type="button"
               onClick={handleOpenPreview}
-              className="group relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm perfect-flat"
+              className="group relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm"
               aria-label={t("contentItem.clickToPreviewFile")}
             >
               <video
@@ -147,7 +147,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             <button
               type="button"
               onClick={handleOpenPreview}
-              className="group relative h-12 w-12 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black perfect-flat"
+              className="group relative h-12 w-12 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black"
               aria-label={t("contentItem.clickToPreviewFile")}
             >
               <AudioVinylDisc />
@@ -165,7 +165,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             <button
               type="button"
               onClick={handleOpenUrl}
-              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm perfect-flat"
+              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm"
               aria-label={t("contentItem.clickToOpenUrl")}
             >
               <img
@@ -179,7 +179,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
             <button
               type="button"
               onClick={handleOpenUrl}
-              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm bg-background perfect-flat"
+              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm bg-background"
               aria-label={t("contentItem.clickToOpenUrl")}
             >
               <DefaultThumbnail contentType={content.content_type} className="h-full w-full" iconClassName="h-6 w-6" />
@@ -187,7 +187,7 @@ export const ContentPreviewCard: React.FC<ContentPreviewCardProps> = ({ content,
           : <button
               type="button"
               onClick={handleOpenPreview}
-              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm bg-background perfect-flat"
+              className="h-12 w-12 flex-shrink-0 overflow-hidden rounded-sm bg-background"
               aria-label={t("contentItem.clickToPreviewFile")}
             >
               <DefaultThumbnail contentType={content.content_type} className="h-full w-full" iconClassName="h-6 w-6" />

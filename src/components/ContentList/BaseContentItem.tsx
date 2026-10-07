@@ -19,7 +19,7 @@ import { CONTENT_ITEM_TOOLTIP_MAX_LENGTH, CONTENT_ITEM_TOOLTIP_MAX_LINES } from 
 import { isDesktopE2EMode } from "../../utils/desktopE2E";
 
 const getDefaultContainerClassName = (isSelected: boolean, contentType: Content["content_type"]): string => {
-  const base = "relative flex items-center rounded-l-xl rounded-r-none perfect-flat";
+  const base = "relative flex items-center rounded-l-xl rounded-r-none";
   const def = contentTypeRegistry.get(contentType);
   const borderColor = def?.borderColor ?? "tertiary";
   const typeBorder = `border-l-4 border-${borderColor}`;
@@ -28,7 +28,7 @@ const getDefaultContainerClassName = (isSelected: boolean, contentType: Content[
 };
 
 const DEFAULT_ID_LABEL_CLASSNAME =
-  "flex-shrink-0 flex items-center justify-center rounded-full font-mono text-[10px] px-2 py-1 perfect-flat bg-background min-w-[32px]";
+  "flex-shrink-0 flex items-center justify-center rounded-full font-mono text-[10px] px-2 py-1 bg-background min-w-[32px]";
 
 /**
  * BaseContentItem component

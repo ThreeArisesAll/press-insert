@@ -53,14 +53,14 @@ export function EditUrlContentForm({
           value={urlValue}
           onChange={(e) => onUrlValueChange(e.target.value.replace(/\n/g, ""))}
           placeholder={urlPlaceholder}
-          className={`block w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none overflow-y-auto scrollbar-hide perfect-flat ${thumbnailError ? "rounded-t-xl" : "rounded-xl"}`}
+          className={`block w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none overflow-y-auto scrollbar-hide ${thumbnailError ? "rounded-t-xl" : "rounded-xl"}`}
         />
         <Tooltip content={fetchThumbnailLabel} placement="top" wrapperClassName="absolute top-4 right-4">
           <button
             type="button"
             onClick={onFetchThumbnail}
             disabled={!isUrlValid || isFetchingThumbnail}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/40 text-background leading-none transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed perfect-flat"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground/40 text-background leading-none transition-colors duration-200 hover:bg-primary disabled:opacity-40 disabled:cursor-not-allowed"
             aria-label={fetchThumbnailLabel}
           >
             <span
@@ -81,7 +81,7 @@ export function EditUrlContentForm({
               type="button"
               onClick={() => onOpenImagePreview(thumbnailSrc)}
               aria-label={thumbnailPreviewLabel}
-              className="rounded-sm perfect-flat"
+              className="rounded-sm"
             >
               <img
                 src={thumbnailSrc}

@@ -15,7 +15,7 @@ export const ModalAlert: React.FC<ModalAlertProps> = ({ children, tone = "destru
 
   return (
     <div
-      className={`rounded-xl p-4 text-xs perfect-flat ${toneClassName} ${className}`}
+      className={`rounded-xl p-4 text-xs ${toneClassName} ${className}`}
       role={role}
       aria-live={role === "alert" ? "assertive" : "polite"}
     >

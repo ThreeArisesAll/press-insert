@@ -8,12 +8,11 @@ export const MODAL_CENTERED_WRAPPER_CLASS = `
 export const MODAL_CONTENT_BASE_CLASS = `
   bg-background rounded-2xl
   p-4 max-h-[90vh] overflow-y-auto scrollbar-hide
-  perfect-flat
 `;
 
 const MODAL_CLOSE_BUTTON_BASE_CLASS = `
   inline-flex w-9 h-9 shrink-0 items-center justify-center
-  rounded-full bg-surface hover:bg-primary text-foreground transition-colors duration-200 perfect-flat
+  rounded-full bg-surface hover:bg-primary text-foreground transition-colors duration-200
 `;
 
 export const MODAL_CLOSE_BUTTON_CLASS = `
@@ -22,4 +21,4 @@ export const MODAL_CLOSE_BUTTON_CLASS = `
 `;
 
 export const MODAL_FOOTER_BUTTON_CLASS =
-  "flex items-center justify-center gap-1.5 !p-4 text-foreground uppercase rounded-xl transition-colors duration-200 perfect-flat";
+  "flex items-center justify-center gap-1.5 !p-4 text-foreground uppercase rounded-xl transition-colors duration-200";

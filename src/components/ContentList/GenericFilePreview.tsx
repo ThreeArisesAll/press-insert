@@ -36,7 +36,7 @@ export const GenericFilePreview: React.FC<GenericFilePreviewProps> = ({ content,
           onClick={handleOpenFilePreview}
           onMouseDown={(e) => e.stopPropagation()}
           onPointerDown={(e) => e.stopPropagation()}
-          className="h-full aspect-square rounded-sm flex-shrink-0 perfect-flat"
+          className="h-full aspect-square rounded-sm flex-shrink-0"
           aria-label={t("contentItem.clickToPreviewFile")}
         >
           <DefaultThumbnail

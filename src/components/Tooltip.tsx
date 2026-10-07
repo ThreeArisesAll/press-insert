@@ -51,7 +51,7 @@ export function Tooltip({
             align="center"
             avoidCollisions={avoidCollisions}
             collisionPadding={16}
-            className={`tooltip perfect-flat ${className}`.trim()}
+            className={`tooltip ${className}`.trim()}
           >
             {content}
           </TooltipPrimitive.Content>

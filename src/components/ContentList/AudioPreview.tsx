@@ -59,7 +59,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
             onClick={(e) => handleOpenAudioPreview(e, displayAudioSrc)}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black perfect-flat"
+            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black"
             aria-label={t("contentItem.clickToPreviewFile")}
           >
             <span
@@ -71,7 +71,7 @@ export const AudioPreview: React.FC<AudioPreviewProps> = ({ content, isSelected,
               className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-600/60 to-zinc-700/20"
             />
             <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-              <span className="h-3 w-3 rounded-full bg-zinc-100/80 ring-2 ring-zinc-900" />
+              <span className="h-3 w-3 rounded-full bg-zinc-100/80" />
             </span>
             <span
               data-testid="audio-thumbnail-play-icon"

@@ -294,7 +294,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             placeholder={t("search.placeholder")}
             aria-label={t("search.ariaLabel")}
             data-search-input
-            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-xs text-foreground placeholder:text-foreground-variant focus:bg-surface-variant perfect-flat border border-border/20 focus:border-surface-variant transition-colors duration-200"
+            className="w-full h-10 rounded-xl bg-surface pl-[34px] pr-[40px] text-xs text-foreground placeholder:text-foreground-variant focus:bg-surface-variant border border-border/20 focus:border-surface-variant transition-colors duration-200"
           />
 
           <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
@@ -304,7 +304,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 onClick={() => onQueryChange("")}
                 aria-label={t("search.clear")}
                 disabled={query.length === 0}
-                className={`h-6 w-6 rounded-full bg-foreground text-background flex items-center justify-center transition-colors duration-200 perfect-flat ${
+                className={`h-6 w-6 rounded-full bg-foreground text-background flex items-center justify-center transition-colors duration-200 ${
                   query.length === 0 ? "cursor-not-allowed opacity-40" : "hover:bg-primary"
                 }`}
               >
@@ -320,7 +320,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="h-10 min-w-[80px] px-3 rounded-l-xl text-xs font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap perfect-flat border border-border/20"
+                className="h-10 min-w-[80px] px-3 rounded-l-xl text-xs font-semibold bg-surface text-foreground hover:bg-surface-variant transition-colors duration-200 whitespace-nowrap border border-border/20"
               >
                 {t("search.reset")}
               </button>
@@ -333,7 +333,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               onClick={() => setIsFilterOpen((prev) => !prev)}
               aria-label={t("search.toggleFilters")}
               aria-expanded={isFilterOpen}
-              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-xs font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap perfect-flat border border-border/20 ${
+              className={`h-10 min-w-[80px] px-3 ${filterButtonCornerClass} text-xs font-semibold transition-colors duration-200 flex items-center justify-center gap-1.5 whitespace-nowrap border border-border/20 ${
                 isFilterOpen || hasActiveFilters ? "bg-secondary text-background" : (
                   "bg-surface text-foreground hover:bg-surface-variant"
                 )
@@ -354,7 +354,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <button
                 type="button"
                 onClick={() => onScopeChange("global")}
-                className={`h-8 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
+                className={`h-8 rounded-lg text-xs transition-colors duration-200 ${
                   scope === "global" ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
@@ -363,7 +363,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <button
                 type="button"
                 onClick={() => onScopeChange("current")}
-                className={`h-8 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
+                className={`h-8 rounded-lg text-xs transition-colors duration-200 ${
                   scope === "current" ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                 }`}
               >
@@ -376,7 +376,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               <button
                 type="button"
                 onClick={() => onContentTypesChange([])}
-                className={`h-8 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
+                className={`h-8 rounded-lg text-xs transition-colors duration-200 ${
                   contentTypes.length === 0 ?
                     "bg-secondary text-background"
                   : "bg-surface text-foreground hover:bg-primary"
@@ -389,7 +389,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                   key={option.value}
                   type="button"
                   onClick={() => handleToggleContentType(option.value)}
-                  className={`h-8 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
+                  className={`h-8 rounded-lg text-xs transition-colors duration-200 ${
                     contentTypes.includes(option.value) ? "bg-secondary text-background" : (
                       "bg-surface text-foreground hover:bg-primary"
                     )
@@ -419,7 +419,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 <button
                   type="button"
                   onClick={onClearTags}
-                  className="text-xs text-foreground-variant hover:text-foreground transition-colors duration-200 perfect-flat"
+                  className="text-xs text-foreground-variant hover:text-foreground transition-colors duration-200"
                 >
                   {t("search.clearTags")}
                 </button>
@@ -436,7 +436,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                         key={tag}
                         type="button"
                         onClick={() => onToggleTag(tag)}
-                        className={`px-2 py-1 rounded-lg text-xs transition-colors duration-200 perfect-flat ${
+                        className={`px-2 py-1 rounded-lg text-xs transition-colors duration-200 ${
                           isSelected ? "bg-secondary text-background" : "bg-surface text-foreground hover:bg-primary"
                         }`}
                       >
@@ -489,7 +489,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               role="listbox"
               aria-label={t("contentList.sortMode")}
               aria-hidden={!isSortOpen}
-              className={`absolute right-0 top-full mt-2 z-30 min-w-[160px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(isSortOpen)}`}
+              className={`absolute right-0 top-full mt-2 z-30 min-w-[160px] rounded-xl bg-surface-variant/80 backdrop-blur-[2px] overflow-hidden ${dropdownTransitionClass(isSortOpen)}`}
               data-testid="sort-mode-dropdown"
             >
               {SORT_OPTIONS.map((option, index) => {
@@ -503,7 +503,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                     aria-selected={isActive}
                     tabIndex={-1}
                     className={[
-                      "w-full p-3 text-left text-xs transition-colors duration-200 perfect-flat",
+                      "w-full p-3 text-left text-xs transition-colors duration-200",
                       "flex items-center justify-between gap-1.5",
                       isActive ?
                         "text-foreground bg-secondary/80 font-semibold"

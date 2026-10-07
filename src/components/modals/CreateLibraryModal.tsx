@@ -83,7 +83,7 @@ export const CreateLibraryModal: React.FC<CreateLibraryModalProps> = ({
                   setError(null);
                 }}
                 placeholder={t("createLibrary.placeholder")}
-                className="w-full p-4 bg-surface rounded-t-xl text-foreground text-xs placeholder:text-foreground-variant perfect-flat disabled:opacity-40"
+                className="w-full p-4 bg-surface rounded-t-xl text-foreground text-xs placeholder:text-foreground-variant disabled:opacity-40"
                 maxLength={MAX_LIBRARY_NAME}
                 autoFocus
                 disabled={isCreating}

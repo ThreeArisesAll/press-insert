@@ -239,7 +239,7 @@ export const TemplateVariablesWindow: React.FC = () => {
   return (
     <div
       ref={rootRef}
-      className="relative w-full max-h-[800px] overflow-hidden bg-background text-foreground perfect-flat p-4 rounded-2xl border-0 flex flex-col"
+      className="relative w-full max-h-[800px] overflow-hidden bg-background text-foreground p-4 rounded-2xl border-0 flex flex-col"
     >
       <button
         type="button"
@@ -279,7 +279,7 @@ export const TemplateVariablesWindow: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 bg-surface rounded-xl p-4 perfect-flat overflow-y-auto scrollbar-hide">
+      <div className="flex-1 min-h-0 bg-surface rounded-xl p-4 overflow-y-auto scrollbar-hide">
         <div className="space-y-4">
           {variables.map((variable, index) => (
             <div key={variable} className="space-y-2">
@@ -302,7 +302,7 @@ export const TemplateVariablesWindow: React.FC = () => {
                   void handleConfirm();
                 }}
                 placeholder={t("templateVariablesWindow.valuePlaceholder", { variable })}
-                className="w-full p-3 bg-background rounded-lg !text-foreground text-xs placeholder:text-foreground-variant perfect-flat"
+                className="w-full p-3 bg-background rounded-lg !text-foreground text-xs placeholder:text-foreground-variant"
                 autoComplete="off"
               />
             </div>

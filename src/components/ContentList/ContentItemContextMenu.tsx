@@ -54,7 +54,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
   const { isMounted: isContextMenuMounted, isVisible: isContextMenuVisible } = useMountedTransition(isContextMenuOpen);
 
   const contextMenuButtonClassName =
-    "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat";
+    "flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-xs text-foreground transition-colors duration-200 hover:bg-primary";
 
   const clampContextMenuCoordinates = useCallback(
     (left: number, top: number, width = CONTEXT_MENU_WIDTH_PX, height = CONTEXT_MENU_FALLBACK_HEIGHT_PX) => {
@@ -325,7 +325,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
         data-testid="content-item-context-menu"
         data-content-context-menu="true"
         aria-hidden={!isContextMenuVisible}
-        className={`fixed z-[1200] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat ${dropdownTransitionClass(isContextMenuVisible)}`}
+        className={`fixed z-[1200] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] ${dropdownTransitionClass(isContextMenuVisible)}`}
         style={{ left: `${contextMenuPosition.left}px`, top: `${contextMenuPosition.top}px` }}
         onMouseDown={(event) => event.stopPropagation()}
       >
@@ -403,7 +403,7 @@ export const ContentItemContextMenu: React.FC<ContentItemContextMenuProps> = ({
           ref={contextMenuAiSubmenuRef}
           data-testid="content-item-context-ai-submenu"
           data-content-context-menu="true"
-          className="fixed z-[1201] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat"
+          className="fixed z-[1201] w-44 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px]"
           style={{ left: `${contextAiSubmenuPosition.left}px`, top: `${contextAiSubmenuPosition.top}px` }}
           onMouseDown={(event) => event.stopPropagation()}
           onMouseLeave={(event) => {

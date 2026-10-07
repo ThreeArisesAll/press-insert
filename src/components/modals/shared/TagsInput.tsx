@@ -15,7 +15,7 @@ type TagsInputProps = {
 };
 
 const BASE_CLASS =
-  "mt-2 block w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none overflow-y-auto scrollbar-hide perfect-flat";
+  "mt-2 block w-full p-4 bg-surface text-xs text-foreground placeholder:text-foreground-variant resize-none overflow-y-auto scrollbar-hide";
 
 // ponytail: memo prevents 3 sibling TagsInput instances from re-rendering on every keystroke in the text textarea
 // ponytail: <textarea> instead of <input> — avoids O(n) single-line-model value management on large text

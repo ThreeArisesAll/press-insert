@@ -61,7 +61,7 @@ export function useAiOverlayLayout({
 
   const menuContainerClassName = useMemo(
     () =>
-      `fixed z-[1200] w-40 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat ${
+      `fixed z-[1200] w-40 overflow-hidden rounded-xl bg-surface-variant/80 backdrop-blur-[2px] ${
         menuDirection === "down" ? "origin-top-right" : "origin-bottom-right"
       }`,
     [menuDirection],

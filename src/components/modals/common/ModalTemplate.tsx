@@ -151,7 +151,7 @@ export const ModalTemplate: React.FC<ModalTemplateProps> = ({
             ref={contentRef}
             className={
               fullscreen ?
-                `fixed inset-0 z-50 flex flex-col h-screen xl:max-w-[1280px] xl:mx-auto overflow-hidden bg-background perfect-flat ${className}`
+                `fixed inset-0 z-50 flex flex-col h-screen xl:max-w-[1280px] xl:mx-auto overflow-hidden bg-background ${className}`
               : `${MODAL_CENTERED_WRAPPER_CLASS} ${MODAL_CONTENT_BASE_CLASS} ${maxWidthClass} ${className}`
             }
             role="dialog"
@@ -249,7 +249,7 @@ export const ModalButton: React.FC<ModalButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    "flex items-center justify-center gap-1.5 px-3 py-2 text-foreground uppercase rounded-sm transition-colors duration-200 perfect-flat";
+    "flex items-center justify-center gap-1.5 px-3 py-2 text-foreground uppercase rounded-sm transition-colors duration-200";
   const variantClasses = {
     secondary: "bg-secondary hover:bg-primary",
     surface: "bg-surface hover:bg-surface-variant",

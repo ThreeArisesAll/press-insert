@@ -217,7 +217,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         if (isAnyShortcutRecording()) e.preventDefault();
       }}
       footer={
-        <div className="border-t border-border/20 p-4 perfect-flat">
+        <div className="border-t border-border/20 p-4">
           <div className="flex flex-col items-center space-y-2 md:flex-row md:items-center md:justify-between md:gap-2 md:space-y-0">
             <div className="flex items-center gap-2">
               <ModalButton
@@ -259,7 +259,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         </div>
       }
     >
-      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20 perfect-flat">
+      <div role="tablist" className="flex shrink-0 justify-center gap-4 border-b border-border/20">
         {SETTINGS_TABS.map((tab) => {
           const active = activeTab === tab.id;
           return (
@@ -288,7 +288,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
         role="tabpanel"
         id={`tabpanel-${activeTab}`}
         aria-labelledby={`tab-${activeTab}`}
-        className="flex-1 overflow-y-auto p-4 perfect-flat space-y-4"
+        className="flex-1 overflow-y-auto p-4 space-y-4"
       >
         {prefsError && (
           <div role="alert" className="text-xs text-destructive">
@@ -383,7 +383,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                   onToggle={() => setAutoAppendMultiTokenSpace(!autoAppendMultiTokenSpace)}
                   className="!bg-background"
                 />
-                <div className="grid grid-cols-2 items-center rounded-xl bg-background p-4 gap-2 perfect-flat">
+                <div className="grid grid-cols-2 items-center rounded-xl bg-background p-4 gap-2">
                   <div className="min-w-0">
                     <p className="text-xs text-foreground">{t("settings.multiTokenSeparatorLabel")}</p>
                     <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSeparatorHint")}</p>
@@ -400,7 +400,7 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                     aria-label={t("settings.multiTokenSeparatorLabel")}
                   />
                 </div>
-                <div className="grid grid-cols-2 items-center rounded-xl bg-background p-4 gap-2 perfect-flat">
+                <div className="grid grid-cols-2 items-center rounded-xl bg-background p-4 gap-2">
                   <div className="min-w-0">
                     <p className="text-xs text-foreground">{t("settings.multiTokenSentenceEndLabel")}</p>
                     <p className="text-xs text-foreground-variant mt-1">{t("settings.multiTokenSentenceEndHint")}</p>

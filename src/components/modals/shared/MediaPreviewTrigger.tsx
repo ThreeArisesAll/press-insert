@@ -33,7 +33,7 @@ export function AudioVinylDisc() {
         className="absolute inset-[30%] rounded-full border border-white/20 bg-gradient-to-br from-zinc-600/60 to-zinc-700/20"
       />
       <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
-        <span className="h-3 w-3 rounded-full bg-zinc-100/80 ring-2 ring-zinc-900" />
+        <span className="h-3 w-3 rounded-full bg-zinc-100/80" />
       </span>
     </>
   );
@@ -51,12 +51,7 @@ export function MediaPreviewTrigger({
 
   if (category === "image") {
     return (
-      <button
-        type="button"
-        onClick={onOpenPreview}
-        aria-label={ariaLabel}
-        className="group relative rounded-sm perfect-flat"
-      >
+      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="group relative rounded-sm">
         <img
           src={src}
           alt={imgAlt ?? ariaLabel}
@@ -69,12 +64,7 @@ export function MediaPreviewTrigger({
 
   if (category === "video") {
     return (
-      <button
-        type="button"
-        onClick={onOpenPreview}
-        aria-label={ariaLabel}
-        className="group relative rounded-sm perfect-flat"
-      >
+      <button type="button" onClick={onOpenPreview} aria-label={ariaLabel} className="group relative rounded-sm">
         <video
           src={src}
           muted
@@ -102,7 +92,7 @@ export function MediaPreviewTrigger({
         type="button"
         onClick={onOpenPreview}
         aria-label={ariaLabel}
-        className="group relative h-28 w-28 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black perfect-flat"
+        className="group relative h-28 w-28 rounded-sm overflow-hidden flex-shrink-0 bg-gradient-to-br from-black via-neutral-600 to-black"
       >
         <AudioVinylDisc />
         <PlayIconOverlay />
@@ -116,7 +106,7 @@ export function MediaPreviewTrigger({
       type="button"
       onClick={onOpenPreview}
       aria-label={ariaLabel}
-      className="group relative h-28 w-28 rounded-sm overflow-hidden flex-shrink-0 bg-background text-secondary perfect-flat"
+      className="group relative h-28 w-28 rounded-sm overflow-hidden flex-shrink-0 bg-background text-secondary"
     >
       <span className="absolute inset-0 flex items-center justify-center">
         <FileIcon className="h-9 w-9" />

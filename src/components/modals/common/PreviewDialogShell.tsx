@@ -22,7 +22,7 @@ export const PreviewDialogShell: React.FC<{
           }}
         />
         <Dialog.Content
-          className="fixed inset-0 z-[80] flex items-center justify-center p-4 perfect-flat"
+          className="fixed inset-0 z-[80] flex items-center justify-center p-4"
           onOpenAutoFocus={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
           onPointerDown={(event) => event.stopPropagation()}
@@ -39,7 +39,7 @@ export const PreviewDialogShell: React.FC<{
           <Dialog.Close asChild>
             <button
               type="button"
-              className="absolute right-4 top-4 perfect-flat rounded-full p-2 bg-surface text-foreground hover:bg-primary transition-colors duration-200"
+              className="absolute right-4 top-4 rounded-full p-2 bg-surface text-foreground hover:bg-primary transition-colors duration-200"
               aria-label={t("previewDialog.closePreview")}
             >
               <X className="w-5 h-5" />

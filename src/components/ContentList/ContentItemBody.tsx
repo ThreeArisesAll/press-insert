@@ -12,7 +12,7 @@ import type { BaseContentItemBodyProps } from "./types";
 const getButtonClassName = (isSelected = false): string => {
   const hoverState =
     isSelected ? "text-background hover:text-foreground hover:[&_svg]:text-foreground" : "hover:text-primary";
-  return `group flex-shrink-0 p-1 rounded-sm transition-all duration-200 bg-transparent ${hoverState} perfect-flat`;
+  return `group flex-shrink-0 p-1 rounded-sm transition-all duration-200 bg-transparent ${hoverState}`;
 };
 
 export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.memo(

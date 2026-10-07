@@ -70,7 +70,7 @@ export function AiResultPanel({
         {isStreaming && activeTaskId && (
           <button
             type="button"
-            className="rounded-sm bg-background px-2 py-1 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
+            className="rounded-sm bg-background px-2 py-1 text-xs font-semibold text-foreground transition-colors duration-200 hover:bg-primary"
             onClick={() => {
               void cancelAiTask(activeTaskId);
             }}
@@ -104,7 +104,7 @@ export function AiResultPanel({
             {errorState.code !== ERROR_CODE_RESULT_ACTION && (
               <button
                 type="button"
-                className="mt-2 rounded-sm bg-destructive/20 px-2 py-1 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/40 perfect-flat"
+                className="mt-2 rounded-sm bg-destructive/20 px-2 py-1 text-xs text-foreground transition-colors duration-200 hover:bg-destructive/40"
                 onClick={() => {
                   void onRetry();
                 }}
@@ -119,7 +119,7 @@ export function AiResultPanel({
         <div className="flex items-center justify-end gap-2">
           <button
             type="button"
-            className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
+            className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary"
             onClick={onClose}
           >
             {t("common.close")}
@@ -127,7 +127,7 @@ export function AiResultPanel({
           {showLibrarySelector ?
             <>
               <select
-                className="h-8 cursor-pointer rounded-sm border border-border/20 bg-background px-2 text-xs text-foreground perfect-flat"
+                className="h-8 cursor-pointer rounded-sm border border-border/20 bg-background px-2 text-xs text-foreground"
                 value={selectedSaveLibraryId ?? ""}
                 onChange={(e) => {
                   onLibrarySelect(e.target.value ? Number(e.target.value) : null);
@@ -142,7 +142,7 @@ export function AiResultPanel({
               </select>
               <button
                 type="button"
-                className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 perfect-flat ${
+                className={`h-8 rounded-sm px-3 text-xs text-foreground transition-colors duration-200 ${
                   !isSelectedLibraryValid && selectedSaveLibraryId !== null ?
                     "cursor-not-allowed bg-destructive/20 text-destructive"
                   : "bg-primary hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
@@ -161,7 +161,7 @@ export function AiResultPanel({
               </button>
               <button
                 type="button"
-                className="h-8 rounded-sm bg-background px-2 text-xs text-foreground transition-colors duration-200 hover:bg-primary perfect-flat"
+                className="h-8 rounded-sm bg-background px-2 text-xs text-foreground transition-colors duration-200 hover:bg-primary"
                 onClick={onCancelLibrarySelector}
               >
                 {t("common.cancel")}
@@ -170,7 +170,7 @@ export function AiResultPanel({
           : <>
               <button
                 type="button"
-                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 perfect-flat"
+                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
                 onClick={() => {
                   void onSaveAsNewContent();
                 }}
@@ -180,7 +180,7 @@ export function AiResultPanel({
               </button>
               <button
                 type="button"
-                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40 perfect-flat"
+                className="h-8 rounded-sm bg-background px-3 text-xs text-foreground transition-colors duration-200 hover:bg-primary disabled:cursor-not-allowed disabled:opacity-40"
                 onClick={() => {
                   void onApplyResult();
                 }}

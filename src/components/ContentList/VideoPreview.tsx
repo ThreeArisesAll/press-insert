@@ -181,7 +181,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
             onClick={(e) => handleOpenVideoPreview(e, displayVideoSrc)}
             onMouseDown={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
-            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0 perfect-flat"
+            className="group relative h-full aspect-square rounded-sm overflow-hidden flex-shrink-0"
             aria-label={t("contentItem.clickToPreviewFile")}
           >
             <video
