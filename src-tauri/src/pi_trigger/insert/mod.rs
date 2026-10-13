@@ -26,7 +26,9 @@ use super::emit_insert_success_event;
 use super::template::{publish_template_request, PendingTemplateJobStore};
 
 use crate::insert_types::{content_matches_token, InsertPart, RapidToken};
-use crate::shortcut::types::{prepare_insert_parts_from_contents, renderable_text_for_content};
+use crate::shortcut::types::{
+    assemble_insertable, renderable_text_for_content, InsertAssembleSource,
+};
 use uuid::Uuid;
 
 #[derive(Debug)]
@@ -492,10 +494,12 @@ where
     let target = InsertTarget::resolve(target_application).map_err(DirectInsertError::Other)?;
     let target_application = target.application();
     let template_values = HashMap::new();
-    let sequence_parts = prepare_insert_parts_from_contents(
-        tokens,
-        &lookup_context.contents,
-        &template_values,
+    let sequence_parts = assemble_insertable(
+        InsertAssembleSource::Contents {
+            tokens,
+            contents: &lookup_context.contents,
+            template_values: &template_values,
+        },
         target.is_terminal(),
     )
     .map_err(DirectInsertError::Other)?;
@@ -514,7 +518,13 @@ where
             // Fail closed before the first clipboard write if focus already
             // differs from the immutable trigger-time target.
             #[cfg(windows)]
-            check_windows_focus_drift(target_application, "sync path")?;
+            check_windows_focus_drift(target.application(), "sync path")?;
+            #[cfg(target_os = "macos")]
+            {
+                if let Err(message) = target.require_focus_for_write() {
+                    return Err(InsertSequenceError::FocusDriftAbort(message));
+                }
+            }
 
             Ok(())
         },
@@ -551,16 +561,17 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
     validate_direct_insert_tokens(&pending_job.tokens)?;
     let target = InsertTarget::resolve(pending_job.target_application.as_ref())
         .map_err(DirectInsertError::Other)?;
-    let sequence_parts = prepare_insert_parts_from_contents(
-        &pending_job.tokens,
-        &pending_job.lookup_context.contents,
-        &template_values,
+    let sequence_parts = assemble_insertable(
+        InsertAssembleSource::Contents {
+            tokens: &pending_job.tokens,
+            contents: &pending_job.lookup_context.contents,
+            template_values: &template_values,
+        },
         target.is_terminal(),
     )
     .map_err(DirectInsertError::Other)?;
 
     // ── Execute paste (no backspace needed — token was cleaned in Phase 1) ──
-    let target_application = target.application();
     execute_paste_and_emit(
         app_handle,
         &target,
@@ -574,20 +585,14 @@ pub fn execute_trigger_job_phase2<R: Runtime>(
             // entering template values.
             #[cfg(target_os = "macos")]
             {
-                let current_fg = crate::shortcut::get_foreground_window_info_internal();
-                if !crate::insert_session::foreground_matches_target_application(
-                    target_application,
-                    &current_fg,
-                ) {
+                if let Err(message) = target.require_focus_for_write() {
                     tracing::warn!("Phase 2: focus drifted just before paste, aborting");
-                    return Err(InsertSequenceError::FocusDriftAbort(
-                        "Focus changed before paste; insert was cancelled".to_string(),
-                    ));
+                    return Err(InsertSequenceError::FocusDriftAbort(message));
                 }
             }
 
             #[cfg(windows)]
-            check_windows_focus_drift(target_application, "Phase 2")?;
+            check_windows_focus_drift(target.application(), "Phase 2")?;
 
             Ok(())
         },

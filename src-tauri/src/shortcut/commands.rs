@@ -20,7 +20,8 @@ use crate::shortcut::insert_flow::{
     InsertTransactionRequest,
 };
 use crate::shortcut::types::{
-    prepare_multi_token_insert_parts, CopyPasteResult, FocusAnchorContext, InsertPartInput,
+    assemble_insertable, CopyPasteResult, FocusAnchorContext, InsertAssembleSource,
+    InsertPartInput,
 };
 use crate::ErrorContext;
 use std::collections::HashMap;
@@ -351,14 +352,17 @@ pub async fn multi_token_perform_insert(
         );
         error
     })?;
-    let sanitized_values =
-        crate::template::sanitize_template_values(&template_values, target.is_terminal());
-
-    let sequence_parts = prepare_multi_token_insert_parts(parts, &sanitized_values)
-        .map_err(|e| {
-            tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
-            e
-        })?;
+    let sequence_parts = assemble_insertable(
+        InsertAssembleSource::MultiToken {
+            parts,
+            template_values: &template_values,
+        },
+        target.is_terminal(),
+    )
+    .map_err(|e| {
+        tracing::warn!(context = "[multi_token_perform_insert]", error = %e, "Insert stage failed");
+        e
+    })?;
 
     let insert_result = execute_main_window_insert_transaction(
         &app_handle,

@@ -1,6 +1,4 @@
-use crate::insert_session::{
-    ForegroundWindowInfo, InsertSessionGuard, InsertSessionOwner, ShortcutGlobalState,
-};
+use crate::insert_session::{ForegroundWindowInfo, ShortcutGlobalState};
 use std::collections::HashMap;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -85,8 +83,7 @@ pub(crate) async fn run_streaming_polish(
 
     let target = inner.session.state.lock().streaming_target.clone();
     let insert_state = app.state::<ShortcutGlobalState>();
-    let _insert_guard = match InsertSessionGuard::new(&insert_state, InsertSessionOwner::Dictation)
-    {
+    let _insert_guard = match super::claim_dictation_insert_session(&insert_state) {
         Ok(guard) => guard,
         Err(reason) => return Err(reason),
     };

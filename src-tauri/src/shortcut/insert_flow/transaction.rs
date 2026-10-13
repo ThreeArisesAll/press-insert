@@ -5,7 +5,6 @@
 //! lifecycle, then restore the clipboard while preserving the primary error.
 
 use super::focus;
-use crate::insert_session::ForegroundWindowInfo;
 use crate::shortcut::clipboard_ops::{
     wait_for_insert_part_clipboard_ready, ClipboardBackend, ClipboardMonitoringPauseGuard,
     NativeClipboardBackend,
@@ -127,7 +126,7 @@ trait InsertExecutionPlatform {
 
     async fn wait_for_focus_stability(
         &mut self,
-        target_application: &ForegroundWindowInfo,
+        target: &InsertTarget,
         part_is_file: bool,
         thresholds: InsertFlowThresholds,
         timeout_log: &str,
@@ -135,7 +134,7 @@ trait InsertExecutionPlatform {
 
     async fn ensure_target_focus(
         &mut self,
-        target_application: &ForegroundWindowInfo,
+        target: &InsertTarget,
         log_prefix: &str,
         part_index: usize,
     ) -> bool;
@@ -157,13 +156,13 @@ impl InsertExecutionPlatform for NativeInsertExecutionPlatform {
 
     async fn wait_for_focus_stability(
         &mut self,
-        target_application: &ForegroundWindowInfo,
+        target: &InsertTarget,
         part_is_file: bool,
         thresholds: InsertFlowThresholds,
         timeout_log: &str,
     ) {
         focus::maybe_wait_for_focus_stability_for_part(
-            target_application,
+            target,
             part_is_file,
             thresholds,
             timeout_log,
@@ -174,11 +173,11 @@ impl InsertExecutionPlatform for NativeInsertExecutionPlatform {
 
     async fn ensure_target_focus(
         &mut self,
-        target_application: &ForegroundWindowInfo,
+        target: &InsertTarget,
         log_prefix: &str,
         part_index: usize,
     ) -> bool {
-        focus::ensure_target_focus_before_paste(target_application, log_prefix, part_index).await
+        focus::ensure_target_focus_before_paste(target, log_prefix, part_index).await
     }
 
     fn simulate_paste(&mut self, mode: PasteHotkeyMode) -> Result<(), String> {
@@ -392,7 +391,6 @@ where
     B: ClipboardBackend,
     P: InsertExecutionPlatform,
 {
-    let target_application = target.application();
     let part_is_file = part.is_file();
     let part_thresholds = get_insert_flow_thresholds(part_is_file);
 
@@ -423,7 +421,7 @@ where
 
     platform
         .wait_for_focus_stability(
-            target_application,
+            target,
             part_is_file,
             part_thresholds,
             &format!(
@@ -434,14 +432,14 @@ where
         .await;
 
     // Per-part focus verification: before pasting each part, verify focus is
-    // still on the target application. If not, attempt to restore it.
+    // still on the frozen Insert Target. If not, attempt to restore it.
     //
     // A main-window or Direct Insert target must carry a strong native
     // identity. If focus cannot be confirmed after restoring that exact
     // snapshot, abort rather than sending paste to whichever app happens to
     // be foreground.
     if !platform
-        .ensure_target_focus(target_application, log_prefix, part_index)
+        .ensure_target_focus(target, log_prefix, part_index)
         .await
     {
         tracing::warn!(

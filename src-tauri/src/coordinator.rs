@@ -12,7 +12,7 @@ use tauri::{async_runtime, AppHandle, Emitter, Manager};
 use uuid::Uuid;
 
 use crate::asr::{DictionaryHotword, RawTranscript};
-use crate::asr_provider::{self, AsrSession};
+use crate::asr_provider::AsrSession;
 use crate::combo_hotkey::{ComboHotkeyError, ComboHotkeyEvent, ComboHotkeyMonitor};
 use crate::coordinator_state::{
     begin_cancel_session_state, begin_recording_abort_before_restore, begin_session_state,
@@ -51,6 +51,7 @@ mod microphone_permission;
 mod qa;
 mod qa_session;
 mod qa_state;
+mod recording_arm;
 mod resources;
 
 pub(crate) use capsule::*;
@@ -60,7 +61,6 @@ pub(crate) use dictation_streaming::*;
 pub(crate) use hotkey_supervisors::*;
 pub(crate) use ime_insertion::*;
 pub(crate) use llm_pipeline::*;
-pub(crate) use microphone_permission::*;
 pub(crate) use qa_session::*;
 
 #[cfg(any(debug_assertions, test))]

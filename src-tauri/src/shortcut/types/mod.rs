@@ -22,12 +22,15 @@ pub use core::{
 pub(crate) use core::{build_focus_restore_plan, FocusRestorePlan, APP_WINDOW_TITLE_SUBSTR};
 
 pub(crate) use insert_part::{
-    detect_skippable_file_payload_error, format_insert_sequence_part_error,
-    prepare_insert_parts_from_contents, prepare_multi_token_insert_parts,
-    renderable_text_for_content, should_skip_insert_part_copy_error,
+    assemble_insertable, detect_skippable_file_payload_error, format_insert_sequence_part_error,
+    renderable_text_for_content, should_skip_insert_part_copy_error, InsertAssembleSource,
 };
 
 #[cfg(test)]
 pub(crate) use {
-    core::is_file_path_unavailable_error, insert_part::prepare_insert_part_from_multi_token_input,
+    core::is_file_path_unavailable_error,
+    insert_part::{
+        prepare_insert_part_from_multi_token_input, prepare_insert_parts_from_contents,
+        prepare_multi_token_insert_parts,
+    },
 };

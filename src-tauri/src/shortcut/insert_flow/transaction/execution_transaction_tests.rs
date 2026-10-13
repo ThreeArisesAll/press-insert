@@ -2,6 +2,7 @@ use super::*;
 use crate::shortcut::clipboard_ops::{
     ClipboardBackend, ClipboardRestoreOutcome, ClipboardWriteOutcome,
 };
+use crate::shortcut::foreground::InsertTarget;
 use std::cell::RefCell;
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -134,7 +135,7 @@ impl InsertExecutionPlatform for TestPlatform {
 
     async fn wait_for_focus_stability(
         &mut self,
-        _target_application: &ForegroundWindowInfo,
+        _target: &InsertTarget,
         _part_is_file: bool,
         _thresholds: InsertFlowThresholds,
         _timeout_log: &str,
@@ -143,7 +144,7 @@ impl InsertExecutionPlatform for TestPlatform {
 
     async fn ensure_target_focus(
         &mut self,
-        _target_application: &ForegroundWindowInfo,
+        _target: &InsertTarget,
         _log_prefix: &str,
         _part_index: usize,
     ) -> bool {

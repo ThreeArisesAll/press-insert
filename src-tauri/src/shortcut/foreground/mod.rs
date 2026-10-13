@@ -209,6 +209,35 @@ impl InsertTarget {
             PasteHotkeyMode::Standard
         }
     }
+
+    /// Whether the frozen destination currently owns keyboard focus.
+    pub(crate) fn has_focus(&self) -> bool {
+        has_target_application_focus(&self.application)
+    }
+
+    /// Whether `current` is the same frozen destination (identity match).
+    ///
+    /// Prefer [`Self::has_focus`] / [`Self::require_focus_for_write`] at paste
+    /// sites; this remains the explicit identity check for callers that already
+    /// hold a foreground snapshot.
+    #[allow(dead_code)] // exercised in unit tests; available for snapshot-based callers
+    pub(crate) fn matches_foreground(&self, current: &ForegroundWindowInfo) -> bool {
+        crate::insert_session::foreground_matches_target_application(&self.application, current)
+    }
+
+    /// Restore keyboard focus to the frozen destination.
+    pub(crate) fn ensure_focus(&self, log_prefix: &str) -> Result<(), String> {
+        ensure_focus_on_target_application(&self.application, log_prefix)
+    }
+
+    /// Refuse native write when focus is not on the frozen destination.
+    pub(crate) fn require_focus_for_write(&self) -> Result<(), String> {
+        if self.has_focus() {
+            Ok(())
+        } else {
+            Err("Focus changed before paste; insert was cancelled".to_string())
+        }
+    }
 }
 
 fn classify_terminal_target(window_handle: &str) -> Result<bool, String> {
@@ -626,6 +655,26 @@ mod tests {
             crate::template::sanitize_template_values(&values, resolved.is_terminal())["value"],
             "a\nb\tc"
         );
+    }
+
+    #[test]
+    fn insert_target_matches_foreground_uses_frozen_identity() {
+        let captured = captured_target(Some("captured-editor"));
+        let resolved = InsertTarget::resolve_with(Some(&captured), |_| Ok(false)).unwrap();
+        let matching = ForegroundWindowInfo {
+            window_title: Some("same app different title".to_string()),
+            process_name: Some("PID: 1".to_string()),
+            window_handle: Some("captured-editor".to_string()),
+            focus_handle: Some("captured-focus".to_string()),
+        };
+        let drifted = ForegroundWindowInfo {
+            window_title: Some("other".to_string()),
+            process_name: Some("PID: 2".to_string()),
+            window_handle: Some("other-window".to_string()),
+            focus_handle: Some("other-focus".to_string()),
+        };
+        assert!(resolved.matches_foreground(&matching));
+        assert!(!resolved.matches_foreground(&drifted));
     }
 
     #[test]

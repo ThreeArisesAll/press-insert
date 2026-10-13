@@ -1,29 +1,79 @@
-# 可靠性修复 T1–T9
+# Critical Path 架构加深（自主）
 
-## 目标与约束
+## Goal
 
-按 T1/T2/T3 → T4 → T5/T6 → T7/T8 → T9 顺序交付。保留两平台业务、插入生命周期与部分输出语义；IPC 经过 src/api；删除替代路径；先格式化，再验证。旧历史不能隐式丢弃。
-
-## 代码阶段
-
-- [x] T1：故障注入、单文件正文/HMAC 发布、损坏与旧文件处置
-- [x] T2：ZIP 原子替换，失败保留旧备份；两平台文件占用测试
-- [x] T3：16 MiB HTTP/WS 边界、受控服务、脱敏与音频保留
-- [x] T4：Rapid 整组偏好提交、旧回执保护、失败重试、重启与规则冻结
-- [x] T5：文件数据库多连接交错、发布/回收保护、清理失败重试
-- [x] T6：读事务元数据快照、回收并发媒体读取、ZIP 回读/往返
-- [x] T7：完整任务有界 blocking、真实 SQLite 锁竞争与单 worker 延迟对照
-- [x] T8：现有 asset 缺口验证、scope 授权、最小有界协议与 CSP
-- [x] T9：现有 runner 核对源码和产物，逐场景证据格式及原生清单
-
-## 当前阶段
-
-代码、自动检查与构建 complete；原生验收 pending（按用户要求）。
+按优先级加深 Critical Path 上的浅 module，实现清晰 seam 与正交性，主干逻辑简洁稳健；遵循 KISS/YAGNI，无人工闸门。
 
 ## Next Step
 
-交付工作区修复和已验证结果；取得两平台独占桌面后再按清单执行原生验收。
+交付完成；无需继续代码阶段。
 
-## 外部验收
+## Current Phase
 
-用户指定后续执行。macOS/Windows 独占桌面、WKWebView/WebView2、真实提供商、TSF、原生凭据跨进程和签名包全部 pending，不能以 mocks、本机 HTTP 服务或 debug 构建推断。
+Phase 7 complete
+
+## Phases
+
+### Phase 1: Assemble-once insertable payload
+
+- [x] `assemble_insertable` + `InsertAssembleSource` 统一 sanitize+装配
+- [x] Quick / Direct 调用方改走同一 seam
+- [x] 回归测试
+- **Status:** complete
+
+### Phase 2: Frozen Insert Destination
+
+- [x] InsertTarget：`has_focus` / `ensure_focus` / `require_focus_for_write` / `matches_foreground`
+- [x] insert_flow focus/transaction/window_lifecycle 经 InsertTarget
+- [x] Direct Insert macOS 漂移检查走 `require_focus_for_write`
+- **Status:** complete
+
+### Phase 3: Shared Voice Recording Arm (+ ASR opacity)
+
+- [x] `recording_arm::arm_active_asr` 共享 Active ASR + mic + begin
+- [x] `AsrSession::ensure_ready`；听写/QA 改走该 seam
+- [x] **未**合并 mute/recorder 全臂（状态机与 level/archive 差异过大 → YAGNI）
+- **Status:** complete
+
+### Phase 4: Direct Insert Template Request lifecycle
+
+- [x] 文档化 product seam：`publish_template_request` / `resolve_template_request`
+- [x] **未**重写 FE bridge（native 已是深 seam；FE 仲裁机重写无当前 bug → YAGNI）
+- **Status:** complete
+
+### Phase 5: Dictation deliver claim 统一
+
+- [x] `claim_dictation_insert_session` 供 streaming + one-shot
+- [x] **未**把 IME/clipboard 交付栈并入 Insert Plan（保留听写特有 adapter）
+- **Status:** complete
+
+### Phase 6: QA Turn / LLM protocol
+
+- [x] QA Turn 全量加深：**跳过**（录音臂已收共享启动；Turn 编排另开成本高）
+- [x] Shared LLM protocol：**跳过**（Speculative + ADR-0001）
+- **Status:** complete
+
+### Phase 7: Verification & delivery
+
+- [x] Prettier（planning md）
+- [x] cargo check + 相关 lib 测试
+- **Status:** complete
+
+## Decisions Made
+
+| Decision                                    | Rationale                                |
+| ------------------------------------------- | ---------------------------------------- |
+| #8 Shared LLM 跳过                          | Speculative；ADR-0001                    |
+| #1 不删 FE createInsertPlan                 | 跨语言契约已在；执行路径 native 加深即可 |
+| #1 返回 InsertPart[]，Plan 仍在 transaction | 执行期文件可用性                         |
+| #3 不全并 mute/recorder                     | 听写/QA admission 与副作用不同；假深度   |
+| #4 不重写 FE bridge                         | native publish/resolve 已是产品 seam     |
+| #6 跳过 QA Turn                             | Phase 3 已覆盖共享启动；其余 YAGNI       |
+| #7 并入 ensure_ready + arm                  | 对齐 Active LLM 不透明形状               |
+
+## Errors Encountered
+
+| Error                            | Attempt | Resolution                    |
+| -------------------------------- | ------- | ----------------------------- |
+| tests 用 asr_provider 未限定路径 | 1       | `crate::asr_provider::`       |
+| ensure_focus dead_code           | 1       | focus.rs 经 InsertTarget 调用 |

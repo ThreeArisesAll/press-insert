@@ -129,30 +129,22 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
-    let provider = match asr_provider::active() {
-        Ok(provider) => provider,
-        Err(error) => {
-            let message = error.to_string();
-            log::warn!("[coord] ASR configuration failed: {message}");
+    let armed = match super::recording_arm::arm_active_asr(inner) {
+        Ok(armed) => armed,
+        Err(message) => {
+            log::warn!("[coord] ASR arm failed: {message}");
             abort_dictation_with_error(inner, current_session_id, 0, message.clone());
             return Err(message);
         }
     };
-
-    if let Err(message) = ensure_microphone_permission() {
-        log::warn!("[coord] microphone permission gate failed: {message}");
-        abort_dictation_with_error(inner, current_session_id, 0, message.clone());
-        return Err(message);
-    }
-
-    let asr = provider.begin(enabled_hotwords(inner));
+    let asr = armed.session;
     if !store_asr_for_session(inner, current_session_id, Arc::clone(&asr)) {
         return Ok(());
     }
     if !start_recorder_for_starting(
         inner,
         current_session_id,
-        provider.id(),
+        &armed.provider_id,
         Arc::clone(&asr) as Arc<dyn crate::recorder::AudioConsumer>,
     )
     .await?
@@ -160,8 +152,8 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
+    let open_result = asr.ensure_ready().await;
     if let Some(label) = asr.streaming_label() {
-        let open_result = asr.connect().await;
         let asr_to_cancel = Arc::clone(&asr);
         if !handle_streaming_open_session(
             inner,
@@ -172,6 +164,10 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
         )? {
             return Ok(());
         }
+    } else if let Err(message) = open_result {
+        log::error!("[coord] batch ASR ensure_ready failed: {message}");
+        abort_dictation_with_error(inner, current_session_id, 0, message.clone());
+        return Err(message);
     }
     finish_starting_session(inner, current_session_id).await;
 

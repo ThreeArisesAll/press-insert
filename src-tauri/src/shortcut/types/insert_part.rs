@@ -1,14 +1,60 @@
-//! Insert part building logic.
+//! Insertable assembly: content or multi-token input → execution-ready parts.
 //!
-//! Functions for converting database content and multi_token-input payloads into
-//! [`InsertPart`] values, validating file availability, and determining
-//! whether an execution-time error should cause a skip or a hard failure.
+//! [`assemble_insertable`] is the single product seam for Quick Insert and
+//! Direct Insert. It owns terminal-aware template sanitization and part
+//! filtering. Insert Plan joining still happens at paste time in the
+//! transaction (file availability can change between assemble and execute).
 
 use std::collections::HashMap;
 
 use super::core::{is_file_path_unavailable_error, InsertPart, InsertPartInput};
 use crate::database::{Content, ContentType};
 use crate::insert_types::{content_matches_token, RapidToken};
+
+/// Product input for assembling execution-ready [`InsertPart`]s.
+pub(crate) enum InsertAssembleSource<'a> {
+    /// Quick Insert / main-window multi-token payloads (already Content→part shaped).
+    MultiToken {
+        parts: Vec<InsertPartInput>,
+        template_values: &'a HashMap<String, String>,
+    },
+    /// Direct Insert: rapid tokens + resolved library rows.
+    Contents {
+        tokens: &'a [RapidToken],
+        contents: &'a [Content],
+        template_values: &'a HashMap<String, String>,
+    },
+}
+
+/// Assemble execution-ready insert parts for one Insert Session paste.
+///
+/// Owns template sanitization from the frozen Insert Target terminal fact so
+/// Quick and Direct do not each decide when to sanitize.
+pub(crate) fn assemble_insertable(
+    source: InsertAssembleSource<'_>,
+    target_is_terminal: bool,
+) -> Result<Vec<InsertPart>, String> {
+    match source {
+        InsertAssembleSource::MultiToken {
+            parts,
+            template_values,
+        } => {
+            let sanitized =
+                crate::template::sanitize_template_values(template_values, target_is_terminal);
+            prepare_multi_token_insert_parts(parts, &sanitized)
+        }
+        InsertAssembleSource::Contents {
+            tokens,
+            contents,
+            template_values,
+        } => prepare_insert_parts_from_contents(
+            tokens,
+            contents,
+            template_values,
+            target_is_terminal,
+        ),
+    }
+}
 
 /// Get the renderable text value for a content (Text → `text_value`,
 /// Url → `url_value`, File → `None`).
@@ -29,11 +75,12 @@ pub(crate) fn renderable_text_for_content(content: &Content) -> Option<&str> {
 /// Assemble a sequence of [`InsertPart`]s from rapid IDs and their resolved
 /// [`Content`] rows.
 ///
-/// This is the direct-insert batch converter. For each `rapid_id`, looks up
-/// the corresponding `Content` and converts it. Template values are
-/// sanitized (terminal-aware) before rendering. Empty text results and blank
-/// file paths are silently skipped. Filesystem availability is checked later
-/// by the executor. Returns an error only if **all** parts are filtered out.
+/// Prefer [`assemble_insertable`] at product call sites. This remains the
+/// Contents-path implementation (and test surface for Direct Insert rules).
+/// Template values are sanitized (terminal-aware) before rendering. Empty text
+/// results and blank file paths are silently skipped. Filesystem availability
+/// is checked later by the executor. Returns an error only if **all** parts
+/// are filtered out.
 pub(crate) fn prepare_insert_parts_from_contents(
     tokens: &[RapidToken],
     contents: &[Content],
@@ -51,25 +98,8 @@ pub(crate) fn prepare_insert_parts_from_contents(
             .find(|content| content_matches_token(content, token))
             .expect("token presence validated by lookup_direct_insert_context");
 
-        if let Some(text) = renderable_text_for_content(content) {
-            if !text.is_empty() {
-                let rendered = crate::template::render_text(text, &sanitized_values)
-                    .map_err(|e| format!("Template rendering failed: {}", e))?;
-                if !rendered.is_empty() {
-                    sequence_parts.push(InsertPart::Text(rendered));
-                }
-            }
-            continue;
-        }
-
-        // renderable_text_for_content returned None → only File reaches here
-        if let Some(path) = content
-            .file_path
-            .as_deref()
-            .map(str::trim)
-            .filter(|p| !p.is_empty())
-        {
-            sequence_parts.push(InsertPart::FilePath(path.to_string()));
+        if let Some(part) = insert_part_from_content(content, &sanitized_values)? {
+            sequence_parts.push(part);
         }
     }
 
@@ -78,6 +108,33 @@ pub(crate) fn prepare_insert_parts_from_contents(
     }
 
     Ok(sequence_parts)
+}
+
+/// Convert one library [`Content`] row into an optional insert part.
+fn insert_part_from_content(
+    content: &Content,
+    sanitized_values: &HashMap<String, String>,
+) -> Result<Option<InsertPart>, String> {
+    if let Some(text) = renderable_text_for_content(content) {
+        if text.is_empty() {
+            return Ok(None);
+        }
+        let rendered = crate::template::render_text(text, sanitized_values)
+            .map_err(|e| format!("Template rendering failed: {}", e))?;
+        return Ok(if rendered.is_empty() {
+            None
+        } else {
+            Some(InsertPart::Text(rendered))
+        });
+    }
+
+    // renderable_text_for_content returned None → only File reaches here
+    Ok(content
+        .file_path
+        .as_deref()
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(|path| InsertPart::FilePath(path.to_string())))
 }
 
 /// Build an [`InsertPart`] from a single multi_token-input payload.
@@ -114,6 +171,7 @@ pub(crate) fn prepare_insert_part_from_multi_token_input(
 
 /// Assemble a sequence of [`InsertPart`]s from multi token insert parts.
 ///
+/// Prefer [`assemble_insertable`] at product call sites (it sanitizes first).
 /// Returns an error if all parts are filtered out (e.g. blank text/file paths).
 pub(crate) fn prepare_multi_token_insert_parts(
     parts: Vec<InsertPartInput>,
@@ -176,4 +234,73 @@ fn detect_skippable_file_path_error(path: &str) -> Option<String> {
     }
 
     None
+}
+
+#[cfg(test)]
+mod assemble_insertable_tests {
+    use super::*;
+    use crate::database::ContentType;
+
+    fn text_content(rapid_id: i64, text: &str) -> Content {
+        Content {
+            file_path: None,
+            id: rapid_id,
+            rapid_id,
+            library_id: 1,
+            content_type: ContentType::Text,
+            text_value: Some(text.to_string()),
+            note_text: None,
+            tags: vec![],
+            is_starred: false,
+            position: rapid_id,
+            created_at: 0,
+            updated_at: 0,
+            url_value: None,
+            thumbnail_path: None,
+            rapid_alias: None,
+        }
+    }
+
+    #[test]
+    fn assemble_contents_and_multi_token_share_terminal_sanitize() {
+        let contents = vec![text_content(1, "hello {{name}}")];
+        let tokens = vec![RapidToken::Id(1)];
+        let mut values = HashMap::new();
+        values.insert("name".to_string(), "world\nline".to_string());
+
+        let from_contents = assemble_insertable(
+            InsertAssembleSource::Contents {
+                tokens: &tokens,
+                contents: &contents,
+                template_values: &values,
+            },
+            true,
+        )
+        .expect("contents assemble");
+
+        let from_multi = assemble_insertable(
+            InsertAssembleSource::MultiToken {
+                parts: vec![InsertPartInput {
+                    kind: "text".to_string(),
+                    text: Some("hello {{name}}".to_string()),
+                    file_path: None,
+                }],
+                template_values: &values,
+            },
+            true,
+        )
+        .expect("multi-token assemble");
+
+        assert_eq!(from_contents, from_multi);
+        match &from_contents[0] {
+            InsertPart::Text(text) => {
+                assert!(
+                    !text.contains('\n'),
+                    "terminal sanitize should flatten newlines"
+                );
+                assert!(text.contains("world"));
+            }
+            other => panic!("expected text part, got {other:?}"),
+        }
+    }
 }

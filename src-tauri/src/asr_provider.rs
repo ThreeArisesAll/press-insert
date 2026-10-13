@@ -269,7 +269,7 @@ impl ActiveAsrProvider {
         if let SessionAdapter::Whisper(asr) = &session.adapter {
             return asr.validate().await;
         }
-        session.connect().await?;
+        session.ensure_ready().await?;
         let pcm_bytes = if matches!(&session.adapter, SessionAdapter::Bailian(_)) {
             crate::asr::bailian::TARGET_AUDIO_CHUNK_BYTES
         } else {
@@ -316,6 +316,17 @@ impl AsrSession {
         }
     }
 
+    /// Make the session ready to consume PCM.
+    ///
+    /// Streaming adapters open their network session; batch adapters are a
+    /// no-op. Product callers (dictation / QA) should use this instead of
+    /// branching on [`Self::streaming_label`].
+    pub(crate) async fn ensure_ready(&self) -> Result<(), String> {
+        self.connect().await
+    }
+
+    /// Label for streaming open-session diagnostics, if this session streams.
+    /// Prefer [`Self::ensure_ready`] at product call sites.
     pub(crate) async fn connect(&self) -> Result<(), String> {
         let target: Arc<dyn AudioConsumer> = match &self.adapter {
             SessionAdapter::Volcengine(asr) => {

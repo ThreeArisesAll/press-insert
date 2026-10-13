@@ -12,7 +12,7 @@ use super::transaction::{
 };
 use crate::insert_session::{
     begin_main_window_input_flow, commit_main_window_input_flow, end_main_window_input_flow,
-    rollback_main_window_input_flow, ForegroundWindowInfo, ShortcutGlobalState,
+    rollback_main_window_input_flow, ShortcutGlobalState,
 };
 use crate::shortcut::types::{build_focus_restore_plan, get_insert_flow_thresholds, InsertPart};
 use crate::ErrorContext;
@@ -170,7 +170,7 @@ where
 /// Returns the window session needed for post-insert restoration.
 async fn prepare_main_window_insert(
     app_handle: &AppHandle,
-    target_application: &ForegroundWindowInfo,
+    target: &crate::shortcut::foreground::InsertTarget,
     has_file_payload: bool,
     log_prefix: &str,
 ) -> Result<InsertWindowSession, String> {
@@ -195,7 +195,7 @@ async fn prepare_main_window_insert(
         build_focus_restore_plan(window_session.behavior_mode(), has_file_payload);
     let focus_restore_started_at = std::time::Instant::now();
     let focus_result = prepare_focus_for_insert(
-        target_application,
+        target,
         log_prefix,
         focus_restore_plan,
         get_insert_flow_thresholds(has_file_payload),
@@ -299,7 +299,7 @@ fn resolve_insert_window_context(
 struct MainWindowInsertLifecycle<'a> {
     app_handle: &'a AppHandle,
     state: &'a ShortcutGlobalState,
-    target_application: &'a ForegroundWindowInfo,
+    target: &'a crate::shortcut::foreground::InsertTarget,
     has_file_payload: bool,
     log_prefix: &'a str,
     window_session: Option<InsertWindowSession>,
@@ -310,7 +310,7 @@ impl InsertExecutionLifecycle for MainWindowInsertLifecycle<'_> {
         let _transition = self.state.lock_main_window_transition().await;
         let session = prepare_main_window_insert(
             self.app_handle,
-            self.target_application,
+            self.target,
             self.has_file_payload,
             self.log_prefix,
         )
@@ -349,7 +349,7 @@ pub(crate) async fn execute_main_window_insert_transaction(
     let lifecycle = MainWindowInsertLifecycle {
         app_handle,
         state,
-        target_application: request.target.application(),
+        target: request.target,
         has_file_payload: request.sequence_parts.iter().any(InsertPart::is_file),
         log_prefix: request.log_prefix,
         window_session: None,

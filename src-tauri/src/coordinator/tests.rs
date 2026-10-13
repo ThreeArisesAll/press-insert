@@ -616,7 +616,7 @@ fn begin_recording_abort_is_noop_after_prior_cancel_or_idle() {
 #[test]
 fn stale_startup_cleanup_keeps_newer_asr_resource() {
     let coordinator = Coordinator::new();
-    let newer_asr = asr_provider::active_from_snapshot(
+    let newer_asr = crate::asr_provider::active_from_snapshot(
         "whisper".into(),
         &crate::persistence::CredentialsSnapshot {
             asr_api_key: Some("key".into()),

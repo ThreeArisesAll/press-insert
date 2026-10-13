@@ -138,11 +138,10 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         }
     }
 
-    let provider = match asr_provider::active() {
-        Ok(provider) => provider,
-        Err(error) => {
-            let message = error.to_string();
-            log::warn!("[coord] QA: active ASR configuration failed: {message}");
+    let armed = match super::recording_arm::arm_active_asr(inner) {
+        Ok(armed) => armed,
+        Err(message) => {
+            log::warn!("[coord] QA: ASR arm failed: {message}");
             finish_qa_turn(
                 inner,
                 session_id,
@@ -151,18 +150,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
             return Err(message);
         }
     };
-
-    if let Err(message) = ensure_microphone_permission() {
-        log::warn!("[coord] QA: microphone permission gate failed: {message}");
-        finish_qa_turn(
-            inner,
-            session_id,
-            QaOutcome::RecordingError(message.clone()),
-        );
-        return Err(message);
-    }
-
-    let qa_asr = provider.begin(enabled_hotwords(inner));
+    let qa_asr = armed.session;
     let consumer = Arc::clone(&qa_asr) as Arc<dyn crate::recorder::AudioConsumer>;
     let asr = Arc::clone(&qa_asr);
     let stored = {
@@ -291,7 +279,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
 
-    let open_result = qa_asr.connect().await;
+    let open_result = qa_asr.ensure_ready().await;
     if !qa_session_accepts_recording_resources(inner, session_id) {
         qa_asr.cancel();
         cancel_qa_asr(inner, session_id);
@@ -299,7 +287,7 @@ pub(crate) async fn begin_qa_session(inner: &Arc<Inner>) -> Result<(), String> {
         return Ok(());
     }
     if let Err(e) = open_result {
-        log::error!("[coord] QA: open ASR session failed: {e}");
+        log::error!("[coord] QA: ASR ensure_ready failed: {e}");
         finish_qa_turn(
             inner,
             session_id,

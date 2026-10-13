@@ -7,6 +7,15 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tauri::Manager;
 
+/// Claim the Insert Session for dictation output (streaming or one-shot).
+///
+/// Single seam for both delivery paths so exclusivity policy stays local.
+pub(super) fn claim_dictation_insert_session(
+    state: &ShortcutGlobalState,
+) -> Result<InsertSessionGuard<'_>, String> {
+    InsertSessionGuard::new(state, InsertSessionOwner::Dictation)
+}
+
 /// Emit error capsule, restore IME session, set phase to Idle, schedule capsule hide.
 pub(crate) fn abort_dictation_with_error(
     inner: &Arc<Inner>,
@@ -331,10 +340,7 @@ pub(crate) async fn end_session(inner: &Arc<Inner>) -> Result<(), String> {
         let app = inner.app.lock().clone();
         let result = if let Some(app) = app.as_ref() {
             let insert_state = app.state::<ShortcutGlobalState>();
-            let insert_result = match InsertSessionGuard::new(
-                &insert_state,
-                InsertSessionOwner::Dictation,
-            ) {
+            let insert_result = match claim_dictation_insert_session(&insert_state) {
                 Ok(_guard) => {
                     #[cfg(target_os = "windows")]
                     let focus_ready_for_paste = restore_focus_target_if_possible(focus_target);

@@ -1,11 +1,16 @@
-//! Direct-insert template variable resolution.
+//! Direct Insert Template Request lifecycle.
+//!
+//! Product seam: [`publish_template_request`] → [`resolve_template_request`]
+//! (values, cancel, or error) / TTL expiry. [`PendingTemplateJobStore`] is an
+//! internal implementation detail of that seam — Session release, capture
+//! guard, replace, and expire live inside publish/resolve/timer, not in
+//! callers.
 //!
 //! When a trigger expression references template variables
 //! (`*-123 {{name}}`), the backend emits a
 //! [`pi://template_values_requested`](crate::events::PI_TEMPLATE_VALUES_REQUESTED)
-//! event and returns immediately. [`PendingTemplateJobStore`] owns the request
-//! until it is resolved, replaced, or expires. A one-shot task expires each
-//! request five minutes after creation, even if the frontend stops responding.
+//! event and returns immediately. A one-shot task expires each request five
+//! minutes after creation, even if the frontend stops responding.
 //!
 //! Request IDs use UUID v4 so callers cannot guess a pending request ID.
 

@@ -2,26 +2,22 @@
 //!
 //! Focus changes are asynchronous on desktop platforms. This module centralizes
 //! retry, confirmation, fallback, and file-payload stability waits so every
-//! insert transaction applies the same safety policy.
+//! insert transaction applies the same safety policy through [`InsertTarget`].
 
 use super::log_stage_timing;
-use crate::insert_session::ForegroundWindowInfo;
-use crate::shortcut::foreground::{
-    ensure_focus_on_target_application, has_target_application_focus,
-    TARGET_APPLICATION_FOCUS_FAILED_MESSAGE,
-};
+use crate::shortcut::foreground::{InsertTarget, TARGET_APPLICATION_FOCUS_FAILED_MESSAGE};
 use crate::shortcut::paste::simulate_alt_tab_internal;
 use crate::shortcut::types::{FocusRestorePlan, InsertFlowThresholds};
 
-async fn ensure_focus_on_target_application_with_retry(
-    target_application: &ForegroundWindowInfo,
+async fn ensure_focus_on_target_with_retry(
+    target: &InsertTarget,
     log_prefix: &str,
     focus_timeout_ms: u64,
     poll_interval_ms: u64,
     allow_alt_tab_fallback: bool,
 ) -> bool {
     if focus_timeout_ms == 0 {
-        return has_target_application_focus(target_application);
+        return target.has_focus();
     }
 
     let started_at = std::time::Instant::now();
@@ -31,7 +27,7 @@ async fn ensure_focus_on_target_application_with_retry(
     let mut alt_tab_attempted = false;
 
     while started_at.elapsed() < timeout {
-        if has_target_application_focus(target_application) {
+        if target.has_focus() {
             if attempt > 1 {
                 tracing::debug!(
                     context = log_prefix,
@@ -45,7 +41,7 @@ async fn ensure_focus_on_target_application_with_retry(
         attempt += 1;
 
         if attempt > 2 {
-            if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+            if let Err(error) = target.ensure_focus(log_prefix) {
                 tracing::warn!(
                     context = log_prefix,
                     error = %error,
@@ -73,7 +69,7 @@ async fn ensure_focus_on_target_application_with_retry(
         tokio::time::sleep(std::cmp::min(poll, remaining)).await;
     }
 
-    if !has_target_application_focus(target_application) {
+    if !target.has_focus() {
         tracing::warn!(
             context = log_prefix,
             "Target application focus not confirmed before paste"
@@ -85,7 +81,7 @@ async fn ensure_focus_on_target_application_with_retry(
 }
 
 pub(super) async fn prepare_focus_for_insert(
-    target_application: &ForegroundWindowInfo,
+    target: &InsertTarget,
     log_prefix: &str,
     plan: FocusRestorePlan,
     thresholds: InsertFlowThresholds,
@@ -96,7 +92,7 @@ pub(super) async fn prepare_focus_for_insert(
     }
 
     if plan.restore_focus_after_transition {
-        if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+        if let Err(error) = target.ensure_focus(log_prefix) {
             tracing::warn!(
                 context = log_prefix,
                 error = %error,
@@ -113,7 +109,7 @@ pub(super) async fn prepare_focus_for_insert(
     }
 
     if plan.restore_focus_for_file_payload {
-        if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+        if let Err(error) = target.ensure_focus(log_prefix) {
             tracing::warn!(
                 context = log_prefix,
                 error = %error,
@@ -122,8 +118,8 @@ pub(super) async fn prepare_focus_for_insert(
         }
     }
 
-    let focus_ready = ensure_focus_on_target_application_with_retry(
-        target_application,
+    let focus_ready = ensure_focus_on_target_with_retry(
+        target,
         log_prefix,
         thresholds.focus_confirm_timeout_ms,
         thresholds.focus_poll_interval_ms,
@@ -140,7 +136,7 @@ pub(super) async fn prepare_focus_for_insert(
     }
 
     maybe_wait_for_focus_stability_for_part(
-        target_application,
+        target,
         plan.restore_focus_for_file_payload,
         thresholds,
         &format!("{} Focus stability wait timed out, continuing", log_prefix),
@@ -152,7 +148,7 @@ pub(super) async fn prepare_focus_for_insert(
 }
 
 pub(super) async fn maybe_wait_for_focus_stability_for_part(
-    target_application: &ForegroundWindowInfo,
+    target: &InsertTarget,
     is_file_part: bool,
     thresholds: InsertFlowThresholds,
     timeout_log: &str,
@@ -178,7 +174,7 @@ pub(super) async fn maybe_wait_for_focus_stability_for_part(
             let mut consecutive_hits = 0usize;
 
             while started_at.elapsed() < timeout {
-                if has_target_application_focus(target_application) {
+                if target.has_focus() {
                     consecutive_hits += 1;
                     if consecutive_hits >= 2 {
                         break;
@@ -186,6 +182,7 @@ pub(super) async fn maybe_wait_for_focus_stability_for_part(
                 } else {
                     consecutive_hits = 0;
                 }
+
                 tokio::time::sleep(poll).await;
             }
 
@@ -211,13 +208,13 @@ pub(super) async fn maybe_wait_for_focus_stability_for_part(
 /// Desktop focus APIs complete asynchronously, so a restore request is followed
 /// by polling. Unsupported platforms retain the original no-op behavior.
 pub(super) async fn ensure_target_focus_before_paste(
-    target_application: &ForegroundWindowInfo,
+    target: &InsertTarget,
     log_prefix: &str,
     part_index: usize,
 ) -> bool {
     #[cfg(any(target_os = "macos", windows))]
     {
-        if has_target_application_focus(target_application) {
+        if target.has_focus() {
             return true;
         }
 
@@ -226,7 +223,7 @@ pub(super) async fn ensure_target_focus_before_paste(
             part_index,
             "focus not on target application before paste, restoring"
         );
-        if let Err(error) = ensure_focus_on_target_application(target_application, log_prefix) {
+        if let Err(error) = target.ensure_focus(log_prefix) {
             tracing::warn!(
                 context = log_prefix,
                 part_index,
@@ -236,7 +233,7 @@ pub(super) async fn ensure_target_focus_before_paste(
         }
 
         poll_focus_confirmation(
-            target_application,
+            target,
             crate::shortcut::types::PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
             crate::shortcut::types::PER_PART_FOCUS_RESTORE_POLL_MS,
         )
@@ -245,26 +242,19 @@ pub(super) async fn ensure_target_focus_before_paste(
 
     #[cfg(not(any(target_os = "macos", windows)))]
     {
-        let _ = (target_application, log_prefix, part_index);
+        let _ = (target, log_prefix, part_index);
         true
     }
 }
 
-/// Poll [`has_target_application_focus`] until it returns `true` or the timeout
-/// expires.
-///
-/// Used after [`ensure_focus_on_target_application`] to confirm that the
-/// platform's asynchronous activation (macOS `activateWithOptions:`,
-/// Windows `SetForegroundWindow`) has taken effect. The previous
-/// implementation used a single fixed 50ms sleep which was too short for
-/// macOS, where activation can take 100–200ms.
+/// Poll until the frozen destination owns focus or the timeout expires.
 async fn poll_focus_confirmation(
-    target_application: &ForegroundWindowInfo,
+    target: &InsertTarget,
     timeout_ms: u64,
     poll_interval_ms: u64,
 ) -> bool {
     if timeout_ms == 0 {
-        return has_target_application_focus(target_application);
+        return target.has_focus();
     }
 
     let started_at = std::time::Instant::now();
@@ -272,7 +262,7 @@ async fn poll_focus_confirmation(
     let poll = std::time::Duration::from_millis(poll_interval_ms.max(10));
 
     loop {
-        if has_target_application_focus(target_application) {
+        if target.has_focus() {
             return true;
         }
 
@@ -283,5 +273,5 @@ async fn poll_focus_confirmation(
         tokio::time::sleep(std::cmp::min(poll, remaining)).await;
     }
 
-    has_target_application_focus(target_application)
+    target.has_focus()
 }
