@@ -1,4 +1,5 @@
 use super::*;
+use crate::insert_session::ForegroundWindowInfo;
 use crate::shortcut::clipboard_ops::{
     ClipboardBackend, ClipboardRestoreOutcome, ClipboardWriteOutcome,
 };
