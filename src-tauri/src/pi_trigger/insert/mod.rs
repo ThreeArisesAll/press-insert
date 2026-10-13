@@ -203,8 +203,7 @@ where
             prev_window.focus_handle.as_deref(),
         ) {
             Ok(()) => {
-                thread::sleep(Duration::from_millis(50));
-                if !crate::shortcut::foreground::has_target_application_focus(prev_window) {
+                if !poll_target_focus_after_restore(prev_window) {
                     tracing::error!(
                         handle = %handle,
                         "{PLATFORM}: focus still not on target after restore, \
@@ -225,6 +224,33 @@ where
     }
 
     simulate_backspace(token_length)
+}
+
+/// Poll until the restored target owns focus, matching insert_flow's per-part budget.
+fn poll_target_focus_after_restore(target_application: &ForegroundWindowInfo) -> bool {
+    use crate::shortcut::types::{
+        PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
+    };
+
+    if crate::shortcut::foreground::has_target_application_focus(target_application) {
+        return true;
+    }
+
+    let timeout = Duration::from_millis(PER_PART_FOCUS_RESTORE_TIMEOUT_MS);
+    let poll = Duration::from_millis(PER_PART_FOCUS_RESTORE_POLL_MS.max(10));
+    let started = Instant::now();
+    while started.elapsed() < timeout {
+        let remaining = timeout.saturating_sub(started.elapsed());
+        if remaining.is_zero() {
+            break;
+        }
+        thread::sleep(std::cmp::min(poll, remaining));
+        if crate::shortcut::foreground::has_target_application_focus(target_application) {
+            return true;
+        }
+    }
+
+    crate::shortcut::foreground::has_target_application_focus(target_application)
 }
 
 pub fn execute_trigger_job<R, B>(

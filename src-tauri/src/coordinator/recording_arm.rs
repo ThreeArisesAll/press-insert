@@ -19,9 +19,13 @@ pub(super) struct ArmedAsr {
 }
 
 /// Resolve the Active ASR Provider, gate the microphone, and begin a session.
+///
+/// Error strings keep the failing stage so dictation/QA logs stay diagnostic.
 pub(super) fn arm_active_asr(inner: &Arc<Inner>) -> Result<ArmedAsr, String> {
-    let provider = asr_provider::active().map_err(|error| error.to_string())?;
-    ensure_microphone_permission()?;
+    let provider = asr_provider::active()
+        .map_err(|error| format!("Active ASR configuration failed: {error}"))?;
+    ensure_microphone_permission()
+        .map_err(|message| format!("Microphone permission gate failed: {message}"))?;
     let session = provider.begin(enabled_hotwords(inner));
     Ok(ArmedAsr {
         provider_id: provider.id().to_string(),

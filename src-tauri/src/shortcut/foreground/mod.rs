@@ -212,15 +212,21 @@ impl InsertTarget {
 
     /// Whether the frozen destination currently owns keyboard focus.
     pub(crate) fn has_focus(&self) -> bool {
-        has_target_application_focus(&self.application)
+        #[cfg(any(windows, target_os = "macos"))]
+        {
+            has_target_application_focus(&self.application)
+        }
+        #[cfg(not(any(windows, target_os = "macos")))]
+        {
+            let _ = &self.application;
+            true
+        }
     }
 
     /// Whether `current` is the same frozen destination (identity match).
     ///
-    /// Prefer [`Self::has_focus`] / [`Self::require_focus_for_write`] at paste
-    /// sites; this remains the explicit identity check for callers that already
-    /// hold a foreground snapshot.
-    #[allow(dead_code)] // exercised in unit tests; available for snapshot-based callers
+    /// Used by [`Self::require_focus_for_write`] together with [`Self::has_focus`]
+    /// so write gates keep both the platform focus probe and frozen identity.
     pub(crate) fn matches_foreground(&self, current: &ForegroundWindowInfo) -> bool {
         crate::insert_session::foreground_matches_target_application(&self.application, current)
     }
@@ -231,12 +237,50 @@ impl InsertTarget {
     }
 
     /// Refuse native write when focus is not on the frozen destination.
+    ///
+    /// Desktop focus activation is asynchronous (especially on macOS). Polls
+    /// with the same per-part restore budget used by insert_flow before aborting,
+    /// so a restore that has not yet settled is not treated as drift.
     pub(crate) fn require_focus_for_write(&self) -> Result<(), String> {
-        if self.has_focus() {
-            Ok(())
-        } else {
+        #[cfg(any(windows, target_os = "macos"))]
+        {
+            use crate::shortcut::types::{
+                PER_PART_FOCUS_RESTORE_POLL_MS, PER_PART_FOCUS_RESTORE_TIMEOUT_MS,
+            };
+            use std::time::{Duration, Instant};
+
+            if self.write_focus_ready() {
+                return Ok(());
+            }
+
+            let timeout = Duration::from_millis(PER_PART_FOCUS_RESTORE_TIMEOUT_MS);
+            let poll = Duration::from_millis(PER_PART_FOCUS_RESTORE_POLL_MS.max(10));
+            let started = Instant::now();
+            while started.elapsed() < timeout {
+                let remaining = timeout.saturating_sub(started.elapsed());
+                if remaining.is_zero() {
+                    break;
+                }
+                std::thread::sleep(std::cmp::min(poll, remaining));
+                if self.write_focus_ready() {
+                    return Ok(());
+                }
+            }
+
             Err("Focus changed before paste; insert was cancelled".to_string())
         }
+        #[cfg(not(any(windows, target_os = "macos")))]
+        {
+            let _ = self;
+            Ok(())
+        }
+    }
+
+    /// Platform focus probe plus frozen identity against the live foreground.
+    #[cfg(any(windows, target_os = "macos"))]
+    fn write_focus_ready(&self) -> bool {
+        let current = get_foreground_window_info_internal();
+        self.has_focus() && self.matches_foreground(&current)
     }
 }
 

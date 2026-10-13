@@ -6,11 +6,11 @@
 
 ## Next Step
 
-交付完成；无需继续代码阶段。
+Review follow-ups 完成；无需继续代码阶段。
 
 ## Current Phase
 
-Phase 7 complete
+Phase 8 (review follow-ups) complete
 
 ## Phases
 
@@ -57,6 +57,15 @@ Phase 7 complete
 
 - [x] Prettier（planning md）
 - [x] cargo check + 相关 lib 测试
+- **Status:** complete
+
+### Phase 8: Review follow-ups
+
+- [x] `require_focus_for_write` + Direct Insert backspace 恢复后 focus 轮询
+- [x] assemble 拥有 Contents sanitize；helper 不再二次 sanitize
+- [x] 听写 batch/streaming ensure_ready 统一 startup race 处理
+- [x] ASR arm 错误保留配置/麦克风阶段；`ensure_ready` 合并原 `connect`
+- [x] 规划文档归档保留 T1–T9 证据
 - **Status:** complete
 
 ## Decisions Made

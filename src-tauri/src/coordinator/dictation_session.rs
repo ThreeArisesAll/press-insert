@@ -18,15 +18,15 @@ pub(crate) fn request_stop_during_starting(inner: &Arc<Inner>, reason: &str) {
     stop_recorder_if_pending_start_stop(inner, session_id);
 }
 
-/// Handle `open_session()` result for streaming ASR providers (Bailian, Volcengine).
+/// Handle [`AsrSession::ensure_ready`] for streaming and batch ASR providers.
 ///
 /// Returns `Ok(true)` if the session should proceed, `Ok(false)` if it was silently
-/// aborted (stale/cancel-raced — cleanup done). Returns `Err` if open_session failed
+/// aborted (stale/cancel-raced — cleanup done). Returns `Err` if ensure_ready failed
 /// and the error should propagate.
 ///
 /// `cancel` cancels the ASR directly — needed for stale/cancel-raced paths where
 /// `discard_startup_resources_for_session` can't reach the ASR (session_id guard mismatch).
-fn handle_streaming_open_session<E: std::fmt::Display>(
+fn handle_asr_ensure_ready<E: std::fmt::Display>(
     inner: &Arc<Inner>,
     session_id: SessionId,
     open_result: Result<(), E>,
@@ -34,11 +34,11 @@ fn handle_streaming_open_session<E: std::fmt::Display>(
     label: &str,
 ) -> Result<bool, String> {
     if let Err(e) = open_result {
-        log::error!("[coord] open {label} ASR session failed: {e}");
+        log::error!("[coord] {label} ASR ensure_ready failed: {e}");
         match startup_race_status_for_starting(inner, session_id) {
             StartupRaceStatus::StaleContinuation => {
                 log::info!(
-                    "[coord] stale {label} ASR open_session error from session {session_id} — ignoring"
+                    "[coord] stale {label} ASR ensure_ready error from session {session_id} — ignoring"
                 );
                 cancel();
                 discard_startup_resources_for_session(inner, session_id);
@@ -71,7 +71,7 @@ fn handle_streaming_open_session<E: std::fmt::Display>(
     match startup_race_status_for_starting(inner, session_id) {
         StartupRaceStatus::ActiveStarting => Ok(true),
         StartupRaceStatus::CancelRaced => {
-            log::info!("[coord] cancel raced during {label} ASR open_session — aborting begin");
+            log::info!("[coord] cancel raced during {label} ASR ensure_ready — aborting begin");
             cancel();
             discard_startup_resources_for_session(inner, session_id);
             restore_prepared_windows_ime_session(inner, session_id);
@@ -80,7 +80,7 @@ fn handle_streaming_open_session<E: std::fmt::Display>(
         }
         StartupRaceStatus::StaleContinuation => {
             log::info!(
-                "[coord] stale {label} ASR open_session continuation from session {session_id} — ignoring"
+                "[coord] stale {label} ASR ensure_ready continuation from session {session_id} — ignoring"
             );
             cancel();
             discard_startup_resources_for_session(inner, session_id);
@@ -153,21 +153,16 @@ pub(crate) async fn begin_session(inner: &Arc<Inner>) -> Result<(), String> {
     }
 
     let open_result = asr.ensure_ready().await;
-    if let Some(label) = asr.streaming_label() {
-        let asr_to_cancel = Arc::clone(&asr);
-        if !handle_streaming_open_session(
-            inner,
-            current_session_id,
-            open_result,
-            move || asr_to_cancel.cancel(),
-            label,
-        )? {
-            return Ok(());
-        }
-    } else if let Err(message) = open_result {
-        log::error!("[coord] batch ASR ensure_ready failed: {message}");
-        abort_dictation_with_error(inner, current_session_id, 0, message.clone());
-        return Err(message);
+    let label = asr.streaming_label().unwrap_or("batch");
+    let asr_to_cancel = Arc::clone(&asr);
+    if !handle_asr_ensure_ready(
+        inner,
+        current_session_id,
+        open_result,
+        move || asr_to_cancel.cancel(),
+        label,
+    )? {
+        return Ok(());
     }
     finish_starting_session(inner, current_session_id).await;
 

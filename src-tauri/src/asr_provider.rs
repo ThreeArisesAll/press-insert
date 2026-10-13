@@ -308,6 +308,8 @@ pub(crate) struct AsrSession {
 }
 
 impl AsrSession {
+    /// Label for streaming open-session diagnostics, if this session streams.
+    /// Prefer [`Self::ensure_ready`] at product call sites.
     pub(crate) fn streaming_label(&self) -> Option<&'static str> {
         match &self.adapter {
             SessionAdapter::Volcengine(_) => Some("ASR"),
@@ -318,16 +320,10 @@ impl AsrSession {
 
     /// Make the session ready to consume PCM.
     ///
-    /// Streaming adapters open their network session; batch adapters are a
-    /// no-op. Product callers (dictation / QA) should use this instead of
-    /// branching on [`Self::streaming_label`].
+    /// Streaming adapters open their network session and flush deferred audio;
+    /// batch adapters are a no-op. Product callers (dictation / QA) use this
+    /// instead of branching on [`Self::streaming_label`].
     pub(crate) async fn ensure_ready(&self) -> Result<(), String> {
-        self.connect().await
-    }
-
-    /// Label for streaming open-session diagnostics, if this session streams.
-    /// Prefer [`Self::ensure_ready`] at product call sites.
-    pub(crate) async fn connect(&self) -> Result<(), String> {
         let target: Arc<dyn AudioConsumer> = match &self.adapter {
             SessionAdapter::Volcengine(asr) => {
                 asr.open_session()

@@ -47,12 +47,11 @@ pub(crate) fn assemble_insertable(
             tokens,
             contents,
             template_values,
-        } => prepare_insert_parts_from_contents(
-            tokens,
-            contents,
-            template_values,
-            target_is_terminal,
-        ),
+        } => {
+            let sanitized =
+                crate::template::sanitize_template_values(template_values, target_is_terminal);
+            prepare_insert_parts_from_contents(tokens, contents, &sanitized)
+        }
     }
 }
 
@@ -75,21 +74,17 @@ pub(crate) fn renderable_text_for_content(content: &Content) -> Option<&str> {
 /// Assemble a sequence of [`InsertPart`]s from rapid IDs and their resolved
 /// [`Content`] rows.
 ///
-/// Prefer [`assemble_insertable`] at product call sites. This remains the
-/// Contents-path implementation (and test surface for Direct Insert rules).
-/// Template values are sanitized (terminal-aware) before rendering. Empty text
-/// results and blank file paths are silently skipped. Filesystem availability
-/// is checked later by the executor. Returns an error only if **all** parts
-/// are filtered out.
+/// Prefer [`assemble_insertable`] at product call sites — that seam owns
+/// terminal-aware sanitization. This helper expects already-sanitized template
+/// values and remains the Contents-path implementation (and test surface for
+/// Direct Insert part rules). Empty text results and blank file paths are
+/// silently skipped. Filesystem availability is checked later by the executor.
+/// Returns an error only if **all** parts are filtered out.
 pub(crate) fn prepare_insert_parts_from_contents(
     tokens: &[RapidToken],
     contents: &[Content],
-    template_values: &HashMap<String, String>,
-    target_is_terminal: bool,
+    sanitized_values: &HashMap<String, String>,
 ) -> Result<Vec<InsertPart>, String> {
-    let sanitized_values =
-        crate::template::sanitize_template_values(template_values, target_is_terminal);
-
     let mut sequence_parts: Vec<InsertPart> = Vec::new();
 
     for token in tokens {
@@ -98,7 +93,7 @@ pub(crate) fn prepare_insert_parts_from_contents(
             .find(|content| content_matches_token(content, token))
             .expect("token presence validated by lookup_direct_insert_context");
 
-        if let Some(part) = insert_part_from_content(content, &sanitized_values)? {
+        if let Some(part) = insert_part_from_content(content, sanitized_values)? {
             sequence_parts.push(part);
         }
     }
@@ -299,6 +294,41 @@ mod assemble_insertable_tests {
                     "terminal sanitize should flatten newlines"
                 );
                 assert!(text.contains("world"));
+            }
+            other => panic!("expected text part, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn assemble_owns_terminal_sanitize_contents_helper_does_not() {
+        let contents = vec![text_content(1, "hello {{name}}")];
+        let tokens = vec![RapidToken::Id(1)];
+        let values = HashMap::from([("name".to_string(), "world\nline".to_string())]);
+
+        let via_helper = prepare_insert_parts_from_contents(&tokens, &contents, &values)
+            .expect("helper renders without sanitize ownership");
+        match &via_helper[0] {
+            InsertPart::Text(text) => {
+                assert!(
+                    text.contains('\n'),
+                    "Contents helper must not sanitize; assemble owns that"
+                );
+            }
+            other => panic!("expected text part, got {other:?}"),
+        }
+
+        let via_assemble = assemble_insertable(
+            InsertAssembleSource::Contents {
+                tokens: &tokens,
+                contents: &contents,
+                template_values: &values,
+            },
+            true,
+        )
+        .expect("assemble sanitizes");
+        match &via_assemble[0] {
+            InsertPart::Text(text) => {
+                assert!(!text.contains('\n'), "assemble must sanitize for terminal");
             }
             other => panic!("expected text part, got {other:?}"),
         }

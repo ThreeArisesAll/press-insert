@@ -1,7 +1,9 @@
 use super::{collect_direct_insert_template_variables, map_insert_failure, DirectInsertError};
 use crate::insert_types::{InsertPart, RapidToken};
 use crate::shortcut::insert_flow::InsertSequenceError;
-use crate::shortcut::types::prepare_insert_parts_from_contents;
+use crate::shortcut::types::{
+    assemble_insertable, prepare_insert_parts_from_contents, InsertAssembleSource,
+};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use uuid::Uuid;
@@ -286,7 +288,6 @@ fn build_direct_insert_parts_supports_mixed_sequence_order() {
         ],
         &contents,
         &template_values,
-        false,
     )
     .expect("mixed sequence should assemble");
 
@@ -329,7 +330,6 @@ fn build_direct_insert_parts_skips_unavailable_media_and_keeps_valid_order() {
         ],
         &contents,
         &template_values,
-        false,
     )
     .expect("missing media payloads should be skipped");
 
@@ -354,7 +354,6 @@ fn build_direct_insert_parts_all_unavailable_media_errors() {
         &[RapidToken::Id(84), RapidToken::Id(80)],
         &contents,
         &template_values,
-        false,
     )
     .expect_err("all unavailable media payloads should produce an empty-content error");
 
@@ -376,7 +375,6 @@ fn build_direct_insert_parts_all_empty_text_values_errors() {
         &[RapidToken::Id(1), RapidToken::Id(2)],
         &contents,
         &template_values,
-        false,
     )
     .expect_err("all empty/None text values should produce an empty-content error");
 
@@ -411,7 +409,6 @@ fn build_direct_insert_parts_renders_template_variables() {
         &[RapidToken::Id(11), RapidToken::Id(12)],
         &contents,
         &template_values,
-        false,
     )
     .expect("template text should render");
 
@@ -438,11 +435,14 @@ fn build_direct_insert_parts_sanitizes_control_chars_for_terminal() {
     // Simulate a malicious value containing newline injection
     let template_values =
         HashMap::from([("cmd".to_string(), "hello; rm -rf /\nmalicious".to_string())]);
+    let tokens = [RapidToken::Id(11)];
 
-    let parts = prepare_insert_parts_from_contents(
-        &[RapidToken::Id(11)],
-        &contents,
-        &template_values,
+    let parts = assemble_insertable(
+        InsertAssembleSource::Contents {
+            tokens: &tokens,
+            contents: &contents,
+            template_values: &template_values,
+        },
         true, // target is a terminal
     )
     .expect("terminal-sanitized template should render");
@@ -466,11 +466,14 @@ fn build_direct_insert_parts_preserves_newlines_for_non_terminal() {
     )];
     let template_values =
         HashMap::from([("addr".to_string(), "123 Main St\nSuite 100".to_string())]);
+    let tokens = [RapidToken::Id(11)];
 
-    let parts = prepare_insert_parts_from_contents(
-        &[RapidToken::Id(11)],
-        &contents,
-        &template_values,
+    let parts = assemble_insertable(
+        InsertAssembleSource::Contents {
+            tokens: &tokens,
+            contents: &contents,
+            template_values: &template_values,
+        },
         false, // target is NOT a terminal — preserve newlines
     )
     .expect("non-terminal template should render");
@@ -492,19 +495,24 @@ fn build_direct_insert_parts_removes_cr_in_all_modes() {
         None,
     )];
     let template_values = HashMap::from([("val".to_string(), "a\rb\r".to_string())]);
+    let tokens = [RapidToken::Id(11)];
 
-    let terminal_parts = prepare_insert_parts_from_contents(
-        &[RapidToken::Id(11)],
-        &contents,
-        &template_values,
+    let terminal_parts = assemble_insertable(
+        InsertAssembleSource::Contents {
+            tokens: &tokens,
+            contents: &contents,
+            template_values: &template_values,
+        },
         true,
     )
     .expect("terminal mode should render");
 
-    let non_terminal_parts = prepare_insert_parts_from_contents(
-        &[RapidToken::Id(11)],
-        &contents,
-        &template_values,
+    let non_terminal_parts = assemble_insertable(
+        InsertAssembleSource::Contents {
+            tokens: &tokens,
+            contents: &contents,
+            template_values: &template_values,
+        },
         false,
     )
     .expect("non-terminal mode should render");
@@ -547,10 +555,13 @@ fn direct_insert_template_and_hotkey_follow_the_same_captured_target() {
         };
         let target = InsertTarget::resolve(Some(&captured)).unwrap();
         captured.window_handle = Some("bundle:com.press-insert.desktop".to_string());
-        let parts = prepare_insert_parts_from_contents(
-            &[RapidToken::Id(11)],
-            &contents,
-            &values,
+        let tokens = [RapidToken::Id(11)];
+        let parts = assemble_insertable(
+            InsertAssembleSource::Contents {
+                tokens: &tokens,
+                contents: &contents,
+                template_values: &values,
+            },
             target.is_terminal(),
         )
         .unwrap();
