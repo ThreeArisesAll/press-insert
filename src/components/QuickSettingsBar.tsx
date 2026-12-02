@@ -3,10 +3,8 @@ import {
   AutoSpaceOn,
   Check,
   ContentTooltipOn,
-  CrownIcon,
   GlobeIcon,
   Icon,
-  KeyIcon,
   Monitor,
   Moon,
   MapPin,
@@ -18,7 +16,6 @@ import {
   WindowAlwaysOnTop,
   WindowMinimize,
   WindowNormal,
-  WrenchIcon,
 } from "./Icon";
 import { Tooltip } from "./Tooltip";
 import type { ThemeMode, WindowBehavior } from "../types";
@@ -34,8 +31,6 @@ import {
   useWindowBehavior,
   useContentItemTooltipEnabled,
   useSoundEnabled,
-  useIsPro,
-  useLicenseStore,
   useUIActions,
   useModalStore,
 } from "../store";
@@ -44,7 +39,7 @@ import { dropdownTransitionClass } from "../hooks/useMountedTransition";
 const QUICK_SETTINGS_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 hover:text-primary";
 
-type QuickSettingsToggle = "sound" | "contentTooltip" | "autoSpace" | "devPremium";
+type QuickSettingsToggle = "sound" | "contentTooltip" | "autoSpace";
 
 /**
  * Button blur handler - prevents focus from sticking after click.
@@ -67,7 +62,6 @@ const blurAfterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
 
 export interface QuickSettingsBarProps {
   onUserGuideClick: () => void;
-  onLicenseClick: () => void;
 }
 
 /**
@@ -77,13 +71,11 @@ export interface QuickSettingsBarProps {
  * Self-governing: reads UI preferences from stores directly.
  * Only navigation callbacks are accepted as props.
  */
-export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideClick, onLicenseClick }) => {
+export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideClick }) => {
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
-  const isPro = useIsPro();
-  const devTogglePremium = useLicenseStore((state) => state.devTogglePremium);
   const { setTheme, setWindowBehavior, setContentItemTooltipEnabled, setSoundEnabled } = useUIActions();
   const { prefs, error: prefsError, updatePrefs } = useHotkeySettings();
   const autoAppendMultiTokenSpace = prefs?.rapidRules.enabled ?? true;
@@ -568,42 +560,6 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
             <UserGuide className="w-4 h-4" />
           </button>
         </Tooltip>
-
-        <Tooltip content={t(isPro ? "nav.licensePro" : "nav.licenseFree")} placement="bottom">
-          <button
-            type="button"
-            onClick={onLicenseClick}
-            onFocus={blurOnFocus}
-            onMouseDown={blurAfterClick}
-            className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
-            aria-label={t("nav.licenseStatus")}
-          >
-            {isPro ?
-              <CrownIcon className="w-4 h-4 text-primary" />
-            : <KeyIcon className="w-4 h-4" />}
-          </button>
-        </Tooltip>
-
-        {import.meta.env.DEV && (
-          <Tooltip content={t("nav.devTogglePremium")} placement="bottom">
-            <button
-              type="button"
-              onClick={() => {
-                prepareToggleStateChange("devPremium", isPro);
-                void devTogglePremium(!isPro);
-              }}
-              onFocus={blurOnFocus}
-              onMouseDown={blurAfterClick}
-              onMouseEnter={() => clearToggleHoverSuppression("devPremium")}
-              onMouseLeave={() => clearToggleHoverSuppression("devPremium")}
-              className={getToggleButtonClassName("devPremium", isPro)}
-              aria-label={t("nav.devTogglePremium")}
-              aria-pressed={isPro}
-            >
-              <WrenchIcon className="w-4 h-4" />
-            </button>
-          </Tooltip>
-        )}
       </div>
     </nav>
   );

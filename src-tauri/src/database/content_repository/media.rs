@@ -300,7 +300,6 @@ mod lifecycle_tests {
                     name: "Files".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )
             .unwrap();
         let barrier = Arc::new(Barrier::new(2));
@@ -393,7 +392,6 @@ mod lifecycle_tests {
                     name: "Files".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )
             .unwrap();
         let content = db
@@ -438,7 +436,6 @@ mod lifecycle_tests {
                     name: "Export".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )
             .unwrap();
         let content = reader

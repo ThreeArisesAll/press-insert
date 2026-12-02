@@ -67,65 +67,6 @@ export interface SetContentTagsResult {
 }
 
 /**
- * License information returned from backend commands
- */
-export interface LicenseInfo {
-  is_active: boolean;
-  is_premium: boolean;
-  license_key: string | null;
-  machine_code: string;
-  activated_at: number | null;
-  last_validated_at: number | null;
-  validation_status: string;
-  instance_id: string | null;
-  deactivated_at: number | null;
-  deactivation_pending_sync: boolean;
-  deactivation_sync_attempts: number;
-  last_deactivation_sync_error: string | null;
-}
-
-/**
- * License type definition
- * Represents the application's license information (extends LicenseInfo with local store fields)
- */
-// ponytail: License = LicenseInfo + local id; machine_code stays string (inherited).
-// store-level `license: License | null` covers the no-license case.
-export interface License extends LicenseInfo {
-  id: number;
-}
-
-/**
- * License activation result
- */
-export interface ActivationResult {
-  success: boolean;
-  message: string;
-  license_info: LicenseInfo | null;
-  requires_migration: boolean;
-}
-
-/**
- * StoreKit purchase result (macOS only)
- */
-export interface PurchaseResult {
-  success: boolean;
-  message: string;
-}
-
-/**
- * License validation result
- */
-export interface LicenseValidationResult {
-  valid: boolean;
-  error: string | null;
-  license_key: string | null;
-  activation_limit: number | null;
-  usage_count: number | null;
-  instance_count: number | null;
-  instance_id: string | null;
-}
-
-/**
  * Theme mode type
  */
 export type ThemeMode = "light" | "dark" | "system";

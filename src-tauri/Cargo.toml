@@ -3,7 +3,6 @@ name = "press-insert"
 version = "0.2.29"
 description = "An ID-first app for text and image insertion using global shortcuts"
 authors = ["PressInsert Team"]
-license = "Proprietary"
 repository = "https://github.com/ThreeAA/press-insert"
 homepage = "https://press-insert.threeaa.com"
 edition = "2021"

@@ -75,23 +75,6 @@ describe("useModalStore", () => {
     expect(state.isModalOpen("importExportWizard")).toBe(false);
   });
 
-  it("opens and closes License Manager", () => {
-    act(() => {
-      useModalStore.getState().openModal("licenseManager");
-    });
-
-    let state = useModalStore.getState();
-    expect(state.isModalOpen("licenseManager")).toBe(true);
-    expect(state.isAnyModalOpen()).toBe(true);
-
-    act(() => {
-      useModalStore.getState().closeModal("licenseManager");
-    });
-
-    state = useModalStore.getState();
-    expect(state.isModalOpen("licenseManager")).toBe(false);
-  });
-
   it("opens and closes Settings Center", () => {
     act(() => {
       useModalStore.getState().openModal("settingsCenter");
@@ -131,7 +114,6 @@ describe("useModalStore", () => {
     act(() => {
       const store = useModalStore.getState();
       store.openModal("userGuide");
-      store.openModal("licenseManager");
       store.openModal("createContent");
       store.openModal("editContent", { contentId: 42 });
       store.openModal("deleteContent", { contentId: 43, contentIds: [43, 44] });
@@ -146,7 +128,6 @@ describe("useModalStore", () => {
     expect(state.openModals.size).toBe(0);
     expect(state.isModalOpen("settingsCenter")).toBe(false);
     expect(state.isModalOpen("userGuide")).toBe(false);
-    expect(state.isModalOpen("licenseManager")).toBe(false);
     expect(state.isModalOpen("createContent")).toBe(false);
     expect(state.isModalOpen("editContent")).toBe(false);
     expect(state.isModalOpen("deleteContent")).toBe(false);

@@ -23,12 +23,6 @@ export { UserGuideModal } from "./modals/UserGuideModal";
 export { NotificationCenter } from "./NotificationCenter";
 
 // ============================================================================
-// License Management Components
-// ============================================================================
-
-export { LicenseManager } from "./LicenseManager";
-
-// ============================================================================
 // Input Indicator and Multi Token Preview Components
 // ============================================================================
 
@@ -51,4 +45,3 @@ export type { LibraryItemProps } from "./LibraryItem";
 export type { EmptyStateProps, EmptyStateType } from "./EmptyState";
 export type { LoadingStateProps } from "./LoadingState";
 export type { UserGuideModalProps } from "./modals/UserGuideModal";
-export type { LicenseManagerProps } from "./LicenseManager";

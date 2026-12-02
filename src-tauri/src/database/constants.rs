@@ -1,4 +1,3 @@
-pub(crate) const FREE_CUSTOM_LIBRARY_LIMIT: i64 = 2;
 #[cfg(test)]
 pub(crate) const CLIPBOARD_MEDIA_FILES_DIR_NAME: &str = "clipboard_media_files";
 pub(crate) const PAGE_THUMBNAILS_DIR_NAME: &str = "page_thumbnails";

@@ -90,7 +90,6 @@ mod tests {
                             name: "Concurrent library".into(),
                             library_type: crate::database::LibraryType::Custom,
                         },
-                        false,
                     )
                     .map_err(PressInsertError::from)
             };

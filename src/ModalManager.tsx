@@ -21,7 +21,7 @@ import type {
   LibraryId,
 } from "./types";
 import { asLibraryId } from "./types";
-import { useIsPro, useAppLibraryViewData, useModalStore } from "./store";
+import { useAppLibraryViewData, useModalStore } from "./store";
 import { useLibraryStore } from "./store/useLibraryStore";
 import { useTemplateVariablesStore } from "./store/useTemplateVariablesStore";
 import { useLibraryRefresh } from "./hooks/useLibraryRefresh";
@@ -35,11 +35,9 @@ import type { DeleteLibraryModalProps } from "./components/modals/DeleteLibraryM
 import type { ClearLibraryModalProps } from "./components/modals/ClearLibraryModal";
 import type { LibraryImportExportWizardModalProps } from "./components/modals/LibraryImportExportWizardModal";
 import type { UserGuideModalProps } from "./components/modals/UserGuideModal";
-import type { LicenseManagerProps } from "./components/LicenseManager";
 
 type ModalPropsMap = {
   settingsCenter: SettingsCenterModalProps;
-  licenseManager: LicenseManagerProps;
   userGuide: UserGuideModalProps;
   createLibrary: CreateLibraryModalProps;
   renameLibrary: RenameLibraryModalProps;
@@ -91,10 +89,8 @@ export function ModalManager({
 
   const isTemplateVariablesModalOpen = useTemplateVariablesStore((state) => state.isOpen);
 
-  const { contentCountByLibrary, currentContents, customLibraryCount, libraryById } = useAppLibraryViewData();
+  const { contentCountByLibrary, currentContents, libraryById } = useAppLibraryViewData();
   const selectedLibraryId = useLibraryStore((state) => state.selectedLibraryId);
-
-  const isPro = useIsPro();
 
   const { reloadAllData } = useLibraryRefresh();
 
@@ -119,23 +115,13 @@ export function ModalManager({
           onClose: () => closeModal("settingsCenter"),
           onOpenImportExportWizard: () => openModal("importExportWizard"),
           onOpenUserGuide: handleOpenUserGuide,
-          onOpenLicenseManager: () => openModal("licenseManager"),
         };
-
-      case "licenseManager":
-        return { onClose: () => closeModal("licenseManager") };
 
       case "userGuide":
         return { isOpen: true, onClose: handleUserGuideModalClose, defaultHideOnStartup: hideUserGuideOnStartup };
 
       case "createLibrary":
-        return {
-          isOpen: true,
-          onClose: () => closeModal("createLibrary"),
-          onCreateLibrary: handleCreateLibrary,
-          customLibraryCount,
-          isProUser: isPro,
-        };
+        return { isOpen: true, onClose: () => closeModal("createLibrary"), onCreateLibrary: handleCreateLibrary };
 
       case "renameLibrary":
         return {
@@ -168,12 +154,7 @@ export function ModalManager({
         };
 
       case "importExportWizard":
-        return {
-          isOpen: true,
-          onClose: () => closeModal("importExportWizard"),
-          onImportFinished: reloadAllData,
-          isProUser: isPro,
-        };
+        return { isOpen: true, onClose: () => closeModal("importExportWizard"), onImportFinished: reloadAllData };
 
       // Modals that read all their state from stores — no external props needed
       case "createContent":

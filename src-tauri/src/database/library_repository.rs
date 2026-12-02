@@ -23,42 +23,15 @@ fn validate_library_name(name: &str) -> Result<String, PressInsertError> {
 impl Database {
     /// Create a new library.
     ///
-    /// `is_premium` is the caller-resolved premium entitlement status (from
-    /// `license_service::is_premium_entitled`). When the caller is the Tauri
-    /// command layer it performs the check once; for direct in-process callers
-    /// the flag can be passed through.
-    pub fn create_library(
-        &self,
-        input: CreateLibraryInput,
-        is_premium: bool,
-    ) -> Result<Library, PressInsertError> {
+    /// Position allocation is read-then-write, so the insert runs inside an
+    /// immediate transaction.
+    pub fn create_library(&self, input: CreateLibraryInput) -> Result<Library, PressInsertError> {
         let normalized_name = validate_library_name(&input.name)?;
 
-        // ponytail: BEGIN IMMEDIATE (not unchecked_transaction's DEFERRED) —
-        // the free-custom-library limit check is read-then-write; IMMEDIATE
-        // serializes writers before the COUNT(*) read.  The concurrency test
-        // (create_library_concurrency_respects_free_custom_library_limit)
-        // opens separate connections that race on the same file DB.
         let now = chrono::Utc::now().timestamp();
         self.conn.execute_batch("BEGIN IMMEDIATE TRANSACTION")?;
 
         let operation_result: Result<i64, PressInsertError> = (|| {
-            if !is_premium && input.library_type.is_custom() {
-                let custom_count: i64 = self.conn.query_row(
-                    "SELECT COUNT(*) FROM libraries WHERE library_type = 'custom'",
-                    [],
-                    |row| row.get(0),
-                )?;
-
-                if custom_count >= FREE_CUSTOM_LIBRARY_LIMIT {
-                    return Err(PressInsertError::PermissionDenied(
-                        format!(
-                            "Library limit exceeded. Free users can create only {FREE_CUSTOM_LIBRARY_LIMIT} custom libraries."
-                        ),
-                    ));
-                }
-            }
-
             let next_position: i64 = self.conn.query_row(
                 "SELECT COALESCE(MAX(position), -1) + 1 FROM libraries",
                 [],
@@ -176,9 +149,8 @@ impl Database {
 pub fn create_library(
     app_handle: AppHandle,
     input: CreateLibraryInput,
-    is_premium: bool,
 ) -> Result<Library, PressInsertError> {
-    crate::database::with_database(&app_handle, |db| db.create_library(input, is_premium))
+    crate::database::with_database(&app_handle, |db| db.create_library(input))
 }
 
 pub fn get_libraries(app_handle: AppHandle) -> Result<Vec<Library>, PressInsertError> {

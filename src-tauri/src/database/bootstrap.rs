@@ -36,12 +36,6 @@ impl Database {
         Ok(())
     }
 
-    fn ensure_license_singleton(&self) -> SqliteResult<()> {
-        self.conn
-            .execute("INSERT OR IGNORE INTO license (id) VALUES (1)", [])?;
-        Ok(())
-    }
-
     fn ensure_schema_tables(&self) -> SqliteResult<()> {
         self.conn.execute(
             "CREATE TABLE IF NOT EXISTS libraries (
@@ -104,32 +98,11 @@ impl Database {
             [],
         )?;
 
-        self.conn.execute(
-            "CREATE TABLE IF NOT EXISTS license (
-                id INTEGER PRIMARY KEY CHECK (id = 1),
-                license_key TEXT,
-                machine_code TEXT,
-                instance_id TEXT,
-                activated_at INTEGER,
-                last_validated_at INTEGER,
-                expires_at INTEGER,
-                consecutive_failures INTEGER NOT NULL DEFAULT 0,
-                last_failure_at INTEGER,
-                deactivated_at INTEGER,
-                deactivation_pending_sync INTEGER NOT NULL DEFAULT 0,
-                deactivation_sync_attempts INTEGER NOT NULL DEFAULT 0,
-                last_deactivation_sync_error TEXT,
-                is_active BOOLEAN NOT NULL DEFAULT 0
-            )",
-            [],
-        )?;
-
         Ok(())
     }
 
     pub(super) fn create_tables(&self) -> Result<(), PressInsertError> {
         self.ensure_schema_tables()?;
-        self.ensure_license_singleton()?;
         self.ensure_default_clipboard_library()?;
         self.create_content_indexes()?;
         Ok(())
@@ -183,8 +156,6 @@ impl Database {
         tx.execute("DELETE FROM contents", [])?;
         tx.execute("DELETE FROM libraries", [])?;
         tx.execute("DELETE FROM settings", [])?;
-        tx.execute("DELETE FROM license", [])?;
-        tx.execute("INSERT OR IGNORE INTO license (id) VALUES (1)", [])?;
 
         tx.commit()?;
         self.ensure_default_clipboard_library()?;

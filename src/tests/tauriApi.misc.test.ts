@@ -21,9 +21,6 @@ import {
   renderTemplateText,
   resolveDirectInsertTemplateValues,
   checkPendingTemplateRequests,
-  // License
-  activateLicense,
-  validateLicense,
   // Settings
   getSetting,
   // AI Engine
@@ -40,7 +37,6 @@ import {
   importCustomLibrariesJson,
 } from "../api";
 import { DEFAULT_AI_ENGINE_CONFIG } from "../types/ai";
-import type { ActivationResult } from "../types";
 
 const mockInvoke = vi.fn();
 
@@ -325,69 +321,6 @@ describe("tauri API template operations", () => {
 
     expect(mockInvoke).toHaveBeenCalledWith("check_pending_template_requests");
     expect(result).toEqual([]);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// License API
-// ---------------------------------------------------------------------------
-describe("tauri API license operations", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("activateLicense activates with a license key", async () => {
-    const result: ActivationResult = {
-      success: true,
-      message: "License activated",
-      license_info: null,
-      requires_migration: false,
-    };
-    mockInvoke.mockResolvedValueOnce(result);
-
-    const response = await activateLicense("XXXX-XXXX-XXXX");
-
-    expect(mockInvoke).toHaveBeenCalledWith("activate_license_command", { licenseKey: "XXXX-XXXX-XXXX" });
-    expect(response.success).toBe(true);
-  });
-
-  it("activateLicense returns failure for invalid key", async () => {
-    const result: ActivationResult = {
-      success: false,
-      message: "Invalid license key",
-      license_info: null,
-      requires_migration: false,
-    };
-    mockInvoke.mockResolvedValueOnce(result);
-
-    const response = await activateLicense("BAD-KEY");
-
-    expect(response.success).toBe(false);
-    expect(response.message).toContain("Invalid");
-  });
-
-  it("activateLicense throws on network error", async () => {
-    mockInvoke.mockRejectedValueOnce(new Error("Network error"));
-
-    await expect(activateLicense("KEY")).rejects.toThrow("Network error");
-  });
-
-  it("validateLicense returns validation result", async () => {
-    mockInvoke.mockResolvedValueOnce({
-      valid: true,
-      error: null,
-      license_key: "XXXX-XXXX",
-      activation_limit: 5,
-      usage_count: 1,
-      instance_count: 1,
-      instance_id: "inst-1",
-    });
-
-    const result = await validateLicense();
-
-    expect(mockInvoke).toHaveBeenCalledWith("validate_license_command");
-    expect(result.valid).toBe(true);
-    expect(result.license_key).toBe("XXXX-XXXX");
   });
 });
 

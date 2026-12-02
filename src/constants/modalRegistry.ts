@@ -3,7 +3,6 @@ import React from "react";
 export type ModalId =
   | "settingsCenter"
   | "userGuide"
-  | "licenseManager"
   | "createContent"
   | "editContent"
   | "deleteContent"
@@ -78,10 +77,5 @@ export const modalRegistry: ModalDefinition[] = [
     component: React.lazy(() =>
       import("../components/modals/UserGuideModal").then((m) => ({ default: m.UserGuideModal })),
     ),
-  },
-
-  {
-    id: "licenseManager",
-    component: React.lazy(() => import("../components/LicenseManager").then((m) => ({ default: m.LicenseManager }))),
   },
 ];

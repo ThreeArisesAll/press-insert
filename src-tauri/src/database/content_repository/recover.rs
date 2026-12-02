@@ -424,7 +424,6 @@ mod tests {
                     name: "Clipboard".to_string(),
                     library_type: LibraryType::Clipboard,
                 },
-                false,
             )
             .expect("library");
         lib.id
@@ -995,7 +994,6 @@ mod tests {
                     name: "Clipboard".to_string(),
                     library_type: LibraryType::Clipboard,
                 },
-                false,
             )
             .unwrap();
         let custom = db
@@ -1004,7 +1002,6 @@ mod tests {
                     name: "Custom".to_string(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )
             .unwrap();
 
@@ -1141,7 +1138,6 @@ mod regression_tests {
                     name: "Source".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )
             .unwrap();
         let target = db
@@ -1150,7 +1146,6 @@ mod regression_tests {
                     name: "Target".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )
             .unwrap();
         let temp = tempfile::tempdir().unwrap();

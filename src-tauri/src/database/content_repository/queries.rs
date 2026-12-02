@@ -227,7 +227,6 @@ mod export_snapshot_tests {
                     name: "A".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )
             .unwrap();
         let b = writer
@@ -236,7 +235,6 @@ mod export_snapshot_tests {
                     name: "B".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )
             .unwrap();
         let input = |text: &str| CreateContentInput {

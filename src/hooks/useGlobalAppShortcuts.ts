@@ -31,11 +31,6 @@ export function useGlobalAppShortcuts({
 }: UseGlobalAppShortcutsOptions) {
   const handleEscapeKey = useCallback((): boolean => {
     const modalStore = useModalStore.getState();
-    if (modalStore.isModalOpen("licenseManager")) {
-      modalStore.closeModal("licenseManager");
-      return true;
-    }
-
     if (modalStore.isAnyModalOpen()) {
       return false;
     }

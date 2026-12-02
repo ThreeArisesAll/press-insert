@@ -68,10 +68,7 @@ export function AppShell() {
           <div className="h-screen flex flex-col bg-background overflow-hidden relative">
             {quickSettingsBarVisible && (
               <div className={isSwapModeActive ? "pointer-events-none opacity-40" : undefined}>
-                <QuickSettingsBar
-                  onUserGuideClick={data.handleOpenUserGuide}
-                  onLicenseClick={handlers.openLicenseManager}
-                />
+                <QuickSettingsBar onUserGuideClick={data.handleOpenUserGuide} />
               </div>
             )}
             <div className="flex-1 flex flex-col overflow-hidden">

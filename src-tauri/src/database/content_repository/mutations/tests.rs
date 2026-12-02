@@ -61,7 +61,6 @@ fn create_test_library(db: &Database, library_type: LibraryType) -> Library {
             name: "Test".to_string(),
             library_type,
         },
-        false,
     )
     .expect("library should be created")
 }

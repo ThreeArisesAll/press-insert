@@ -10,7 +10,6 @@ mod validation;
 mod bootstrap;
 pub(crate) mod content_repository;
 mod library_repository;
-mod license_repository;
 pub(crate) mod media_store;
 mod settings_repository;
 

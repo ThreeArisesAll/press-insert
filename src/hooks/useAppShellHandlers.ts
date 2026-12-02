@@ -34,7 +34,6 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
   const openCreateContentModal = useCallback(() => openModal("createContent"), [openModal]);
   const openCreateLibraryModal = useCallback(() => openModal("createLibrary"), [openModal]);
   const openSettingsCenter = useCallback(() => openModal("settingsCenter"), [openModal]);
-  const openLicenseManager = useCallback(() => openModal("licenseManager"), [openModal]);
 
   const handleSelectLibrary = useCallback(
     (libraryId: string) => {
@@ -96,7 +95,6 @@ export function useAppShellHandlers({ sortedSearchResults, setSearchQuery }: Use
     openCreateContentModal,
     openCreateLibraryModal,
     openDeleteLibraryModal,
-    openLicenseManager,
     openRenameLibraryModal,
     openSettingsCenter,
   };

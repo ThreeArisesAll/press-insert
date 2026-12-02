@@ -51,11 +51,3 @@ export function isAutostartEnabled(): Promise<boolean> {
 export function setAutostartEnabled(next: boolean): Promise<void> {
   return invokeOrMock<void>(next ? "plugin:autostart|enable" : "plugin:autostart|disable", undefined, () => undefined);
 }
-
-/**
- * Check the App Store entitlement that grants Pro features (macOS only).
- * Returns `true` when the user has an entitled purchase.
- */
-export function checkStorekitEntitlement(): Promise<boolean> {
-  return invokeOrMock<boolean>("check_storekit_entitlement_command", undefined, () => false);
-}

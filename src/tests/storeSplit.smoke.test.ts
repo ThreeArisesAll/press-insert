@@ -9,7 +9,6 @@ import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useInputModeStore } from "../store/useInputModeStore";
-import { useLicenseStore } from "../store/useLicenseStore";
 import { createContent, createLibrary } from "./helpers/contentFactory";
 
 beforeEach(() => {
@@ -25,10 +24,9 @@ beforeEach(() => {
     contentSortDirection: "asc",
   });
   useInputModeStore.setState({ inputMode: "normal", inputBuffer: "" });
-  useLicenseStore.setState({ license: null });
 });
 
-describe("5-store split — independent state", () => {
+describe("domain stores — independent state", () => {
   it("useLibraryStore tracks libraries and selectedLibraryId", () => {
     const lib = createLibrary({ id: asLibraryId(7) });
     useLibraryStore.getState().createLibrary(lib);
@@ -61,26 +59,19 @@ describe("5-store split — independent state", () => {
     expect(useInputModeStore.getState().inputBuffer).toBe("ab");
     expect(useInputModeStore.getState().inputMode).toBe("locate");
   });
-
-  it("useLicenseStore tracks license with is_premium", () => {
-    useLicenseStore.setState({ license: { id: asContentId(1), license_key: "X", is_premium: true } as never });
-    expect(useLicenseStore.getState().license?.is_premium).toBe(true);
-  });
 });
 
 describe("cross-store setState and cascade behavior", () => {
-  it("getState returns consistent snapshot across all 5 stores", () => {
+  it("getState returns a consistent snapshot across stores", () => {
     useLibraryStore.getState().createLibrary(createLibrary({ id: asLibraryId(5) }));
     useContentDataStore.getState().createContent(createContent({ id: asContentId(9) }));
     useUiPreferencesStore.getState().setTheme("dark");
     useInputModeStore.getState().setInputBuffer("hi");
-    useLicenseStore.setState({ license: null });
 
     expect(useLibraryStore.getState().libraries.map((l) => l.id)).toEqual([5]);
     expect(useContentDataStore.getState().contents[0].id).toBe(9);
     expect(useUiPreferencesStore.getState().theme).toBe("dark");
     expect(useInputModeStore.getState().inputBuffer).toBe("hi");
-    expect(useLicenseStore.getState().license).toBeNull();
   });
 
   it("individual store setState routes fields correctly", () => {
@@ -88,13 +79,11 @@ describe("cross-store setState and cascade behavior", () => {
     useContentDataStore.setState({ contents: [createContent({ id: asContentId(2) })] });
     useUiPreferencesStore.setState({ theme: "light" });
     useInputModeStore.setState({ inputBuffer: "xyz" });
-    useLicenseStore.setState({ license: null });
 
     expect(useLibraryStore.getState().libraries[0].name).toBe("A");
     expect(useContentDataStore.getState().contents[0].id).toBe(2);
     expect(useUiPreferencesStore.getState().theme).toBe("light");
     expect(useInputModeStore.getState().inputBuffer).toBe("xyz");
-    expect(useLicenseStore.getState().license).toBeNull();
   });
 
   it("deleteLibrary cascades content removal", () => {

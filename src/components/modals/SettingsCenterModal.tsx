@@ -7,16 +7,7 @@ import type {
   AiProviderConfig,
   AiValidateProviderResult,
 } from "../../types";
-import {
-  UserGuide,
-  KeyIcon,
-  CrownIcon,
-  Ladybug,
-  BehaviorIcon,
-  QuickInsertIcon,
-  VoiceIcon,
-  AiActionsIcon,
-} from "../Icon";
+import { UserGuide, Ladybug, BehaviorIcon, QuickInsertIcon, VoiceIcon, AiActionsIcon } from "../Icon";
 import ModalTemplate, { ModalButton, ModalSection, useModalSuccess } from "./common/ModalTemplate";
 import { detectOS } from "../../lib/detectOS";
 import { useI18n, SUPPORTED_LOCALES } from "../../i18n";
@@ -39,7 +30,6 @@ import { isAnyShortcutRecording } from "../ShortcutRecorder";
 import {
   useTheme,
   useWindowBehavior,
-  useIsPro,
   useContentItemTooltipEnabled,
   useSoundEnabled,
   useQuickSettingsBarVisible,
@@ -83,7 +73,6 @@ export interface SettingsCenterModalProps {
   onClose: () => void;
   onOpenImportExportWizard: () => void;
   onOpenUserGuide: () => void;
-  onOpenLicenseManager: () => void;
 }
 
 export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
@@ -96,12 +85,10 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
   onClose,
   onOpenImportExportWizard,
   onOpenUserGuide,
-  onOpenLicenseManager,
 }) => {
   const { t, locale, setLocale } = useI18n();
   const theme = useTheme();
   const windowBehavior = useWindowBehavior();
-  const isPro = useIsPro();
 
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
@@ -230,18 +217,6 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
                 onClick={onOpenUserGuide}
               >
                 <UserGuide className="h-4 w-4" />v{APP_VERSION} {t("settings.userGuide")}
-              </ModalButton>
-              <ModalButton
-                type="button"
-                variant="secondary"
-                fullWidth={false}
-                className="text-xs"
-                onClick={onOpenLicenseManager}
-              >
-                {isPro ?
-                  <CrownIcon className="h-4 w-4" />
-                : <KeyIcon className="h-4 w-4" />}
-                {isPro ? t("settings.viewLicense") : t("settings.activatePro")}
               </ModalButton>
               <ModalButton
                 type="button"

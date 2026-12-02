@@ -8,12 +8,9 @@ use pi_lib::window::make_qa_window_draggable_macos;
 use pi_lib::window::{position_capsule_bottom_center, position_qa_window, show_main_window_full};
 use pi_lib::{
     ai_config, ai_engine, cli, clipboard, commands as pressinsert_commands, constants, coordinator,
-    data_exchange, database, insert_session, license, media_protocol, observability, performance,
+    data_exchange, database, insert_session, media_protocol, observability, performance,
     pi_trigger, screenshot, shortcut, template, trackpad_gesture, tray, window,
 };
-#[cfg(target_os = "macos")]
-use pi_lib::{services, storekit};
-
 use performance::{Checkpoint, PerformanceMonitor};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
@@ -292,21 +289,6 @@ fn log_startup_performance(perf_monitor: &Arc<PerformanceMonitor>, log_performan
     }
 }
 
-/// Kick off the asynchronous App Store entitlement / license validation
-/// (macOS only).
-#[cfg(target_os = "macos")]
-fn spawn_license_validation(app: &tauri::App) {
-    let app_handle = app.handle().clone();
-    tauri::async_runtime::spawn(async move {
-        let entitled = storekit::ffi::check_entitlement();
-        let now = chrono::Utc::now().timestamp();
-        let _ = services::update_license_validation(&app_handle, entitled, now);
-    });
-}
-
-#[cfg(not(target_os = "macos"))]
-fn spawn_license_validation(_app: &tauri::App) {}
-
 fn main() {
     let perf_monitor = Arc::new(PerformanceMonitor::new());
 
@@ -447,7 +429,6 @@ fn main() {
             maybe_show_main_on_start(app);
             dispatch_first_run_cli_intent(app);
             log_startup_performance(&perf_monitor, log_performance);
-            spawn_license_validation(app);
 
             Ok(())
         })
@@ -503,17 +484,6 @@ fn main() {
             clipboard::get_clipboard_text,
             clipboard::set_clipboard_text,
             clipboard::get_clipboard_image,
-            license::commands::activate_license_command,
-            license::commands::validate_license_command,
-            license::commands::get_license_info_command,
-            #[cfg(debug_assertions)]
-            license::commands::dev_toggle_premium_command,
-            #[cfg(target_os = "macos")]
-            storekit::commands::purchase_pro_command,
-            #[cfg(target_os = "macos")]
-            storekit::commands::restore_purchases_command,
-            #[cfg(target_os = "macos")]
-            storekit::commands::check_storekit_entitlement_command,
             shortcut::register_insert_shortcut,
             shortcut::unregister_insert_shortcut,
             shortcut::show_insert_window,

@@ -88,16 +88,6 @@ export {
   checkPendingTemplateRequests,
 } from "./template";
 
-// ── License ──
-export {
-  activateLicense,
-  validateLicense,
-  getLicenseInfo,
-  purchasePro,
-  restorePurchases,
-  devTogglePremium,
-} from "./license";
-
 // ── Settings (key/value store) ──
 export { getSetting, setSetting } from "./settings";
 
@@ -204,7 +194,7 @@ export type { NetworkCheckResult, VideoExtensionConfig } from "./misc";
 // ── Languages ──
 export { getSupportedLanguageVariants } from "./languages";
 
-// ── System (shell open, file open, video probe/thumb, autostart, storekit) ──
+// ── System (shell open, file open, video probe/thumb, autostart) ──
 export {
   openExternal,
   openInSystem,
@@ -212,6 +202,5 @@ export {
   generateVideoThumbnail,
   isAutostartEnabled,
   setAutostartEnabled,
-  checkStorekitEntitlement,
 } from "./system";
 export type { VideoProbeWarning, VideoProbeWarnings } from "./system";

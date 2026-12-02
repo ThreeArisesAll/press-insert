@@ -1,6 +1,6 @@
 # Press Insert
 
-Press Insert turns selected or dictated content into text delivered to the user's current application. This context distinguishes configured model connections from the one currently selected for use.
+Press Insert turns selected content into text delivered to the user's current application. Voice input—dictation, QA, and translation—is currently unavailable; product surfaces explain that with「开发中」and do not start recording or transcription. The voice terms below name that paused design. This context also distinguishes configured model connections from the one currently selected for use.
 
 ## Language
 

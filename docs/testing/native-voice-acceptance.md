@@ -1,5 +1,7 @@
 # macOS 原生语音验收记录
 
+当前语音输入不可用。设置、快捷栏、引导、录音胶囊、问答窗口和系统菜单只说明「开发中」；`--toggle-dictation`、`--toggle-qa` 和 `--cancel-dictation` 会被丢弃。下文是 2026-09-22 的历史验收，不能用来声称当前版本已通过语音、CLI 听写或问答。
+
 日期：2026-09-22。基线提交：`7d74bff3`，加本轮 `main.rs` 单实例 CLI 调度修复。
 
 ## 环境与证据边界
@@ -21,14 +23,14 @@
 
 ## 已取得的原生结果
 
-| 场景 | 结果 | 可核验观察 |
-| --- | --- | --- |
-| 单条 CLI 启动 | 通过 | 修复版每次单条 toggle 后立即出现 `Idle → start_dictation`，无需第二条指令唤醒 |
-| Starting 期间取消并重启 | 通过本次有限序列 | 连续三次快速开始/取消均记录 `session cancelled (was Starting)`；随后新会话进入 Listening，可正常取消 |
-| 正常录音、转写、流式输入 | 通过 | 目标 AX 文本为 `NATIVE ACCEPTANCE ONE. ` × 12，共 276 字符；日志和历史均为 276 字符 |
-| 流式中途取消 | 通过 | 服务累计 78 字符，实际输入与历史均为 `CANCEL TEST. ` × 5，共 65 字符；后续 AX 读取未增长，无全文补插 |
-| 麦克风与静音释放 | 通过本次场景 | 日志记录 `cpal Stream dropped (mic released)`、mute holders=0 和系统静音恢复 |
-| 输入法恢复 | 通过 | 流式阶段切到 ABC，结束后回到测试前的 `com.bytedance.inputmethod.doubaoime.pinyin` |
+| 场景                     | 结果             | 可核验观察                                                                                           |
+| ------------------------ | ---------------- | ---------------------------------------------------------------------------------------------------- |
+| 单条 CLI 启动            | 通过             | 修复版每次单条 toggle 后立即出现 `Idle → start_dictation`，无需第二条指令唤醒                        |
+| Starting 期间取消并重启  | 通过本次有限序列 | 连续三次快速开始/取消均记录 `session cancelled (was Starting)`；随后新会话进入 Listening，可正常取消 |
+| 正常录音、转写、流式输入 | 通过             | 目标 AX 文本为 `NATIVE ACCEPTANCE ONE. ` × 12，共 276 字符；日志和历史均为 276 字符                  |
+| 流式中途取消             | 通过             | 服务累计 78 字符，实际输入与历史均为 `CANCEL TEST. ` × 5，共 65 字符；后续 AX 读取未增长，无全文补插 |
+| 麦克风与静音释放         | 通过本次场景     | 日志记录 `cpal Stream dropped (mic released)`、mute holders=0 和系统静音恢复                         |
+| 输入法恢复               | 通过             | 流式阶段切到 ABC，结束后回到测试前的 `com.bytedance.inputmethod.doubaoime.pinyin`                    |
 
 正常输入日志发生在 09:52:49–09:52:52 UTC；流式取消发生在 09:53:20 UTC。取消后的历史 `finalText` 与目标实际前缀一致，保留中断错误信息。
 

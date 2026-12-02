@@ -37,7 +37,6 @@ export interface LibraryImportExportWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
   onImportFinished?: () => void | Promise<void>;
-  isProUser?: boolean;
 }
 
 /** Extract a non-empty error message, falling back to `fallback` when blank. */
@@ -59,7 +58,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   isOpen,
   onClose,
   onImportFinished,
-  isProUser = true,
 }) => {
   const { t } = useI18n();
   const { markSuccess, successRef } = useModalSuccess();
@@ -74,7 +72,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   const [error, setError] = useState<string | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<WizardResult | null>(null);
-  const isDataTransferEnabled = isProUser;
 
   const resetWizard = useCallback(() => {
     setStep("select");
@@ -173,10 +170,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
   }, [isRunning, onClose]);
 
   const handleExport = useCallback(async () => {
-    if (!isDataTransferEnabled) {
-      setError(t("libraryImportExport.premiumGate"));
-      return;
-    }
     setError(null);
     setProgress(null);
     setDisplayProgressPercent(0);
@@ -226,55 +219,43 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     } finally {
       setIsRunning(false);
     }
-  }, [isDataTransferEnabled]);
+  }, []);
 
-  const handleImportFileSelected = useCallback(
-    async (file: File) => {
-      if (!isDataTransferEnabled) {
-        setError(t("libraryImportExport.premiumGate"));
+  const handleImportFileSelected = useCallback(async (file: File) => {
+    setError(null);
+    setIsRunning(true);
+    setImportFileName(file.name);
+    setImportPayload(null);
+    setDetectedFormat(null);
+    try {
+      const lowerName = file.name.toLowerCase();
+      const isZipFile = lowerName.endsWith(".zip");
+      if (!isZipFile) {
+        setError(t("libraryImportExport.importError"));
         return;
       }
-      setError(null);
-      setIsRunning(true);
-      setImportFileName(file.name);
-      setImportPayload(null);
-      setDetectedFormat(null);
-      try {
-        const lowerName = file.name.toLowerCase();
-        const isZipFile = lowerName.endsWith(".zip");
-        if (!isZipFile) {
-          setError(t("libraryImportExport.importError"));
-          return;
-        }
 
-        const nextPayload: ImportFilePayload = {
-          fileName: file.name,
-          fileDataBase64: bytesToBase64(new Uint8Array(await file.arrayBuffer())),
-        };
+      const nextPayload: ImportFilePayload = {
+        fileName: file.name,
+        fileDataBase64: bytesToBase64(new Uint8Array(await file.arrayBuffer())),
+      };
 
-        const detection = await detectImportJsonFormat(nextPayload);
-        if (!detection.is_supported) {
-          setError(detection.message || t("libraryImportExport.importFormatError"));
-          return;
-        }
-        setImportPayload(nextPayload);
-        setDetectedFormat(detection);
-        setStep("import-mode");
-      } catch (loadError) {
-        setError(extractErrorMessage(loadError, t("libraryImportExport.importInvalidError")));
-      } finally {
-        setIsRunning(false);
+      const detection = await detectImportJsonFormat(nextPayload);
+      if (!detection.is_supported) {
+        setError(detection.message || t("libraryImportExport.importFormatError"));
+        return;
       }
-    },
-    [isDataTransferEnabled],
-  );
+      setImportPayload(nextPayload);
+      setDetectedFormat(detection);
+      setStep("import-mode");
+    } catch (loadError) {
+      setError(extractErrorMessage(loadError, t("libraryImportExport.importInvalidError")));
+    } finally {
+      setIsRunning(false);
+    }
+  }, []);
 
   const handleImport = useCallback(async () => {
-    if (!isDataTransferEnabled) {
-      setError(t("libraryImportExport.premiumGate"));
-      setStep("result");
-      return;
-    }
     if (!importPayload) return;
     setError(null);
     setProgress(null);
@@ -305,7 +286,7 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
     } finally {
       setIsRunning(false);
     }
-  }, [importMode, importPayload, isDataTransferEnabled, onImportFinished]);
+  }, [importMode, importPayload, onImportFinished]);
 
   const handleConfirmShortcut = useCallback(() => {
     if (step === "import-mode") {
@@ -333,9 +314,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
         <ModalSection>
           <div className="overflow-hidden rounded-xl">
             <p className="bg-foreground/20 p-4 text-xs text-foreground">{t("libraryImportExport.description")}</p>
-            {!isDataTransferEnabled && (
-              <ModalAlert className="!rounded-none">{t("libraryImportExport.premiumGate")}</ModalAlert>
-            )}
           </div>
           <div className="grid grid-cols-1">
             <button
@@ -345,7 +323,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
                 setOperation("export");
                 void handleExport();
               }}
-              disabled={!isDataTransferEnabled}
             >
               <div className="flex items-center text-foreground">{t("libraryImportExport.exportZip")}</div>
               <p className="mt-1 text-xs text-foreground-variant">{t("libraryImportExport.exportZipDesc")}</p>
@@ -358,7 +335,6 @@ export const LibraryImportExportWizardModal: React.FC<LibraryImportExportWizardM
                 setError(null);
                 setStep("import-file");
               }}
-              disabled={!isDataTransferEnabled}
             >
               <div className="flex items-center text-foreground">{t("libraryImportExport.importFile")}</div>
               <p className="mt-1 text-xs text-foreground-variant">{t("libraryImportExport.importFileDesc")}</p>

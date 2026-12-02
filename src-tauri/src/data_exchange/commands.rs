@@ -9,7 +9,6 @@ use super::helpers::{acquire_data_transfer_lock, normalize_missing_media_policy}
 use super::import::{detect_and_normalize_import_input, run_import, validate_payload};
 use super::types::*;
 use crate::error::PressInsertError;
-use crate::services::is_premium_entitled;
 
 /// Export custom libraries to a ZIP file at the specified path.
 fn export_custom_libraries_to_file_sync(
@@ -17,7 +16,6 @@ fn export_custom_libraries_to_file_sync(
     input: ExportCustomLibrariesToFileInput,
 ) -> Result<ExportCustomLibrariesToFileResult, PressInsertError> {
     let _lock_guard = acquire_data_transfer_lock()?;
-    ensure_data_transfer_license_active(&app_handle, "export")?;
     let fail = |code: &str, error: String| -> PressInsertError {
         emit_failed(&app_handle, "export", code, &error);
         PressInsertError::from(error)
@@ -80,7 +78,6 @@ fn detect_import_json_format_sync(
     input: DetectImportJsonFormatInput,
 ) -> Result<DetectImportJsonFormatResult, PressInsertError> {
     let _lock_guard = acquire_data_transfer_lock()?;
-    ensure_data_transfer_license_active(&app_handle, "import")?;
     emit_progress(
         &app_handle,
         "import",
@@ -121,7 +118,6 @@ fn import_custom_libraries_json_sync(
     input: ImportCustomLibrariesJsonInput,
 ) -> Result<ImportCustomLibrariesJsonResult, PressInsertError> {
     let _lock_guard = acquire_data_transfer_lock()?;
-    ensure_data_transfer_license_active(&app_handle, "import")?;
     let mode = input.mode;
     let fail = |code: &str, error: String| -> PressInsertError {
         emit_failed(&app_handle, "import", code, &error);
@@ -177,22 +173,6 @@ fn import_custom_libraries_json_sync(
         }
         Err(e) => Err(fail("IMPORT_FAILED", e)),
     }
-}
-
-fn ensure_data_transfer_license_active(
-    app_handle: &AppHandle,
-    operation: &str,
-) -> Result<(), String> {
-    if !is_premium_entitled(app_handle) {
-        emit_failed(
-            app_handle,
-            operation,
-            "LICENSE_REQUIRED",
-            super::DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE,
-        );
-        return Err(super::DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE.to_string());
-    }
-    Ok(())
 }
 
 #[tauri::command]

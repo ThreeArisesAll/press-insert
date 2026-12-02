@@ -29,7 +29,6 @@ fn get_or_create_clipboard_library(db: &database::Database) -> Result<i64, Press
             name: database::DEFAULT_CLIPBOARD_LIBRARY_NAME.to_string(),
             library_type: LibraryType::Clipboard,
         },
-        /* is_premium */ false,
     )?;
 
     db.update_library_position(database::UpdateLibraryPositionInput {

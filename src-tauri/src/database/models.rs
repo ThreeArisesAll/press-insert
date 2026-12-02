@@ -38,24 +38,6 @@ pub struct Content {
     pub rapid_alias: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct License {
-    pub id: i64,
-    pub license_key: Option<String>,
-    pub machine_code: Option<String>,
-    pub instance_id: Option<String>,
-    pub activated_at: Option<i64>,
-    pub last_validated_at: Option<i64>,
-    pub expires_at: Option<i64>,
-    pub consecutive_failures: i32,
-    pub last_failure_at: Option<i64>,
-    pub deactivated_at: Option<i64>,
-    pub deactivation_pending_sync: bool,
-    pub deactivation_sync_attempts: i32,
-    pub last_deactivation_sync_error: Option<String>,
-    pub is_active: bool,
-}
-
 #[derive(Debug, Deserialize)]
 pub struct CreateLibraryInput {
     pub name: String,
@@ -215,19 +197,6 @@ pub struct VideoProbeWarnings {
 #[derive(Debug, Clone, Deserialize)]
 pub struct GenerateVideoThumbnailInput {
     pub video_path: String,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct SaveLicenseWithInstanceInput {
-    pub license_key: String,
-    pub machine_code: String,
-    pub instance_id: Option<String>,
-}
-
-#[derive(Debug, Deserialize)]
-pub struct UpdateLicenseValidationInput {
-    pub is_active: bool,
-    pub last_validated_at: i64,
 }
 
 #[derive(Debug, Deserialize)]

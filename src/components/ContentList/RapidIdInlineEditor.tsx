@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { updateContentRapidId } from "../../api";
 import { useI18n } from "../../i18n";
-import { useIsPro } from "../../store/useLicenseStore";
 import { useContentDataStore } from "../../store/useContentDataStore";
 import { useNotificationStore } from "../../store";
 import { getContentRapidId } from "../../utils/contentRapidId";
@@ -16,20 +15,15 @@ interface RapidIdInlineEditorProps {
 
 export const RapidIdInlineEditor: React.FC<RapidIdInlineEditorProps> = ({ content }) => {
   const { t } = useI18n();
-  const isPro = useIsPro();
   const [isEditingRapidId, setIsEditingRapidId] = useState(false);
   const [rapidIdInput, setRapidIdInput] = useState("");
   const rapidIdInputRef = useRef<HTMLInputElement>(null);
   const currentRapidId = getContentRapidId(content);
 
   const handleRapidIdClick = useCallback(() => {
-    if (!isPro) {
-      useNotificationStore.getState().enqueue({ message: t("editContent.rapidIdProFeature"), type: "info" });
-      return;
-    }
     setRapidIdInput(String(currentRapidId));
     setIsEditingRapidId(true);
-  }, [isPro, currentRapidId, t]);
+  }, [currentRapidId]);
 
   const handleRapidIdSubmit = useCallback(async () => {
     const trimmed = rapidIdInput.trim();

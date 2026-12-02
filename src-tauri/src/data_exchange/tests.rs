@@ -2167,7 +2167,6 @@ mod import_regression_tests {
                     name: "Imported URLs".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )?;
             let tx = db.conn.unchecked_transaction()?;
             insert_content_row(
@@ -2229,14 +2228,12 @@ mod import_regression_tests {
                     name: "Clipboard".into(),
                     library_type: LibraryType::Clipboard,
                 },
-                false,
             )?;
             let custom = db.create_library(
                 CreateLibraryInput {
                     name: "Saved files".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )?;
             let saved = db
                 .create_file_content_replacing_duplicates(
@@ -2321,7 +2318,6 @@ mod import_regression_tests {
                     name: "Snippets".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )?;
             let saved = db.create_content(database::CreateContentInput {
                 library_id: library.id,
@@ -2384,14 +2380,12 @@ mod import_regression_tests {
                     name: "Imported".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )?;
             let target = db.create_library(
                 CreateLibraryInput {
                     name: "Moved".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )?;
             let tx = db.conn.unchecked_transaction()?;
             insert_content_row(
@@ -2543,7 +2537,6 @@ mod import_regression_tests {
                     name: "Files".into(),
                     library_type: LibraryType::Custom,
                 },
-                false,
             )?;
             let saved = db.create_content(database::CreateContentInput {
                 library_id: library.id,

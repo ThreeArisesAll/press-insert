@@ -18,5 +18,3 @@ pub(super) const MAX_TOTAL_CONTENTS: usize = 1_000_000;
 pub(super) const MAX_THUMBNAIL_BYTES: usize = crate::database::MAX_THUMBNAIL_FILE_BYTES as usize;
 pub(super) const MAX_EXPORT_WARNINGS: usize = 100;
 pub(super) const IMPORT_MEDIA_FULL_SWEEP_THRESHOLD: usize = 512;
-pub(super) const DATA_TRANSFER_LICENSE_REQUIRED_MESSAGE: &str =
-    "Import and export are unavailable on the free plan. Please activate your license, then try again.";
