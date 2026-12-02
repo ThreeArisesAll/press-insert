@@ -16,12 +16,11 @@ use crate::shortcut::foreground::{
     get_foreground_window_info_internal, update_target_application_from_observed, InsertTarget,
 };
 use crate::shortcut::insert_flow::{
-    activate_main_window_input_flow, execute_main_window_insert_transaction,
-    InsertTransactionRequest,
+    activate_main_window_input_flow, confirm_main_window_cleared_for_insert,
+    execute_main_window_insert_transaction, InsertTransactionRequest,
 };
 use crate::shortcut::types::{
-    assemble_insertable, CopyPasteResult, FocusAnchorContext, InsertAssembleSource,
-    InsertPartInput,
+    assemble_insertable, CopyPasteResult, FocusAnchorContext, InsertAssembleSource, InsertPartInput,
 };
 use crate::ErrorContext;
 use std::collections::HashMap;
@@ -213,24 +212,14 @@ pub async fn hide_insert_window(
         crate::window::WindowBehaviorMode::Normal => {
             tracing::info!("Minimizing window to taskbar");
             window.minimize().context("Failed to minimize window")?;
-            if !window
-                .is_minimized()
-                .context("Failed to confirm main window minimize")?
-            {
-                return Err("Main window did not minimize".into());
-            }
+            confirm_main_window_cleared_for_insert(&window, &behavior_mode).await?;
             tracing::info!("Window minimized to taskbar");
             true
         }
         crate::window::WindowBehaviorMode::Minimize => {
             tracing::info!("Hiding window to tray");
             window.hide().context("Failed to hide window")?;
-            if window
-                .is_visible()
-                .context("Failed to confirm main window hide")?
-            {
-                return Err("Main window remained visible after hide".into());
-            }
+            confirm_main_window_cleared_for_insert(&window, &behavior_mode).await?;
             tracing::info!("Window hidden to tray");
             true
         }

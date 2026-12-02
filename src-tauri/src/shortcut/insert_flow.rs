@@ -24,7 +24,7 @@ pub(crate) use transaction::{
 #[allow(unused_imports)]
 pub(crate) use window_lifecycle::{
     activate_main_window_input_flow, apply_pre_insert_window_transition,
-    execute_main_window_insert_transaction,
+    confirm_main_window_cleared_for_insert, execute_main_window_insert_transaction,
 };
 
 /// Record elapsed time for a named insert-flow stage.

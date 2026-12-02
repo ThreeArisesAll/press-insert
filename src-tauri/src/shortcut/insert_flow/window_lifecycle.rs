@@ -57,6 +57,73 @@ pub(crate) fn apply_pre_insert_window_transition(
     Ok(())
 }
 
+/// A main window is clear for insert when it can no longer take the paste.
+///
+/// Normal mode prefers the Dock minimize state, but a hidden window is also
+/// clear. macOS can report `isMiniaturized == false` for a window that is
+/// already offscreen, and it can leave that flag false for a turn after
+/// `miniaturize:` returns.
+pub(crate) fn main_window_is_clear_for_insert(
+    behavior_mode: &crate::window::WindowBehaviorMode,
+    minimized: bool,
+    visible: bool,
+) -> bool {
+    match behavior_mode {
+        crate::window::WindowBehaviorMode::Normal => minimized || !visible,
+        crate::window::WindowBehaviorMode::Minimize
+        | crate::window::WindowBehaviorMode::AlwaysOnTop => !visible,
+    }
+}
+
+const WINDOW_CLEAR_ATTEMPTS: u32 = 8;
+const WINDOW_CLEAR_INTERVAL: std::time::Duration = std::time::Duration::from_millis(25);
+
+fn read_main_window_placement(window: &tauri::WebviewWindow) -> Result<(bool, bool), String> {
+    let minimized = window
+        .is_minimized()
+        .context("Failed to confirm main window minimize")?;
+    let visible = window
+        .is_visible()
+        .context("Failed to confirm main window visibility")?;
+    Ok((minimized, visible))
+}
+
+/// Wait until the main window is minimized or hidden.
+///
+/// `minimize()` only queues the AppKit call. The following visibility read can
+/// run before the window server marks the window miniaturized. When Normal
+/// mode is still onscreen after that wait, hide it so the paste cannot land
+/// in PressInsert.
+pub(crate) async fn confirm_main_window_cleared_for_insert(
+    window: &tauri::WebviewWindow,
+    behavior_mode: &crate::window::WindowBehaviorMode,
+) -> Result<(), String> {
+    for attempt in 0..WINDOW_CLEAR_ATTEMPTS {
+        let (minimized, visible) = read_main_window_placement(window)?;
+        if main_window_is_clear_for_insert(behavior_mode, minimized, visible) {
+            return Ok(());
+        }
+        if attempt + 1 == WINDOW_CLEAR_ATTEMPTS {
+            if matches!(behavior_mode, crate::window::WindowBehaviorMode::Normal) && visible {
+                tracing::warn!(
+                    minimized,
+                    visible,
+                    "Main window stayed onscreen after minimize; hiding it before insert"
+                );
+                window.hide().context("Failed to hide window")?;
+                let (minimized, visible) = read_main_window_placement(window)?;
+                if main_window_is_clear_for_insert(behavior_mode, minimized, visible) {
+                    return Ok(());
+                }
+            }
+            break;
+        }
+        tokio::time::sleep(WINDOW_CLEAR_INTERVAL).await;
+    }
+
+    Err("Main window did not hide or minimize before insert".to_string())
+}
+
 /// Window transition owned by the main-window insert lifecycle.
 ///
 /// On [`InsertWindowSession::begin`] the main window is hidden/minimized
@@ -175,19 +242,12 @@ async fn prepare_main_window_insert(
     log_prefix: &str,
 ) -> Result<InsertWindowSession, String> {
     let window_session = InsertWindowSession::begin(app_handle, log_prefix)?;
-    let transition_complete = match window_session.behavior_mode() {
-        crate::window::WindowBehaviorMode::Normal => window_session.window.is_minimized(),
-        crate::window::WindowBehaviorMode::Minimize
-        | crate::window::WindowBehaviorMode::AlwaysOnTop => {
-            window_session.window.is_visible().map(|visible| !visible)
-        }
-    };
-    let transition_error = match transition_complete {
-        Ok(true) => None,
-        Ok(false) => Some("Main window did not hide or minimize before insert".to_string()),
-        Err(error) => Some(format!("Failed to confirm main window transition: {error}")),
-    };
-    if let Some(error) = transition_error {
+    if let Err(error) = confirm_main_window_cleared_for_insert(
+        &window_session.window,
+        window_session.behavior_mode(),
+    )
+    .await
+    {
         window_session.restore_after_abort(log_prefix);
         return Err(error);
     }
@@ -355,4 +415,66 @@ pub(crate) async fn execute_main_window_insert_transaction(
         window_session: None,
     };
     execute_insert_transaction(app_handle, lifecycle, request).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::main_window_is_clear_for_insert;
+    use crate::window::WindowBehaviorMode;
+
+    #[test]
+    fn normal_mode_treats_a_hidden_window_as_clear() {
+        assert!(main_window_is_clear_for_insert(
+            &WindowBehaviorMode::Normal,
+            false,
+            false
+        ));
+    }
+
+    #[test]
+    fn normal_mode_treats_a_minimized_window_as_clear() {
+        assert!(main_window_is_clear_for_insert(
+            &WindowBehaviorMode::Normal,
+            true,
+            true
+        ));
+        assert!(main_window_is_clear_for_insert(
+            &WindowBehaviorMode::Normal,
+            true,
+            false
+        ));
+    }
+
+    #[test]
+    fn normal_mode_rejects_a_visible_window_that_is_not_minimized() {
+        assert!(!main_window_is_clear_for_insert(
+            &WindowBehaviorMode::Normal,
+            false,
+            true
+        ));
+    }
+
+    #[test]
+    fn hide_modes_require_the_window_to_be_offscreen() {
+        assert!(!main_window_is_clear_for_insert(
+            &WindowBehaviorMode::Minimize,
+            true,
+            true
+        ));
+        assert!(main_window_is_clear_for_insert(
+            &WindowBehaviorMode::Minimize,
+            false,
+            false
+        ));
+        assert!(main_window_is_clear_for_insert(
+            &WindowBehaviorMode::AlwaysOnTop,
+            false,
+            false
+        ));
+        assert!(!main_window_is_clear_for_insert(
+            &WindowBehaviorMode::AlwaysOnTop,
+            false,
+            true
+        ));
+    }
 }
