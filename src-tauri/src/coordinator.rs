@@ -217,6 +217,13 @@ impl Coordinator {
     }
 
     pub fn start_hotkey_listener(&self) {
+        if !crate::voice_input::is_available() {
+            log::info!(
+                "[coord] skip dictation hotkey listener: {}",
+                crate::voice_input::UNAVAILABLE_MESSAGE
+            );
+            return;
+        }
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
             .name("press-insert-hotkey-supervisor".into())
@@ -229,6 +236,13 @@ impl Coordinator {
     }
 
     pub fn start_qa_hotkey_listener(&self) {
+        if !crate::voice_input::is_available() {
+            log::info!(
+                "[coord] skip QA hotkey listener: {}",
+                crate::voice_input::UNAVAILABLE_MESSAGE
+            );
+            return;
+        }
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
             .name("press-insert-qa-hotkey-supervisor".into())
@@ -249,6 +263,13 @@ impl Coordinator {
     }
 
     pub fn start_combo_hotkey_listener(&self) {
+        if !crate::voice_input::is_available() {
+            log::info!(
+                "[coord] skip dictation combo hotkey listener: {}",
+                crate::voice_input::UNAVAILABLE_MESSAGE
+            );
+            return;
+        }
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
             .name("press-insert-combo-hotkey-supervisor".into())
@@ -261,6 +282,13 @@ impl Coordinator {
     }
 
     pub fn start_translation_hotkey_listener(&self) {
+        if !crate::voice_input::is_available() {
+            log::info!(
+                "[coord] skip translation hotkey listener: {}",
+                crate::voice_input::UNAVAILABLE_MESSAGE
+            );
+            return;
+        }
         let inner = Arc::clone(&self.inner);
         std::thread::Builder::new()
             .name("press-insert-translation-hotkey-supervisor".into())
@@ -311,6 +339,9 @@ impl Coordinator {
     }
 
     pub fn update_qa_hotkey_binding(&self) {
+        if !crate::voice_input::is_available() {
+            return;
+        }
         let prefs = self.inner.stores.prefs.get();
         let hotkey = match resolve_binding(&prefs.qa_hotkey) {
             Ok(ResolvedShortcut::Global(hotkey)) => Some(hotkey),
@@ -367,6 +398,9 @@ impl Coordinator {
     }
 
     pub fn try_update_translation_hotkey_binding(&self) -> Result<(), String> {
+        if !crate::voice_input::is_available() {
+            return Ok(());
+        }
         let prefs = self.inner.stores.prefs.get();
         let hotkey = match resolve_binding(&prefs.translation_hotkey).map_err(|e| e.to_string())? {
             ResolvedShortcut::Global(hotkey) => Some(hotkey),
@@ -435,6 +469,9 @@ impl Coordinator {
     }
 
     pub fn update_hotkey_binding(&self) {
+        if !crate::voice_input::is_available() {
+            return;
+        }
         let prefs = self.inner.stores.prefs.get();
         let resolved = match resolve_binding(&prefs.dictation_hotkey) {
             Ok(resolved) => resolved,

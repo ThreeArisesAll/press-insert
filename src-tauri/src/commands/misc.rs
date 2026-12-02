@@ -40,6 +40,9 @@ pub fn get_hotkey_capability(coord: CoordinatorState<'_>) -> HotkeyCapability {
 
 #[tauri::command]
 pub fn set_shortcut_recording_active(coord: CoordinatorState<'_>, active: bool) {
+    if crate::voice_input::ensure_available().is_err() {
+        return;
+    }
     coord.set_shortcut_recording_active(active);
 }
 
@@ -51,6 +54,7 @@ pub fn get_windows_ime_status() -> WindowsImeStatus {
 #[tauri::command]
 pub fn list_microphone_devices() -> Result<Vec<crate::recorder::MicrophoneDevice>, PressInsertError>
 {
+    crate::voice_input::ensure_available()?;
     crate::recorder::list_input_devices().map_err(|e| PressInsertError::Internal(e.to_string()))
 }
 
@@ -59,6 +63,7 @@ pub async fn start_microphone_level_monitor(
     coord: CoordinatorState<'_>,
     device_name: String,
 ) -> Result<(), PressInsertError> {
+    crate::voice_input::ensure_available()?;
     coord
         .start_microphone_level_monitor(device_name)
         .await
@@ -69,6 +74,7 @@ pub async fn start_microphone_level_monitor(
 pub async fn stop_microphone_level_monitor(
     coord: CoordinatorState<'_>,
 ) -> Result<(), PressInsertError> {
+    crate::voice_input::ensure_available()?;
     coord
         .stop_microphone_level_monitor()
         .await

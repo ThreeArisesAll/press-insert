@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { checkAccessibilityPermission, checkMicrophonePermission } from "../api";
+import { checkAccessibilityPermission } from "../api";
 import type { PermissionStatus } from "../lib/types";
 import { checkTauriInternals } from "../utils/tauriEnvironment";
 import { isDesktopE2EMode } from "../utils/desktopE2E";
@@ -30,9 +30,9 @@ export function useOnboarding() {
     let cancelled = false;
 
     const check = async (): Promise<boolean> => {
-      const [a, m] = await Promise.all([checkAccessibilityPermission(), checkMicrophonePermission()]);
+      const accessibility = await checkAccessibilityPermission();
       if (cancelled) return true;
-      const allGranted = isGranted(a) && isGranted(m);
+      const allGranted = isGranted(accessibility);
       if (allGranted) {
         setShowOnboarding(false);
         stopPolling();

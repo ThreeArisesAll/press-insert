@@ -6,12 +6,18 @@ import { formatComboLabel } from "../lib/hotkey";
 import { renderQaMarkdown, renderQaPlainText } from "../lib/qaMarkdown";
 import { EVENT_PREFS_CHANGED } from "../constants/tauriEvents";
 import { Pin, X } from "../components/Icon";
+import { VoiceInputUnavailableWindow } from "../components/VoiceInputUnavailable";
+import { VOICE_INPUT_AVAILABLE } from "../lib/voiceInputAvailability";
 
 const SELECTION_PREVIEW_MAX = 60;
 
 type Status = "idle" | "recording" | "thinking" | "error";
 
 export function QaPanel() {
+  return VOICE_INPUT_AVAILABLE ? <QaPanelSession /> : <VoiceInputUnavailableWindow />;
+}
+
+function QaPanelSession() {
   const { t, i18n } = useTranslation();
   const [messages, setMessages] = useState<QaChatMessage[]>([]);
   const [status, setStatus] = useState<Status>("idle");

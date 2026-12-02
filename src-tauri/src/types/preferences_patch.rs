@@ -48,6 +48,33 @@ where
 }
 
 impl PreferencesPatch {
+    /// Dictation, QA, translation, microphone, and polish edits.
+    /// Rapid rules, launch-at-login, and start-minimized stay editable.
+    pub fn touches_voice_input(&self) -> bool {
+        self.dictation_hotkey_mode.is_some()
+            || self.dictation_hotkey.is_some()
+            || self.qa_hotkey.is_some()
+            || self.translation_hotkey.is_some()
+            || self.mute_during_recording.is_some()
+            || self.audio_cue_on_record.is_some()
+            || self.microphone_device_name.is_some()
+            || self.active_asr_provider.is_some()
+            || self.active_llm_provider.is_some()
+            || self.llm_thinking_enabled.is_some()
+            || self.paste_shortcut.is_some()
+            || self.allow_non_tsf_insertion_fallback.is_some()
+            || self.translation_target_language.is_some()
+            || self.output_language_variants.is_some()
+            || self.qa_save_history.is_some()
+            || self.history_retention_days.is_some()
+            || self.polish_context_window_minutes.is_some()
+            || self.streaming_insert.is_some()
+            || self.streaming_insert_save_clipboard.is_some()
+            || self.history_max_entries.is_some()
+            || self.record_audio_for_debug.is_some()
+            || self.audio_recording_max_entries.is_some()
+    }
+
     pub fn apply(self, prefs: &mut UserPreferences) {
         macro_rules! apply_fields {
             ($($field:ident),* $(,)?) => {
@@ -100,6 +127,17 @@ impl PreferencesPatch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn voice_edits_are_distinguished_from_rapid_and_launch_edits() {
+        let mut patch = PreferencesPatch::default();
+        patch.rapid_rules = Some(Default::default());
+        patch.launch_at_login = Some(true);
+        patch.start_minimized = Some(false);
+        assert!(!patch.touches_voice_input());
+        patch.dictation_hotkey_mode = Some(HotkeyMode::Hold);
+        assert!(patch.touches_voice_input());
+    }
 
     #[test]
     fn absent_limits_are_preserved_and_null_clears_only_the_edited_limit() {

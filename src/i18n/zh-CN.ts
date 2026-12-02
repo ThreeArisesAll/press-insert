@@ -118,7 +118,7 @@ export const zhCN = {
   },
   onboarding: {
     welcome: "感谢您使用 PressInsert！",
-    intro: "在开始前，需要两个系统权限。",
+    intro: "在开始前，需要辅助功能权限。",
     accessibilityTitle: "辅助功能",
     hotkeyTitle: "全局快捷键",
     accessibilityDesc: "用于监听全局快捷键（默认 {{trigger}}）并把识别结果写入光标位置。",
@@ -472,6 +472,7 @@ export const zhCN = {
     noProviderPlaceholder: "请添加提供商",
     voice: "语音输入",
     voiceDesc: "配置 ASR 语音识别、LLM 润色模型、语音输入快捷键和麦克风。",
+    voiceUnavailable: "开发中",
     openVoiceSettings: "打开语音设置",
     dataStorage: { title: "语音输入功能数据存储", desc: "本机保留的历史会话与对话上下文。" },
     libraryOverview: {

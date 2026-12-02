@@ -12,17 +12,26 @@ pub fn request_accessibility_permission() -> PermissionStatus {
 
 #[tauri::command]
 pub fn check_microphone_permission() -> PermissionStatus {
+    if crate::voice_input::ensure_available().is_err() {
+        return PermissionStatus::NotApplicable;
+    }
     permissions::check_microphone()
 }
 
 #[tauri::command]
 pub fn request_microphone_permission(app: AppHandle) -> PermissionStatus {
+    if crate::voice_input::ensure_available().is_err() {
+        return PermissionStatus::NotApplicable;
+    }
     crate::permissions::request_microphone_from_foreground(&app)
 }
 
 /// Jump to the specified privacy pane in macOS System Settings. pane: "accessibility" | "microphone".
 #[tauri::command]
 pub fn open_system_settings(pane: String) -> Result<(), PressInsertError> {
+    if pane == "microphone" {
+        return Err(crate::voice_input::unavailable_error());
+    }
     #[cfg(target_os = "macos")]
     {
         let url = match pane.as_str() {

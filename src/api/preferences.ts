@@ -1,3 +1,4 @@
+import { preferencesPatchUsesVoiceInput, rejectVoiceInput } from "../lib/voiceInputAvailability";
 import { invokeOrMock } from "./_invoke";
 import type { PreferencesPatch, PreferencesSnapshot, StyleSystemPrompts } from "../lib/types";
 import { applyPreferencesPatch } from "../utils/preferencesPatch";
@@ -18,6 +19,7 @@ export function getDefaultStyleSystemPrompts(): Promise<StyleSystemPrompts> {
 }
 
 export function updateSettings(changes: PreferencesPatch): Promise<PreferencesSnapshot> {
+  if (preferencesPatchUsesVoiceInput(changes)) return rejectVoiceInput();
   return invokeOrMock("update_settings", { changes }, () => {
     setMockSettings(applyPreferencesPatch(mockSettings, changes));
     syncMockSettingsFromStylePacks();

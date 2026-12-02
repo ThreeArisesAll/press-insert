@@ -1,12 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  checkAccessibilityPermission,
-  checkMicrophonePermission,
-  openSystemSettings,
-  requestAccessibilityPermission,
-  requestMicrophonePermission,
-} from "../api";
+import { checkAccessibilityPermission, openSystemSettings, requestAccessibilityPermission } from "../api";
 import { getHotkeyTriggerLabel } from "../lib/hotkey";
 import type { PermissionStatus } from "../lib/types";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
@@ -18,16 +12,13 @@ interface OnboardingProps {
 export function Onboarding({ onComplete }: OnboardingProps) {
   const { t } = useTranslation();
   const [accessibility, setAccessibility] = useState<PermissionStatus>("notDetermined");
-  const [microphone, setMicrophone] = useState<PermissionStatus>("notDetermined");
   const [busy, setBusy] = useState(false);
-  const refreshTimeoutRef = useRef<number | null>(null);
   const { capability } = useHotkeySettings();
 
   const refresh = async () => {
-    const [a, m] = await Promise.all([checkAccessibilityPermission(), checkMicrophonePermission()]);
-    setAccessibility(a);
-    setMicrophone(m);
-    if ((a === "granted" || a === "notApplicable") && (m === "granted" || m === "notApplicable")) {
+    const accessibilityStatus = await checkAccessibilityPermission();
+    setAccessibility(accessibilityStatus);
+    if (accessibilityStatus === "granted" || accessibilityStatus === "notApplicable") {
       onComplete();
     }
   };
@@ -38,7 +29,6 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     window.addEventListener("focus", onFocus);
     return () => {
       window.removeEventListener("focus", onFocus);
-      if (refreshTimeoutRef.current) clearTimeout(refreshTimeoutRef.current);
     };
   }, []);
 
@@ -50,25 +40,6 @@ export function Onboarding({ onComplete }: OnboardingProps) {
     } finally {
       setBusy(false);
     }
-  };
-
-  const onRequestMicrophone = async () => {
-    setBusy(true);
-    try {
-      if (microphone === "denied") {
-        await openSystemSettings("microphone");
-      } else {
-        const status = await requestMicrophonePermission();
-        setMicrophone(status);
-        if (status === "denied" || status === "restricted") {
-          await openSystemSettings("microphone");
-        }
-      }
-    } finally {
-      setBusy(false);
-    }
-    if (refreshTimeoutRef.current) clearTimeout(refreshTimeoutRef.current);
-    refreshTimeoutRef.current = window.setTimeout(refresh, 1000);
   };
 
   return (
@@ -118,16 +89,11 @@ export function Onboarding({ onComplete }: OnboardingProps) {
           <PermissionStep
             index={2}
             title={t("onboarding.micTitle")}
-            desc={t("onboarding.micDesc")}
-            status={microphone}
-            actionLabel={
-              microphone === "granted" ? t("onboarding.actionGranted")
-              : microphone === "denied" ?
-                t("onboarding.actionOpenSystem")
-              : t("onboarding.actionRequestMic")
-            }
-            onAction={onRequestMicrophone}
-            disabled={busy || microphone === "granted"}
+            desc={t("settings.voiceUnavailable")}
+            status="notDetermined"
+            actionLabel={t("settings.voiceUnavailable")}
+            onAction={() => {}}
+            disabled
           />
         </div>
 

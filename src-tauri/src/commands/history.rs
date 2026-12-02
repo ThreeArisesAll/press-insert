@@ -4,6 +4,7 @@ use super::*;
 pub fn list_history(
     coord: CoordinatorState<'_>,
 ) -> Result<Vec<DictationSession>, PressInsertError> {
+    crate::voice_input::ensure_available()?;
     coord
         .history()
         .list()
@@ -15,6 +16,7 @@ pub fn delete_history_entry(
     coord: CoordinatorState<'_>,
     id: String,
 ) -> Result<(), PressInsertError> {
+    crate::voice_input::ensure_available()?;
     coord
         .history()
         .delete(&id)
@@ -23,6 +25,7 @@ pub fn delete_history_entry(
 
 #[tauri::command]
 pub fn clear_history(coord: CoordinatorState<'_>) -> Result<(), PressInsertError> {
+    crate::voice_input::ensure_available()?;
     coord
         .history()
         .clear()
@@ -33,6 +36,7 @@ pub fn clear_history(coord: CoordinatorState<'_>) -> Result<(), PressInsertError
 /// session_id is UUID-v4 validated (whitelist) to prevent path traversal at the IPC boundary.
 #[tauri::command]
 pub async fn read_audio_recording(session_id: String) -> Result<Vec<u8>, PressInsertError> {
+    crate::voice_input::ensure_available()?;
     if !is_valid_session_id(&session_id) {
         return Err(PressInsertError::Validation {
             message: "invalid session id".into(),

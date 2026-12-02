@@ -126,7 +126,7 @@ export const ja: typeof zhCN = {
   },
   onboarding: {
     welcome: "PressInsert へようこそ",
-    intro: "ローカルで話し、ローカルで文字に。開始前にシステム権限が 2 つ必要です。",
+    intro: "開始前にアクセシビリティ権限が必要です。",
     accessibilityTitle: "アクセシビリティ",
     hotkeyTitle: "グローバルショートカット",
     accessibilityDesc:
@@ -507,6 +507,7 @@ export const ja: typeof zhCN = {
     noProviderPlaceholder: "プロバイダー未選択",
     voice: "音声入力",
     voiceDesc: "ASR 音声認識、LLM 整文モデル、録音ショートカット、マイクを設定。",
+    voiceUnavailable: "开发中",
     openVoiceSettings: "音声設定を開く",
     dataStorage: { title: "音声入力データ保存", desc: "この端末に保存される会話履歴とコンテキスト。" },
     libraryOverview: {

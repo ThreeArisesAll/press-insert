@@ -63,6 +63,13 @@ pub fn parse_cli_intent<S: AsRef<str>>(args: &[S]) -> Option<CliIntent> {
 /// logged and dropped — the caller should ensure this is only called after
 /// the coordinator has been registered via `app.manage()`.
 pub fn dispatch_cli_intent<R: tauri::Runtime>(app: &tauri::AppHandle<R>, intent: CliIntent) {
+    if !crate::voice_input::is_available() {
+        log::info!(
+            "[cli] drop intent={intent:?}: {}",
+            crate::voice_input::UNAVAILABLE_MESSAGE
+        );
+        return;
+    }
     use std::sync::Arc;
     use tauri::Manager;
 

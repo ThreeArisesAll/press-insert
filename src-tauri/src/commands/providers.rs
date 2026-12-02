@@ -5,6 +5,7 @@ pub async fn validate_provider_credentials(
     coord: CoordinatorState<'_>,
     kind: String,
 ) -> Result<(), PressInsertError> {
+    crate::voice_input::ensure_available()?;
     match kind.as_str() {
         "llm" => Ok(validate_llm_provider(coord.prefs()).await?),
         "asr" => Ok(validate_asr_provider().await?),
@@ -19,6 +20,7 @@ pub async fn list_provider_models(
     coord: CoordinatorState<'_>,
     kind: String,
 ) -> Result<Vec<String>, PressInsertError> {
+    crate::voice_input::ensure_available()?;
     if kind == "llm" {
         let provider =
             crate::llm_provider::active(coord.prefs()).map_err(map_llm_activation_error)?;

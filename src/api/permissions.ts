@@ -1,3 +1,4 @@
+import { rejectVoiceInput } from "../lib/voiceInputAvailability";
 import { invokeOrMock } from "./_invoke";
 import type { PermissionStatus } from "../lib/types";
 
@@ -18,5 +19,6 @@ export function requestMicrophonePermission(): Promise<PermissionStatus> {
 }
 
 export function openSystemSettings(pane: "accessibility" | "microphone"): Promise<void> {
+  if (pane === "microphone") return rejectVoiceInput();
   return invokeOrMock("open_system_settings", { pane }, () => undefined);
 }

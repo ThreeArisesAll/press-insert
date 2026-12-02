@@ -11,6 +11,7 @@
  * be iterated on without the native backend.
  */
 
+import { rejectVoiceInput, VOICE_INPUT_COMMANDS } from "../lib/voiceInputAvailability";
 import { checkTauriInternals } from "../utils/tauriEnvironment";
 
 export { invoke } from "@tauri-apps/api/core";
@@ -29,6 +30,9 @@ export async function invokeOrMock<T>(
   args: Record<string, unknown> | undefined,
   mock: () => T,
 ): Promise<T> {
+  if (VOICE_INPUT_COMMANDS.has(cmd)) {
+    return rejectVoiceInput();
+  }
   if (!isTauri) {
     return mock();
   }

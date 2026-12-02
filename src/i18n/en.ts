@@ -131,7 +131,7 @@ export const en: typeof zhCN = {
 
   onboarding: {
     welcome: "Welcome to PressInsert",
-    intro: "Speak locally, type locally. Two system permissions are needed before you start.",
+    intro: "Accessibility permission is needed before you start.",
     accessibilityTitle: "Accessibility",
     hotkeyTitle: "Global hotkey",
     accessibilityDesc: "Used to listen to the global hotkey (default {{trigger}}) and write transcripts at the cursor.",
@@ -519,6 +519,7 @@ export const en: typeof zhCN = {
     noProviderPlaceholder: "No Provider",
     voice: "Voice Input",
     voiceDesc: "Configure ASR speech recognition, LLM polish, recording hotkeys, and microphone.",
+    voiceUnavailable: "开发中",
     openVoiceSettings: "Open Voice Settings",
     dataStorage: { title: "Voice Input Data Storage", desc: "Conversation history and context kept on this device." },
     libraryOverview: {

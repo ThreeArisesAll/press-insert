@@ -2,6 +2,7 @@ use super::*;
 
 #[tauri::command]
 pub fn validate_shortcut_binding(binding: ShortcutBinding) -> Result<(), PressInsertError> {
+    crate::voice_input::ensure_available()?;
     crate::shortcut_binding::validate_binding(&binding)
         .map_err(|e| PressInsertError::Internal(e.to_string()))
 }

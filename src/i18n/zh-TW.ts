@@ -123,7 +123,7 @@ export const zhTW: typeof zhCN = {
   },
   onboarding: {
     welcome: "歡迎使用 PressInsert",
-    intro: "本地說出，本地落字。開始前需要兩個系統權限。",
+    intro: "開始前需要輔助功能權限。",
     accessibilityTitle: "輔助功能",
     hotkeyTitle: "全局快捷鍵",
     accessibilityDesc: "用於監聽全局快捷鍵（默認 {{trigger}}）並把識別結果寫入光標位置。",
@@ -477,6 +477,7 @@ export const zhTW: typeof zhCN = {
     noProviderPlaceholder: "未選擇提供商",
     voice: "語音輸入",
     voiceDesc: "配置 ASR 語音識別、LLM 潤色模型、錄音快捷鍵和麥克風。",
+    voiceUnavailable: "开发中",
     openVoiceSettings: "開啟語音設置",
     dataStorage: { title: "語音輸入功能數據儲存", desc: "本機保留的歷史會話與對話上下文。" },
     libraryOverview: {

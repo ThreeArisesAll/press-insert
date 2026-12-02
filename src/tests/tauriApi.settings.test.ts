@@ -14,15 +14,17 @@ describe("tauri API settings wrapper", () => {
   });
 
   it("sends only preference edits and returns the native accepted snapshot", async () => {
-    const accepted = {
-      prefs: { ...mockSettings, microphoneDeviceName: "tray-mic", activeLlmProvider: "openai" },
-      revision: 3,
-    };
+    const accepted = { prefs: { ...mockSettings, launchAtLogin: true }, revision: 3 };
     mockInvoke.mockResolvedValueOnce(accepted);
-    await expect(updateSettings({ activeLlmProvider: "openai", historyMaxEntries: null })).resolves.toEqual(accepted);
+    await expect(updateSettings({ launchAtLogin: true, startMinimized: false })).resolves.toEqual(accepted);
     expect(mockInvoke).toHaveBeenCalledWith("update_settings", {
-      changes: { activeLlmProvider: "openai", historyMaxEntries: null },
+      changes: { launchAtLogin: true, startMinimized: false },
     });
+  });
+
+  it("rejects voice preference edits without invoking", async () => {
+    await expect(updateSettings({ activeLlmProvider: "openai", historyMaxEntries: null })).rejects.toThrow("开发中");
+    expect(mockInvoke).not.toHaveBeenCalled();
   });
 
   it("sends set_setting payload under input wrapper", async () => {

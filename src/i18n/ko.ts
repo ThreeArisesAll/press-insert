@@ -128,7 +128,7 @@ export const ko: typeof zhCN = {
   },
   onboarding: {
     welcome: "PressInsert 에 오신 것을 환영합니다",
-    intro: "로컬에서 말하고 로컬에서 입력합니다. 시작 전에 두 가지 시스템 권한이 필요합니다.",
+    intro: "시작 전에 접근성 권한이 필요합니다.",
     accessibilityTitle: "접근성",
     hotkeyTitle: "전역 단축키",
     accessibilityDesc: "전역 단축키(기본 {{trigger}}) 감지와 인식 결과를 커서 위치에 입력하기 위해 사용합니다.",
@@ -488,6 +488,7 @@ export const ko: typeof zhCN = {
     noProviderPlaceholder: "제공자 미선택",
     voice: "음성 입력",
     voiceDesc: "ASR 음성 인식, LLM 다듬기 모델, 녹음 단축키 및 마이크를 설정합니다.",
+    voiceUnavailable: "开发中",
     openVoiceSettings: "음성 설정 열기",
     dataStorage: { title: "음성 입력 데이터 저장", desc: "이 기기에 보관되는 대화 기록과 컨텍스트." },
     libraryOverview: {

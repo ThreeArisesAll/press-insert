@@ -47,6 +47,8 @@ import {
 } from "../../store";
 import { MAX_MULTI_TOKEN_SEPARATOR_LENGTH, MAX_MULTI_TOKEN_SENTENCE_END_LENGTH } from "../../constants/limits";
 import { separatorToDisplay, commitSeparatorInput } from "../../utils/multiTokenInsertText";
+import { VoiceInputUnavailableNotice } from "../VoiceInputUnavailable";
+import { VOICE_INPUT_AVAILABLE } from "../../lib/voiceInputAvailability";
 import { useHotkeySettings } from "../../state/HotkeySettingsContext";
 import {
   AiActionProviders,
@@ -434,35 +436,41 @@ export const SettingsCenterModal: React.FC<SettingsCenterModalProps> = ({
           </ModalSection>
         )}
 
-        {activeTab === "voice" && (
-          <ModalSection>
-            <MacosPermissions />
-            <RecordingInputOutput />
-            <Providers />
-            <div className={`${STYLES.aiCard} space-y-4`}>
-              <SectionTitle>{t("nav.translation")}</SectionTitle>
-              <Translation />
-            </div>
-            <div className={`${STYLES.aiCard} space-y-4`}>
-              <SectionTitle>{t("nav.SelectionQa")}</SectionTitle>
-              <SelectionQa />
-            </div>
-            <div className={`${STYLES.aiCard} space-y-4`}>
-              <SectionTitle>{t("nav.overview")}</SectionTitle>
-              <Overview />
-            </div>
-            <div className={`${STYLES.aiCard} space-y-4`}>
-              <SectionTitle>{t("nav.history")}</SectionTitle>
-              <History />
-            </div>
-            <div className={`${STYLES.aiCard} space-y-4`}>
-              <SectionTitle>{t("nav.vocab")}</SectionTitle>
-              <Vocab />
-            </div>
-            <DataStorage />
-            <DebugTools />
-          </ModalSection>
-        )}
+        {activeTab === "voice" &&
+          (VOICE_INPUT_AVAILABLE ?
+            <ModalSection>
+              <MacosPermissions />
+              <RecordingInputOutput />
+              <Providers />
+              <div className={`${STYLES.aiCard} space-y-4`}>
+                <SectionTitle>{t("nav.translation")}</SectionTitle>
+                <Translation />
+              </div>
+              <div className={`${STYLES.aiCard} space-y-4`}>
+                <SectionTitle>{t("nav.SelectionQa")}</SectionTitle>
+                <SelectionQa />
+              </div>
+              <div className={`${STYLES.aiCard} space-y-4`}>
+                <SectionTitle>{t("nav.overview")}</SectionTitle>
+                <Overview />
+              </div>
+              <div className={`${STYLES.aiCard} space-y-4`}>
+                <SectionTitle>{t("nav.history")}</SectionTitle>
+                <History />
+              </div>
+              <div className={`${STYLES.aiCard} space-y-4`}>
+                <SectionTitle>{t("nav.vocab")}</SectionTitle>
+                <Vocab />
+              </div>
+              <DataStorage />
+              <DebugTools />
+            </ModalSection>
+          : <ModalSection>
+              <div className={STYLES.aiCard}>
+                <SectionTitle>{t("settings.voice")}</SectionTitle>
+                <VoiceInputUnavailableNotice />
+              </div>
+            </ModalSection>)}
 
         {activeTab === "aiActions" && (
           <ModalSection>

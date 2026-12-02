@@ -1,15 +1,16 @@
 use super::*;
 
 #[tauri::command]
-pub fn get_credentials() -> CredentialsStatus {
+pub fn get_credentials() -> Result<CredentialsStatus, PressInsertError> {
+    crate::voice_input::ensure_available()?;
     let (active_asr_provider, asr_snapshot) = CredentialsVault::active_asr_snapshot();
     let (active_llm_provider, llm_snapshot) = CredentialsVault::active_llm_snapshot();
-    CredentialsStatus {
+    Ok(CredentialsStatus {
         asr_configured: crate::asr_provider::configured(&active_asr_provider, &asr_snapshot),
         llm_configured: crate::llm_provider::configured(&active_llm_provider, &llm_snapshot),
         active_asr_provider,
         active_llm_provider,
-    }
+    })
 }
 
 #[tauri::command]
@@ -19,6 +20,7 @@ pub fn set_credential(
     value: String,
     provider: String,
 ) -> Result<(), PressInsertError> {
+    crate::voice_input::ensure_available()?;
     ensure_main_window(&window)?;
     let acc = parse_account(&account)?;
     ensure_provider(&provider)?;
@@ -39,6 +41,7 @@ pub fn read_credential(
     account: String,
     provider: String,
 ) -> Result<Option<String>, PressInsertError> {
+    crate::voice_input::ensure_available()?;
     ensure_main_window(&window)?;
     let acc = parse_account(&account)?;
     ensure_provider(&provider)?;

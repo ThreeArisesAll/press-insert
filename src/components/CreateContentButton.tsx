@@ -3,6 +3,7 @@ import { Tooltip } from "./Tooltip";
 import { Plus } from "./Icon";
 import { useI18n } from "../i18n";
 import { cancelDictation, isTauri, stopDictation } from "../api";
+import { VOICE_INPUT_AVAILABLE } from "../lib/voiceInputAvailability";
 import { useTauriEventListener } from "../hooks/useTauriEventListener";
 import type { CapsulePayload, CapsuleState } from "../lib/types";
 import { Pill } from "./capsule/CapsulePill";
@@ -52,7 +53,7 @@ export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisi
       if (p.insertedChars != null) setInsertedChars(p.insertedChars);
       setOperating(p.operating === true);
     },
-    { enabled: isTauri },
+    { enabled: isTauri && VOICE_INPUT_AVAILABLE },
   );
 
   useEffect(() => {
@@ -89,9 +90,11 @@ export const CreateContentButton: React.FC<CreateContentButtonProps> = ({ isVisi
   }
 
   const onCancel = () => {
+    if (!VOICE_INPUT_AVAILABLE) return;
     void cancelDictation();
   };
   const onConfirm = () => {
+    if (!VOICE_INPUT_AVAILABLE) return;
     void stopDictation();
   };
 

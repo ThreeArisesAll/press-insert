@@ -26,6 +26,7 @@ import { SUPPORTED_LANGUAGES, type ShortcutBinding } from "../lib/types";
 import { useI18n, SUPPORTED_LOCALES } from "../i18n";
 import { blurAllFocusableElements } from "../utils/domFocus";
 import { formatComboLabel } from "../lib/hotkey";
+import { VOICE_INPUT_AVAILABLE } from "../lib/voiceInputAvailability";
 import { detectOS } from "../lib/detectOS";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import {
@@ -155,7 +156,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   };
 
   const handleTriggerModeToggle = () => {
-    if (!prefs) return;
+    if (!VOICE_INPUT_AVAILABLE || !prefs) return;
     const nextMode = triggerMode === "toggle" ? "hold" : "toggle";
     void updatePrefs({ dictationHotkeyMode: nextMode });
   };
@@ -280,7 +281,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   }, []);
 
   const handleTranslationTargetChange = (lang: string) => {
-    if (!prefs) return;
+    if (!VOICE_INPUT_AVAILABLE || !prefs) return;
     void updatePrefs({ translationTargetLanguage: lang });
     setTranslationTargetLangOpen(false);
   };
@@ -471,9 +472,13 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
 
         {prefs && (
           <Tooltip
-            content={t("nav.triggerMode", {
-              mode: t(triggerMode === "toggle" ? "settings.recording.modeToggle" : "settings.recording.modeHold"),
-            })}
+            content={
+              VOICE_INPUT_AVAILABLE ?
+                t("nav.triggerMode", {
+                  mode: t(triggerMode === "toggle" ? "settings.recording.modeToggle" : "settings.recording.modeHold"),
+                })
+              : t("settings.voiceUnavailable")
+            }
             placement="bottom"
           >
             <button
@@ -481,8 +486,9 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
               onClick={handleTriggerModeToggle}
               onFocus={blurOnFocus}
               onMouseDown={blurAfterClick}
-              className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground`}
-              aria-label={t("nav.toggleTriggerMode")}
+              className={`${QUICK_SETTINGS_BUTTON_CLASS} text-foreground ${VOICE_INPUT_AVAILABLE ? "" : "cursor-not-allowed opacity-40"}`}
+              aria-label={VOICE_INPUT_AVAILABLE ? t("nav.toggleTriggerMode") : t("settings.voiceUnavailable")}
+              aria-disabled={!VOICE_INPUT_AVAILABLE}
             >
               {getTriggerModeIcon()}
             </button>
@@ -501,17 +507,27 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           }}
         >
           <Tooltip
-            content={t("nav.translationTargetLanguage", { language: translationTargetLabel })}
+            content={
+              VOICE_INPUT_AVAILABLE ?
+                t("nav.translationTargetLanguage", { language: translationTargetLabel })
+              : t("settings.voiceUnavailable")
+            }
             placement="bottom"
           >
             <button
               type="button"
-              onClick={() => setTranslationTargetLangOpen((prev) => !prev)}
+              onClick={() => {
+                if (!VOICE_INPUT_AVAILABLE) return;
+                setTranslationTargetLangOpen((prev) => !prev);
+              }}
               onFocus={blurOnFocus}
               onMouseDown={blurAfterClick}
-              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${isTranslationTargetSet || translationTargetLangOpen ? "text-primary" : "text-foreground"}`}
-              aria-label={t("nav.toggleTranslationTargetLanguage")}
-              aria-expanded={translationTargetLangOpen}
+              className={`${QUICK_SETTINGS_BUTTON_CLASS} ${VOICE_INPUT_AVAILABLE ? "" : "cursor-not-allowed opacity-40"} ${isTranslationTargetSet || translationTargetLangOpen ? "text-primary" : "text-foreground"}`}
+              aria-label={
+                VOICE_INPUT_AVAILABLE ? t("nav.toggleTranslationTargetLanguage") : t("settings.voiceUnavailable")
+              }
+              aria-disabled={!VOICE_INPUT_AVAILABLE}
+              aria-expanded={VOICE_INPUT_AVAILABLE ? translationTargetLangOpen : undefined}
             >
               <Icon name="translate" size={16} className={isTranslationTargetSet ? undefined : "opacity-60"} />
             </button>

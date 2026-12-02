@@ -104,23 +104,31 @@ fn parse_tray_polish_mode_id(id: &str) -> Option<crate::types::PolishMode> {
 
 fn build_tray_menu(app: &AppHandle, coordinator: &Arc<Coordinator>) -> tauri::Result<TrayMenu> {
     let toggle = MenuItemBuilder::with_id("toggle", "Show Main Window").build(app)?;
-    let microphone_menu = build_microphone_tray_menu(app, coordinator)?;
     let quit = MenuItemBuilder::with_id("quit", "Quit PressInsert").build(app)?;
     let mut builder = MenuBuilder::new(app);
-    let style_menu = if cfg!(target_os = "windows") {
-        Some(build_style_tray_menu(app, coordinator)?)
-    } else {
-        None
-    };
-    if let Some(style_menu) = &style_menu {
+    let mut microphone_items = Vec::new();
+    if crate::voice_input::is_available() && cfg!(target_os = "windows") {
+        let style_menu = build_style_tray_menu(app, coordinator)?;
         builder = builder.item(&style_menu.submenu);
     }
-    let menu = builder
-        .items(&[&toggle, &microphone_menu.submenu, &quit])
-        .build()?;
+    builder = builder.item(&toggle);
+    if crate::voice_input::is_available() {
+        let microphone_menu = build_microphone_tray_menu(app, coordinator)?;
+        builder = builder.item(&microphone_menu.submenu);
+        microphone_items = microphone_menu.items;
+    } else {
+        let unavailable = MenuItemBuilder::with_id(
+            "voice-unavailable",
+            crate::voice_input::UNAVAILABLE_MESSAGE,
+        )
+        .enabled(false)
+        .build(app)?;
+        builder = builder.item(&unavailable);
+    }
+    let menu = builder.item(&quit).build()?;
     Ok(TrayMenu {
         menu,
-        microphone_items: microphone_menu.items,
+        microphone_items,
     })
 }
 
@@ -422,6 +430,9 @@ pub fn init(app: &App, coordinator: &Arc<Coordinator>) -> Result<(), String> {
             "toggle" => show_main_window_full(app),
             "quit" => handle_quit(app),
             id => {
+                if !crate::voice_input::is_available() {
+                    return;
+                }
                 if handle_style_tray_menu_event(id, &edits) {
                     return;
                 }
@@ -430,6 +441,9 @@ pub fn init(app: &App, coordinator: &Arc<Coordinator>) -> Result<(), String> {
         })
         .on_tray_icon_event(move |tray, event| match event {
             TrayIconEvent::Enter { .. } => {
+                if !crate::voice_input::is_available() {
+                    return;
+                }
                 if let Err(err) = refresh_tray_microphone_menu(tray.app_handle()) {
                     log::warn!("[tray] refresh microphone menu on hover failed: {err}");
                 }
@@ -443,7 +457,9 @@ pub fn init(app: &App, coordinator: &Arc<Coordinator>) -> Result<(), String> {
         .build(app)
         .context("Failed to create tray icon")?;
 
-    start_tray_microphone_watcher(app.handle().clone());
+    if crate::voice_input::is_available() {
+        start_tray_microphone_watcher(app.handle().clone());
+    }
 
     Ok(())
 }

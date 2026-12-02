@@ -16,8 +16,9 @@ pub async fn get_settings(
 }
 
 #[tauri::command]
-pub fn get_default_style_system_prompts() -> StyleSystemPrompts {
-    StyleSystemPrompts::default()
+pub fn get_default_style_system_prompts() -> Result<StyleSystemPrompts, PressInsertError> {
+    crate::voice_input::ensure_available()?;
+    Ok(StyleSystemPrompts::default())
 }
 
 pub(crate) trait SettingsWriter {
@@ -295,6 +296,9 @@ pub async fn update_settings(
     app: AppHandle,
     changes: PreferencesPatch,
 ) -> Result<PreferencesSnapshot, PressInsertError> {
+    if changes.touches_voice_input() {
+        return Err(crate::voice_input::unavailable_error());
+    }
     let (accepted, ()) = edit_preferences(coord.inner().clone(), app, move |_, prefs| {
         if let Some(rules) = &changes.rapid_rules {
             if rules.separator.chars().count() > 24 || rules.sentence_end.chars().count() > 24 {

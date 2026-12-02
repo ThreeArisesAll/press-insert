@@ -7,6 +7,8 @@ import { useTauriEventListener } from "../hooks/useTauriEventListener";
 import { useThemeSync } from "../store";
 import type { CapsulePayload, CapsuleState } from "../lib/types";
 import { Pill } from "./capsule/CapsulePill";
+import { VoiceInputUnavailableWindow } from "./VoiceInputUnavailable";
+import { VOICE_INPUT_AVAILABLE } from "../lib/voiceInputAvailability";
 
 const EXIT_ANIM_MS = 200;
 let capsuleStateFirstLogged = false;
@@ -14,6 +16,10 @@ let capsuleStateFirstLogged = false;
 const INITIAL_VISIBLE_STATE: CapsuleState = isTauri ? "idle" : "recording";
 
 export function Capsule() {
+  return VOICE_INPUT_AVAILABLE ? <CapsuleSession /> : <VoiceInputUnavailableWindow />;
+}
+
+function CapsuleSession() {
   useThemeSync();
   const { t } = useTranslation();
   const os = detectOS();

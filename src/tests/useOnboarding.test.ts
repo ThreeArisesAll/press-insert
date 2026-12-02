@@ -37,19 +37,17 @@ describe("useOnboarding", () => {
     expect(result.current.showOnboarding).toBe(true);
   });
 
-  it("shows onboarding when microphone is not granted", async () => {
+  it("does not wait on microphone permission", async () => {
     mockCheckAccessibility.mockResolvedValue("granted");
     mockCheckMicrophone.mockResolvedValue("denied");
 
     const { result } = renderHook(() => useOnboarding());
 
-    expect(result.current.showOnboarding).toBe(true);
-
     await waitFor(() => {
-      expect(mockCheckMicrophone).toHaveBeenCalled();
+      expect(result.current.showOnboarding).toBe(false);
     });
 
-    expect(result.current.showOnboarding).toBe(true);
+    expect(mockCheckMicrophone).not.toHaveBeenCalled();
   });
 
   it("hides onboarding when both permissions are granted", async () => {
@@ -132,12 +130,14 @@ describe("useOnboarding", () => {
       await vi.runOnlyPendingTimersAsync();
       await Promise.resolve();
 
-      expect(mockCheckMicrophone).toHaveBeenCalledTimes(1);
+      expect(mockCheckAccessibility).toHaveBeenCalledTimes(1);
+      expect(mockCheckMicrophone).not.toHaveBeenCalled();
 
       await vi.advanceTimersByTimeAsync(10_000);
       await Promise.resolve();
 
-      expect(mockCheckMicrophone).toHaveBeenCalledTimes(1);
+      expect(mockCheckAccessibility).toHaveBeenCalledTimes(1);
+      expect(mockCheckMicrophone).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
     }
