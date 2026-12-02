@@ -1,6 +1,6 @@
 {
   "name": "press-insert",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "ID-first text and image insertion with global shortcuts",
   "type": "module",
   "engines": {
