@@ -1,0 +1,59 @@
+<Window x:Class="PressInsert.App.Views.Dialogs.LibraryNameDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        automation:AutomationProperties.AutomationId="LibraryNameDialog"
+        Width="400"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource ForegroundBrush}"
+        FontFamily="{StaticResource UiFontFamily}"
+        PreviewKeyDown="OnPreviewKeyDown">
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Text="{DynamicResource Str.Library.NameLabel}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   Foreground="{DynamicResource ForegroundBrush}" />
+
+        <TextBox x:Name="NameTextBox"
+                 Grid.Row="1"
+                 Margin="0,8,0,0"
+                 Style="{StaticResource SurfaceTextBoxStyle}"
+                 MaxLength="100"
+                 automation:AutomationProperties.AutomationId="LibraryNameInput" />
+
+        <TextBlock x:Name="ErrorTextBlock"
+                   Grid.Row="2"
+                   Margin="0,6,0,0"
+                   FontSize="11.5"
+                   Foreground="{DynamicResource DestructiveBrush}"
+                   Visibility="Collapsed" />
+
+        <StackPanel Grid.Row="3"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,18,0,0">
+            <Button Content="{DynamicResource Str.Cancel}"
+                    Style="{StaticResource SurfaceButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="OnCancelClick"
+                    automation:AutomationProperties.AutomationId="CancelLibraryButton" />
+            <Button Content="{DynamicResource Str.Save}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Click="OnSaveClick"
+                    automation:AutomationProperties.AutomationId="SaveLibraryButton" />
+        </StackPanel>
+    </Grid>
+</Window>

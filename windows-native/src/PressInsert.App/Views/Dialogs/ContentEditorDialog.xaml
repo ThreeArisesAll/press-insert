@@ -1,0 +1,262 @@
+<Window x:Class="PressInsert.App.Views.Dialogs.ContentEditorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:infra="clr-namespace:PressInsert.App.Infrastructure"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        automation:AutomationProperties.AutomationId="ContentEditorDialog"
+        Width="560"
+        MinWidth="460"
+        SizeToContent="Height"
+        MaxHeight="780"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource ForegroundBrush}"
+        FontFamily="{StaticResource UiFontFamily}"
+        PreviewKeyDown="OnPreviewKeyDown">
+
+    <Window.Resources>
+        <infra:BoolToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Content Type Segmented Selector -->
+                <TextBlock Text="{DynamicResource Str.Editor.TypeLabel}"
+                           FontSize="12"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource ForegroundBrush}" />
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,14" IsEnabled="{Binding CanChangeType}">
+                    <RadioButton Content="{DynamicResource Str.Search.TypeText}"
+                                 IsChecked="{Binding IsTextType}"
+                                 GroupName="EditorContentType"
+                                 Margin="0,0,14,0"
+                                 Foreground="{DynamicResource ForegroundBrush}"
+                                 automation:AutomationProperties.AutomationId="ContentTypeTextRadio" />
+                    <RadioButton Content="{DynamicResource Str.Search.TypeUrl}"
+                                 IsChecked="{Binding IsUrlType}"
+                                 GroupName="EditorContentType"
+                                 Margin="0,0,14,0"
+                                 Foreground="{DynamicResource ForegroundBrush}"
+                                 automation:AutomationProperties.AutomationId="ContentTypeUrlRadio" />
+                    <RadioButton Content="{DynamicResource Str.Search.TypeFile}"
+                                 IsChecked="{Binding IsFileType}"
+                                 GroupName="EditorContentType"
+                                 Foreground="{DynamicResource ForegroundBrush}"
+                                 automation:AutomationProperties.AutomationId="ContentTypeFileRadio" />
+                </StackPanel>
+
+                <!-- Text Payload -->
+                <StackPanel Visibility="{Binding IsTextType, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource Str.Editor.TextLabel}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundBrush}" />
+                    <TextBox x:Name="ContentTextInput"
+                             Text="{Binding TextValue, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource SurfaceTextBoxStyle}"
+                             AcceptsReturn="True"
+                             AcceptsTab="True"
+                             TextWrapping="Wrap"
+                             VerticalContentAlignment="Top"
+                             VerticalScrollBarVisibility="Auto"
+                             MinHeight="128"
+                             MaxHeight="240"
+                             Margin="0,6,0,0"
+                             automation:AutomationProperties.AutomationId="ContentTextInput" />
+                </StackPanel>
+
+                <!-- URL Payload -->
+                <StackPanel Visibility="{Binding IsUrlType, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource Str.Editor.UrlLabel}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundBrush}" />
+                    <TextBox x:Name="ContentUrlInput"
+                             Text="{Binding UrlValue, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource SurfaceTextBoxStyle}"
+                             Margin="0,6,0,0"
+                             automation:AutomationProperties.AutomationId="ContentUrlInput" />
+                </StackPanel>
+
+                <!-- File Payload (Direct Editable Path + Native OpenFileDialog Browse) -->
+                <StackPanel Visibility="{Binding IsFileType, Converter={StaticResource BoolToVis}}" Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource Str.Editor.FilePathLabel}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundBrush}" />
+                    <DockPanel Margin="0,6,0,0">
+                        <Button DockPanel.Dock="Right"
+                                Content="{DynamicResource Str.Browse}"
+                                Style="{StaticResource SurfaceButtonStyle}"
+                                Margin="8,0,0,0"
+                                Click="OnBrowseFileClick"
+                                automation:AutomationProperties.AutomationId="BrowseFileButton" />
+                        <TextBox x:Name="FilePathInput"
+                                 Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource SurfaceTextBoxStyle}"
+                                 automation:AutomationProperties.AutomationId="FilePathInput" />
+                    </DockPanel>
+                </StackPanel>
+
+                <!-- Detected {{var}} Template Badges -->
+                <Border Visibility="{Binding HasDetectedVariables, Converter={StaticResource BoolToVis}}"
+                        Background="{DynamicResource AccentSoftBrush}"
+                        BorderBrush="{DynamicResource AccentBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10,8"
+                        Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Str.Editor.DetectedVars}"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentPrimaryBrush}" />
+                        <ItemsControl ItemsSource="{Binding DetectedVariables}" Margin="0,6,0,0">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{DynamicResource AppBackgroundBrush}"
+                                            BorderBrush="{DynamicResource AccentBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="8,2"
+                                            Margin="0,0,6,4">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="{}{{"
+                                                       FontFamily="{StaticResource MonoFontFamily}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource AccentPrimaryBrush}" />
+                                            <TextBlock Text="{Binding}"
+                                                       FontFamily="{StaticResource MonoFontFamily}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource AccentPrimaryBrush}" />
+                                            <TextBlock Text="}}"
+                                                       FontFamily="{StaticResource MonoFontFamily}"
+                                                       FontSize="11"
+                                                       Foreground="{DynamicResource AccentPrimaryBrush}" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Rapid ID & Rapid Alias Row -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="{DynamicResource Str.Editor.RapidIdLabel}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ForegroundBrush}" />
+                        <TextBox Text="{Binding RapidIdText, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource SurfaceTextBoxStyle}"
+                                 FontFamily="{StaticResource MonoFontFamily}"
+                                 Margin="0,6,0,0"
+                                 automation:AutomationProperties.AutomationId="RapidIdInput" />
+                        <TextBlock Text="{DynamicResource Str.Editor.RapidIdHint}"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource ForegroundVariantBrush}"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="{DynamicResource Str.Editor.RapidAliasLabel}"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource ForegroundBrush}" />
+                        <TextBox Text="{Binding RapidAlias, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource SurfaceTextBoxStyle}"
+                                 FontFamily="{StaticResource MonoFontFamily}"
+                                 MaxLength="64"
+                                 Margin="0,6,0,0"
+                                 automation:AutomationProperties.AutomationId="RapidAliasInput" />
+                        <TextBlock Text="{Binding AliasValidationError}"
+                                   Visibility="{Binding HasAliasValidationError, Converter={StaticResource BoolToVis}}"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource DestructiveBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                </Grid>
+
+                <!-- Note -->
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="{DynamicResource Str.Editor.NoteLabel}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundBrush}" />
+                    <TextBox Text="{Binding NoteText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource SurfaceTextBoxStyle}"
+                             Margin="0,6,0,0"
+                             automation:AutomationProperties.AutomationId="ContentNoteInput" />
+                </StackPanel>
+
+                <!-- Tags & Star -->
+                <StackPanel Margin="0,0,0,10">
+                    <TextBlock Text="{DynamicResource Str.Editor.TagsLabel}"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource ForegroundBrush}" />
+                    <TextBox Text="{Binding TagsText, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource SurfaceTextBoxStyle}"
+                             Margin="0,6,0,0"
+                             automation:AutomationProperties.AutomationId="ContentTagsInput" />
+                </StackPanel>
+
+                <CheckBox Content="{DynamicResource Str.Editor.StarItem}"
+                          IsChecked="{Binding IsStarred}"
+                          Foreground="{DynamicResource ForegroundBrush}"
+                          Margin="0,4,0,8"
+                          automation:AutomationProperties.AutomationId="ContentStarCheckBox" />
+
+                <!-- Validation Error Banner -->
+                <Border Visibility="{Binding HasFormValidationError, Converter={StaticResource BoolToVis}}"
+                        Background="{DynamicResource DestructiveSoftBrush}"
+                        CornerRadius="6"
+                        Padding="10,6"
+                        Margin="0,4,0,4">
+                    <TextBlock Text="{Binding FormValidationError}"
+                               FontSize="11.5"
+                               Foreground="{DynamicResource DestructiveBrush}"
+                               TextWrapping="Wrap"
+                               automation:AutomationProperties.AutomationId="ContentEditorErrorText" />
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Footer -->
+        <StackPanel Grid.Row="1"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Margin="0,16,0,0">
+            <Button Content="{DynamicResource Str.Cancel}"
+                    Style="{StaticResource SurfaceButtonStyle}"
+                    Margin="0,0,8,0"
+                    Click="OnCancelClick"
+                    automation:AutomationProperties.AutomationId="CancelContentButton" />
+            <Button Content="{DynamicResource Str.Save}"
+                    Style="{StaticResource PrimaryButtonStyle}"
+                    Click="OnSaveClick"
+                    automation:AutomationProperties.AutomationId="SaveContentButton" />
+        </StackPanel>
+    </Grid>
+</Window>

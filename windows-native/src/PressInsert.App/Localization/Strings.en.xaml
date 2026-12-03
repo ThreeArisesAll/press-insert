@@ -1,0 +1,211 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- App & Common -->
+    <sys:String x:Key="Str.AppTitle">PressInsert</sys:String>
+    <sys:String x:Key="Str.Ok">OK</sys:String>
+    <sys:String x:Key="Str.Cancel">Cancel</sys:String>
+    <sys:String x:Key="Str.Save">Save</sys:String>
+    <sys:String x:Key="Str.Create">Create</sys:String>
+    <sys:String x:Key="Str.Edit">Edit</sys:String>
+    <sys:String x:Key="Str.Delete">Delete</sys:String>
+    <sys:String x:Key="Str.Close">Close</sys:String>
+    <sys:String x:Key="Str.Clear">Clear</sys:String>
+    <sys:String x:Key="Str.Rename">Rename</sys:String>
+    <sys:String x:Key="Str.Copy">Copy</sys:String>
+    <sys:String x:Key="Str.Insert">Insert</sys:String>
+    <sys:String x:Key="Str.Preview">Preview</sys:String>
+    <sys:String x:Key="Str.Browse">Browse...</sys:String>
+    <sys:String x:Key="Str.All">All</sys:String>
+
+    <!-- Quick Settings Bar -->
+    <sys:String x:Key="Str.QuickSettings.Toggle">Quick Settings</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Theme.System">Theme: System</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Theme.Light">Theme: Light</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Theme.Dark">Theme: Dark</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Language">EN</sys:String>
+    <sys:String x:Key="Str.QuickSettings.WindowMode.Normal">Mode: Normal</sys:String>
+    <sys:String x:Key="Str.QuickSettings.WindowMode.Minimize">Mode: Hide After Insert</sys:String>
+    <sys:String x:Key="Str.QuickSettings.WindowMode.AlwaysOnTop">Mode: Always on Top</sys:String>
+    <sys:String x:Key="Str.QuickSettings.SoundOn">Sound: On</sys:String>
+    <sys:String x:Key="Str.QuickSettings.SoundOff">Sound: Off</sys:String>
+    <sys:String x:Key="Str.QuickSettings.AutoSepOn">Auto-Sep: On</sys:String>
+    <sys:String x:Key="Str.QuickSettings.AutoSepOff">Auto-Sep: Off</sys:String>
+    <sys:String x:Key="Str.QuickSettings.FindLostFiles">Find Lost Files</sys:String>
+    <sys:String x:Key="Str.QuickSettings.ImportExport">Import / Export</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Settings">Settings</sys:String>
+
+    <!-- Library Bar -->
+    <sys:String x:Key="Str.Library.ClipboardHistory">Clipboard History</sys:String>
+    <sys:String x:Key="Str.Library.New">New Library</sys:String>
+    <sys:String x:Key="Str.Library.Rename">Rename Library</sys:String>
+    <sys:String x:Key="Str.Library.Clear">Clear Library</sys:String>
+    <sys:String x:Key="Str.Library.Delete">Delete Library</sys:String>
+    <sys:String x:Key="Str.Library.NameLabel">Library Name</sys:String>
+    <sys:String x:Key="Str.Library.NamePlaceholder">Enter library name...</sys:String>
+    <sys:String x:Key="Str.Library.ConfirmDeleteTitle">Delete Library</sys:String>
+    <sys:String x:Key="Str.Library.ConfirmDeleteMessage">Delete library "{0}" and all its items? This cannot be undone.</sys:String>
+    <sys:String x:Key="Str.Library.ConfirmClearTitle">Clear Library</sys:String>
+    <sys:String x:Key="Str.Library.ConfirmClearMessage">Remove all items inside "{0}"? This cannot be undone.</sys:String>
+
+    <!-- Search & Sort Bar -->
+    <sys:String x:Key="Str.Search.Placeholder">Search text, notes, tags, Rapid ID, alias...</sys:String>
+    <sys:String x:Key="Str.Search.ScopeCurrent">Current</sys:String>
+    <sys:String x:Key="Str.Search.ScopeGlobal">Global</sys:String>
+    <sys:String x:Key="Str.Search.TypeText">Text</sys:String>
+    <sys:String x:Key="Str.Search.TypeUrl">URL</sys:String>
+    <sys:String x:Key="Str.Search.TypeFile">File</sys:String>
+    <sys:String x:Key="Str.Search.MatchId">ID</sys:String>
+    <sys:String x:Key="Str.Search.MatchAlias">Alias</sys:String>
+    <sys:String x:Key="Str.Search.MatchNote">Note</sys:String>
+    <sys:String x:Key="Str.Search.AllTags">All Tags</sys:String>
+    <sys:String x:Key="Str.Sort.Manual">Manual</sys:String>
+    <sys:String x:Key="Str.Sort.ContentType">Type</sys:String>
+    <sys:String x:Key="Str.Sort.RapidId">Rapid ID</sys:String>
+    <sys:String x:Key="Str.Sort.Note">Note</sys:String>
+    <sys:String x:Key="Str.Sort.RapidAlias">Alias</sys:String>
+    <sys:String x:Key="Str.Sort.Asc">Ascending</sys:String>
+    <sys:String x:Key="Str.Sort.Desc">Descending</sys:String>
+
+    <!-- Content List & Cards -->
+    <sys:String x:Key="Str.Content.Empty">No items yet. Click + or press Ctrl+N to create content.</sys:String>
+    <sys:String x:Key="Str.Content.SearchEmpty">No matching items found.</sys:String>
+    <sys:String x:Key="Str.Content.StarredDivider">Other Items</sys:String>
+    <sys:String x:Key="Str.Content.Star">Star</sys:String>
+    <sys:String x:Key="Str.Content.Unstar">Unstar</sys:String>
+    <sys:String x:Key="Str.Content.SwapPosition">Swap Position</sys:String>
+    <sys:String x:Key="Str.Content.Duplicate">Duplicate</sys:String>
+    <sys:String x:Key="Str.Content.MissingFile">Missing File</sys:String>
+    <sys:String x:Key="Str.Content.NewTooltip">Create Content (Ctrl+N)</sys:String>
+    <sys:String x:Key="Str.Content.ConfirmDeleteTitle">Delete Content</sys:String>
+    <sys:String x:Key="Str.Content.ConfirmDeleteMessage">Delete {0} selected item(s)? This cannot be undone.</sys:String>
+    <sys:String x:Key="Str.Content.EditRapidIdTooltip">Click to edit Rapid ID</sys:String>
+
+    <!-- Swap Mode -->
+    <sys:String x:Key="Str.Swap.Banner">Swap Mode ({0} selected): Click a card to place below it, or click a library tab to move cross-library. Press Esc to cancel.</sys:String>
+    <sys:String x:Key="Str.Swap.Cancel">Cancel Swap</sys:String>
+    <sys:String x:Key="Str.Swap.OnlyManualSort">Reordering within a library requires Manual sort mode.</sys:String>
+    <sys:String x:Key="Str.Swap.SameGroupOnly">Intra-library swap only works within the same Starred / Unstarred section.</sys:String>
+    <sys:String x:Key="Str.Swap.Moved">Moved {0} item(s).</sys:String>
+    <sys:String x:Key="Str.Swap.Transferred">Transferred {0} item(s) to "{1}".</sys:String>
+
+    <!-- Quick Insert Overlay -->
+    <sys:String x:Key="Str.QuickInsert.Title">Quick Insert</sys:String>
+    <sys:String x:Key="Str.QuickInsert.Hint">Type ID or alias · + / , to combine · Backspace to undo · Enter to insert · Esc to cancel</sys:String>
+    <sys:String x:Key="Str.QuickInsert.NotFound">No item found for "{0}"</sys:String>
+    <sys:String x:Key="Str.QuickInsert.FileSingle">1 file</sys:String>
+    <sys:String x:Key="Str.QuickInsert.FilesSummary">{0} files</sys:String>
+    <sys:String x:Key="Str.QuickInsert.PreviewEmpty">Enter a Rapid ID or Alias...</sys:String>
+
+    <!-- Template Variables Window -->
+    <sys:String x:Key="Str.Template.Title">Fill Template Variables</sys:String>
+    <sys:String x:Key="Str.Template.Subtitle">Provide values for template placeholders before insertion. Whitespace is preserved verbatim.</sys:String>
+    <sys:String x:Key="Str.Template.Confirm">Insert (Enter)</sys:String>
+    <sys:String x:Key="Str.Template.Hint">Enter: insert · Shift+Enter: newline · Esc: cancel</sys:String>
+
+    <!-- Content Editor Dialog -->
+    <sys:String x:Key="Str.Editor.CreateTitle">Create Content</sys:String>
+    <sys:String x:Key="Str.Editor.EditTitle">Edit Content</sys:String>
+    <sys:String x:Key="Str.Editor.TypeLabel">Content Type</sys:String>
+    <sys:String x:Key="Str.Editor.TextLabel">Text Content</sys:String>
+    <sys:String x:Key="Str.Editor.TextPlaceholder">Enter text content. Use {{variable_name}} for template variables...</sys:String>
+    <sys:String x:Key="Str.Editor.UrlLabel">URL</sys:String>
+    <sys:String x:Key="Str.Editor.UrlPlaceholder">https://example.com/{{slug}}</sys:String>
+    <sys:String x:Key="Str.Editor.FilePathLabel">File Path</sys:String>
+    <sys:String x:Key="Str.Editor.FilePathPlaceholder">Enter an absolute file path or click Browse...</sys:String>
+    <sys:String x:Key="Str.Editor.RapidIdLabel">Rapid ID</sys:String>
+    <sys:String x:Key="Str.Editor.RapidIdHint">Positive integer (auto-assigned if left empty)</sys:String>
+    <sys:String x:Key="Str.Editor.RapidAliasLabel">Rapid Alias (Optional)</sys:String>
+    <sys:String x:Key="Str.Editor.RapidAliasPlaceholder">e.g. greeting_en</sys:String>
+    <sys:String x:Key="Str.Editor.NoteLabel">Note</sys:String>
+    <sys:String x:Key="Str.Editor.NotePlaceholder">Optional note for searching and organization...</sys:String>
+    <sys:String x:Key="Str.Editor.TagsLabel">Tags (comma separated, max 8)</sys:String>
+    <sys:String x:Key="Str.Editor.TagsPlaceholder">work, email, snippet</sys:String>
+    <sys:String x:Key="Str.Editor.DetectedVars">Detected Template Variables:</sys:String>
+    <sys:String x:Key="Str.Editor.StarItem">Pin as Starred</sys:String>
+
+    <!-- Media Preview Dialog -->
+    <sys:String x:Key="Str.Preview.Title">Content Preview</sys:String>
+    <sys:String x:Key="Str.Preview.ZoomFit">Fit</sys:String>
+    <sys:String x:Key="Str.Preview.Play">Play</sys:String>
+    <sys:String x:Key="Str.Preview.Pause">Pause</sys:String>
+    <sys:String x:Key="Str.Preview.OpenExplorer">Show in Explorer</sys:String>
+    <sys:String x:Key="Str.Preview.OpenDefault">Open Externally</sys:String>
+    <sys:String x:Key="Str.Preview.FileMissing">This file could not be found on disk.</sys:String>
+    <sys:String x:Key="Str.Preview.Path">Path</sys:String>
+    <sys:String x:Key="Str.Preview.Size">Size</sys:String>
+    <sys:String x:Key="Str.Preview.Modified">Modified</sys:String>
+    <sys:String x:Key="Str.Preview.Volume">Volume</sys:String>
+
+    <!-- Settings Dialog -->
+    <sys:String x:Key="Str.Settings.Title">Settings</sys:String>
+    <sys:String x:Key="Str.Settings.TabGeneral">General</sys:String>
+    <sys:String x:Key="Str.Settings.TabRapidInsert">Rapid Insert</sys:String>
+    <sys:String x:Key="Str.Settings.TabData">Data Management</sys:String>
+    <sys:String x:Key="Str.Settings.Appearance">Appearance &amp; Behavior</sys:String>
+    <sys:String x:Key="Str.Settings.Theme">Theme</sys:String>
+    <sys:String x:Key="Str.Settings.ThemeDesc">Switch between System, Light, and Dark appearance.</sys:String>
+    <sys:String x:Key="Str.Settings.Language">Interface Language</sys:String>
+    <sys:String x:Key="Str.Settings.LanguageDesc">Change UI language immediately.</sys:String>
+    <sys:String x:Key="Str.Settings.WindowBehavior">Window Mode</sys:String>
+    <sys:String x:Key="Str.Settings.WindowBehaviorDesc">Choose how the main window behaves during insertion.</sys:String>
+    <sys:String x:Key="Str.Settings.AutoStart">Launch at Windows Login</sys:String>
+    <sys:String x:Key="Str.Settings.AutoStartDesc">Automatically start PressInsert in the background when signing in.</sys:String>
+    <sys:String x:Key="Str.Settings.StartMinimized">Start Minimized to Tray</sys:String>
+    <sys:String x:Key="Str.Settings.StartMinimizedDesc">Keep main window hidden in the notification area on startup.</sys:String>
+    <sys:String x:Key="Str.Settings.ClipboardMonitor">Monitor System Clipboard</sys:String>
+    <sys:String x:Key="Str.Settings.ClipboardMonitorDesc">Automatically record copied text, URLs, images, and files into Clipboard History.</sys:String>
+    <sys:String x:Key="Str.Settings.ShowQuickBar">Show Quick Settings Bar</sys:String>
+    <sys:String x:Key="Str.Settings.ShowQuickBarDesc">Display quick toggles at the top of the main window.</sys:String>
+    <sys:String x:Key="Str.Settings.CardTooltip">Show Full Content Tooltip</sys:String>
+    <sys:String x:Key="Str.Settings.CardTooltipDesc">Display full preview tooltip when hovering content cards.</sys:String>
+
+    <sys:String x:Key="Str.Settings.MultiToken">Multi-Token Combination</sys:String>
+    <sys:String x:Key="Str.Settings.AutoSeparator">Auto-Append Separator</sys:String>
+    <sys:String x:Key="Str.Settings.AutoSeparatorDesc">Join adjacent text items using the configured separator (Ctrl+B).</sys:String>
+    <sys:String x:Key="Str.Settings.Separator">Separator Text</sys:String>
+    <sys:String x:Key="Str.Settings.SentenceEnd">Trailing Sentence Suffix</sys:String>
+    <sys:String x:Key="Str.Settings.SoundFeedback">Sound Feedback</sys:String>
+    <sys:String x:Key="Str.Settings.SoundFeedbackDesc">Play subtle audio cues on insert success or cancel.</sys:String>
+    <sys:String x:Key="Str.Settings.TestSound">Test Sound</sys:String>
+    <sys:String x:Key="Str.Settings.TriggerGuide">Direct Trigger &amp; Shortcuts</sys:String>
+    <sys:String x:Key="Str.Settings.TriggerGuideBody">Type *-, --, or =- followed by Rapid IDs/Aliases (joined by + or ,) and press Enter in any app to insert inline. Press Insert or Ctrl+Alt+I anywhere to open PressInsert.</sys:String>
+
+    <sys:String x:Key="Str.Settings.ExportTitle">Export Custom Libraries (ZIP v2)</sys:String>
+    <sys:String x:Key="Str.Settings.ExportDesc">Packages all custom libraries and referenced media into a cross-platform PressInsert ZIP v2 archive.</sys:String>
+    <sys:String x:Key="Str.Settings.MissingMediaPolicy">Missing Media Handling</sys:String>
+    <sys:String x:Key="Str.Settings.PolicyBestEffort">Best Effort (skip missing)</sys:String>
+    <sys:String x:Key="Str.Settings.PolicyStrict">Strict (abort if missing)</sys:String>
+    <sys:String x:Key="Str.Settings.ExportButton">Export ZIP v2...</sys:String>
+
+    <sys:String x:Key="Str.Settings.ImportTitle">Import Custom Libraries (ZIP v2)</sys:String>
+    <sys:String x:Key="Str.Settings.ImportDesc">Import libraries from a PressInsert ZIP v2 archive exported from macOS or Windows.</sys:String>
+    <sys:String x:Key="Str.Settings.ImportMode">Import Mode</sys:String>
+    <sys:String x:Key="Str.Settings.ImportIncremental">Incremental (merge)</sys:String>
+    <sys:String x:Key="Str.Settings.ImportOverwrite">Overwrite custom libraries</sys:String>
+    <sys:String x:Key="Str.Settings.ImportButton">Import ZIP v2...</sys:String>
+
+    <sys:String x:Key="Str.Settings.LostFilesTitle">Find Lost Files (SHA-256 Recovery)</sys:String>
+    <sys:String x:Key="Str.Settings.LostFilesDesc">Scan Desktop, Documents, Downloads, Pictures, and app media folders by SHA-256 fingerprint to relink moved or renamed files.</sys:String>
+    <sys:String x:Key="Str.Settings.ScanButton">Scan Now</sys:String>
+    <sys:String x:Key="Str.Settings.RelinkButton">Relink Found Files</sys:String>
+    <sys:String x:Key="Str.Settings.FoldersTitle">Storage &amp; Diagnostics</sys:String>
+    <sys:String x:Key="Str.Settings.OpenDataFolder">Open Data Folder</sys:String>
+    <sys:String x:Key="Str.Settings.OpenLogFolder">Open Logs Folder</sys:String>
+
+    <!-- Toasts / Messages -->
+    <sys:String x:Key="Str.Toast.Inserted">Inserted successfully.</sys:String>
+    <sys:String x:Key="Str.Toast.Copied">Copied to clipboard.</sys:String>
+    <sys:String x:Key="Str.Toast.DegradedClipboard">Copied to clipboard (paste manually with Ctrl+V).</sys:String>
+    <sys:String x:Key="Str.Toast.Saved">Saved successfully.</sys:String>
+    <sys:String x:Key="Str.Toast.Deleted">Deleted.</sys:String>
+    <sys:String x:Key="Str.Toast.Duplicated">Duplicated {0} item(s).</sys:String>
+    <sys:String x:Key="Str.Toast.Reloaded">Reloaded from database.</sys:String>
+    <sys:String x:Key="Str.Toast.NoTarget">No external target window detected.</sys:String>
+    <sys:String x:Key="Str.Toast.ExportDone">Exported {0} libraries, {1} items, {2} files.</sys:String>
+    <sys:String x:Key="Str.Toast.ImportDone">Imported {0} libraries (+{1} added, {2} updated).</sys:String>
+    <sys:String x:Key="Str.Toast.LostFilesFound">Found {0} matching file(s).</sys:String>
+    <sys:String x:Key="Str.Toast.LostFilesNone">No recoverable missing files found.</sys:String>
+    <sys:String x:Key="Str.Toast.LostFilesRelinked">Relinked {0} file(s).</sys:String>
+</ResourceDictionary>

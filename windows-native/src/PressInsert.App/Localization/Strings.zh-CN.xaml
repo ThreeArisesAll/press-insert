@@ -1,0 +1,211 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- App & Common -->
+    <sys:String x:Key="Str.AppTitle">PressInsert</sys:String>
+    <sys:String x:Key="Str.Ok">确定</sys:String>
+    <sys:String x:Key="Str.Cancel">取消</sys:String>
+    <sys:String x:Key="Str.Save">保存</sys:String>
+    <sys:String x:Key="Str.Create">创建</sys:String>
+    <sys:String x:Key="Str.Edit">编辑</sys:String>
+    <sys:String x:Key="Str.Delete">删除</sys:String>
+    <sys:String x:Key="Str.Close">关闭</sys:String>
+    <sys:String x:Key="Str.Clear">清空</sys:String>
+    <sys:String x:Key="Str.Rename">重命名</sys:String>
+    <sys:String x:Key="Str.Copy">复制</sys:String>
+    <sys:String x:Key="Str.Insert">插入</sys:String>
+    <sys:String x:Key="Str.Preview">预览</sys:String>
+    <sys:String x:Key="Str.Browse">浏览...</sys:String>
+    <sys:String x:Key="Str.All">全部</sys:String>
+
+    <!-- Quick Settings Bar -->
+    <sys:String x:Key="Str.QuickSettings.Toggle">快捷设置</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Theme.System">主题：跟随系统</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Theme.Light">主题：浅色</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Theme.Dark">主题：深色</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Language">中文</sys:String>
+    <sys:String x:Key="Str.QuickSettings.WindowMode.Normal">窗口：普通</sys:String>
+    <sys:String x:Key="Str.QuickSettings.WindowMode.Minimize">窗口：插入后最小化</sys:String>
+    <sys:String x:Key="Str.QuickSettings.WindowMode.AlwaysOnTop">窗口：置顶</sys:String>
+    <sys:String x:Key="Str.QuickSettings.SoundOn">音效：开</sys:String>
+    <sys:String x:Key="Str.QuickSettings.SoundOff">音效：关</sys:String>
+    <sys:String x:Key="Str.QuickSettings.AutoSepOn">分隔符：开</sys:String>
+    <sys:String x:Key="Str.QuickSettings.AutoSepOff">分隔符：关</sys:String>
+    <sys:String x:Key="Str.QuickSettings.FindLostFiles">找回丢失文件</sys:String>
+    <sys:String x:Key="Str.QuickSettings.ImportExport">导入 / 导出</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Settings">设置</sys:String>
+
+    <!-- Library Bar -->
+    <sys:String x:Key="Str.Library.ClipboardHistory">剪贴板历史</sys:String>
+    <sys:String x:Key="Str.Library.New">新建库</sys:String>
+    <sys:String x:Key="Str.Library.Rename">重命名库</sys:String>
+    <sys:String x:Key="Str.Library.Clear">清空库</sys:String>
+    <sys:String x:Key="Str.Library.Delete">删除库</sys:String>
+    <sys:String x:Key="Str.Library.NameLabel">库名称</sys:String>
+    <sys:String x:Key="Str.Library.NamePlaceholder">输入库名称...</sys:String>
+    <sys:String x:Key="Str.Library.ConfirmDeleteTitle">删除库</sys:String>
+    <sys:String x:Key="Str.Library.ConfirmDeleteMessage">确定删除库“{0}”及其全部内容吗？此操作无法撤销。</sys:String>
+    <sys:String x:Key="Str.Library.ConfirmClearTitle">清空库</sys:String>
+    <sys:String x:Key="Str.Library.ConfirmClearMessage">确定清空“{0}”中的所有条目吗？此操作无法撤销。</sys:String>
+
+    <!-- Search & Sort Bar -->
+    <sys:String x:Key="Str.Search.Placeholder">搜索文本、备注、标签、快插 ID 或别名...</sys:String>
+    <sys:String x:Key="Str.Search.ScopeCurrent">当前库</sys:String>
+    <sys:String x:Key="Str.Search.ScopeGlobal">全局</sys:String>
+    <sys:String x:Key="Str.Search.TypeText">文本</sys:String>
+    <sys:String x:Key="Str.Search.TypeUrl">网址</sys:String>
+    <sys:String x:Key="Str.Search.TypeFile">文件</sys:String>
+    <sys:String x:Key="Str.Search.MatchId">ID</sys:String>
+    <sys:String x:Key="Str.Search.MatchAlias">别名</sys:String>
+    <sys:String x:Key="Str.Search.MatchNote">备注</sys:String>
+    <sys:String x:Key="Str.Search.AllTags">全部标签</sys:String>
+    <sys:String x:Key="Str.Sort.Manual">手动排序</sys:String>
+    <sys:String x:Key="Str.Sort.ContentType">按类型</sys:String>
+    <sys:String x:Key="Str.Sort.RapidId">按 ID</sys:String>
+    <sys:String x:Key="Str.Sort.Note">按备注</sys:String>
+    <sys:String x:Key="Str.Sort.RapidAlias">按别名</sys:String>
+    <sys:String x:Key="Str.Sort.Asc">升序</sys:String>
+    <sys:String x:Key="Str.Sort.Desc">降序</sys:String>
+
+    <!-- Content List & Cards -->
+    <sys:String x:Key="Str.Content.Empty">暂无内容，点击右下角 + 或按 Ctrl+N 创建内容。</sys:String>
+    <sys:String x:Key="Str.Content.SearchEmpty">没有找到匹配的内容。</sys:String>
+    <sys:String x:Key="Str.Content.StarredDivider">其他内容</sys:String>
+    <sys:String x:Key="Str.Content.Star">标星</sys:String>
+    <sys:String x:Key="Str.Content.Unstar">取消标星</sys:String>
+    <sys:String x:Key="Str.Content.SwapPosition">调整位置</sys:String>
+    <sys:String x:Key="Str.Content.Duplicate">复制条目</sys:String>
+    <sys:String x:Key="Str.Content.MissingFile">文件缺失</sys:String>
+    <sys:String x:Key="Str.Content.NewTooltip">新建内容 (Ctrl+N)</sys:String>
+    <sys:String x:Key="Str.Content.ConfirmDeleteTitle">删除内容</sys:String>
+    <sys:String x:Key="Str.Content.ConfirmDeleteMessage">确定删除选中的 {0} 条内容吗？此操作无法撤销。</sys:String>
+    <sys:String x:Key="Str.Content.EditRapidIdTooltip">点击编辑快插 ID</sys:String>
+
+    <!-- Swap Mode -->
+    <sys:String x:Key="Str.Swap.Banner">换位模式（已选 {0} 项）：点击目标卡片将其移到该卡片下方，或点击其他库标签跨库移动；按 Esc 取消。</sys:String>
+    <sys:String x:Key="Str.Swap.Cancel">取消换位</sys:String>
+    <sys:String x:Key="Str.Swap.OnlyManualSort">库内换位仅在手动排序模式下可用。</sys:String>
+    <sys:String x:Key="Str.Swap.SameGroupOnly">库内换位仅支持在同一分组（标星/未标星）内移动。</sys:String>
+    <sys:String x:Key="Str.Swap.Moved">已移动 {0} 条内容。</sys:String>
+    <sys:String x:Key="Str.Swap.Transferred">已将 {0} 条内容移动到“{1}”。</sys:String>
+
+    <!-- Quick Insert Overlay -->
+    <sys:String x:Key="Str.QuickInsert.Title">快速插入</sys:String>
+    <sys:String x:Key="Str.QuickInsert.Hint">输入 ID 或别名 · + / , 组合多项 · Backspace 回退 · Enter 插入 · Esc 取消</sys:String>
+    <sys:String x:Key="Str.QuickInsert.NotFound">未找到匹配项：“{0}”</sys:String>
+    <sys:String x:Key="Str.QuickInsert.FileSingle">1 个文件</sys:String>
+    <sys:String x:Key="Str.QuickInsert.FilesSummary">{0} 个文件</sys:String>
+    <sys:String x:Key="Str.QuickInsert.PreviewEmpty">输入快插 ID 或别名...</sys:String>
+
+    <!-- Template Variables Window -->
+    <sys:String x:Key="Str.Template.Title">填写模板变量</sys:String>
+    <sys:String x:Key="Str.Template.Subtitle">插入前请填写以下模板占位符，首尾空白字符将按原样保留。</sys:String>
+    <sys:String x:Key="Str.Template.Confirm">确认插入 (Enter)</sys:String>
+    <sys:String x:Key="Str.Template.Hint">Enter 确认插入 · Shift+Enter 换行 · Esc 取消</sys:String>
+
+    <!-- Content Editor Dialog -->
+    <sys:String x:Key="Str.Editor.CreateTitle">新建内容</sys:String>
+    <sys:String x:Key="Str.Editor.EditTitle">编辑内容</sys:String>
+    <sys:String x:Key="Str.Editor.TypeLabel">内容类型</sys:String>
+    <sys:String x:Key="Str.Editor.TextLabel">文本内容</sys:String>
+    <sys:String x:Key="Str.Editor.TextPlaceholder">输入文本内容，支持使用 {{变量名}} 作为模板占位符...</sys:String>
+    <sys:String x:Key="Str.Editor.UrlLabel">网址链接</sys:String>
+    <sys:String x:Key="Str.Editor.UrlPlaceholder">https://example.com/{{slug}}</sys:String>
+    <sys:String x:Key="Str.Editor.FilePathLabel">文件路径</sys:String>
+    <sys:String x:Key="Str.Editor.FilePathPlaceholder">输入文件绝对路径或点击浏览选择文件...</sys:String>
+    <sys:String x:Key="Str.Editor.RapidIdLabel">快插 ID</sys:String>
+    <sys:String x:Key="Str.Editor.RapidIdHint">正整数（新建时留空自动分配）</sys:String>
+    <sys:String x:Key="Str.Editor.RapidAliasLabel">快插别名（可选）</sys:String>
+    <sys:String x:Key="Str.Editor.RapidAliasPlaceholder">例如 greeting_cn</sys:String>
+    <sys:String x:Key="Str.Editor.NoteLabel">备注</sys:String>
+    <sys:String x:Key="Str.Editor.NotePlaceholder">可选备注，便于搜索与整理...</sys:String>
+    <sys:String x:Key="Str.Editor.TagsLabel">标签（逗号分隔，最多 8 个）</sys:String>
+    <sys:String x:Key="Str.Editor.TagsPlaceholder">工作, 邮件, 常用语</sys:String>
+    <sys:String x:Key="Str.Editor.DetectedVars">检测到的模板变量：</sys:String>
+    <sys:String x:Key="Str.Editor.StarItem">标星置顶</sys:String>
+
+    <!-- Media Preview Dialog -->
+    <sys:String x:Key="Str.Preview.Title">内容预览</sys:String>
+    <sys:String x:Key="Str.Preview.ZoomFit">自适应</sys:String>
+    <sys:String x:Key="Str.Preview.Play">播放</sys:String>
+    <sys:String x:Key="Str.Preview.Pause">暂停</sys:String>
+    <sys:String x:Key="Str.Preview.OpenExplorer">在资源管理器中显示</sys:String>
+    <sys:String x:Key="Str.Preview.OpenDefault">用默认程序打开</sys:String>
+    <sys:String x:Key="Str.Preview.FileMissing">磁盘上找不到此文件。</sys:String>
+    <sys:String x:Key="Str.Preview.Path">路径</sys:String>
+    <sys:String x:Key="Str.Preview.Size">大小</sys:String>
+    <sys:String x:Key="Str.Preview.Modified">修改时间</sys:String>
+    <sys:String x:Key="Str.Preview.Volume">音量</sys:String>
+
+    <!-- Settings Dialog -->
+    <sys:String x:Key="Str.Settings.Title">设置</sys:String>
+    <sys:String x:Key="Str.Settings.TabGeneral">常规</sys:String>
+    <sys:String x:Key="Str.Settings.TabRapidInsert">快速插入</sys:String>
+    <sys:String x:Key="Str.Settings.TabData">数据管理</sys:String>
+    <sys:String x:Key="Str.Settings.Appearance">外观与行为</sys:String>
+    <sys:String x:Key="Str.Settings.Theme">主题外观</sys:String>
+    <sys:String x:Key="Str.Settings.ThemeDesc">在跟随系统、浅色与深色模式之间切换。</sys:String>
+    <sys:String x:Key="Str.Settings.Language">界面语言</sys:String>
+    <sys:String x:Key="Str.Settings.LanguageDesc">实时切换中文或英文界面。</sys:String>
+    <sys:String x:Key="Str.Settings.WindowBehavior">窗口模式</sys:String>
+    <sys:String x:Key="Str.Settings.WindowBehaviorDesc">设置插入内容后主窗口的显示行为。</sys:String>
+    <sys:String x:Key="Str.Settings.AutoStart">开机自动启动</sys:String>
+    <sys:String x:Key="Str.Settings.AutoStartDesc">登录 Windows 时自动在后台启动 PressInsert。</sys:String>
+    <sys:String x:Key="Str.Settings.StartMinimized">启动时最小化到托盘</sys:String>
+    <sys:String x:Key="Str.Settings.StartMinimizedDesc">应用启动后仅驻留系统托盘，不主动弹出主窗口。</sys:String>
+    <sys:String x:Key="Str.Settings.ClipboardMonitor">监听系统剪贴板</sys:String>
+    <sys:String x:Key="Str.Settings.ClipboardMonitorDesc">自动记录复制的文本、网址、图片和文件到剪贴板历史库。</sys:String>
+    <sys:String x:Key="Str.Settings.ShowQuickBar">显示顶部快捷设置栏</sys:String>
+    <sys:String x:Key="Str.Settings.ShowQuickBarDesc">在主窗口顶部展示常用功能快捷切换栏。</sys:String>
+    <sys:String x:Key="Str.Settings.CardTooltip">卡片悬停完整提示</sys:String>
+    <sys:String x:Key="Str.Settings.CardTooltipDesc">鼠标悬停在内容卡片上时显示完整内容提示。</sys:String>
+
+    <sys:String x:Key="Str.Settings.MultiToken">多项组合插入</sys:String>
+    <sys:String x:Key="Str.Settings.AutoSeparator">自动添加分隔符</sys:String>
+    <sys:String x:Key="Str.Settings.AutoSeparatorDesc">组合插入多个文本条目时自动插入分隔符（Ctrl+B）。</sys:String>
+    <sys:String x:Key="Str.Settings.Separator">分隔符文本</sys:String>
+    <sys:String x:Key="Str.Settings.SentenceEnd">句末后缀</sys:String>
+    <sys:String x:Key="Str.Settings.SoundFeedback">音频反馈</sys:String>
+    <sys:String x:Key="Str.Settings.SoundFeedbackDesc">插入成功或取消时播放轻提示音。</sys:String>
+    <sys:String x:Key="Str.Settings.TestSound">试听音效</sys:String>
+    <sys:String x:Key="Str.Settings.TriggerGuide">直插触发与全局快捷键</sys:String>
+    <sys:String x:Key="Str.Settings.TriggerGuideBody">在任意输入框中键入 *-、-- 或 =- 后接快插 ID/别名（支持 + 或 , 组合多个）并按 Enter 即可原地直插。全局按 Insert 或 Ctrl+Alt+I 唤出主窗口。</sys:String>
+
+    <sys:String x:Key="Str.Settings.ExportTitle">导出自定义库（ZIP v2）</sys:String>
+    <sys:String x:Key="Str.Settings.ExportDesc">将所有自定义库与关联媒体打包为兼容 macOS/Windows 的 PressInsert ZIP v2 归档。</sys:String>
+    <sys:String x:Key="Str.Settings.MissingMediaPolicy">缺失媒体策略</sys:String>
+    <sys:String x:Key="Str.Settings.PolicyBestEffort">尽可能导出（跳过缺失）</sys:String>
+    <sys:String x:Key="Str.Settings.PolicyStrict">严格校验（缺失即中止）</sys:String>
+    <sys:String x:Key="Str.Settings.ExportButton">导出 ZIP v2...</sys:String>
+
+    <sys:String x:Key="Str.Settings.ImportTitle">导入自定义库（ZIP v2）</sys:String>
+    <sys:String x:Key="Str.Settings.ImportDesc">从 macOS 或 Windows 导出的 PressInsert ZIP v2 归档导入自定义库。</sys:String>
+    <sys:String x:Key="Str.Settings.ImportMode">导入模式</sys:String>
+    <sys:String x:Key="Str.Settings.ImportIncremental">增量合并</sys:String>
+    <sys:String x:Key="Str.Settings.ImportOverwrite">覆盖现有自定义库</sys:String>
+    <sys:String x:Key="Str.Settings.ImportButton">导入 ZIP v2...</sys:String>
+
+    <sys:String x:Key="Str.Settings.LostFilesTitle">找回丢失文件（SHA-256 恢复）</sys:String>
+    <sys:String x:Key="Str.Settings.LostFilesDesc">按 SHA-256 指纹扫描桌面、文档、下载、图片及应用媒体目录，一键重新关联移动或重命名的文件。</sys:String>
+    <sys:String x:Key="Str.Settings.ScanButton">开始扫描</sys:String>
+    <sys:String x:Key="Str.Settings.RelinkButton">一键重新关联</sys:String>
+    <sys:String x:Key="Str.Settings.FoldersTitle">数据存储与日志</sys:String>
+    <sys:String x:Key="Str.Settings.OpenDataFolder">打开数据目录</sys:String>
+    <sys:String x:Key="Str.Settings.OpenLogFolder">打开日志目录</sys:String>
+
+    <!-- Toasts / Messages -->
+    <sys:String x:Key="Str.Toast.Inserted">插入成功。</sys:String>
+    <sys:String x:Key="Str.Toast.Copied">已复制到剪贴板。</sys:String>
+    <sys:String x:Key="Str.Toast.DegradedClipboard">已复制到剪贴板，请手动按 Ctrl+V 粘贴。</sys:String>
+    <sys:String x:Key="Str.Toast.Saved">保存成功。</sys:String>
+    <sys:String x:Key="Str.Toast.Deleted">已删除。</sys:String>
+    <sys:String x:Key="Str.Toast.Duplicated">已复制 {0} 条内容。</sys:String>
+    <sys:String x:Key="Str.Toast.Reloaded">已重新加载数据库。</sys:String>
+    <sys:String x:Key="Str.Toast.NoTarget">未检测到外部目标窗口。</sys:String>
+    <sys:String x:Key="Str.Toast.ExportDone">已导出 {0} 个库、{1} 条内容、{2} 个文件。</sys:String>
+    <sys:String x:Key="Str.Toast.ImportDone">已导入 {0} 个库（新增 {1}、更新 {2}）。</sys:String>
+    <sys:String x:Key="Str.Toast.LostFilesFound">找到 {0} 个可恢复文件。</sys:String>
+    <sys:String x:Key="Str.Toast.LostFilesNone">未找到可恢复的缺失文件。</sys:String>
+    <sys:String x:Key="Str.Toast.LostFilesRelinked">已重新关联 {0} 个文件。</sys:String>
+</ResourceDictionary>
