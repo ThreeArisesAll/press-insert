@@ -343,6 +343,67 @@ public sealed class PasteExecutorTests
         Assert.Equal(InsertErrorKind.TemplateCancelled, firstResult.ErrorKind);
     }
 
+    [Fact]
+    public async Task ExecuteDirectInsertAsync_TemplatePromptWaitsAfterBackspacesAndDoesNotResendBackspacesBeforePaste()
+    {
+        var db = new FakeDatabase
+        {
+            MatchingContents = [CreateTextContent(4, "Hello {{user}}!", alias: "tpl_greet")],
+        };
+        var template = new FakeTemplateEngine { Variables = ["user"] };
+        var clipboard = new FakeClipboardEngine();
+        var tracker = new FakeForegroundTracker { HasFocus = true };
+        var timing = InsertTimingConfig.Default with
+        {
+            TextPostPasteRestoreDelayMs = 0,
+            TextClipboardReadyTimeoutMs = 50,
+            TextClipboardPollIntervalMs = 5,
+        };
+        var executor = new PasteExecutor(
+            db,
+            template,
+            new FakeSequencePlanner(),
+            clipboard,
+            new FakeClipboardMonitor(),
+            tracker,
+            keyboardHook: null,
+            timingConfig: timing);
+
+        var backspaceCounts = new List<int>();
+        long backspaceSentAtMs = 0;
+        long promptOpenedAtMs = 0;
+        int pasteCalls = 0;
+
+        executor.SendBackspacesHook = (count, _, _) =>
+        {
+            backspaceCounts.Add(count);
+            backspaceSentAtMs = Environment.TickCount64;
+            return true;
+        };
+        executor.SendPasteHook = _ =>
+        {
+            pasteCalls++;
+            return true;
+        };
+
+        var trigger = new ParsedTriggerExpression("--", [RapidToken.FromAlias("tpl_greet")], 11);
+        InsertResult result = await executor.ExecuteDirectInsertAsync(
+            trigger,
+            CreateExternalTarget(),
+            (_, _) =>
+            {
+                promptOpenedAtMs = Environment.TickCount64;
+                return Task.FromResult<IReadOnlyDictionary<string, string>?>(
+                    new Dictionary<string, string> { ["user"] = "Alice" });
+            });
+
+        Assert.True(result.Success, result.Message);
+        Assert.Equal([11], backspaceCounts);
+        Assert.True(promptOpenedAtMs - backspaceSentAtMs >= 20, "Prompt must wait for queued backspaces before stealing focus.");
+        Assert.Equal(1, pasteCalls);
+        Assert.Equal(1, clipboard.RestoreCount);
+    }
+
     private static PasteExecutor CreateExecutor(
         FakeClipboardEngine clipboard,
         FakeForegroundTracker tracker,

@@ -459,6 +459,10 @@
     <Style x:Key="ContentCardListItemStyle" TargetType="ListBoxItem">
         <Setter Property="AutomationProperties.AutomationId" Value="{Binding AutomationId}" />
         <Setter Property="AutomationProperties.Name" Value="{Binding PrimaryPreviewText}" />
+        <Setter Property="AutomationProperties.ItemStatus" Value="{Binding SelectionOrderStatus}" />
+        <Setter Property="InputMethod.IsInputMethodEnabled" Value="False" />
+        <Setter Property="InputMethod.PreferredImeState" Value="Off" />
+        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=OneWay}" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0,0,8,8" />

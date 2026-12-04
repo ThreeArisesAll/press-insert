@@ -170,6 +170,8 @@
                         <TextBox Text="{Binding RapidIdText, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource SurfaceTextBoxStyle}"
                                  FontFamily="{StaticResource MonoFontFamily}"
+                                 InputMethod.IsInputMethodEnabled="False"
+                                 InputMethod.PreferredImeState="Off"
                                  Margin="0,6,0,0"
                                  automation:AutomationProperties.AutomationId="RapidIdInput" />
                         <TextBlock Text="{DynamicResource Str.Editor.RapidIdHint}"
@@ -186,6 +188,8 @@
                         <TextBox Text="{Binding RapidAlias, UpdateSourceTrigger=PropertyChanged}"
                                  Style="{StaticResource SurfaceTextBoxStyle}"
                                  FontFamily="{StaticResource MonoFontFamily}"
+                                 InputMethod.IsInputMethodEnabled="False"
+                                 InputMethod.PreferredImeState="Off"
                                  MaxLength="64"
                                  Margin="0,6,0,0"
                                  automation:AutomationProperties.AutomationId="RapidAliasInput" />

@@ -58,7 +58,19 @@ public sealed class PasteExecutor : IPasteExecutor
         _clipboardMonitor = clipboardMonitor ?? throw new ArgumentNullException(nameof(clipboardMonitor));
         _foregroundTracker = foregroundTracker ?? throw new ArgumentNullException(nameof(foregroundTracker));
         _keyboardHook = keyboardHook;
-        _timing = timingConfig ?? InsertTimingConfig.Default;
+        // On real Windows desktops, SendInput is asynchronous: give target apps (WinForms/Electron/WPF)
+        // enough breathing room to process Ctrl+V before overwriting/restoring the clipboard when using
+        // the default production config, while strictly honoring custom overrides (e.g. fast unit tests).
+        bool useDefaultTiming = timingConfig is null || ReferenceEquals(timingConfig, InsertTimingConfig.Default);
+        _timing = useDefaultTiming
+            ? InsertTimingConfig.Default with
+            {
+                TextPostPasteRestoreDelayMs = Math.Max(InsertTimingConfig.Default.TextPostPasteRestoreDelayMs, 140),
+                FilePostPasteRestoreDelayMs = Math.Max(InsertTimingConfig.Default.FilePostPasteRestoreDelayMs, 220),
+                InterPartTextDelayMs = Math.Max(InsertTimingConfig.Default.InterPartTextDelayMs, 140),
+                InterPartFileDelayMs = Math.Max(InsertTimingConfig.Default.InterPartFileDelayMs, 220),
+            }
+            : timingConfig!;
     }
 
     public bool SendBackspaces(int count, int maxRetries = 3, int retryDelayMs = 5)
@@ -116,18 +128,18 @@ public sealed class PasteExecutor : IPasteExecutor
             }
         }
 
-        inputs.Add(BuildKeyboardInput(NativeMethods.VK_CONTROL, keyUp: false));
+        inputs.Add(BuildKeyboardInput(NativeMethods.VK_LCONTROL, keyUp: false));
         if (useCtrlShiftV)
         {
-            inputs.Add(BuildKeyboardInput(NativeMethods.VK_SHIFT, keyUp: false));
+            inputs.Add(BuildKeyboardInput(NativeMethods.VK_LSHIFT, keyUp: false));
         }
         inputs.Add(BuildKeyboardInput(NativeMethods.VK_V, keyUp: false));
         inputs.Add(BuildKeyboardInput(NativeMethods.VK_V, keyUp: true));
         if (useCtrlShiftV)
         {
-            inputs.Add(BuildKeyboardInput(NativeMethods.VK_SHIFT, keyUp: true));
+            inputs.Add(BuildKeyboardInput(NativeMethods.VK_LSHIFT, keyUp: true));
         }
-        inputs.Add(BuildKeyboardInput(NativeMethods.VK_CONTROL, keyUp: true));
+        inputs.Add(BuildKeyboardInput(NativeMethods.VK_LCONTROL, keyUp: true));
 
         return SendInputsWithRetry(inputs.ToArray(), maxRetries: 2, retryDelayMs: 5);
     }
@@ -141,10 +153,10 @@ public sealed class PasteExecutor : IPasteExecutor
 
         NativeMethods.INPUT[] inputs =
         [
-            BuildKeyboardInput(NativeMethods.VK_MENU, keyUp: false),
+            BuildKeyboardInput(NativeMethods.VK_LMENU, keyUp: false),
             BuildKeyboardInput(NativeMethods.VK_TAB, keyUp: false),
             BuildKeyboardInput(NativeMethods.VK_TAB, keyUp: true),
-            BuildKeyboardInput(NativeMethods.VK_MENU, keyUp: true),
+            BuildKeyboardInput(NativeMethods.VK_LMENU, keyUp: true),
         ];
 
         return SendInputsWithRetry(inputs, maxRetries: 1, retryDelayMs: 0);
@@ -206,6 +218,14 @@ public sealed class PasteExecutor : IPasteExecutor
                             trigger.TriggerCharCount,
                             _timing.BackspaceRetryMax,
                             _timing.BackspaceRetryDelayMs);
+
+                        if (backspacesSent)
+                        {
+                            // Let the target control finish consuming all queued backspaces before
+                            // the template dialog steals foreground focus.
+                            int postBackspaceDelayMs = Math.Clamp(25 + (trigger.TriggerCharCount * 3), 30, 120);
+                            await Task.Delay(postBackspaceDelayMs, cancellationToken).ConfigureAwait(false);
+                        }
                     }
                 }
 
@@ -370,7 +390,8 @@ public sealed class PasteExecutor : IPasteExecutor
                 ? _timing.FileFocusPollIntervalMs
                 : _timing.TextFocusPollIntervalMs;
 
-            bool focused = await EnsureTargetFocusAsync(target, focusTimeout, focusPoll, allowAltTabFallback: true, cancellationToken)
+            bool wasAlreadyFocused = _foregroundTracker.HasTargetFocus(target);
+            bool focused = wasAlreadyFocused || await EnsureTargetFocusAsync(target, focusTimeout, focusPoll, allowAltTabFallback: true, cancellationToken)
                 .ConfigureAwait(false);
 
             if (!focused)
@@ -379,6 +400,13 @@ public sealed class PasteExecutor : IPasteExecutor
                     InsertErrorKind.TargetUnavailable,
                     "Could not focus the target application. Insert was cancelled to avoid pasting into the wrong app.",
                     skippedParts: plan.SkippedParts.Count > 0 ? plan.SkippedParts : null);
+            }
+
+            if (!wasAlreadyFocused)
+            {
+                // Allow the newly focused target window to finish processing WM_ACTIVATE / WM_SETFOCUS
+                // before sending backspaces or Ctrl+V.
+                await Task.Delay(35, cancellationToken).ConfigureAwait(false);
             }
 
             if (backspacesBeforePaste > 0)
@@ -390,7 +418,9 @@ public sealed class PasteExecutor : IPasteExecutor
                         "Failed to erase the direct-insert trigger expression from the target window.");
                 }
 
-                await Task.Delay(15, cancellationToken).ConfigureAwait(false);
+                // Scale wait with backspace count so target controls finish processing all deletions before Ctrl+V.
+                int postBackspaceDelayMs = Math.Clamp(25 + (backspacesBeforePaste * 3), 30, 120);
+                await Task.Delay(postBackspaceDelayMs, cancellationToken).ConfigureAwait(false);
             }
 
             bool lastStepWasFile = false;
@@ -806,7 +836,7 @@ public sealed class PasteExecutor : IPasteExecutor
             ki = new NativeMethods.KEYBDINPUT
             {
                 wVk = vk,
-                wScan = 0,
+                wScan = (ushort)NativeMethods.MapVirtualKeyW(vk, 0),
                 dwFlags = keyUp ? NativeMethods.KEYEVENTF_KEYUP : 0,
                 time = 0,
                 dwExtraInfo = 0,

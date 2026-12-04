@@ -82,8 +82,9 @@ public sealed class QuickInsertViewModel : ObservableObject, IDisposable
             if (!string.IsNullOrEmpty(CurrentBuffer))
             {
                 parts.Add(CurrentBuffer);
+                return string.Join(" + ", parts);
             }
-            return string.Join(" + ", parts);
+            return parts.Count > 0 ? string.Join(" + ", parts) + " +" : string.Empty;
         }
     }
 

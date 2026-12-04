@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Threading;
 using PressInsert.App.Bootstrap;
@@ -8,31 +7,16 @@ using PressInsert.Win32;
 namespace PressInsert.App;
 
 /// <summary>
-/// Entry point for the pure Windows native WPF (.NET 10) PressInsert desktop client.
+/// Application lifecycle host for the pure Windows native WPF (.NET 10) PressInsert desktop client.
 /// </summary>
 public partial class App : Application
 {
-    private static readonly nint DpiAwarenessContextPerMonitorAwareV2 = new(-4);
-
     private AppLogger? _logger;
     private SingleInstanceGuard? _singleInstanceGuard;
     private AppController? _controller;
 
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetProcessDpiAwarenessContext(nint value);
-
     protected override void OnStartup(StartupEventArgs e)
     {
-        try
-        {
-            _ = SetProcessDpiAwarenessContext(DpiAwarenessContextPerMonitorAwareV2);
-        }
-        catch
-        {
-            // Ignore on older OS builds where DPI awareness is already configured.
-        }
-
         base.OnStartup(e);
 
         _logger = new AppLogger();

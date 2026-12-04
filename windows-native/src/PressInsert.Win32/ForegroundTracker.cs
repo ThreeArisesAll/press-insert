@@ -189,6 +189,14 @@ public sealed class ForegroundTracker : IForegroundTracker
             return true;
         }
 
+        // Ensure calling ThreadPool threads have a Win32 message queue; otherwise AttachThreadInput silently fails.
+        _ = NativeMethods.PeekMessageW(out _, 0, 0, 0, 0);
+
+        if (target.ProcessId != 0)
+        {
+            _ = NativeMethods.AllowSetForegroundWindow(target.ProcessId);
+        }
+
         nint currentFg = NativeMethods.GetForegroundWindow();
         uint callerThread = NativeMethods.GetCurrentThreadId();
         uint foregroundThread = currentFg != 0 ? NativeMethods.GetWindowThreadProcessId(currentFg, out _) : 0;
@@ -218,15 +226,21 @@ public sealed class ForegroundTracker : IForegroundTracker
                 _ = NativeMethods.ShowWindow(targetHwnd, NativeMethods.SW_SHOW);
             }
 
-            if (target.FocusHandle != 0 && NativeMethods.IsWindow(target.FocusHandle))
-            {
-                _ = NativeMethods.SetFocus(target.FocusHandle);
-            }
-
             _ = NativeMethods.BringWindowToTop(targetHwnd);
             _ = NativeMethods.SetForegroundWindow(targetHwnd);
 
-            if (target.FocusHandle != 0 && NativeMethods.IsWindow(target.FocusHandle))
+            if (NativeMethods.GetForegroundWindow() != targetHwnd)
+            {
+                NativeMethods.SwitchToThisWindow(targetHwnd, fAltTab: true);
+                _ = NativeMethods.BringWindowToTop(targetHwnd);
+                _ = NativeMethods.SetForegroundWindow(targetHwnd);
+            }
+
+            bool canSetChildFocus = targetThread == callerThread
+                || attachedTarget
+                || (attachedFg && targetThread == foregroundThread);
+
+            if (canSetChildFocus && target.FocusHandle != 0 && NativeMethods.IsWindow(target.FocusHandle))
             {
                 _ = NativeMethods.SetFocus(target.FocusHandle);
             }

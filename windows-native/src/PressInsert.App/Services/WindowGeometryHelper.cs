@@ -150,6 +150,7 @@ public static class WindowGeometryHelper
             if (!SetForegroundWindow(hwnd))
             {
                 // Fallback nudge when Windows foreground lock rejects SetForegroundWindow
+                SwitchToThisWindow(hwnd, true);
                 var wasTopmost = window.Topmost;
                 window.Topmost = true;
                 _ = BringWindowToTop(hwnd);
@@ -261,4 +262,7 @@ public static class WindowGeometryHelper
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool ShowWindow(nint hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    private static extern void SwitchToThisWindow(nint hWnd, [MarshalAs(UnmanagedType.Bool)] bool fAltTab);
 }

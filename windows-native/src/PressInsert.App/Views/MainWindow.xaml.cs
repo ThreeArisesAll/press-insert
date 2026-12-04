@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -83,7 +84,53 @@ public partial class MainWindow : Window
         }
         WindowGeometryHelper.ForceForegroundActivate(this);
         ApplyWindowBehavior(_viewModel.CurrentWindowBehavior);
-        Focus();
+        FocusActiveList();
+    }
+
+    private void FocusActiveList()
+    {
+        var activeList = _viewModel.IsSearchOrFilterActive ? SearchResultsListBox : ContentListBox;
+        DisableImeOnElement(activeList);
+        activeList.Focus();
+        Keyboard.Focus(activeList);
+    }
+
+    private void OnWindowPreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
+    {
+        if (e.NewFocus is DependencyObject target && !IsTextEditorControl(target))
+        {
+            DisableImeOnElement(target);
+        }
+    }
+
+    private void OnWindowActivated(object? sender, EventArgs e)
+    {
+        var focused = Keyboard.FocusedElement as DependencyObject;
+        if (focused is null || ReferenceEquals(focused, this))
+        {
+            FocusActiveList();
+            return;
+        }
+
+        if (!IsTextEditorControl(focused))
+        {
+            DisableImeOnElement(focused);
+        }
+    }
+
+    private static bool IsTextEditorControl(DependencyObject element) =>
+        element is TextBoxBase or PasswordBox;
+
+    private static void DisableImeOnElement(DependencyObject element)
+    {
+        if (InputMethod.GetIsInputMethodEnabled(element))
+        {
+            InputMethod.SetIsInputMethodEnabled(element, false);
+        }
+        if (InputMethod.GetPreferredImeState(element) != InputMethodState.Off)
+        {
+            InputMethod.SetPreferredImeState(element, InputMethodState.Off);
+        }
     }
 
     public void HideToTray()
@@ -98,6 +145,7 @@ public partial class MainWindow : Window
         _isLoaded = true;
         AttachWakeHookIfReady();
         _viewModel.ThemeManager.ApplyToWindow(this, enableMica: true, roundedCorners: true);
+        FocusActiveList();
     }
 
     private void OnWindowClosing(object? sender, CancelEventArgs e)
@@ -175,7 +223,7 @@ public partial class MainWindow : Window
         var shift = (mods & ModifierKeys.Shift) == ModifierKeys.Shift;
         var alt = (mods & ModifierKeys.Alt) == ModifierKeys.Alt;
 
-        // Escape works even inside SearchInputBox
+        // Escape works even inside SearchInputBox or ComboBoxes
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
@@ -183,21 +231,24 @@ public partial class MainWindow : Window
             {
                 _viewModel.CancelSwapMode();
             }
-            else if (focusedInTextInput && SearchInputBox.IsKeyboardFocusWithin)
+            else if (focusedInTextInput)
             {
-                if (_viewModel.IsSearchOrFilterActive)
+                if (SearchInputBox.IsKeyboardFocusWithin && _viewModel.IsSearchOrFilterActive)
                 {
                     _viewModel.ClearSearch();
                 }
                 Keyboard.ClearFocus();
+                FocusActiveList();
             }
             else if (_viewModel.IsSearchOrFilterActive)
             {
                 _viewModel.ClearSearch();
+                FocusActiveList();
             }
             else
             {
                 _viewModel.ClearSelection();
+                FocusActiveList();
             }
             return;
         }
@@ -334,7 +385,7 @@ public partial class MainWindow : Window
     private static bool IsKeyboardFocusInsideTextInput()
     {
         var focused = Keyboard.FocusedElement;
-        return focused is TextBoxBase or PasswordBox or ComboBox;
+        return focused is TextBoxBase or PasswordBox or ComboBox or ComboBoxItem;
     }
 
     private void ScrollFocusedCardIntoView()
@@ -353,6 +404,7 @@ public partial class MainWindow : Window
         if (sender is FrameworkElement { DataContext: LibraryTabViewModel tab })
         {
             _viewModel.OnLibraryTabClicked(tab);
+            FocusActiveList();
         }
     }
 
@@ -366,6 +418,7 @@ public partial class MainWindow : Window
         {
             _viewModel.CreateLibrary(dialog.LibraryName);
         }
+        FocusActiveList();
     }
 
     private void OnRenameLibraryClick(object sender, RoutedEventArgs e)
@@ -427,11 +480,26 @@ public partial class MainWindow : Window
         if (sender is not FrameworkElement { DataContext: ContentCardViewModel card }) return;
         if (IsClickInsideInteractiveChild(e.OriginalSource as DependencyObject)) return;
 
-        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
-        var shift = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+        FocusActiveList();
+        var ctrl = IsCtrlModifierDown();
+        var shift = IsShiftModifierDown();
         _viewModel.HandleCardClick(card, ctrl, shift);
         e.Handled = true;
     }
+
+    private static bool IsCtrlModifierDown() =>
+        (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control ||
+        (GetAsyncKeyState(VkControl) & 0x8000) != 0;
+
+    private static bool IsShiftModifierDown() =>
+        (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift ||
+        (GetAsyncKeyState(VkShift) & 0x8000) != 0;
+
+    private const int VkShift = 0x10;
+    private const int VkControl = 0x11;
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
 
     private async void OnCardMouseDown(object sender, MouseButtonEventArgs e)
     {
@@ -444,9 +512,13 @@ public partial class MainWindow : Window
 
     private void OnCardMouseRightButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (sender is FrameworkElement { DataContext: ContentCardViewModel card } && !card.IsSelected)
+        if (sender is FrameworkElement { DataContext: ContentCardViewModel card })
         {
-            _viewModel.HandleCardClick(card, isCtrl: false, isShift: false);
+            FocusActiveList();
+            if (!card.IsSelected)
+            {
+                _viewModel.HandleCardClick(card, isCtrl: false, isShift: false);
+            }
         }
     }
 
@@ -613,6 +685,7 @@ public partial class MainWindow : Window
         };
         _viewModel.ThemeManager.ApplyToWindow(dialog, enableMica: false);
         dialog.ShowDialog();
+        FocusActiveList();
     }
 
     private void OpenEditContentDialog(ContentRecord record)
@@ -630,6 +703,7 @@ public partial class MainWindow : Window
         };
         _viewModel.ThemeManager.ApplyToWindow(dialog, enableMica: false);
         dialog.ShowDialog();
+        FocusActiveList();
     }
 
     private void OpenPreviewDialog(ContentRecord record)

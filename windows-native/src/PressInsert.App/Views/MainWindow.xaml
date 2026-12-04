@@ -17,6 +17,10 @@
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource ForegroundBrush}"
         FontFamily="{StaticResource UiFontFamily}"
+        InputMethod.IsInputMethodEnabled="False"
+        InputMethod.PreferredImeState="Off"
+        PreviewGotKeyboardFocus="OnWindowPreviewGotKeyboardFocus"
+        Activated="OnWindowActivated"
         PreviewKeyDown="OnWindowPreviewKeyDown"
         PreviewTextInput="OnWindowPreviewTextInput"
         Closing="OnWindowClosing"
@@ -141,6 +145,8 @@
                                              FontSize="11"
                                              Width="74"
                                              Padding="4,1"
+                                             InputMethod.IsInputMethodEnabled="False"
+                                             InputMethod.PreferredImeState="Off"
                                              Style="{StaticResource SurfaceTextBoxStyle}"
                                              IsVisibleChanged="OnInlineRapidIdVisibleChanged"
                                              KeyDown="OnInlineRapidIdKeyDown"
@@ -534,6 +540,7 @@
                             <TextBox x:Name="SearchInputBox"
                                      Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
                                      Style="{StaticResource SurfaceTextBoxStyle}"
+                                     InputMethod.IsInputMethodEnabled="True"
                                      Padding="10,6,28,6"
                                      automation:AutomationProperties.AutomationId="SearchInput"
                                      automation:AutomationProperties.Name="Search" />
@@ -677,6 +684,10 @@
                          ItemsSource="{Binding ContentList}"
                          ItemTemplate="{StaticResource ContentCardTemplate}"
                          ItemContainerStyle="{StaticResource ContentCardListItemStyle}"
+                         SelectionMode="Multiple"
+                         IsTextSearchEnabled="False"
+                         InputMethod.IsInputMethodEnabled="False"
+                         InputMethod.PreferredImeState="Off"
                          Visibility="{Binding IsSearchOrFilterActive, Converter={StaticResource InvBoolToVis}}"
                          Background="Transparent"
                          BorderThickness="0"
@@ -692,6 +703,10 @@
                          ItemsSource="{Binding SearchResultsList}"
                          ItemTemplate="{StaticResource ContentCardTemplate}"
                          ItemContainerStyle="{StaticResource ContentCardListItemStyle}"
+                         SelectionMode="Multiple"
+                         IsTextSearchEnabled="False"
+                         InputMethod.IsInputMethodEnabled="False"
+                         InputMethod.PreferredImeState="Off"
                          Visibility="{Binding IsSearchOrFilterActive, Converter={StaticResource BoolToVis}}"
                          Background="Transparent"
                          BorderThickness="0"
@@ -806,51 +821,54 @@
                                Margin="0,0,0,10" />
 
                     <!-- Confirmed Token Chips + Active Typing Buffer -->
-                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,12">
-                        <ItemsControl ItemsSource="{Binding QuickInsert.ConfirmedTokens}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" Margin="0,0,6,4">
-                                        <Border Background="{DynamicResource AccentPrimaryBrush}"
-                                                CornerRadius="8"
-                                                Padding="10,4">
-                                            <TextBlock Text="{Binding DisplayText}"
+                    <infra:AutomationGroupControl Margin="0,0,0,12"
+                                                  automation:AutomationProperties.AutomationId="InputIndicatorExpression"
+                                                  automation:AutomationProperties.Name="{Binding QuickInsert.ExpressionDisplay}">
+                        <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <ItemsControl ItemsSource="{Binding QuickInsert.ConfirmedTokens}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,6,4">
+                                            <Border Background="{DynamicResource AccentPrimaryBrush}"
+                                                    CornerRadius="8"
+                                                    Padding="10,4">
+                                                <TextBlock Text="{Binding DisplayText}"
+                                                           FontFamily="{StaticResource MonoFontFamily}"
+                                                           FontSize="16"
+                                                           FontWeight="Bold"
+                                                           Foreground="#FFFFFF" />
+                                            </Border>
+                                            <TextBlock Text="+"
                                                        FontFamily="{StaticResource MonoFontFamily}"
                                                        FontSize="16"
-                                                       FontWeight="Bold"
-                                                       Foreground="#FFFFFF" />
-                                        </Border>
-                                        <TextBlock Text="+"
-                                                   FontFamily="{StaticResource MonoFontFamily}"
-                                                   FontSize="16"
-                                                   Foreground="#9A98A6"
-                                                   VerticalAlignment="Center"
-                                                   Margin="6,0,0,0" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                                       Foreground="#9A98A6"
+                                                       VerticalAlignment="Center"
+                                                       Margin="6,0,0,0" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                        <Border Visibility="{Binding QuickInsert.HasCurrentBuffer, Converter={StaticResource BoolToVis}}"
-                                Background="#33FFFFFF"
-                                BorderBrush="{DynamicResource AccentPrimaryBrush}"
-                                BorderThickness="1.5"
-                                CornerRadius="8"
-                                Padding="10,4"
-                                Margin="0,0,0,4">
-                            <TextBlock Text="{Binding QuickInsert.CurrentBuffer}"
-                                       FontFamily="{StaticResource MonoFontFamily}"
-                                       FontSize="16"
-                                       FontWeight="Bold"
-                                       Foreground="#FFFFFF"
-                                       automation:AutomationProperties.AutomationId="InputIndicatorExpression" />
-                        </Border>
-                    </WrapPanel>
+                            <Border Visibility="{Binding QuickInsert.HasCurrentBuffer, Converter={StaticResource BoolToVis}}"
+                                    Background="#33FFFFFF"
+                                    BorderBrush="{DynamicResource AccentPrimaryBrush}"
+                                    BorderThickness="1.5"
+                                    CornerRadius="8"
+                                    Padding="10,4"
+                                    Margin="0,0,0,4">
+                                <TextBlock Text="{Binding QuickInsert.CurrentBuffer}"
+                                           FontFamily="{StaticResource MonoFontFamily}"
+                                           FontSize="16"
+                                           FontWeight="Bold"
+                                           Foreground="#FFFFFF" />
+                            </Border>
+                        </WrapPanel>
+                    </infra:AutomationGroupControl>
 
                     <!-- Live Merged Preview -->
                     <Border Background="#1FFFFFFF"

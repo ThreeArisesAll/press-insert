@@ -97,6 +97,7 @@ public sealed class ContentCardViewModel : ObservableObject
             if (SetProperty(ref _isSelected, value))
             {
                 OnPropertyChanged(nameof(HasSelectionOrder));
+                OnPropertyChanged(nameof(SelectionOrderStatus));
             }
         }
     }
@@ -110,6 +111,7 @@ public sealed class ContentCardViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(SelectionOrderLabel));
                 OnPropertyChanged(nameof(HasSelectionOrder));
+                OnPropertyChanged(nameof(SelectionOrderStatus));
             }
         }
     }
@@ -117,6 +119,15 @@ public sealed class ContentCardViewModel : ObservableObject
     public bool HasSelectionOrder => IsSelected && SelectionOrder > 0;
 
     public string SelectionOrderLabel => $"#{SelectionOrder}";
+
+    /// <summary>
+    /// Exposed via UIA <c>AutomationProperties.ItemStatus</c> so E2E harnesses can verify exact selection order.
+    /// </summary>
+    public string SelectionOrderStatus => !IsSelected
+        ? string.Empty
+        : SelectionOrder > 0
+            ? SelectionOrderLabel
+            : "selected";
 
     public bool IsFirstUnstarred
     {

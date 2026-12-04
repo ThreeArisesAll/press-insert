@@ -1,7 +1,12 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using PressInsert.App.Infrastructure;
 using PressInsert.App.Localization;
 using PressInsert.App.Services;
 using PressInsert.App.Themes;
@@ -195,9 +200,13 @@ public sealed class MainViewModelAndUiWorkflowTests(WpfStaTestHost host)
 
                 // Click card at index 2, then Ctrl+Click card at index 0 -> exact click order [c2 (#1), c0 (#2)]
                 vm.HandleCardClick(c2, isCtrl: false, isShift: false);
+                Assert.Equal("selected", c2.SelectionOrderStatus);
                 vm.HandleCardClick(c0, isCtrl: true, isShift: false);
                 Assert.Equal(1, c2.SelectionOrder);
                 Assert.Equal(2, c0.SelectionOrder);
+                Assert.Equal("#1", c2.SelectionOrderStatus);
+                Assert.Equal("#2", c0.SelectionOrderStatus);
+                Assert.Equal(string.Empty, c1.SelectionOrderStatus);
                 Assert.False(c1.IsSelected);
 
                 await vm.InsertSelectedAsync();
@@ -802,6 +811,166 @@ public sealed class MainViewModelAndUiWorkflowTests(WpfStaTestHost host)
             Assert.Equal(0, tb.SelectionLength);
         });
     }
+
+    [Fact]
+    public void MainWindow_DisablesImeAndTextSearchOutsideTextInputs_WhileKeepingSearchInputImeEnabled()
+    {
+        host.Run(() =>
+        {
+            using var services = new TestAppServices();
+            var (vm, theme, _, sound, _, _) = CreateVmStack(services);
+            vm.CreateLibrary("ImeLib");
+            var libId = vm.SelectedLibrary!.Id;
+            services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Alpha intro", RapidAlias: "intro_a"));
+            vm.ReloadLibrariesAndContents(libId);
+
+            var window = new MainWindow(vm) { ShowActivated = false };
+            try
+            {
+                window.Show();
+                WpfStaTestHost.PumpDispatcher();
+                var hwnd = new WindowInteropHelper(window).Handle;
+                Assert.NotEqual(nint.Zero, hwnd);
+
+                var contentList = FindVisualChildByAutomationId<ListBox>(window, "ContentList");
+                var searchResultsList = FindVisualChildByAutomationId<ListBox>(window, "SearchResultsList");
+                var searchBox = FindVisualChildByAutomationId<TextBox>(window, "SearchInput");
+                var createBtn = FindVisualChildByAutomationId<Button>(window, "CreateContentButton");
+
+                Assert.NotNull(contentList);
+                Assert.NotNull(searchResultsList);
+                Assert.NotNull(searchBox);
+                Assert.NotNull(createBtn);
+
+                // ListBoxes must disable WPF TextSearch & IME so Quick Insert receives raw ASCII keystrokes
+                Assert.False(contentList!.IsTextSearchEnabled);
+                Assert.False(searchResultsList!.IsTextSearchEnabled);
+                Assert.False(InputMethod.GetIsInputMethodEnabled(window));
+                Assert.False(InputMethod.GetIsInputMethodEnabled(contentList));
+                Assert.Equal(InputMethodState.Off, InputMethod.GetPreferredImeState(contentList));
+                Assert.False(InputMethod.GetIsInputMethodEnabled(searchResultsList));
+                Assert.Equal(InputMethodState.Off, InputMethod.GetPreferredImeState(searchResultsList));
+
+                // Realized ListBoxItem container must also disable IME (attached property is non-inherited)
+                var cardItem = contentList.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem;
+                Assert.NotNull(cardItem);
+                Assert.False(InputMethod.GetIsInputMethodEnabled(cardItem!));
+                Assert.Equal(InputMethodState.Off, InputMethod.GetPreferredImeState(cardItem!));
+
+                // Focusing ContentListBox must detach Win32 IMM context (himc == 0)
+                contentList.Focus();
+                Keyboard.Focus(contentList);
+                WpfStaTestHost.PumpDispatcher();
+                AssertImmDetached(hwnd);
+
+                // Focusing a non-text Button must dynamically disable IME via PreviewGotKeyboardFocus
+                createBtn!.Focus();
+                Keyboard.Focus(createBtn);
+                WpfStaTestHost.PumpDispatcher();
+                Assert.False(InputMethod.GetIsInputMethodEnabled(createBtn));
+                Assert.Equal(InputMethodState.Off, InputMethod.GetPreferredImeState(createBtn));
+                AssertImmDetached(hwnd);
+
+                // SearchInputBox must keep IME enabled so users can search in Chinese/Japanese/Korean
+                Assert.True(InputMethod.GetIsInputMethodEnabled(searchBox!));
+                searchBox!.Focus();
+                Keyboard.Focus(searchBox);
+                WpfStaTestHost.PumpDispatcher();
+                Assert.True(InputMethod.GetIsInputMethodEnabled(searchBox));
+
+                // Returning focus to ContentListBox detaches IMM again
+                contentList.Focus();
+                Keyboard.Focus(contentList);
+                WpfStaTestHost.PumpDispatcher();
+                AssertImmDetached(hwnd);
+            }
+            finally
+            {
+                window.AllowFinalClose();
+                window.Close();
+                vm.Dispose();
+                sound.Dispose();
+                theme.Dispose();
+            }
+        });
+    }
+
+    [Fact]
+    public async Task QuickInsert_InputIndicatorExpression_ExposesFullExpressionInZhCn_AndMissingFileResetsCleanly()
+    {
+        await host.RunAsync(async () =>
+        {
+            using var services = new TestAppServices();
+            var (vm, theme, loc, sound, _, _) = CreateVmStack(services);
+            loc.ApplyLocale("zh-CN");
+            vm.CreateLibrary("QiZhLib");
+            var libId = vm.SelectedLibrary!.Id;
+            var pngPath = WpfStaTestHost.CreateSamplePreviewPng(Path.Combine(services.TempRoot, "zh-quick.png"));
+            services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Alpha intro text", RapidAlias: "intro_a"));
+            services.Database.CreateContent(new CreateContentRequest(libId, ContentType.File, FilePath: pngPath, RapidAlias: "pic_f"));
+            vm.ReloadLibrariesAndContents(libId);
+
+            var window = new MainWindow(vm) { ShowActivated = false };
+            try
+            {
+                window.Show();
+                WpfStaTestHost.PumpDispatcher();
+
+                var exprContainer = FindVisualChildByAutomationId<AutomationGroupControl>(window, "InputIndicatorExpression");
+                var previewBlock = FindVisualChildByAutomationId<TextBlock>(window, "InputIndicatorPreview");
+                Assert.NotNull(exprContainer);
+                Assert.NotNull(previewBlock);
+
+                foreach (var ch in "intro_a") vm.QuickInsert.AppendChar(ch);
+                WpfStaTestHost.PumpDispatcher();
+                Assert.Equal("intro_a", AutomationProperties.GetName(exprContainer!));
+                Assert.Equal("Alpha intro text", previewBlock!.Text);
+
+                Assert.True(vm.QuickInsert.ConfirmCurrentTokenSeparator());
+                WpfStaTestHost.PumpDispatcher();
+                Assert.Equal("intro_a +", AutomationProperties.GetName(exprContainer!));
+
+                foreach (var ch in "pic_f") vm.QuickInsert.AppendChar(ch);
+                WpfStaTestHost.PumpDispatcher();
+                Assert.Equal("intro_a + pic_f", AutomationProperties.GetName(exprContainer!));
+                Assert.Contains("Alpha intro text", previewBlock.Text);
+                Assert.Contains("1 个文件", previewBlock.Text);
+                Assert.DoesNotContain("输入快插", previewBlock.Text);
+
+                // Delete temp PNG on disk and execute missing-file-only Quick Insert -> must reset cleanly without throwing
+                vm.QuickInsert.Reset();
+                File.Delete(pngPath);
+                foreach (var ch in "pic_f") vm.QuickInsert.AppendChar(ch);
+                await vm.ExecuteQuickInsertAsync();
+                Assert.False(vm.QuickInsert.IsOpen);
+            }
+            finally
+            {
+                window.AllowFinalClose();
+                window.Close();
+                vm.Dispose();
+                sound.Dispose();
+                theme.Dispose();
+            }
+        });
+    }
+
+    private static void AssertImmDetached(nint hwnd)
+    {
+        var himc = ImmGetContext(hwnd);
+        if (himc != nint.Zero)
+        {
+            _ = ImmReleaseContext(hwnd, himc);
+        }
+        Assert.Equal(nint.Zero, himc);
+    }
+
+    [System.Runtime.InteropServices.DllImport("imm32.dll")]
+    private static extern nint ImmGetContext(nint hWnd);
+
+    [System.Runtime.InteropServices.DllImport("imm32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool ImmReleaseContext(nint hWnd, nint hIMC);
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern nint SendMessageW(nint hWnd, uint msg, nint wParam, nint lParam);

@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>PressInsert.App</RootNamespace>
     <AssemblyName>PressInsert</AssemblyName>
+    <StartupObject>PressInsert.App.Program</StartupObject>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
   </PropertyGroup>
 

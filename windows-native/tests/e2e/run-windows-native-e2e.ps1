@@ -31,14 +31,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Ensure UIA, WinForms, and Drawing assemblies are available in both Windows PowerShell 5.1 and pwsh 7+.
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-
-# Compile C# 5-compatible Win32 helper for DPI awareness, foreground focus, hardware SendInput,
-# thread-agnostic Win32 clipboard read/write, and full-window screenshots.
+# Compile pure Win32 NativeDriver and enable PerMonitorV2 DPI awareness BEFORE loading
+# UIAutomationClient / System.Windows.Forms / System.Drawing so Windows never locks this runner
+# into a DPI-unaware or System-Aware coordinate space on 4K HiDPI / multi-DPI desktops.
 if (-not ("PressInsertE2E.NativeDriver" -as [type])) {
     $nativeRefs = if ($PSVersionTable.PSEdition -eq "Core") {
         @("System.Threading.Thread")
@@ -57,14 +52,21 @@ namespace PressInsertE2E
     {
         private const uint INPUT_MOUSE = 0;
         private const uint INPUT_KEYBOARD = 1;
+        private const uint MOUSEEVENTF_MOVE = 0x0001;
         private const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
         private const uint MOUSEEVENTF_LEFTUP = 0x0004;
+        private const uint MOUSEEVENTF_VIRTUALDESK = 0x4000;
+        private const uint MOUSEEVENTF_ABSOLUTE = 0x8000;
         private const uint KEYEVENTF_KEYUP = 0x0002;
         private const uint CF_UNICODETEXT = 13;
         private const uint GMEM_MOVEABLE = 0x0002;
         private const int SW_RESTORE = 9;
         private const int SW_SHOW = 5;
         private const uint DWMWA_EXTENDED_FRAME_BOUNDS = 9;
+        private const int SM_XVIRTUALSCREEN = 76;
+        private const int SM_YVIRTUALSCREEN = 77;
+        private const int SM_CXVIRTUALSCREEN = 78;
+        private const int SM_CYVIRTUALSCREEN = 79;
 
         public const ushort VK_BACK = 0x08;
         public const ushort VK_RETURN = 0x0D;
@@ -129,6 +131,24 @@ namespace PressInsertE2E
         private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
 
         [DllImport("user32.dll")]
+        private static extern IntPtr GetThreadDpiAwarenessContext();
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetWindowDpiAwarenessContext(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern int GetAwarenessFromDpiAwarenessContext(IntPtr value);
+
+        [DllImport("user32.dll")]
+        private static extern uint GetDpiForSystem();
+
+        [DllImport("user32.dll")]
+        private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+        [DllImport("user32.dll")]
+        private static extern int GetSystemMetrics(int nIndex);
+
+        [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow();
 
         [DllImport("user32.dll")]
@@ -179,11 +199,21 @@ namespace PressInsertE2E
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool SetCursorPos(int x, int y);
 
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetCursorPos(out POINT lpPoint);
+
         [DllImport("user32.dll", SetLastError = true)]
         private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
         [DllImport("user32.dll")]
         private static extern short VkKeyScanW(char ch);
+
+        [DllImport("user32.dll")]
+        private static extern short VkKeyScanExW(char ch, IntPtr dwhkl);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetKeyboardLayout(uint idThread);
 
         [DllImport("user32.dll")]
         private static extern uint MapVirtualKeyW(uint uCode, uint uMapType);
@@ -226,16 +256,65 @@ namespace PressInsertE2E
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr GlobalFree(IntPtr hMem);
 
-        public static void EnablePerMonitorDpiV2()
+        public static string EnablePerMonitorDpiV2()
         {
+            int before = -1;
+            bool setV2Ok = false;
+            bool setV1Ok = false;
+            int after = -1;
+            uint sysDpi = 96;
             try
             {
-                SetProcessDpiAwarenessContext(new IntPtr(-4));
+                before = GetAwarenessFromDpiAwarenessContext(GetThreadDpiAwarenessContext());
+                setV2Ok = SetProcessDpiAwarenessContext(new IntPtr(-4));
+                if (!setV2Ok)
+                {
+                    setV1Ok = SetProcessDpiAwarenessContext(new IntPtr(-3));
+                }
+                after = GetAwarenessFromDpiAwarenessContext(GetThreadDpiAwarenessContext());
+                sysDpi = GetDpiForSystem();
             }
             catch
             {
-                // Ignore if already set by host process.
+                // Ignore if already set or unavailable on host OS.
             }
+            int[] vs = GetVirtualScreenBounds();
+            return string.Format("BeforeAwareness={0} SetV2Ok={1} SetV1FallbackOk={2} AfterAwareness={3} SystemDpi={4} VirtualScreen=({5},{6},{7}x{8})",
+                before, setV2Ok, setV1Ok, after, sysDpi, vs[0], vs[1], vs[2], vs[3]);
+        }
+
+        public static string GetWindowDpiInfo(IntPtr hwnd)
+        {
+            if (hwnd == IntPtr.Zero || !IsWindow(hwnd)) return "invalid";
+            try
+            {
+                uint dpi = GetDpiForWindow(hwnd);
+                int awareness = GetAwarenessFromDpiAwarenessContext(GetWindowDpiAwarenessContext(hwnd));
+                return string.Format("WindowDpi={0} Awareness={1}", dpi, awareness);
+            }
+            catch
+            {
+                return "unavailable";
+            }
+        }
+
+        public static int[] GetVirtualScreenBounds()
+        {
+            int x = GetSystemMetrics(SM_XVIRTUALSCREEN);
+            int y = GetSystemMetrics(SM_YVIRTUALSCREEN);
+            int w = GetSystemMetrics(SM_CXVIRTUALSCREEN);
+            int h = GetSystemMetrics(SM_CYVIRTUALSCREEN);
+            return new int[] { x, y, w, h };
+        }
+
+        public static string GetForegroundKeyboardLayoutHex()
+        {
+            IntPtr fg = GetForegroundWindow();
+            uint dummyPid;
+            uint fgTid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out dummyPid) : 0;
+            IntPtr hkl = fgTid != 0 ? GetKeyboardLayout(fgTid) : GetKeyboardLayout(0);
+            if (hkl == IntPtr.Zero) hkl = GetKeyboardLayout(0);
+            return "0x" + hkl.ToInt64().ToString("X");
         }
 
         public static string GetWindowTitle(IntPtr hwnd)
@@ -478,41 +557,85 @@ namespace PressInsertE2E
             }
         }
 
-        public static void ClickAt(int x, int y, bool withCtrl, bool withShift)
+        private static void MoveCursorPhysical(int x, int y)
+        {
+            SetCursorPos(x, y);
+            Thread.Sleep(25);
+
+            POINT pt;
+            if (GetCursorPos(out pt) && Math.Abs(pt.X - x) <= 2 && Math.Abs(pt.Y - y) <= 2)
+            {
+                return;
+            }
+
+            // Fallback: normalized SendInput absolute move across full physical virtual desktop.
+            int vx = GetSystemMetrics(SM_XVIRTUALSCREEN);
+            int vy = GetSystemMetrics(SM_YVIRTUALSCREEN);
+            int vw = Math.Max(1, GetSystemMetrics(SM_CXVIRTUALSCREEN));
+            int vh = Math.Max(1, GetSystemMetrics(SM_CYVIRTUALSCREEN));
+
+            int normX = (int)Math.Round(((double)(x - vx) * 65535.0) / Math.Max(1, vw - 1));
+            int normY = (int)Math.Round(((double)(y - vy) * 65535.0) / Math.Max(1, vh - 1));
+            normX = Math.Max(0, Math.Min(65535, normX));
+            normY = Math.Max(0, Math.Min(65535, normY));
+
+            INPUT[] move = new INPUT[1];
+            move[0].type = INPUT_MOUSE;
+            move[0].U.mi.dx = normX;
+            move[0].U.mi.dy = normY;
+            move[0].U.mi.dwFlags = MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+            SendInput(1, move, Marshal.SizeOf(typeof(INPUT)));
+            Thread.Sleep(25);
+        }
+
+        public static int[] ClickAt(int x, int y, bool withCtrl, bool withShift)
         {
             ReleaseAllModifiers();
-            SetCursorPos(x, y);
-            Thread.Sleep(40);
+            MoveCursorPhysical(x, y);
+            Thread.Sleep(45);
+
+            POINT landed;
+            if (!GetCursorPos(out landed))
+            {
+                landed = new POINT { X = x, Y = y };
+            }
 
             if (withCtrl)
             {
                 SendOneKey(VK_LCONTROL, false);
-                Thread.Sleep(30);
+                Thread.Sleep(45);
             }
             if (withShift)
             {
                 SendOneKey(VK_LSHIFT, false);
-                Thread.Sleep(30);
+                Thread.Sleep(45);
             }
 
-            INPUT[] click = new INPUT[2];
-            click[0].type = INPUT_MOUSE;
-            click[0].U.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
-            click[1].type = INPUT_MOUSE;
-            click[1].U.mi.dwFlags = MOUSEEVENTF_LEFTUP;
-            SendInput(2, click, Marshal.SizeOf(typeof(INPUT)));
+            // Send DOWN and UP as distinct timed inputs so WPF hit-testing and modifier checks settle cleanly.
+            INPUT[] down = new INPUT[1];
+            down[0].type = INPUT_MOUSE;
+            down[0].U.mi.dwFlags = MOUSEEVENTF_LEFTDOWN;
+            SendInput(1, down, Marshal.SizeOf(typeof(INPUT)));
+            Thread.Sleep(45);
 
-            Thread.Sleep(40);
+            INPUT[] up = new INPUT[1];
+            up[0].type = INPUT_MOUSE;
+            up[0].U.mi.dwFlags = MOUSEEVENTF_LEFTUP;
+            SendInput(1, up, Marshal.SizeOf(typeof(INPUT)));
+            Thread.Sleep(45);
+
             if (withShift)
             {
                 SendOneKey(VK_LSHIFT, true);
-                Thread.Sleep(20);
+                Thread.Sleep(30);
             }
             if (withCtrl)
             {
                 SendOneKey(VK_LCONTROL, true);
-                Thread.Sleep(20);
+                Thread.Sleep(35);
             }
+
+            return new int[] { landed.X, landed.Y };
         }
 
         public static void SendKeyCombo(ushort[] modifiers, ushort vk)
@@ -523,21 +646,21 @@ namespace PressInsertE2E
                 for (int i = 0; i < modifiers.Length; i++)
                 {
                     SendOneKey(modifiers[i], false);
-                    Thread.Sleep(25);
+                    Thread.Sleep(30);
                 }
             }
 
             SendOneKey(vk, false);
-            Thread.Sleep(30);
+            Thread.Sleep(35);
             SendOneKey(vk, true);
-            Thread.Sleep(25);
+            Thread.Sleep(30);
 
             if (modifiers != null)
             {
                 for (int i = modifiers.Length - 1; i >= 0; i--)
                 {
                     SendOneKey(modifiers[i], true);
-                    Thread.Sleep(20);
+                    Thread.Sleep(25);
                 }
             }
         }
@@ -547,10 +670,19 @@ namespace PressInsertE2E
             if (string.IsNullOrEmpty(text)) return;
             ReleaseAllModifiers();
 
+            IntPtr fg = GetForegroundWindow();
+            uint dummyPid;
+            uint fgTid = fg != IntPtr.Zero ? GetWindowThreadProcessId(fg, out dummyPid) : 0;
+            IntPtr hkl = fgTid != 0 ? GetKeyboardLayout(fgTid) : GetKeyboardLayout(0);
+
             for (int i = 0; i < text.Length; i++)
             {
                 char ch = text[i];
-                short vkScan = VkKeyScanW(ch);
+                short vkScan = hkl != IntPtr.Zero ? VkKeyScanExW(ch, hkl) : VkKeyScanW(ch);
+                if (vkScan == -1)
+                {
+                    vkScan = VkKeyScanW(ch);
+                }
                 if (vkScan == -1)
                 {
                     throw new InvalidOperationException("Cannot map character '" + ch + "' to virtual key on active keyboard layout.");
@@ -562,17 +694,17 @@ namespace PressInsertE2E
                 bool needCtrl = (shiftState & 2) != 0;
                 bool needAlt = (shiftState & 4) != 0;
 
-                if (needCtrl) { SendOneKey(VK_LCONTROL, false); Thread.Sleep(15); }
-                if (needAlt) { SendOneKey(VK_LMENU, false); Thread.Sleep(15); }
-                if (needShift) { SendOneKey(VK_LSHIFT, false); Thread.Sleep(15); }
+                if (needCtrl) { SendOneKey(VK_LCONTROL, false); Thread.Sleep(20); }
+                if (needAlt) { SendOneKey(VK_LMENU, false); Thread.Sleep(20); }
+                if (needShift) { SendOneKey(VK_LSHIFT, false); Thread.Sleep(20); }
 
                 SendOneKey(vk, false);
-                Thread.Sleep(15);
+                Thread.Sleep(20);
                 SendOneKey(vk, true);
 
-                if (needShift) { Thread.Sleep(15); SendOneKey(VK_LSHIFT, true); }
-                if (needAlt) { Thread.Sleep(15); SendOneKey(VK_LMENU, true); }
-                if (needCtrl) { Thread.Sleep(15); SendOneKey(VK_LCONTROL, true); }
+                if (needShift) { Thread.Sleep(20); SendOneKey(VK_LSHIFT, true); }
+                if (needAlt) { Thread.Sleep(20); SendOneKey(VK_LMENU, true); }
+                if (needCtrl) { Thread.Sleep(20); SendOneKey(VK_LCONTROL, true); }
 
                 if (perKeyDelayMs > 0)
                 {
@@ -688,7 +820,14 @@ namespace PressInsertE2E
 "@
 }
 
-[PressInsertE2E.NativeDriver]::EnablePerMonitorDpiV2()
+$script:DpiDiag = [PressInsertE2E.NativeDriver]::EnablePerMonitorDpiV2()
+
+# Load UIA, WinForms, and Drawing assemblies AFTER PerMonitorV2 DPI awareness is active so
+# UIA BoundingRectangle and Win32 mouse/window coordinates share the exact physical pixel space.
+Add-Type -AssemblyName UIAutomationClient
+Add-Type -AssemblyName UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
 
 # ---------------------------------------------------------------------------
 # Logging, assertions & helper functions
@@ -937,7 +1076,7 @@ function Invoke-UiaElement {
     }
     $cx = [int][Math]::Round($rect.Left + $rect.Width / 2.0)
     $cy = [int][Math]::Round($rect.Top + $rect.Height / 2.0)
-    [PressInsertE2E.NativeDriver]::ClickAt($cx, $cy, $false, $false)
+    [PressInsertE2E.NativeDriver]::ClickAt($cx, $cy, $false, $false) | Out-Null
 }
 
 function Select-UiaRadio {
@@ -963,30 +1102,121 @@ function Set-UiaText {
     throw "Element '$($Element.Current.AutomationId)' does not support ValuePattern."
 }
 
+function Scroll-UiaElementIntoView {
+    param([System.Windows.Automation.AutomationElement]$Element)
+    $scrollObj = $null
+    if ($Element.TryGetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern, [ref]$scrollObj)) {
+        try {
+            ([System.Windows.Automation.ScrollItemPattern]$scrollObj).ScrollIntoView()
+            Start-Sleep -Milliseconds 100
+        } catch {
+            # Ignore if container does not need scrolling.
+        }
+    }
+}
+
 function Click-UiaCard {
     param(
         [System.Windows.Automation.AutomationElement]$CardElement,
+        [System.Windows.Automation.AutomationElement]$ScrollContainer = $null,
         [switch]$WithCtrl
     )
+    Scroll-UiaElementIntoView -Element $CardElement
+
     $rect = $CardElement.Current.BoundingRectangle
-    if ($rect.Width -le 0 -or $rect.Height -le 0) {
-        throw "Card '$($CardElement.Current.AutomationId)' has invalid BoundingRectangle."
+    $aid = $CardElement.Current.AutomationId
+    if ($rect.Width -le 0 -or $rect.Height -le 0 -or [double]::IsInfinity($rect.Left) -or [double]::IsInfinity($rect.Top)) {
+        throw "Card '$aid' has invalid BoundingRectangle ($rect)."
     }
+    if ($CardElement.Current.IsOffscreen) {
+        throw "Card '$aid' is still offscreen after ScrollIntoView() (rect=$rect)."
+    }
+
     # Aim at lower-middle body of card to avoid top-left RapidId badge and right-side icon buttons.
     $cx = [int][Math]::Round($rect.Left + $rect.Width * 0.45)
-    $cy = [int][Math]::Round($rect.Top + $rect.Height * 0.65)
-    [PressInsertE2E.NativeDriver]::ClickAt($cx, $cy, $WithCtrl.IsPresent, $false)
+    $cy = [int][Math]::Round($rect.Top + $rect.Height * 0.60)
+
+    if ($null -ne $ScrollContainer) {
+        $cRect = $ScrollContainer.Current.BoundingRectangle
+        if ($cRect.Width -gt 0 -and $cRect.Height -gt 0) {
+            $visTop = [Math]::Max($rect.Top + 6.0, $cRect.Top + 6.0)
+            $visBottom = [Math]::Min($rect.Bottom - 6.0, $cRect.Bottom - 6.0)
+            if ($visBottom -le $visTop) {
+                throw "Card '$aid' (rect=$rect) is outside ScrollContainer viewport (rect=$cRect)."
+            }
+            if ($cy -lt $visTop -or $cy -gt $visBottom) {
+                $cy = [int][Math]::Round(($visTop + $visBottom) / 2.0)
+            }
+        }
+    }
+
+    $pos = [PressInsertE2E.NativeDriver]::ClickAt($cx, $cy, $WithCtrl.IsPresent, $false)
+    Write-Info ("  Clicked {0} (WithCtrl={1}) rect=({2},{3},{4}x{5}) target=({6},{7}) cursor=({8},{9})" -f `
+        $aid, $WithCtrl.IsPresent, [int][Math]::Round($rect.Left), [int][Math]::Round($rect.Top), `
+        [int][Math]::Round($rect.Width), [int][Math]::Round($rect.Height), $cx, $cy, $pos[0], $pos[1])
 }
 
 function Click-UiaCenter {
     param([System.Windows.Automation.AutomationElement]$Element)
+    Scroll-UiaElementIntoView -Element $Element
     $rect = $Element.Current.BoundingRectangle
-    if ($rect.Width -le 0 -or $rect.Height -le 0) {
-        throw "Element '$($Element.Current.AutomationId)' has invalid BoundingRectangle."
+    $aid = $Element.Current.AutomationId
+    if ($rect.Width -le 0 -or $rect.Height -le 0 -or [double]::IsInfinity($rect.Left) -or [double]::IsInfinity($rect.Top)) {
+        throw "Element '$aid' has invalid BoundingRectangle ($rect)."
     }
     $cx = [int][Math]::Round($rect.Left + $rect.Width * 0.5)
     $cy = [int][Math]::Round($rect.Top + $rect.Height * 0.5)
-    [PressInsertE2E.NativeDriver]::ClickAt($cx, $cy, $false, $false)
+    $pos = [PressInsertE2E.NativeDriver]::ClickAt($cx, $cy, $false, $false)
+    Write-Info ("  Clicked element '{0}' rect=({1},{2},{3}x{4}) target=({5},{6}) cursor=({7},{8})" -f `
+        $aid, [int][Math]::Round($rect.Left), [int][Math]::Round($rect.Top), `
+        [int][Math]::Round($rect.Width), [int][Math]::Round($rect.Height), $cx, $cy, $pos[0], $pos[1])
+}
+
+function Get-UiaCardItemStatus {
+    param([System.Windows.Automation.AutomationElement]$CardElement)
+    try {
+        $status = [string]$CardElement.Current.ItemStatus
+        if ($null -eq $status) { return "" }
+        return $status.Trim()
+    } catch {
+        return "<err>"
+    }
+}
+
+function Wait-UiaCardSelectionStatuses {
+    param(
+        [System.Windows.Automation.AutomationElement]$MainWindow,
+        [IntPtr]$MainHwnd,
+        [hashtable]$ExpectedStatuses,
+        [string]$Context,
+        [int]$TimeoutMs = 2500
+    )
+    $sw = [System.Diagnostics.Stopwatch]::StartNew()
+    $lastReport = @()
+    while ($sw.ElapsedMilliseconds -lt $TimeoutMs) {
+        $allMatch = $true
+        $report = @()
+        foreach ($rid in ($ExpectedStatuses.Keys | Sort-Object)) {
+            $el = Find-UiaDescendant -Root $MainWindow -AutomationId "ContentCard_$rid" -TimeoutMs 1500
+            $actual = Get-UiaCardItemStatus -CardElement $el
+            $exp = [string]$ExpectedStatuses[$rid]
+            $r = $el.Current.BoundingRectangle
+            $report += ("Card_{0}: status='{1}'(expected='{2}') offscreen={3} rect=({4},{5},{6}x{7})" -f `
+                $rid, $actual, $exp, $el.Current.IsOffscreen, `
+                [int][Math]::Round($r.Left), [int][Math]::Round($r.Top), [int][Math]::Round($r.Width), [int][Math]::Round($r.Height))
+            if ($actual -cne $exp) {
+                $allMatch = $false
+            }
+        }
+        $lastReport = $report
+        if ($allMatch) {
+            return
+        }
+        Start-Sleep -Milliseconds 80
+    }
+    $mwRect = $MainWindow.Current.BoundingRectangle
+    $mwDpi = [PressInsertE2E.NativeDriver]::GetWindowDpiInfo($MainHwnd)
+    throw ("UIA card selection verification FAILED ($Context). RunnerDpi=[$script:DpiDiag] MainWindow=[$mwDpi rect=$mwRect] Cards=[ " + ($lastReport -join " | ") + " ]")
 }
 
 # ---------------------------------------------------------------------------
@@ -1106,7 +1336,9 @@ function Wait-TargetSnapshotMatch {
     $lastTextSummary = if ($null -ne $lastSnap) { Format-RedactedSummary -Value ([string]$lastSnap.text) } else { "<null>" }
     $lastTitle = if ($null -ne $lastSnap) { $lastSnap.title } else { "<null>" }
     $lastRej = if ($null -ne $lastSnap) { $lastSnap.fileRejectedCount } else { -1 }
-    throw "Timed out after ${TimeoutMs}ms waiting for '$Description' on '$($Target.Title)'. Last observed: title=[$lastTitle] text=[$lastTextSummary] fileRejectedCount=$lastRej"
+    $fgNow = [PressInsertE2E.NativeDriver]::GetForegroundWindow()
+    $fgNowTitle = [PressInsertE2E.NativeDriver]::GetWindowTitle($fgNow)
+    throw "Timed out after ${TimeoutMs}ms waiting for '$Description' on '$($Target.Title)'. Last observed: title=[$lastTitle] text=[$lastTextSummary] fileRejectedCount=$lastRej fgNow=[$fgNow '$fgNowTitle']"
 }
 
 function Set-ActiveTargetOverride {
@@ -1172,7 +1404,7 @@ function Wait-ClipboardRestored {
     param(
         [string]$Expected,
         [string]$Context,
-        [int]$TimeoutMs = 3000
+        [int]$TimeoutMs = 4500
     )
     $last = $null
     $sw = [System.Diagnostics.Stopwatch]::StartNew()
@@ -1250,11 +1482,15 @@ function Save-OptionalScreenshot {
     if ($script:IsInteractiveDesktop) {
         $dwmBounds = [PressInsertE2E.NativeDriver]::GetWindowBounds($WindowHwnd, $UseDwmBounds)
         Assert-True ($null -ne $dwmBounds) "Failed to read window bounds for screenshot '$outPath' (HWND=$WindowHwnd)"
-        $vs = [System.Windows.Forms.SystemInformation]::VirtualScreen
-        $left = [Math]::Max($vs.Left, [int]$dwmBounds[0])
-        $top = [Math]::Max($vs.Top, [int]$dwmBounds[1])
-        $right = [Math]::Min($vs.Right, [int]$dwmBounds[2])
-        $bottom = [Math]::Min($vs.Bottom, [int]$dwmBounds[3])
+        $vsBounds = [PressInsertE2E.NativeDriver]::GetVirtualScreenBounds()
+        $vsLeft = [int]$vsBounds[0]
+        $vsTop = [int]$vsBounds[1]
+        $vsRight = $vsLeft + [int]$vsBounds[2]
+        $vsBottom = $vsTop + [int]$vsBounds[3]
+        $left = [Math]::Max($vsLeft, [int]$dwmBounds[0])
+        $top = [Math]::Max($vsTop, [int]$dwmBounds[1])
+        $right = [Math]::Min($vsRight, [int]$dwmBounds[2])
+        $bottom = [Math]::Min($vsBottom, [int]$dwmBounds[3])
         $cw = $right - $left
         $ch = $bottom - $top
         Assert-True ($cw -gt 0 -and $ch -gt 0) "Invalid screenshot dimensions (${cw}x${ch}) for '$outPath'"
@@ -1345,23 +1581,54 @@ function Create-ContentViaUia {
     return $card
 }
 
+function Get-QuickInsertDiagnostics {
+    param([System.Windows.Automation.AutomationElement]$MainWindow)
+    $exprVal = "<none>"
+    $errVal = "<none>"
+    try {
+        $exprCond = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, "InputIndicatorExpression")
+        $exprEl = $MainWindow.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $exprCond)
+        if ($null -ne $exprEl) {
+            $raw = [string]$exprEl.Current.Name
+            if ($raw.Length -gt 64) { $raw = $raw.Substring(0, 64) + "..." }
+            $exprVal = $raw
+        }
+    } catch {}
+    try {
+        $errCond = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, "InputIndicatorError")
+        $errEl = $MainWindow.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $errCond)
+        if ($null -ne $errEl) {
+            $rawErr = [string]$errEl.Current.Name
+            if ($rawErr.Length -gt 96) { $rawErr = $rawErr.Substring(0, 96) + "..." }
+            $errVal = $rawErr
+        }
+    } catch {}
+    $fg = [PressInsertE2E.NativeDriver]::GetForegroundWindow()
+    $fgTitle = [PressInsertE2E.NativeDriver]::GetWindowTitle($fg)
+    $hkl = [PressInsertE2E.NativeDriver]::GetForegroundKeyboardLayoutHex()
+    return "expr=[$exprVal] advisoryErr=[$errVal] fg=[$fg '$fgTitle'] hkl=[$hkl]"
+}
+
 function Invoke-QuickInsertInMainWindow {
     param(
         [IntPtr]$MainHwnd,
         [System.Windows.Automation.AutomationElement]$MainWindow,
         [string]$Expression,
         [switch]$PressEnter,
-        [int]$PerKeyDelayMs = 30
+        [int]$PerKeyDelayMs = 35
     )
     Focus-MainWindow -MainHwnd $MainHwnd
-    # Clear any active overlay / search box focus cleanly.
+    # Clear any active overlay / search box / combo box focus cleanly.
     [PressInsertE2E.NativeDriver]::SendKeyCombo(@(), [PressInsertE2E.NativeDriver]::VK_ESCAPE)
-    Start-Sleep -Milliseconds 80
+    Start-Sleep -Milliseconds 90
     [PressInsertE2E.NativeDriver]::SendKeyCombo(@(), [PressInsertE2E.NativeDriver]::VK_ESCAPE)
-    Start-Sleep -Milliseconds 100
+    Start-Sleep -Milliseconds 120
+    Wait-ForegroundHwnd -ExpectedHwnd $MainHwnd -Context "Invoke-QuickInsertInMainWindow pre-type focus" -TimeoutMs 2500
 
     [PressInsertE2E.NativeDriver]::SendAsciiKeystrokes($Expression, $PerKeyDelayMs)
-    Start-Sleep -Milliseconds 150
+    Start-Sleep -Milliseconds 200
 
     if ($PressEnter.IsPresent) {
         [PressInsertE2E.NativeDriver]::SendKeyCombo(@(), [PressInsertE2E.NativeDriver]::VK_RETURN)
@@ -1391,6 +1658,7 @@ $InputDesktopName = $deskDiag[1]
 $script:IsInteractiveDesktop = ($deskDiag[2] -eq "true")
 $IsInteractiveDesktop = $script:IsInteractiveDesktop
 Write-Info "Desktop diagnostics: ThreadDesktop='$ThreadDesktopName' InputDesktop='$InputDesktopName' Interactive=$IsInteractiveDesktop"
+Write-Info "Runner DPI diagnostics: $script:DpiDiag HKL=$([PressInsertE2E.NativeDriver]::GetForegroundKeyboardLayoutHex())"
 
 if (-not $IsInteractiveDesktop -and -not $NonInteractiveSmokeOnly.IsPresent) {
     throw "Non-input Windows desktop detected (ThreadDesktop='$ThreadDesktopName' != InputDesktop='$InputDesktopName'). Real foreground focus (GetForegroundWindow/SetForegroundWindow), SendInput, WH_KEYBOARD_LL Direct Insert, and RegisterHotKey require running on the active interactive desktop (WinSta0\Default). Run directly in an unlocked interactive Windows session, or pass -NonInteractiveSmokeOnly to verify UIA/DB/rendering only (with interactive Steps 3-8 explicitly skipped)."
@@ -1491,7 +1759,9 @@ try {
         $script:MainWindow = Find-UiaWindow -ProcessId $AppProc.Id -AutomationId "MainWindow" -TimeoutMs 15000
         $script:MainHwnd = [IntPtr]([int64]$MainWindow.Current.NativeWindowHandle)
         Assert-True ($MainHwnd -ne [IntPtr]::Zero) "MainWindow NativeWindowHandle is zero"
-        Write-Info "PressInsert MainWindow ready: PID=$($AppProc.Id) HWND=0x$($MainHwnd.ToInt64().ToString('X'))"
+        $mwDpiInfo = [PressInsertE2E.NativeDriver]::GetWindowDpiInfo($MainHwnd)
+        $mwRect = $MainWindow.Current.BoundingRectangle
+        Write-Info "PressInsert MainWindow ready: PID=$($AppProc.Id) HWND=0x$($MainHwnd.ToInt64().ToString('X')) $mwDpiInfo Rect=($([int][Math]::Round($mwRect.Left)),$([int][Math]::Round($mwRect.Top)),$([int][Math]::Round($mwRect.Width))x$([int][Math]::Round($mwRect.Height)))"
 
         # Smoke-verify key MainWindow controls
         foreach ($aid in @("QuickSettingsBar", "LibraryManagementBar", "SearchBar", "CreateLibraryButton", "CreateContentButton", "ThemeCycleButton")) {
@@ -1593,24 +1863,35 @@ try {
         Focus-MainWindow -MainHwnd $MainHwnd
         # Clear any existing selection
         [PressInsertE2E.NativeDriver]::SendKeyCombo(@(), [PressInsertE2E.NativeDriver]::VK_ESCAPE)
-        Start-Sleep -Milliseconds 100
+        Start-Sleep -Milliseconds 120
 
+        $contentList = Find-UiaDescendant -Root $MainWindow -AutomationId "ContentList"
+
+        # Click Card 2 first (#1), verify single selection via UIA ItemStatus before Ctrl+Clicking Card 1.
         $card2 = Find-UiaDescendant -Root $MainWindow -AutomationId "ContentCard_$UrlId"
+        Click-UiaCard -CardElement $card2 -ScrollContainer $contentList
+        Wait-UiaCardSelectionStatuses -MainWindow $MainWindow -MainHwnd $MainHwnd `
+            -ExpectedStatuses @{ $IntroId = ""; $UrlId = "selected"; $FileId = ""; $TemplateId = "" } `
+            -Context "Step 3 after clicking Card 2 (site_u)" `
+            -TimeoutMs 2500
+
+        # Re-query Card 1 fresh (in case Card 2 click scrolled ContentList), then Ctrl+Click Card 1 (#2).
         $card1 = Find-UiaDescendant -Root $MainWindow -AutomationId "ContentCard_$IntroId"
+        Click-UiaCard -CardElement $card1 -ScrollContainer $contentList -WithCtrl
+        Wait-UiaCardSelectionStatuses -MainWindow $MainWindow -MainHwnd $MainHwnd `
+            -ExpectedStatuses @{ $IntroId = "#2"; $UrlId = "#1"; $FileId = ""; $TemplateId = "" } `
+            -Context "Step 3 after Ctrl+Click Card 1 (intro_a) -> expected Card 2=#1, Card 1=#2" `
+            -TimeoutMs 2500
 
-        # Click Card 2 first (#1), then Ctrl+Click Card 1 second (#2) to verify click order is preserved!
-        Click-UiaCard -CardElement $card2
-        Start-Sleep -Milliseconds 180
-        Click-UiaCard -CardElement $card1 -WithCtrl
-        Start-Sleep -Milliseconds 200
-
+        Write-Info "  Verified UIA ordered multi-select: ContentCard_$UrlId='#1', ContentCard_$IntroId='#2'"
+        Start-Sleep -Milliseconds 120
         [PressInsertE2E.NativeDriver]::SendKeyCombo(@(), [PressInsertE2E.NativeDriver]::VK_RETURN)
 
         $expected = "$UrlValue $IntroText"
         Wait-TargetSnapshotMatch -Target $TargetA -TempDir $SnapDir `
             -Predicate { param($s) $s.text -ceq $expected } `
             -Description ("Ordered Multi-Select payload (" + (Format-RedactedSummary -Value $expected) + ")") `
-            -TimeoutMs 6000 | Out-Null
+            -TimeoutMs 8000 | Out-Null
 
         $snapB = Get-TargetSnapshot -Target $TargetB -TempDir $SnapDir
         Assert-EqualExact -Actual $snapB.text -Expected "" -Context "Step 3 inactive Target B must remain empty"
@@ -1630,11 +1911,24 @@ try {
         Invoke-QuickInsertInMainWindow -MainHwnd $MainHwnd -MainWindow $MainWindow -Expression "intro_a+pic_f"
 
         $previewEl = Find-UiaDescendant -Root $MainWindow -AutomationId "InputIndicatorPreview" -TimeoutMs 5000
-        $previewText = [string]$previewEl.Current.Name
+        $previewText = ""
+        $swPrev = [System.Diagnostics.Stopwatch]::StartNew()
+        while ($swPrev.ElapsedMilliseconds -lt 3500) {
+            try {
+                $previewText = [string]$previewEl.Current.Name
+                if ($previewText.Contains($IntroText) -and ($previewText -match "1\s*(file|个文件)")) {
+                    break
+                }
+            } catch {
+                # Ignore transient UIA property read while overlay refreshes.
+            }
+            Start-Sleep -Milliseconds 80
+        }
         $previewSummary = Format-RedactedSummary -Value $previewText
-        Write-Info "InputIndicatorPreview = [$previewSummary]"
-        Assert-True ($previewText.Contains($IntroText)) "InputIndicatorPreview missing intro text ($previewSummary)"
-        Assert-True ($previewText -match "1\s*(file|个文件)") "InputIndicatorPreview missing file summary ($previewSummary)"
+        $qiDiag = Get-QuickInsertDiagnostics -MainWindow $MainWindow
+        Write-Info "InputIndicatorPreview = [$previewSummary] ($qiDiag)"
+        Assert-True ($previewText.Contains($IntroText)) "InputIndicatorPreview missing intro text ($previewSummary; $qiDiag)"
+        Assert-True ($previewText -match "1\s*(file|个文件)") "InputIndicatorPreview missing file summary ($previewSummary; $qiDiag)"
 
         if (-not [string]::IsNullOrWhiteSpace($ScreenshotDir)) {
             Save-OptionalScreenshot -Dir $ScreenshotDir -FileName "03-quick-insert-overlay.png" -WindowHwnd $MainHwnd -UseDwmBounds $true
@@ -1648,6 +1942,8 @@ try {
             -Description ("Quick Insert Text+File combo (" + (Format-RedactedSummary -Value $expectedCombo) + ")") `
             -TimeoutMs 8000 | Out-Null
 
+        $snapB4 = Get-TargetSnapshot -Target $TargetB -TempDir $SnapDir
+        Assert-EqualExact -Actual $snapB4.text -Expected "" -Context "Step 4 inactive Target B must remain empty"
         Wait-ClipboardRestored -Expected $sentinel -Context "Step 4"
     }
 
@@ -1666,7 +1962,7 @@ try {
         Invoke-QuickInsertInMainWindow -MainHwnd $MainHwnd -MainWindow $MainWindow -Expression "pic_f" -PressEnter
 
         $snapB = Wait-TargetSnapshotMatch -Target $TargetB -TempDir $SnapDir `
-            -Predicate { param($s) ($s.title -like "*[FILE_REJECTED]*") -and ($s.fileRejectedCount -ge 1) } `
+            -Predicate { param($s) ([string]$s.title).Contains("[FILE_REJECTED]") -and ($s.fileRejectedCount -ge 1) } `
             -Description "Target B [FILE_REJECTED] marker" `
             -TimeoutMs 8000
 
@@ -1721,22 +2017,24 @@ try {
         foreach ($tc in $directCases) {
             Send-TargetCommand -Target $TargetA -Command "clear"
             Focus-TargetWindow -Target $TargetA
-            Start-Sleep -Milliseconds 150
+            Wait-ForegroundHwnd -ExpectedHwnd $TargetA.Hwnd -Context ("Step 6 pre-type focus (" + $tc.Label + ")") -TimeoutMs 3000
+            Start-Sleep -Milliseconds 160
 
             $sentinel = "PI_E2E_CLIPBOARD_STEP6_" + ([Guid]::NewGuid().ToString("N").Substring(0, 8))
             Set-ClipboardSentinel -Sentinel $sentinel
 
-            [PressInsertE2E.NativeDriver]::SendAsciiKeystrokes($tc.Typed, 35)
-            Start-Sleep -Milliseconds 120
+            [PressInsertE2E.NativeDriver]::SendAsciiKeystrokes($tc.Typed, 40)
+            Start-Sleep -Milliseconds 160
             [PressInsertE2E.NativeDriver]::SendKeyCombo(@(), [PressInsertE2E.NativeDriver]::VK_RETURN)
 
             Wait-TargetSnapshotMatch -Target $TargetA -TempDir $SnapDir `
                 -Predicate { param($s) $s.text -ceq $tc.Expected } `
                 -Description ("$($tc.Label) (" + (Format-RedactedSummary -Value $tc.Expected) + ")") `
-                -TimeoutMs 6000 | Out-Null
+                -TimeoutMs 8000 | Out-Null
 
             Wait-ClipboardRestored -Expected $sentinel -Context $tc.Label
             Write-Info ("  Verified $($tc.Label) => [" + (Format-RedactedSummary -Value $tc.Expected) + "]")
+            Start-Sleep -Milliseconds 180
         }
     }
 
@@ -1746,13 +2044,14 @@ try {
     Invoke-Step "Step 7: Direct Insert Text Template (--tpl_greet) + TemplateVariablesWindow whitespace preservation" {
         Send-TargetCommand -Target $TargetA -Command "clear"
         Focus-TargetWindow -Target $TargetA
-        Start-Sleep -Milliseconds 150
+        Wait-ForegroundHwnd -ExpectedHwnd $TargetA.Hwnd -Context "Step 7 pre-type focus" -TimeoutMs 3000
+        Start-Sleep -Milliseconds 160
 
         $sentinel = "PI_E2E_CLIPBOARD_SENTINEL_STEP7"
         Set-ClipboardSentinel -Sentinel $sentinel
 
-        [PressInsertE2E.NativeDriver]::SendAsciiKeystrokes("--tpl_greet", 35)
-        Start-Sleep -Milliseconds 120
+        [PressInsertE2E.NativeDriver]::SendAsciiKeystrokes("--tpl_greet", 40)
+        Start-Sleep -Milliseconds 160
         [PressInsertE2E.NativeDriver]::SendKeyCombo(@(), [PressInsertE2E.NativeDriver]::VK_RETURN)
 
         $tplWin = Find-UiaWindow -ProcessId $AppProc.Id -AutomationId "TemplateVariablesWindow" -TimeoutMs 10000
@@ -1843,11 +2142,16 @@ try {
         $winPatternObj = $null
         if ($MainWindow.TryGetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern, [ref]$winPatternObj)) {
             ([System.Windows.Automation.WindowPattern]$winPatternObj).Close()
-            Start-Sleep -Milliseconds 300
+            $swHide = [System.Diagnostics.Stopwatch]::StartNew()
+            while ($swHide.ElapsedMilliseconds -lt 3000 -and [PressInsertE2E.NativeDriver]::IsWindowVisible($MainHwnd)) {
+                Start-Sleep -Milliseconds 60
+            }
+            Assert-True (-not [PressInsertE2E.NativeDriver]::IsWindowVisible($MainHwnd)) "MainWindow did not hide to tray after WindowPattern.Close()"
         }
 
         Focus-TargetWindow -Target $TargetB
-        Start-Sleep -Milliseconds 250
+        Wait-ForegroundHwnd -ExpectedHwnd $TargetB.Hwnd -Context "Step 8B Target B foreground before Ctrl+Alt+I" -TimeoutMs 3000
+        Start-Sleep -Milliseconds 350
 
         $s8b = "PI_E2E_CLIPBOARD_STEP8B"
         Set-ClipboardSentinel -Sentinel $s8b
@@ -1868,6 +2172,7 @@ try {
         }
         Assert-True ([PressInsertE2E.NativeDriver]::IsWindowVisible($MainHwnd)) "Global hotkey Ctrl+Alt+I did not show MainWindow"
         Wait-ForegroundHwnd -ExpectedHwnd $MainHwnd -Context "Step 8B Ctrl+Alt+I focused MainWindow" -TimeoutMs 3000
+        Start-Sleep -Milliseconds 250
 
         # Refresh MainWindow UIA reference and insert via Quick Insert without any target-state file!
         $script:MainWindow = Find-UiaWindow -ProcessId $AppProc.Id -AutomationId "MainWindow" -TimeoutMs 5000
@@ -1901,7 +2206,7 @@ try {
             Stop-Process -Id $AppProc.Id -Force -ErrorAction SilentlyContinue
             $AppProc.WaitForExit(5000) | Out-Null
         }
-        Start-Sleep -Milliseconds 400
+        Start-Sleep -Milliseconds 600
 
         # Restore target override for post-restart insertion check
         Set-ActiveTargetOverride -Target $TargetA -ActiveStateFile $ActiveTargetStateFile

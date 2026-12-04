@@ -108,6 +108,69 @@ public sealed class KeyboardHookServiceTests
     }
 
     [Fact]
+    public void UpdateModifierState_TracksFifoShiftAndShortcutModifiersAcrossKeyDownAndKeyUp()
+    {
+        using var hook = new KeyboardHookService(new StubRapidParser());
+
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LSHIFT, isKeyDown: true));
+        Assert.True(hook.IsShiftActive());
+        Assert.False(hook.IsShortcutModifierActive());
+
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LSHIFT, isKeyDown: false));
+        Assert.False(hook.IsShiftActive());
+
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LCONTROL, isKeyDown: true));
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LMENU, isKeyDown: true));
+        Assert.True(hook.IsShortcutModifierActive());
+
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LMENU, isKeyDown: false));
+        Assert.True(hook.IsShortcutModifierActive()); // Ctrl still held
+
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LCONTROL, isKeyDown: false));
+        Assert.False(hook.IsShortcutModifierActive());
+
+        // Non-modifier keys must return false so HookCallback processes them normally.
+        Assert.False(hook.UpdateModifierState(NativeMethods.VK_RETURN, isKeyDown: true));
+    }
+
+    [Fact]
+    public void UpdateModifierState_GenericModifierDownReleasedByLeftModifierUpDoesNotStick()
+    {
+        using var hook = new KeyboardHookService(new StubRapidParser());
+
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_CONTROL, isKeyDown: true));
+        Assert.True(hook.IsShortcutModifierActive());
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LCONTROL, isKeyDown: false));
+        Assert.False(hook.IsShortcutModifierActive());
+
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_SHIFT, isKeyDown: true));
+        Assert.True(hook.IsShiftActive());
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LSHIFT, isKeyDown: false));
+        Assert.False(hook.IsShiftActive());
+
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_MENU, isKeyDown: true));
+        Assert.True(hook.IsShortcutModifierActive());
+        Assert.True(hook.UpdateModifierState(NativeMethods.VK_LMENU, isKeyDown: false));
+        Assert.False(hook.IsShortcutModifierActive());
+    }
+
+    [Fact]
+    public void MapVirtualKeyToChar_DecodesDirectInsertSymbolsAndUnicodePackets()
+    {
+        // Standard US/zh-CN hardware VKs for Direct Insert trigger symbols (-, _, =, +, *)
+        Assert.Equal('-', KeyboardHookService.MapVirtualKeyToChar(0xBD, 0, shiftPressed: false, foregroundHwnd: 0));
+        Assert.Equal('_', KeyboardHookService.MapVirtualKeyToChar(0xBD, 0, shiftPressed: true, foregroundHwnd: 0));
+        Assert.Equal('=', KeyboardHookService.MapVirtualKeyToChar(0xBB, 0, shiftPressed: false, foregroundHwnd: 0));
+        Assert.Equal('+', KeyboardHookService.MapVirtualKeyToChar(0xBB, 0, shiftPressed: true, foregroundHwnd: 0));
+        Assert.Equal('*', KeyboardHookService.MapVirtualKeyToChar(0x38, 0, shiftPressed: true, foregroundHwnd: 0));
+
+        // KEYEVENTF_UNICODE (VK_PACKET = 0xE7) passes UTF-16 code unit via scanCode
+        Assert.Equal('*', KeyboardHookService.MapVirtualKeyToChar(0xE7, '*', shiftPressed: false, foregroundHwnd: 0));
+        Assert.Equal('_', KeyboardHookService.MapVirtualKeyToChar(0xE7, '_', shiftPressed: false, foregroundHwnd: 0));
+        Assert.Null(KeyboardHookService.MapVirtualKeyToChar(0xE7, '\r', shiftPressed: false, foregroundHwnd: 0));
+    }
+
+    [Fact]
     public void StartAndStop_InstallsAndUnhooksRealLowLevelKeyboardHook()
     {
         using var hook = new KeyboardHookService(new StubRapidParser());

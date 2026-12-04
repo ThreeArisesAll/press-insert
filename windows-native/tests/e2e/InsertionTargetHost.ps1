@@ -33,14 +33,51 @@ if ([string]::IsNullOrWhiteSpace($StateFile) -and -not [string]::IsNullOrWhiteSp
     $StateFile = $env:PRESSINSERT_E2E_TARGET_STATE_FILE
 }
 
+# Enable PerMonitorV2 DPI awareness BEFORE loading System.Windows.Forms / System.Drawing so target
+# window sizing, positioning, and HWND bounds stay crisp and consistent on 4K HiDPI desktops.
+if (-not ("PressInsertE2E.TargetDpiBootstrap" -as [type])) {
+    Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+
+namespace PressInsertE2E
+{
+    public static class TargetDpiBootstrap
+    {
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+
+        public static void EnablePerMonitorDpiV2()
+        {
+            try
+            {
+                if (!SetProcessDpiAwarenessContext(new IntPtr(-4)))
+                {
+                    SetProcessDpiAwarenessContext(new IntPtr(-3));
+                }
+            }
+            catch
+            {
+                // Ignore if already configured or running on older host.
+            }
+        }
+    }
+}
+"@
+}
+[PressInsertE2E.TargetDpiBootstrap]::EnablePerMonitorDpiV2()
+
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
 
 if (-not ("PressInsertE2E.FileAwareTextBox" -as [type])) {
     Add-Type -ReferencedAssemblies @("System.Windows.Forms", "System.Drawing") -TypeDefinition @"
 using System;
+using System.Collections.Specialized;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace PressInsertE2E
@@ -58,9 +95,37 @@ namespace PressInsertE2E
             FileRejectedCount = 0;
         }
 
+        private static bool TryReadClipboardFileDropList(out bool hasFiles, out StringCollection paths)
+        {
+            hasFiles = false;
+            paths = null;
+            for (var attempt = 0; attempt < 12; attempt++)
+            {
+                try
+                {
+                    if (!Clipboard.ContainsFileDropList())
+                    {
+                        hasFiles = false;
+                        return true;
+                    }
+
+                    paths = Clipboard.GetFileDropList();
+                    hasFiles = (paths != null && paths.Count > 0);
+                    return true;
+                }
+                catch (ExternalException)
+                {
+                    Thread.Sleep(15);
+                }
+            }
+            return false;
+        }
+
         private bool HandleFileDropPaste()
         {
-            if (!Clipboard.ContainsFileDropList())
+            bool hasFiles;
+            StringCollection paths;
+            if (!TryReadClipboardFileDropList(out hasFiles, out paths) || !hasFiles)
             {
                 return false;
             }
@@ -76,7 +141,6 @@ namespace PressInsertE2E
                 return true;
             }
 
-            var paths = Clipboard.GetFileDropList();
             var canonical = new string[paths.Count];
             for (var i = 0; i < paths.Count; i++)
             {
@@ -128,6 +192,22 @@ namespace PressInsertE2E
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool BringWindowToTop(IntPtr hWnd);
+
+        [DllImport("imm32.dll")]
+        private static extern IntPtr ImmAssociateContext(IntPtr hWnd, IntPtr hIMC);
+
+        public static void DisableIme(IntPtr hWnd)
+        {
+            if (hWnd == IntPtr.Zero) return;
+            try
+            {
+                ImmAssociateContext(hWnd, IntPtr.Zero);
+            }
+            catch
+            {
+                // Ignore if imm32 is unavailable.
+            }
+        }
     }
 }
 "@
@@ -155,6 +235,7 @@ function Write-JsonAtomic {
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = $WindowTitle
+$form.ImeMode = [System.Windows.Forms.ImeMode]::Disable
 $form.Width = $Width
 $form.Height = $Height
 if ($PositionX -ge 0 -and $PositionY -ge 0) {
@@ -169,6 +250,8 @@ $textBox.RejectFiles = $RejectFiles.IsPresent
 $textBox.Name = "desktop-e2e-insertion-target"
 $textBox.AccessibleName = "PressInsert insertion target"
 $textBox.Multiline = $true
+$textBox.AcceptsReturn = $false
+$textBox.ImeMode = [System.Windows.Forms.ImeMode]::Disable
 $textBox.ScrollBars = [System.Windows.Forms.ScrollBars]::Vertical
 $textBox.Dock = [System.Windows.Forms.DockStyle]::Fill
 $textBox.Font = New-Object System.Drawing.Font("Segoe UI", 12)
@@ -194,11 +277,23 @@ $writeState = {
 }
 
 $form.Add_Shown({
+    [PressInsertE2E.NativeFocus]::DisableIme($form.Handle)
+    [PressInsertE2E.NativeFocus]::DisableIme($textBox.Handle)
     [PressInsertE2E.NativeFocus]::BringWindowToTop($form.Handle) | Out-Null
     [PressInsertE2E.NativeFocus]::SetForegroundWindow($form.Handle) | Out-Null
     $form.Activate()
     $textBox.Focus() | Out-Null
     & $writeState
+})
+
+$form.Add_Activated({
+    # Whenever PressInsert restores focus to this target window via SetForegroundWindow,
+    # ensure IME stays disabled and the Win32 Edit control immediately owns keyboard focus.
+    [PressInsertE2E.NativeFocus]::DisableIme($form.Handle)
+    [PressInsertE2E.NativeFocus]::DisableIme($textBox.Handle)
+    if (-not $textBox.Focused) {
+        $textBox.Focus() | Out-Null
+    }
 })
 
 $timer = $null
@@ -224,6 +319,8 @@ if (-not [string]::IsNullOrWhiteSpace($ControlFile)) {
 
         if ($command -eq "clear") {
             $textBox.Clear()
+            $textBox.SelectionStart = 0
+            $textBox.SelectionLength = 0
             $textBox.ResetCounters()
             $form.Text = $WindowTitle
             & $writeState
@@ -232,6 +329,8 @@ if (-not [string]::IsNullOrWhiteSpace($ControlFile)) {
             [PressInsertE2E.NativeFocus]::SetForegroundWindow($form.Handle) | Out-Null
             $form.Activate()
             $textBox.Focus() | Out-Null
+            $textBox.SelectionStart = $textBox.TextLength
+            $textBox.SelectionLength = 0
             & $writeState
         } elseif ($command.StartsWith("snapshot:")) {
             $outPath = $command.Substring("snapshot:".Length).Trim()
