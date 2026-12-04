@@ -243,3 +243,13 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 
 - macOS 端在 Apple APP Store 发布
 - Windows 端在 PressInsert 官方网站（https://pressinsert.threeaa.com）发布（以 GitHub Releases 为下载源）
+
+---
+
+## Windows 纯原生客户端（`windows-native/`）
+
+仓库同时提供独立的纯 Windows 原生客户端（`.NET 10` C# WPF + 原生 Fluent + Win32 / COM / OLE，零 WebView2 / 零 Electron），位于 [`windows-native/`](windows-native/README.md)，与现有 macOS / Tauri 目录完全解耦；遵循上游 `pi.db` SQLite schema 与 `PressInsert ZIP v2`（`.pressinsert.zip`）导入导出格式设计（跨端互通以双端实测验证为准）：
+
+- 构建：`dotnet build windows-native/PressInsert.Native.sln -c Release`
+- 测试：`dotnet test windows-native/PressInsert.Native.sln -c Release`（覆盖 `PressInsert.Core.Tests`、`PressInsert.Win32.Tests` 与 `PressInsert.App.Tests` 全部 3 个测试集）
+- 详细说明见 [`windows-native/README.md`](windows-native/README.md)

@@ -97,13 +97,14 @@ When in doubt, defer to `Simplicity First` above. A plan that violates it is a p
 
 ## 项目结构
 
-| 目录         | 说明                    |
-| ------------ | ----------------------- |
-| `src/`       | React + TypeScript 前端 |
-| `src-tauri/` | Rust 后端               |
-| `www/`       | 官网                    |
-| `docs/`      | 产品文档                |
-| `dist/`      | 构建输出                |
+| 目录              | 说明                                                               |
+| ----------------- | ------------------------------------------------------------------ |
+| `src/`            | React + TypeScript 前端                                            |
+| `src-tauri/`      | Rust 后端                                                          |
+| `windows-native/` | 纯 Windows 原生客户端（.NET 10 WPF + Win32，见 `windows-native/README.md`） |
+| `www/`            | 官网                                                               |
+| `docs/`           | 产品文档                                                           |
+| `dist/`           | 构建输出                                                           |
 
 ---
 

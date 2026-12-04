@@ -1,0 +1,41 @@
+name: Windows Native CI
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [main, feat/windows-native]
+    paths:
+      - "windows-native/**"
+      - ".github/workflows/windows-native.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "windows-native/**"
+      - ".github/workflows/windows-native.yml"
+  workflow_dispatch:
+
+jobs:
+  windows-native:
+    name: Windows Native (.NET 10 WPF + Win32)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore solution
+        run: dotnet restore windows-native/PressInsert.Native.sln
+
+      - name: Build solution (Release)
+        run: dotnet build windows-native/PressInsert.Native.sln -c Release --no-restore -p:TreatWarningsAsErrors=true
+
+      - name: Run all native tests (Core, Win32, App)
+        run: dotnet test windows-native/PressInsert.Native.sln -c Release --no-build --verbosity normal

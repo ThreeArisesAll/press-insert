@@ -1,0 +1,381 @@
+<Window x:Class="PressInsert.App.Views.Dialogs.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:contracts="clr-namespace:PressInsert.Core.Contracts;assembly=PressInsert.Core"
+        xmlns:infra="clr-namespace:PressInsert.App.Infrastructure"
+        xmlns:automation="clr-namespace:System.Windows.Automation;assembly=PresentationCore"
+        automation:AutomationProperties.AutomationId="SettingsDialog"
+        Title="{DynamicResource Str.Settings.Title}"
+        Width="700"
+        Height="640"
+        MinWidth="580"
+        MinHeight="500"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        Foreground="{DynamicResource ForegroundBrush}"
+        FontFamily="{StaticResource UiFontFamily}"
+        PreviewKeyDown="OnPreviewKeyDown">
+
+    <Window.Resources>
+        <infra:BoolToVisibilityConverter x:Key="BoolToVis" />
+        <infra:NullOrEmptyToVisibilityConverter x:Key="HasValueToVis" />
+    </Window.Resources>
+
+    <Grid Margin="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TabControl Grid.Row="0"
+                    SelectedIndex="{Binding SelectedTabIndex}"
+                    Background="{DynamicResource AppBackgroundBrush}"
+                    BorderBrush="{DynamicResource BorderSubtleBrush}">
+
+            <!-- TAB 1: General -->
+            <TabItem Header="{DynamicResource Str.Settings.TabGeneral}"
+                     automation:AutomationProperties.AutomationId="SettingsTabGeneral">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str.Settings.Appearance}"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource ForegroundBrush}"
+                                           Margin="0,0,0,12" />
+
+                                <!-- Theme -->
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="190" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource Str.Settings.Theme}" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.ThemeDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1"
+                                              Style="{StaticResource SurfaceComboBoxStyle}"
+                                              SelectedValuePath="Tag"
+                                              SelectedValue="{Binding SelectedTheme}"
+                                              VerticalAlignment="Center"
+                                              automation:AutomationProperties.AutomationId="SettingsThemeCombo">
+                                        <ComboBoxItem Content="System" Tag="{x:Static contracts:ThemeMode.System}" />
+                                        <ComboBoxItem Content="Light" Tag="{x:Static contracts:ThemeMode.Light}" />
+                                        <ComboBoxItem Content="Dark" Tag="{x:Static contracts:ThemeMode.Dark}" />
+                                    </ComboBox>
+                                </Grid>
+
+                                <!-- Language -->
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="190" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource Str.Settings.Language}" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.LanguageDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1"
+                                              Style="{StaticResource SurfaceComboBoxStyle}"
+                                              SelectedValuePath="Tag"
+                                              SelectedValue="{Binding SelectedLocale}"
+                                              VerticalAlignment="Center"
+                                              automation:AutomationProperties.AutomationId="SettingsLocaleCombo">
+                                        <ComboBoxItem Content="简体中文 (zh-CN)" Tag="zh-CN" />
+                                        <ComboBoxItem Content="English (en)" Tag="en" />
+                                    </ComboBox>
+                                </Grid>
+
+                                <!-- Window Behavior -->
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="190" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="{DynamicResource Str.Settings.WindowBehavior}" FontSize="12" FontWeight="SemiBold" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.WindowBehaviorDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <ComboBox Grid.Column="1"
+                                              Style="{StaticResource SurfaceComboBoxStyle}"
+                                              SelectedValuePath="Tag"
+                                              SelectedValue="{Binding SelectedWindowBehavior}"
+                                              VerticalAlignment="Center"
+                                              automation:AutomationProperties.AutomationId="SettingsWindowModeCombo">
+                                        <ComboBoxItem Content="Normal" Tag="{x:Static contracts:WindowBehavior.Normal}" />
+                                        <ComboBoxItem Content="Minimize to Tray" Tag="{x:Static contracts:WindowBehavior.Minimize}" />
+                                        <ComboBoxItem Content="Always on Top" Tag="{x:Static contracts:WindowBehavior.AlwaysOnTop}" />
+                                    </ComboBox>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Toggles -->
+                        <Border Style="{StaticResource SectionCardBorderStyle}">
+                            <StackPanel>
+                                <CheckBox IsChecked="{Binding AutoStartEnabled}" Margin="0,0,0,10" automation:AutomationProperties.AutomationId="SettingsAutoStartCheck">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str.Settings.AutoStart}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.AutoStartDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <CheckBox IsChecked="{Binding StartMinimized}" Margin="0,0,0,10" automation:AutomationProperties.AutomationId="SettingsStartMinimizedCheck">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str.Settings.StartMinimized}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.StartMinimizedDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <CheckBox IsChecked="{Binding ClipboardMonitoringEnabled}" Margin="0,0,0,10" automation:AutomationProperties.AutomationId="SettingsClipboardMonitorCheck">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str.Settings.ClipboardMonitor}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.ClipboardMonitorDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <CheckBox IsChecked="{Binding QuickSettingsBarVisible}" Margin="0,0,0,10" automation:AutomationProperties.AutomationId="SettingsQuickBarCheck">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str.Settings.ShowQuickBar}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.ShowQuickBarDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <CheckBox IsChecked="{Binding ContentTooltipEnabled}" automation:AutomationProperties.AutomationId="SettingsCardTooltipCheck">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str.Settings.CardTooltip}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.CardTooltipDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 2: Rapid Insert -->
+            <TabItem Header="{DynamicResource Str.Settings.TabRapidInsert}"
+                     automation:AutomationProperties.AutomationId="SettingsTabRapidInsert">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str.Settings.MultiToken}"
+                                           FontSize="12.5"
+                                           FontWeight="SemiBold"
+                                           Margin="0,0,0,12" />
+
+                                <CheckBox IsChecked="{Binding AutoAppendSeparator}" Margin="0,0,0,12" automation:AutomationProperties.AutomationId="SettingsAutoSepCheck">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str.Settings.AutoSeparator}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.AutoSeparatorDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource Str.Settings.Separator}" VerticalAlignment="Center" FontSize="12" />
+                                    <TextBox Grid.Column="1"
+                                             Text="{Binding MultiTokenSeparator, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource SurfaceTextBoxStyle}"
+                                             FontFamily="{StaticResource MonoFontFamily}"
+                                             automation:AutomationProperties.AutomationId="SettingsSeparatorInput" />
+                                </Grid>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="180" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{DynamicResource Str.Settings.SentenceEnd}" VerticalAlignment="Center" FontSize="12" />
+                                    <TextBox Grid.Column="1"
+                                             Text="{Binding MultiTokenSentenceEnd, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource SurfaceTextBoxStyle}"
+                                             FontFamily="{StaticResource MonoFontFamily}"
+                                             automation:AutomationProperties.AutomationId="SettingsSentenceEndInput" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,14">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right"
+                                        Content="{DynamicResource Str.Settings.TestSound}"
+                                        Style="{StaticResource SurfaceButtonStyle}"
+                                        VerticalAlignment="Center"
+                                        Command="{Binding TestSoundCommand}"
+                                        automation:AutomationProperties.AutomationId="SettingsTestSoundButton" />
+                                <CheckBox IsChecked="{Binding SoundEnabled}" automation:AutomationProperties.AutomationId="SettingsSoundCheck">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str.Settings.SoundFeedback}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource ForegroundBrush}" />
+                                        <TextBlock Text="{DynamicResource Str.Settings.SoundFeedbackDesc}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </CheckBox>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SectionCardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str.Settings.TriggerGuide}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                                <TextBlock Text="{DynamicResource Str.Settings.TriggerGuideBody}"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource ForegroundVariantBrush}"
+                                           TextWrapping="Wrap"
+                                           LineHeight="19" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
+                                        <TextBlock Text="*-888+666" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" Foreground="{DynamicResource AccentPrimaryBrush}" />
+                                    </Border>
+                                    <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
+                                        <TextBlock Text="--sig" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" Foreground="{DynamicResource AccentPrimaryBrush}" />
+                                    </Border>
+                                    <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="6" Padding="8,4" Margin="0,0,8,0">
+                                        <TextBlock Text="=-greeting,photo" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" Foreground="{DynamicResource AccentPrimaryBrush}" />
+                                    </Border>
+                                    <Border Background="{DynamicResource SurfaceVariantBrush}" CornerRadius="6" Padding="8,4">
+                                        <TextBlock Text="Insert / Ctrl+Alt+I" FontFamily="{StaticResource MonoFontFamily}" FontSize="11.5" Foreground="{DynamicResource ForegroundBrush}" />
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 3: Data Management -->
+            <TabItem Header="{DynamicResource Str.Settings.TabData}"
+                     automation:AutomationProperties.AutomationId="SettingsTabData">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="14">
+                    <StackPanel>
+                        <!-- Export ZIP v2 -->
+                        <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str.Settings.ExportTitle}" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource Str.Settings.ExportDesc}" FontSize="11.5" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right"
+                                            Content="{DynamicResource Str.Settings.ExportButton}"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            IsEnabled="{Binding IsNotBusy}"
+                                            Click="OnExportZipClick"
+                                            automation:AutomationProperties.AutomationId="SettingsExportZipButton" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource Str.Settings.MissingMediaPolicy}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <ComboBox Style="{StaticResource SurfaceComboBoxStyle}"
+                                                  SelectedValuePath="Tag"
+                                                  SelectedValue="{Binding ExportPolicy}"
+                                                  MinWidth="190"
+                                                  automation:AutomationProperties.AutomationId="SettingsExportPolicyCombo">
+                                            <ComboBoxItem Content="{DynamicResource Str.Settings.PolicyBestEffort}" Tag="{x:Static contracts:MissingMediaPolicy.BestEffort}" />
+                                            <ComboBoxItem Content="{DynamicResource Str.Settings.PolicyStrict}" Tag="{x:Static contracts:MissingMediaPolicy.Strict}" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Import ZIP v2 -->
+                        <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str.Settings.ImportTitle}" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource Str.Settings.ImportDesc}" FontSize="11.5" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right"
+                                            Content="{DynamicResource Str.Settings.ImportButton}"
+                                            Style="{StaticResource SurfaceButtonStyle}"
+                                            Click="OnImportZipClick"
+                                            automation:AutomationProperties.AutomationId="SettingsImportZipButton" />
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="{DynamicResource Str.Settings.ImportMode}" FontSize="11.5" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <ComboBox Style="{StaticResource SurfaceComboBoxStyle}"
+                                                  SelectedValuePath="Tag"
+                                                  SelectedValue="{Binding ImportMode}"
+                                                  MinWidth="190"
+                                                  automation:AutomationProperties.AutomationId="SettingsImportModeCombo">
+                                            <ComboBoxItem Content="{DynamicResource Str.Settings.ImportIncremental}" Tag="{x:Static contracts:ArchiveImportMode.Incremental}" />
+                                            <ComboBoxItem Content="{DynamicResource Str.Settings.ImportOverwrite}" Tag="{x:Static contracts:ArchiveImportMode.Overwrite}" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Find Lost Files -->
+                        <Border Style="{StaticResource SectionCardBorderStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str.Settings.LostFilesTitle}" FontSize="12.5" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource Str.Settings.LostFilesDesc}" FontSize="11.5" Foreground="{DynamicResource ForegroundVariantBrush}" Margin="0,4,0,10" TextWrapping="Wrap" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button Content="{DynamicResource Str.Settings.ScanButton}"
+                                            Style="{StaticResource SurfaceButtonStyle}"
+                                            Command="{Binding ScanLostFilesCommand}"
+                                            Margin="0,0,8,0"
+                                            automation:AutomationProperties.AutomationId="SettingsScanLostFilesButton" />
+                                    <Button Content="{DynamicResource Str.Settings.RelinkButton}"
+                                            Style="{StaticResource PrimaryButtonStyle}"
+                                            Command="{Binding RelinkLostFilesCommand}"
+                                            automation:AutomationProperties.AutomationId="SettingsRelinkLostFilesButton" />
+                                </StackPanel>
+
+                                <ItemsControl ItemsSource="{Binding FoundLostFiles}"
+                                              Visibility="{Binding FoundLostFiles.Count, Converter={StaticResource HasValueToVis}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource InnerCardBorderStyle}" Padding="8" Margin="0,0,0,6">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding OldPath}" FontSize="11" Foreground="{DynamicResource ForegroundVariantBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding FoundPath}" FontSize="11.5" Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Folders -->
+                        <Border Style="{StaticResource SectionCardBorderStyle}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Str.Settings.FoldersTitle}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="{DynamicResource Str.Settings.OpenDataFolder}"
+                                            Style="{StaticResource SurfaceButtonStyle}"
+                                            Margin="0,0,8,0"
+                                            Click="OnOpenDataFolderClick"
+                                            automation:AutomationProperties.AutomationId="SettingsOpenDataFolderButton" />
+                                    <Button Content="{DynamicResource Str.Settings.OpenLogFolder}"
+                                            Style="{StaticResource SurfaceButtonStyle}"
+                                            Click="OnOpenLogsFolderClick"
+                                            automation:AutomationProperties.AutomationId="SettingsOpenLogsFolderButton" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Bottom Status & Close -->
+        <DockPanel Grid.Row="1" Margin="0,12,0,0">
+            <Button DockPanel.Dock="Right"
+                    Content="{DynamicResource Str.Close}"
+                    Style="{StaticResource SurfaceButtonStyle}"
+                    Click="OnCloseClick"
+                    automation:AutomationProperties.AutomationId="SettingsCloseButton" />
+            <TextBlock Text="{Binding StatusMessage}"
+                       FontSize="11.5"
+                       Foreground="{DynamicResource AccentPrimaryBrush}"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       Margin="0,0,12,0"
+                       automation:AutomationProperties.AutomationId="SettingsStatusText" />
+        </DockPanel>
+    </Grid>
+</Window>

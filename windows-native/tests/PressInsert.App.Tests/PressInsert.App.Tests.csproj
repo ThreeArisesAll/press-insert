@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>PressInsert.App.Tests</RootNamespace>
+    <AssemblyName>PressInsert.App.Tests</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\PressInsert.Core\PressInsert.Core.csproj" />
+    <ProjectReference Include="..\..\src\PressInsert.Win32\PressInsert.Win32.csproj" />
+    <ProjectReference Include="..\..\src\PressInsert.App\PressInsert.App.csproj" />
+  </ItemGroup>
+
+  <!-- Prefer `dotnet exec testhost.dll` over the prebuilt net8.0 testhost.exe shim for reliable .NET 10 execution. -->
+  <Target Name="RemovePrebuiltTestHostExe" BeforeTargets="AssignTargetPaths">
+    <ItemGroup>
+      <Content Remove="@(Content)" Condition="'%(Content.Filename)%(Content.Extension)' == 'testhost.exe' or '%(Content.Filename)%(Content.Extension)' == 'testhost.x86.exe'" />
+    </ItemGroup>
+  </Target>
+</Project>

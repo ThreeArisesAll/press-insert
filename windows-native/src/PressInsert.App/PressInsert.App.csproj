@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>PressInsert.App</RootNamespace>
+    <AssemblyName>PressInsert</AssemblyName>
+    <StartupObject>PressInsert.App.Program</StartupObject>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PressInsert.Core\PressInsert.Core.csproj" />
+    <ProjectReference Include="..\PressInsert.Win32\PressInsert.Win32.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\sounds\*.mp3" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\icon.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
