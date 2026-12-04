@@ -253,3 +253,14 @@ PressInsert 是基于 `Tauri 2 + React + Rust` 框架的多平台（Windows 和 
 - 构建：`dotnet build windows-native/PressInsert.Native.sln -c Release`
 - 测试：`dotnet test windows-native/PressInsert.Native.sln -c Release`（覆盖 `PressInsert.Core.Tests`、`PressInsert.Win32.Tests` 与 `PressInsert.App.Tests` 全部 3 个测试集）
 - 详细说明见 [`windows-native/README.md`](windows-native/README.md)
+
+---
+
+## macOS 纯原生客户端（`macos-native/`）
+
+仓库同时提供独立的纯 macOS 原生客户端（SwiftUI + AppKit，零 Electron、零 WebView、零 Tauri），位于 [`macos-native/`](macos-native/README.md)。它不替换现有 Tauri macOS 应用，也不走现有 App Store 发布路径。生产数据目录与 Tauri 相同：`~/Library/Application Support/com.press-insert.desktop/pi.db`。语音输入整块不实现。
+
+- 构建：`bash macos-native/scripts/build-app.sh`
+- 逻辑回归：`swift run --package-path macos-native PressInsertCoreChecks`
+- 桌面 E2E：`node macos-native/scripts/run-desktop-e2e.mjs`
+- 详细说明、行为清单和未对齐项见 [`macos-native/README.md`](macos-native/README.md)
