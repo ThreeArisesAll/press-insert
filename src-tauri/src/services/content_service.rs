@@ -24,12 +24,10 @@ fn get_or_create_clipboard_library(db: &database::Database) -> Result<i64, Press
         return Ok(lib.id);
     }
 
-    let library = db.create_library(
-        database::CreateLibraryInput {
-            name: database::DEFAULT_CLIPBOARD_LIBRARY_NAME.to_string(),
-            library_type: LibraryType::Clipboard,
-        },
-    )?;
+    let library = db.create_library(database::CreateLibraryInput {
+        name: database::DEFAULT_CLIPBOARD_LIBRARY_NAME.to_string(),
+        library_type: LibraryType::Clipboard,
+    })?;
 
     db.update_library_position(database::UpdateLibraryPositionInput {
         id: library.id,

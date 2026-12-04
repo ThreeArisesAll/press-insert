@@ -30,4 +30,3 @@ int pressinsert_common_controls_v6_manifest_dependency_anchor = 0;
         "cargo:rustc-link-arg-bin=press-insert=/INCLUDE:pressinsert_common_controls_v6_manifest_dependency_anchor"
     );
 }
-

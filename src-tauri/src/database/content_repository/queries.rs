@@ -222,20 +222,16 @@ mod export_snapshot_tests {
         let reader = databases.remove(0);
         let writer = databases.remove(0);
         let a = writer
-            .create_library(
-                CreateLibraryInput {
-                    name: "A".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "A".into(),
+                library_type: LibraryType::Custom,
+            })
             .unwrap();
         let b = writer
-            .create_library(
-                CreateLibraryInput {
-                    name: "B".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "B".into(),
+                library_type: LibraryType::Custom,
+            })
             .unwrap();
         let input = |text: &str| CreateContentInput {
             library_id: a.id,

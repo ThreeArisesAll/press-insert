@@ -419,12 +419,10 @@ mod tests {
 
     fn create_clipboard_library(db: &Database) -> i64 {
         let lib = db
-            .create_library(
-                CreateLibraryInput {
-                    name: "Clipboard".to_string(),
-                    library_type: LibraryType::Clipboard,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            })
             .expect("library");
         lib.id
     }
@@ -989,20 +987,16 @@ mod tests {
         let db = setup_db();
         let temp = tempfile::tempdir().unwrap();
         let clipboard = db
-            .create_library(
-                CreateLibraryInput {
-                    name: "Clipboard".to_string(),
-                    library_type: LibraryType::Clipboard,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "Clipboard".to_string(),
+                library_type: LibraryType::Clipboard,
+            })
             .unwrap();
         let custom = db
-            .create_library(
-                CreateLibraryInput {
-                    name: "Custom".to_string(),
-                    library_type: LibraryType::Custom,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "Custom".to_string(),
+                library_type: LibraryType::Custom,
+            })
             .unwrap();
 
         seed_url_content_with_thumbnail(&db, clipboard.id, 1, "/thumb.jpg", "transfer-fp");
@@ -1133,20 +1127,16 @@ mod regression_tests {
     fn exercise(mutation: &str, imported: bool) {
         let db = crate::database::db::test_database();
         let source = db
-            .create_library(
-                CreateLibraryInput {
-                    name: "Source".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "Source".into(),
+                library_type: LibraryType::Custom,
+            })
             .unwrap();
         let target = db
-            .create_library(
-                CreateLibraryInput {
-                    name: "Target".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "Target".into(),
+                library_type: LibraryType::Custom,
+            })
             .unwrap();
         let temp = tempfile::tempdir().unwrap();
         let old = temp.path().join("old.txt");

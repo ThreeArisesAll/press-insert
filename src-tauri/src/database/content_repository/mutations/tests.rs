@@ -56,12 +56,10 @@ fn make_update_input(id: i64) -> UpdateContentInput {
 }
 
 fn create_test_library(db: &Database, library_type: LibraryType) -> Library {
-    db.create_library(
-        CreateLibraryInput {
-            name: "Test".to_string(),
-            library_type,
-        },
-    )
+    db.create_library(CreateLibraryInput {
+        name: "Test".to_string(),
+        library_type,
+    })
     .expect("library should be created")
 }
 

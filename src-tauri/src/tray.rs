@@ -117,12 +117,10 @@ fn build_tray_menu(app: &AppHandle, coordinator: &Arc<Coordinator>) -> tauri::Re
         builder = builder.item(&microphone_menu.submenu);
         microphone_items = microphone_menu.items;
     } else {
-        let unavailable = MenuItemBuilder::with_id(
-            "voice-unavailable",
-            crate::voice_input::UNAVAILABLE_MESSAGE,
-        )
-        .enabled(false)
-        .build(app)?;
+        let unavailable =
+            MenuItemBuilder::with_id("voice-unavailable", crate::voice_input::UNAVAILABLE_MESSAGE)
+                .enabled(false)
+                .build(app)?;
         builder = builder.item(&unavailable);
     }
     let menu = builder.item(&quit).build()?;

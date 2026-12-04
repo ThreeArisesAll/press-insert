@@ -102,10 +102,10 @@ pub(crate) mod secure_storage;
 pub(crate) mod selection;
 pub(crate) mod shortcut_binding;
 pub(crate) mod types;
-pub(crate) mod voice_input;
 pub(crate) mod unicode_keystroke;
 pub(crate) mod video_codec;
 pub(crate) mod video_thumb;
+pub(crate) mod voice_input;
 #[cfg(target_os = "windows")]
 pub(crate) mod win_com;
 // `windows_ime_profile` is cross-platform: only `get_windows_ime_status()` and its

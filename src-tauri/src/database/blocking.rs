@@ -85,12 +85,10 @@ mod tests {
             ready_rx.await.unwrap();
             let operation = move || {
                 writer
-                    .create_library(
-                        crate::database::CreateLibraryInput {
-                            name: "Concurrent library".into(),
-                            library_type: crate::database::LibraryType::Custom,
-                        },
-                    )
+                    .create_library(crate::database::CreateLibraryInput {
+                        name: "Concurrent library".into(),
+                        library_type: crate::database::LibraryType::Custom,
+                    })
                     .map_err(PressInsertError::from)
             };
             let job = tokio::spawn(async move {

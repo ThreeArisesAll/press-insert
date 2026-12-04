@@ -2162,12 +2162,10 @@ mod import_regression_tests {
             build_content_fingerprint(ContentType::Url, &payload_key_for_content(content));
         let app = app();
         database::with_database(app.handle(), |db| {
-            let library = db.create_library(
-                CreateLibraryInput {
-                    name: "Imported URLs".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )?;
+            let library = db.create_library(CreateLibraryInput {
+                name: "Imported URLs".into(),
+                library_type: LibraryType::Custom,
+            })?;
             let tx = db.conn.unchecked_transaction()?;
             insert_content_row(
                 &tx,
@@ -2223,18 +2221,14 @@ mod import_regression_tests {
         let incoming =
             build_content_fingerprint(ContentType::File, &payload_key_for_content(&content));
         let existing = database::with_database(app.handle(), |db| {
-            let clipboard = db.create_library(
-                CreateLibraryInput {
-                    name: "Clipboard".into(),
-                    library_type: LibraryType::Clipboard,
-                },
-            )?;
-            let custom = db.create_library(
-                CreateLibraryInput {
-                    name: "Saved files".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )?;
+            let clipboard = db.create_library(CreateLibraryInput {
+                name: "Clipboard".into(),
+                library_type: LibraryType::Clipboard,
+            })?;
+            let custom = db.create_library(CreateLibraryInput {
+                name: "Saved files".into(),
+                library_type: LibraryType::Custom,
+            })?;
             let saved = db
                 .create_file_content_replacing_duplicates(
                     clipboard.id,
@@ -2313,12 +2307,10 @@ mod import_regression_tests {
         let second_key =
             build_content_fingerprint(ContentType::Text, &payload_key_for_content(&second));
         database::with_database(app.handle(), |db| {
-            let library = db.create_library(
-                CreateLibraryInput {
-                    name: "Snippets".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )?;
+            let library = db.create_library(CreateLibraryInput {
+                name: "Snippets".into(),
+                library_type: LibraryType::Custom,
+            })?;
             let saved = db.create_content(database::CreateContentInput {
                 library_id: library.id,
                 content_type: "text".into(),
@@ -2375,18 +2367,14 @@ mod import_regression_tests {
             build_content_fingerprint(ContentType::File, &payload_key_for_content(&incoming));
         let app = app();
         database::with_database(app.handle(), |db| {
-            let source = db.create_library(
-                CreateLibraryInput {
-                    name: "Imported".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )?;
-            let target = db.create_library(
-                CreateLibraryInput {
-                    name: "Moved".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )?;
+            let source = db.create_library(CreateLibraryInput {
+                name: "Imported".into(),
+                library_type: LibraryType::Custom,
+            })?;
+            let target = db.create_library(CreateLibraryInput {
+                name: "Moved".into(),
+                library_type: LibraryType::Custom,
+            })?;
             let tx = db.conn.unchecked_transaction()?;
             insert_content_row(
                 &tx,
@@ -2532,12 +2520,10 @@ mod import_regression_tests {
         fs::write(&path, bytes).unwrap();
         let app = app();
         database::with_database(app.handle(), |db| {
-            let library = db.create_library(
-                CreateLibraryInput {
-                    name: "Files".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )?;
+            let library = db.create_library(CreateLibraryInput {
+                name: "Files".into(),
+                library_type: LibraryType::Custom,
+            })?;
             let saved = db.create_content(database::CreateContentInput {
                 library_id: library.id,
                 content_type: "file".into(),

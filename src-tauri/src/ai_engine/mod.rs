@@ -807,7 +807,10 @@ mod tests {
     fn resolve_task_id_prefers_the_caller_supplied_id() {
         let state = super::AiEngineState::new();
 
-        assert_eq!(super::resolve_task_id(Some("ai-fe-123"), &state), "ai-fe-123");
+        assert_eq!(
+            super::resolve_task_id(Some("ai-fe-123"), &state),
+            "ai-fe-123"
+        );
         // Blank ids are treated as absent so the backend still assigns one.
         assert!(super::resolve_task_id(Some("   "), &state).starts_with("ai-"));
         assert!(super::resolve_task_id(None, &state).starts_with("ai-"));
@@ -850,9 +853,13 @@ mod tests {
             for chunk in [&first, &second] {
                 write!(stream, "{:X}\r\n", chunk.len()).expect("chunk size should write");
                 stream.write_all(chunk).expect("chunk should write");
-                stream.write_all(b"\r\n").expect("chunk terminator should write");
+                stream
+                    .write_all(b"\r\n")
+                    .expect("chunk terminator should write");
             }
-            stream.write_all(b"0\r\n\r\n").expect("end marker should write");
+            stream
+                .write_all(b"0\r\n\r\n")
+                .expect("end marker should write");
         });
 
         let app = tauri::test::mock_app();

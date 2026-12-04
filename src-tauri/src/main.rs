@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use performance::{Checkpoint, PerformanceMonitor};
 use pi_lib::tray::TRAY_MICROPHONE_WATCHER_STOPPING;
 #[cfg(target_os = "windows")]
 use pi_lib::window::apply_windows_caption_color;
@@ -11,7 +12,6 @@ use pi_lib::{
     data_exchange, database, insert_session, media_protocol, observability, performance,
     pi_trigger, screenshot, shortcut, template, trackpad_gesture, tray, window,
 };
-use performance::{Checkpoint, PerformanceMonitor};
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tauri::Manager;

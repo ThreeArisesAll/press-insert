@@ -295,12 +295,10 @@ mod lifecycle_tests {
         let cleaner = databases.remove(0);
         let creator = databases.remove(0);
         let library = creator
-            .create_library(
-                CreateLibraryInput {
-                    name: "Files".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "Files".into(),
+                library_type: LibraryType::Custom,
+            })
             .unwrap();
         let barrier = Arc::new(Barrier::new(2));
         let cleanup_barrier = barrier.clone();
@@ -387,12 +385,10 @@ mod lifecycle_tests {
         );
         fs::write(&owned, b"published").unwrap();
         let library = db
-            .create_library(
-                CreateLibraryInput {
-                    name: "Files".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "Files".into(),
+                library_type: LibraryType::Custom,
+            })
             .unwrap();
         let content = db
             .create_content(CreateContentInput {
@@ -431,12 +427,10 @@ mod lifecycle_tests {
         let reader = dbs.remove(0);
         let writer = dbs.remove(0);
         let library = reader
-            .create_library(
-                CreateLibraryInput {
-                    name: "Export".into(),
-                    library_type: LibraryType::Custom,
-                },
-            )
+            .create_library(CreateLibraryInput {
+                name: "Export".into(),
+                library_type: LibraryType::Custom,
+            })
             .unwrap();
         let content = reader
             .create_content(CreateContentInput {
