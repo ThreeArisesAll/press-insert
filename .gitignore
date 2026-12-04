@@ -13,6 +13,7 @@
 **/build/
 **/target/
 **/target-tests/
+**/target-release/
 **/gen/
 **/*.tsbuildinfo
 
