@@ -16,6 +16,8 @@
 **/out/
 **/build/
 **/target/
+**/target-release/
+**/output/
 **/target-tests/
 **/gen/
 **/*.tsbuildinfo
