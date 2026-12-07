@@ -23,6 +23,8 @@ final class AppModel: ObservableObject {
     @Published var selectedID: Int64?
     @Published var focusID: Int64?
     @Published var preferences = UIPreferences()
+    @Published var layoutMode: AppLayoutMode = .single
+    @Published var contentViewportWidth: CGFloat = 800
     @Published var windowBehavior: WindowBehavior = .normal
     @Published var premium = false
     @Published var search = SearchFilters()
@@ -34,6 +36,8 @@ final class AppModel: ObservableObject {
     @Published var toast: String?
     @Published var swapIDs: [Int64] = []
     @Published var menuContentID: Int64?
+    @Published var editingAliasContentID: Int64?
+    @Published var inlineAliasDraft = ""
     @Published var createKind: ContentKind = .text
     @Published var draftName = ""
     @Published var draftText = ""
@@ -87,6 +91,32 @@ final class AppModel: ObservableObject {
 
     var displayedLibraries: [LibraryRecord] { displayLibraries(libraries) }
 
+    var isSplitAllowed: Bool {
+        Double(contentViewportWidth) > AppLayoutMode.narrowSplitLockThreshold
+    }
+
+    var effectiveColumnCount: Int {
+        layoutMode.effectiveColumnCount(forWidth: Double(contentViewportWidth))
+    }
+
+    var selectedRecordsInOrder: [ContentRecord] {
+        let byID = Dictionary(uniqueKeysWithValues: contents.map { ($0.id, $0) })
+        return selection.compactMap { byID[$0] }
+    }
+
+    func selectionOrderIndex(of id: Int64) -> Int? {
+        selection.firstIndex(of: id).map { $0 + 1 }
+    }
+
+    func setLayoutMode(_ mode: AppLayoutMode) {
+        layoutMode = mode
+        try? database.setLayoutMode(mode)
+    }
+
+    func toggleLayoutMode() {
+        setLayoutMode(layoutMode == .single ? .split : .single)
+    }
+
     var displayedContents: [ContentRecord] {
         if search.isActive {
             let names = Dictionary(uniqueKeysWithValues: libraries.map { ($0.id, $0.name) })
@@ -109,6 +139,9 @@ final class AppModel: ObservableObject {
         }
         if let behavior = (try? database.setting("window_behavior")).flatMap(WindowBehavior.parse) {
             windowBehavior = behavior
+        }
+        if let storedLayout = try? database.layoutMode() {
+            layoutMode = storedLayout
         }
         if let pair = try? database.separatorPair() {
             separator = pair.separator
@@ -138,6 +171,8 @@ final class AppModel: ObservableObject {
         }
         selectedLibraryID = id
         preferences.selectedLibraryID = id
+        editingAliasContentID = nil
+        inlineAliasDraft = ""
         savePreferences()
         clearSelection()
     }
@@ -253,7 +288,9 @@ final class AppModel: ObservableObject {
         let shift = flags.contains(.shift)
         if shift && command, let anchor = selectedID {
             let range = SelectionModel.computeRange(orderedIDs: ordered, anchor: anchor, target: id)
-            selection = Array(Set(selection + range))
+            for rid in range where !selection.contains(rid) {
+                selection.append(rid)
+            }
         } else if shift, let anchor = selectedID {
             selection = SelectionModel.computeRange(orderedIDs: ordered, anchor: anchor, target: id)
         } else if command {
@@ -284,6 +321,126 @@ final class AppModel: ObservableObject {
     func insert(ids: [Int64]) {
         let rows = ids.compactMap { id in contents.first { $0.id == id } }
         beginInsert(rows, direct: false, backspaces: 0, target: resolvedTarget())
+    }
+
+    func moveSelectionItem(from index: Int, to destination: Int) {
+        guard selection.indices.contains(index), selection.indices.contains(destination), index != destination else { return }
+        let moved = selection.remove(at: index)
+        selection.insert(moved, at: destination)
+    }
+
+    func removeSelectionItem(_ id: Int64) {
+        selection.removeAll { $0 == id }
+        if selectedID == id { selectedID = selection.last }
+        if focusID == id { focusID = selection.last }
+    }
+
+    func clearActiveSelection() {
+        clearSelection()
+    }
+
+    func copySelection() {
+        let rows = selectedRecordsInOrder
+        guard !rows.isEmpty else { return }
+        let effective = preferences.separatorGroup ? separator : ""
+        let ending = preferences.separatorGroup ? sentenceEnd : ""
+        clipboard.pause()
+        defer { clipboard.resume() }
+        if rows.count == 1, rows[0].kind == .file, let path = rows[0].filePath, FileManager.default.fileExists(atPath: path) {
+            PasteboardWriter.writeFile(path)
+        } else {
+            let joined = InsertSequence.join(rows.map(\.previewText), separator: effective, sentenceEnd: ending)
+            PasteboardWriter.writeText(joined)
+        }
+        play("success-2")
+        notify(tr("copied"))
+    }
+
+    func openEditDialog(for id: Int64) {
+        guard let content = contents.first(where: { $0.id == id }) else { return }
+        editingID = id
+        createKind = content.kind
+        draftText = content.textValue ?? ""
+        draftURL = content.urlValue ?? ""
+        draftFile = content.filePath ?? ""
+        draftAlias = content.rapidAlias ?? ""
+        draftNote = content.noteText ?? ""
+        draftTags = content.tags.joined(separator: ", ")
+        draftRapidID = String(content.rapidID)
+        dialog = .createContent
+    }
+
+    func beginInlineAliasEdit(_ id: Int64) {
+        guard let content = contents.first(where: { $0.id == id }) else { return }
+        editingAliasContentID = id
+        inlineAliasDraft = content.rapidAlias ?? ""
+    }
+
+    func cancelInlineAliasEdit() {
+        let restoring = editingAliasContentID
+        editingAliasContentID = nil
+        inlineAliasDraft = ""
+        if let restoring { focusID = restoring }
+    }
+
+    func commitInlineAliasEdit(contentID: Int64, rawAlias: String) {
+        let trimmed = rawAlias.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            _ = try database.updateRapidAlias(id: contentID, alias: trimmed.isEmpty ? nil : trimmed)
+            editingAliasContentID = nil
+            inlineAliasDraft = ""
+            reload()
+            focusID = contentID
+            play("success-3")
+            notify(trimmed.isEmpty ? tr("aliasCleared") : tr("aliasSaved"))
+        } catch {
+            play("cancel-1")
+            notify(String(describing: error))
+        }
+    }
+
+    func handleCardDrop(sourceIDs: [Int64], targetID: Int64) {
+        guard !sourceIDs.isEmpty, !sourceIDs.contains(targetID) else { return }
+        guard let target = contents.first(where: { $0.id == targetID }) else { return }
+        let sources = sourceIDs.compactMap { sid in contents.first { $0.id == sid } }
+        guard !sources.isEmpty else { return }
+        let sameLibrary = sources.allSatisfy { $0.libraryID == target.libraryID }
+        let sameStarGroup = sources.allSatisfy { $0.isStarred == target.isStarred }
+        let manual = (SortMode(rawValue: preferences.sortMode) ?? .manual) == .manual
+        if sameLibrary && sameStarGroup && !manual {
+            play("cancel-1")
+            notify(tr("swapManual"))
+            return
+        }
+        do {
+            try database.moveByDrag(sourceIDs: sourceIDs, toTargetID: targetID)
+            reload()
+            play("success-3")
+            notify(sameLibrary ? tr("dragMoved") : tr("movedToLibrary"))
+        } catch {
+            play("cancel-1")
+            notify(String(describing: error))
+        }
+    }
+
+    func handleLibraryDrop(sourceIDs: [Int64], targetLibraryID: Int64) {
+        let movable = sourceIDs.filter { sid in
+            guard let row = contents.first(where: { $0.id == sid }) else { return false }
+            return row.libraryID != targetLibraryID
+        }
+        guard !movable.isEmpty else { return }
+        do {
+            try database.transfer(idsInOrder: movable, toLibraryID: targetLibraryID)
+            if movable.contains(where: { selection.contains($0) }) {
+                clearSelection()
+            }
+            reload()
+            play("success-3")
+            notify(tr("movedToLibrary"))
+        } catch {
+            play("cancel-1")
+            notify(String(describing: error))
+        }
     }
 
     func toggleStar(_ ids: [Int64]) {
@@ -351,6 +508,7 @@ final class AppModel: ObservableObject {
         let characters = event.characters ?? ""
         let fieldEditor = event.window?.firstResponder is NSTextView
         if key == 53 {
+            if editingAliasContentID != nil { cancelInlineAliasEdit(); return true }
             if quickActive { cancelQuick(); return true }
             if !swapIDs.isEmpty { cancelSwap(); play("cancel-2"); return true }
             if dialog != nil || showSettings || showGuide || menuContentID != nil {
@@ -363,8 +521,13 @@ final class AppModel: ObservableObject {
             clearSelection()
             return true
         }
+        if editingAliasContentID != nil { return false }
         if fieldEditor && !(command && key == 0) { return false }
         if dialog != nil || showSettings { return false }
+        if command && characters == "\\" {
+            toggleLayoutMode()
+            return true
+        }
         if command && flags.contains(.shift) && characters.lowercased() == "n" {
             draftName = ""
             dialog = .createLibrary

@@ -49,9 +49,13 @@ struct SettingsView: View {
             Toggle(model.tr("minimized"), isOn: $model.preferences.startMinimized).disabled(!model.preferences.launchAtLogin)
             Toggle(model.tr("quickBar"), isOn: $model.preferences.quickSettings)
             Picker(model.tr("theme"), selection: $model.preferences.theme) {
-                Text("System").tag(ThemeChoice.system)
-                Text("Light").tag(ThemeChoice.light)
-                Text("Dark").tag(ThemeChoice.dark)
+                Text(model.tr("themeSystem")).tag(ThemeChoice.system)
+                Text(model.tr("themeLight")).tag(ThemeChoice.light)
+                Text(model.tr("themeDark")).tag(ThemeChoice.dark)
+            }
+            Picker(model.tr("layoutMode"), selection: Binding(get: { model.layoutMode }, set: { model.setLayoutMode($0) })) {
+                Text(model.tr("layoutSingle")).tag(AppLayoutMode.single)
+                Text(model.tr("layoutSplit")).tag(AppLayoutMode.split)
             }
             Picker(model.tr("language"), selection: $model.preferences.locale) {
                 ForEach(L10n.locales, id: \.self) { Text($0).tag($0) }

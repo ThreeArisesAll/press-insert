@@ -222,7 +222,7 @@ public enum ContentSearch {
             if filters.matchRapidID { sources.append(String(content.rapidID)) }
             if filters.matchRapidAlias, let alias = content.rapidAlias { sources.append(alias) }
             if content.kind == .file { sources.append(content.filePath ?? "") }
-            return sources.contains { $0.lowercased().contains(query) }
+            return sources.contains { PinyinMatcher.matches($0, query: query) }
         }
         if filters.scopeIsGlobal {
             return matched.sorted { lhs, rhs in

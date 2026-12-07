@@ -379,6 +379,12 @@ public final class PressInsertDatabase {
         return try content(id: id)
     }
 
+    public func updateRapidAlias(id: Int64, alias: String?) throws -> ContentRecord {
+        let normalized = alias?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let target: String? = (normalized?.isEmpty == false) ? normalized : nil
+        return try updateContent(id: id, alias: .some(target))
+    }
+
     public func updateRapidID(id: Int64, rapidID: Int64) throws -> ContentRecord {
         if rapidID <= 0 || rapidID > Limits.maxRapidID {
             throw DatabaseError.validation("Rapid ID is out of range")
@@ -540,6 +546,79 @@ public final class PressInsertDatabase {
         try updatePositions(rebuilt.map { ($0.0, $0.1) })
     }
 
+    /// Reorders dragged items relative to `targetID` within the same library (supporting cross-star-group
+    /// moves by adopting the target's star state), or transfers them into `target`'s library when dragged
+    /// across libraries.
+    public func moveByDrag(sourceIDs: [Int64], toTargetID targetID: Int64) throws {
+        var seen = Set<Int64>()
+        let uniqueSourceIDs = sourceIDs.filter { seen.insert($0).inserted }
+        guard !uniqueSourceIDs.isEmpty, !uniqueSourceIDs.contains(targetID) else { return }
+
+        let target = try content(id: targetID)
+        let fetchedSources = try uniqueSourceIDs.map { try content(id: $0) }
+
+        if fetchedSources.contains(where: { $0.libraryID != target.libraryID }) {
+            try transfer(idsInOrder: uniqueSourceIDs, toLibraryID: target.libraryID)
+            return
+        }
+
+        let all = try contents(in: target.libraryID).sorted {
+            let star = ContentOrdering.compareStarGroup($0, $1)
+            return star != 0 ? star < 0 : ContentOrdering.comparePosition($0, $1) < 0
+        }
+        let sourceSet = Set(uniqueSourceIDs)
+        let orderedSources = all.filter { sourceSet.contains($0.id) }
+        guard !orderedSources.isEmpty else { return }
+        guard let targetIndex = all.firstIndex(where: { $0.id == targetID }) else { return }
+
+        let sameStarGroup = orderedSources.allSatisfy { $0.isStarred == target.isStarred }
+        let allBeforeTarget = orderedSources.allSatisfy { source in
+            guard let idx = all.firstIndex(where: { $0.id == source.id }) else { return false }
+            return idx < targetIndex
+        }
+        let insertAfterTarget = sameStarGroup && allBeforeTarget
+
+        let remaining = all.filter { !sourceSet.contains($0.id) }
+        var starred = remaining.filter(\.isStarred)
+        var unstarred = remaining.filter { !$0.isStarred }
+
+        let moved = orderedSources.map { item -> ContentRecord in
+            var copy = item
+            copy.isStarred = target.isStarred
+            return copy
+        }
+
+        if target.isStarred {
+            if let idx = starred.firstIndex(where: { $0.id == targetID }) {
+                starred.insert(contentsOf: moved, at: insertAfterTarget ? idx + 1 : idx)
+            } else {
+                starred.append(contentsOf: moved)
+            }
+        } else {
+            if let idx = unstarred.firstIndex(where: { $0.id == targetID }) {
+                unstarred.insert(contentsOf: moved, at: insertAfterTarget ? idx + 1 : idx)
+            } else {
+                unstarred.append(contentsOf: moved)
+            }
+        }
+
+        let combined = starred + unstarred
+        try connection.transaction {
+            let now = unixNow()
+            for (index, item) in combined.enumerated() {
+                try connection.run(
+                    "UPDATE contents SET is_starred = ?1, position = ?2, updated_at = ?3 WHERE id = ?4",
+                    bind: {
+                        $0.bind(1, item.isStarred ? Int64(1) : 0)
+                        $0.bind(2, Int64(index))
+                        $0.bind(3, sourceSet.contains(item.id) ? now : item.updatedAt)
+                        $0.bind(4, item.id)
+                    }
+                )
+            }
+        }
+    }
+
     public func contents(for tokens: [RapidToken]) throws -> [ContentRecord]? {
         var resolved: [ContentRecord] = []
         for token in tokens {
@@ -607,6 +686,14 @@ public final class PressInsertDatabase {
             $0.bind(1, key)
             $0.bind(2, value)
         })
+    }
+
+    public func layoutMode() throws -> AppLayoutMode {
+        AppLayoutMode.parseSetting(try setting(AppLayoutMode.settingKey))
+    }
+
+    public func setLayoutMode(_ mode: AppLayoutMode) throws {
+        try setSetting(AppLayoutMode.settingKey, mode.settingValue)
     }
 
     public func separatorPair() throws -> (separator: String, sentenceEnd: String) {
