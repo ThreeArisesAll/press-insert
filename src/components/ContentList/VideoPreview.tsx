@@ -233,6 +233,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
             noteText={content.note_text || ""}
             rapidAlias={content.rapid_alias}
             isSelected={isSelected}
+            content={content}
           />
         </div>
       : offlineThumbSrc ?
@@ -264,6 +265,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
             noteText={content.note_text || ""}
             rapidAlias={content.rapid_alias}
             isSelected={isSelected}
+            content={content}
           />
         </div>
       : <div className="flex items-center gap-3 h-full">
@@ -290,6 +292,7 @@ export const VideoPreview: React.FC<VideoPreviewProps> = ({ content, isSelected,
             noteText={content.note_text || ""}
             rapidAlias={content.rapid_alias}
             isSelected={isSelected}
+            content={content}
           />
         </div>
       }

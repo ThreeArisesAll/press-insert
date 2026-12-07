@@ -25,43 +25,57 @@ import type { Content, ContentId } from "../../types";
  * - `prevPage` / `nextPage`: jump by `pageJumpSize` rows, clamp at boundaries
  *   (PageUp/PageDown do not wrap)
  */
-export type NavigationDirection = "first" | "last" | "prev" | "next" | "prevPage" | "nextPage";
+export type NavigationDirection = "first" | "last" | "prev" | "next" | "left" | "right" | "prevPage" | "nextPage";
 
 /**
  * Pure: compute the target index for a navigation direction.
  *
  * Returns `null` when the list is empty (no navigation possible).
  *
- * When `currentIndex` is `-1` (the caller has no current row) the function
- * returns the first sensible position for that direction:
- * - `first`  → 0
- * - `last`   → total - 1
- * - `prev`   → total - 1   (treats "no current" as "go to last")
- * - `next`   → 0           (treats "no current" as "go to first")
- * - `prevPage` → 0
- * - `nextPage` → min(total - 1, pageJumpSize - 1)
- *
- * `prev` / `next` wrap around the list. `prevPage` / `nextPage` clamp
- * to the start / end. This mirrors the historical behavior of the
- * ContentList's switch cases.
+ * When `columns === 1` (single-column list, default):
+ * - `prev` / `next` step by ±1 with wrap-around.
+ * When `columns > 1` (e.g. 2-column split card grid):
+ * - `left` / `right` step by ±1 across grid cells with wrap-around.
+ * - `prev` / `next` step vertically by ±columns across rows, wrapping within the same column.
  */
 export function resolveNavigationTarget(
   currentIndex: number,
   direction: NavigationDirection,
   total: number,
   pageJumpSize: number,
+  columns = 1,
 ): number | null {
   if (total === 0) return null;
+
+  const colCount = Number.isInteger(columns) && columns > 1 ? columns : 1;
 
   switch (direction) {
     case "first":
       return 0;
     case "last":
       return total - 1;
-    case "prev":
+    case "left":
       return currentIndex === -1 ? total - 1 : (currentIndex - 1 + total) % total;
-    case "next":
+    case "right":
       return currentIndex === -1 ? 0 : (currentIndex + 1) % total;
+    case "prev": {
+      if (currentIndex === -1) return total - 1;
+      if (colCount === 1) return (currentIndex - 1 + total) % total;
+      if (currentIndex - colCount >= 0) return currentIndex - colCount;
+      // Wrap vertically to the last row in the same column (clamped if last row is short).
+      const col = currentIndex % colCount;
+      const lastRowStart = Math.floor((total - 1) / colCount) * colCount;
+      const candidate = lastRowStart + col;
+      return candidate < total ? candidate : Math.max(0, candidate - colCount);
+    }
+    case "next": {
+      if (currentIndex === -1) return 0;
+      if (colCount === 1) return (currentIndex + 1) % total;
+      if (currentIndex + colCount < total) return currentIndex + colCount;
+      // Wrap vertically to the first row in the same column.
+      const col = currentIndex % colCount;
+      return col < total ? col : 0;
+    }
     case "prevPage":
       return currentIndex === -1 ? 0 : Math.max(0, currentIndex - pageJumpSize);
     case "nextPage":
@@ -86,6 +100,8 @@ export interface PlanSelectionInput {
   sortedContents: ReadonlyArray<Content>;
   /** PageUp/PageDown step size. */
   pageJumpSize: number;
+  /** Number of grid columns (1 for single-column list, 2 for split card grid). */
+  columns?: number;
 }
 
 export interface PlanSelectionOutput {
@@ -95,28 +111,6 @@ export interface PlanSelectionOutput {
   mode: SelectionMode;
 }
 
-/**
- * Pure: decide which row the selection should land on and whether to apply
- * a single or range update. The caller applies the result.
- *
- * The base index used for navigation is `currentIndex` for plain (non-shift)
- * navigation and `focusIndex` for shift+nav — this matches the historical
- * ContentList switch, where non-shift cases only consulted
- * `currentSelectedContentId` and shift cases consulted the focus ID.
- *
- * Range mode is only chosen when ALL of these hold:
- * - `shift` is pressed
- * - there is an existing anchor (`currentSelectedContentId !== null`)
- * - the focus index resolves to a valid row in the sorted list
- *
- * This preserves the historical ContentList behavior: shift+arrow with no
- * anchor (or with an invalid focus) collapses to a single selection at the
- * resolved target, instead of producing an empty range. The single fallback
- * is computed from `currentIndex`, not `focusIndex`, mirroring the
- * original code.
- *
- * Returns `null` when the sorted list is empty (nothing to navigate to).
- */
 export function planSelectionAction(input: PlanSelectionInput): PlanSelectionOutput | null {
   const {
     direction,
@@ -126,6 +120,7 @@ export function planSelectionAction(input: PlanSelectionInput): PlanSelectionOut
     contentIdToSortedIndex,
     sortedContents,
     pageJumpSize,
+    columns = 1,
   } = input;
 
   const total = sortedContents.length;
@@ -143,7 +138,7 @@ export function planSelectionAction(input: PlanSelectionInput): PlanSelectionOut
   const canUseFocus = shift && currentSelectedContentId !== null && focusIndex !== -1;
   const baseIndex = canUseFocus ? focusIndex : currentIndex;
 
-  const targetIndex = resolveNavigationTarget(baseIndex, direction, total, pageJumpSize);
+  const targetIndex = resolveNavigationTarget(baseIndex, direction, total, pageJumpSize, columns);
   if (targetIndex === null) return null;
 
   const targetId = sortedContents[targetIndex].id;

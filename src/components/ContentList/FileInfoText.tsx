@@ -1,4 +1,5 @@
 import React from "react";
+import type { Content } from "../../types";
 import { formatFileSize } from "../../utils/filePreview";
 import { FadeTruncate } from "./FadeTruncate";
 import { ContentMetaLines } from "./ContentMetaLines";
@@ -10,6 +11,7 @@ interface FileInfoTextProps {
   noteText: string;
   rapidAlias?: string | null;
   isSelected: boolean;
+  content?: Content;
 }
 
 export const FileInfoText: React.FC<FileInfoTextProps> = ({
@@ -19,6 +21,7 @@ export const FileInfoText: React.FC<FileInfoTextProps> = ({
   noteText,
   rapidAlias,
   isSelected,
+  content,
 }) => {
   const fileInfoColorClass = isSelected ? "text-background" : "text-foreground";
 
@@ -31,7 +34,7 @@ export const FileInfoText: React.FC<FileInfoTextProps> = ({
         {extension && <span className="uppercase">{extension}</span>}
         {fileSize !== null && <span>{formatFileSize(fileSize)}</span>}
       </div>
-      <ContentMetaLines noteText={noteText} rapidAlias={rapidAlias} isSelected={isSelected} />
+      <ContentMetaLines noteText={noteText} rapidAlias={rapidAlias} isSelected={isSelected} content={content} />
     </div>
   );
 };

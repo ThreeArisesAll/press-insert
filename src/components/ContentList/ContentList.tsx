@@ -12,6 +12,7 @@ import {
   useSelectionStore,
   useContentSortMode,
   useContentSortDirection,
+  useLayoutMode,
 } from "../../store";
 import {
   selectSingleContent,
@@ -36,6 +37,7 @@ import { mergeRefreshedLibrariesContents } from "../../utils/libraryContentSync"
 import { insertContentWithPositionShift } from "../../utils/contentPlacement";
 import { duplicateContents } from "../../utils/duplicateContents";
 import { isDesktopE2EMode } from "../../utils/desktopE2E";
+import { resolveEffectiveLayoutMode } from "../../utils/layoutMode";
 
 import { VirtualizedContentRow } from "./VirtualizedContentRow";
 import { ScrollEdgeIndicators } from "../ScrollEdgeIndicators";
@@ -54,11 +56,18 @@ export const ContentList: React.FC<ContentListProps> = ({
   libraryId,
   aiEngineConfig = DEFAULT_AI_ENGINE_CONFIG,
   height = 600,
+  containerWidth,
   isLoading = false,
   errorMessage = null,
   showContentItemTooltip = false,
 }) => {
   const { t } = useI18n();
+  const layoutMode = useLayoutMode();
+  const effectiveWidth =
+    containerWidth ?? (typeof window !== "undefined" && window.innerWidth > 0 ? window.innerWidth : 800);
+  const effectiveLayoutMode = resolveEffectiveLayoutMode(layoutMode, effectiveWidth);
+  const gridColumns = effectiveLayoutMode === "split" ? 2 : 1;
+  const [gridScrollContainer, setGridScrollContainer] = useState<HTMLDivElement | null>(null);
 
   const selectedContentId = useContentDataStore((state) => state.selectedContentId);
   const focusContentId = useContentDataStore((state) => state.focusContentId);
@@ -153,6 +162,7 @@ export const ContentList: React.FC<ContentListProps> = ({
         contentIdToSortedIndex,
         sortedContents,
         pageJumpSize: PAGE_JUMP_SIZE,
+        columns: gridColumns,
       });
       if (!plan) return;
 
@@ -168,7 +178,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       }
       setContentFocusId(plan.targetId);
     },
-    [contentIdToSortedIndex, sortedContents, sortedContentIds],
+    [contentIdToSortedIndex, sortedContents, sortedContentIds, gridColumns],
   );
 
   const { listRef, scrollContainer, handleRowsRendered } = useSelectionScrollSync({
@@ -183,6 +193,14 @@ export const ContentList: React.FC<ContentListProps> = ({
     lastAddedContentId,
     clearLastAddedContentId,
   });
+
+  useEffect(() => {
+    if (effectiveLayoutMode !== "split" || !gridScrollContainer) return;
+    const targetId = focusContentId ?? selectedContentId;
+    if (targetId === null) return;
+    const cardEl = gridScrollContainer.querySelector<HTMLElement>(`[data-content-id="${targetId}"]`);
+    cardEl?.scrollIntoView?.({ block: "nearest" });
+  }, [effectiveLayoutMode, gridScrollContainer, focusContentId, selectedContentId]);
 
   useEffect(() => {
     return () => {
@@ -232,6 +250,7 @@ export const ContentList: React.FC<ContentListProps> = ({
     updatingStarIds,
     handleSwapActivate,
     handleSwapExecute,
+    handleDragDropReorder,
     handleListBackgroundMouseDown,
     handleMiddleClickInsert,
     pruneSelectedContentIds,
@@ -253,6 +272,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       [],
     ),
     navigateSelection: moveSelection,
+    columns: gridColumns,
     blurOnBackgroundClick: true,
   });
 
@@ -408,6 +428,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       libraryId,
       aiOverlayOpenContentId,
       selectedContentId,
+      focusContentId,
       selectedContentIds: orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
@@ -429,12 +450,14 @@ export const ContentList: React.FC<ContentListProps> = ({
       isSwapSourceStarred: resolveSwapSourceStarred(swapSourceContentIds, contentById),
       onSwapActivate: handleSwapActivate,
       onSwapExecute: handleSwapExecute,
+      onDragDropReorder: handleDragDropReorder,
     }),
     [
       sortedContents,
       libraryId,
       aiOverlayOpenContentId,
       selectedContentId,
+      focusContentId,
       orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
@@ -455,6 +478,7 @@ export const ContentList: React.FC<ContentListProps> = ({
       swapSourceContentIds,
       handleSwapActivate,
       handleSwapExecute,
+      handleDragDropReorder,
       contents,
     ],
   );
@@ -497,21 +521,52 @@ export const ContentList: React.FC<ContentListProps> = ({
       style={{ height: height }}
       onMouseDownCapture={handleListBackgroundMouseDown}
       data-testid="content-list-container"
+      data-layout-mode={effectiveLayoutMode}
     >
-      <List
-        key={`library-management-bar-${libraryId}`}
-        listRef={listRef}
-        defaultHeight={height}
-        rowCount={sortedContents.length}
-        rowHeight={getRowHeight}
-        rowComponent={VirtualizedContentRow}
-        rowProps={rowProps}
-        overscanCount={2}
-        onRowsRendered={handleRowsRendered}
-        className="scrollbar-hide"
-      />
+      {effectiveLayoutMode === "split" ?
+        <div
+          ref={setGridScrollContainer}
+          data-testid="content-grid-split"
+          data-layout-mode="split"
+          className="w-full overflow-y-auto scrollbar-hide pr-4"
+          style={{ height: height }}
+        >
+          <div
+            role="list"
+            data-testid="content-grid-split-inner"
+            className="grid gap-3 pb-2"
+            style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}
+          >
+            {sortedContents.map((content, index) => (
+              <VirtualizedContentRow
+                key={content.id}
+                index={index}
+                style={{}}
+                ariaAttributes={{ "aria-posinset": index + 1, "aria-setsize": sortedContents.length, role: "listitem" }}
+                {...rowProps}
+                isGridCard
+              />
+            ))}
+          </div>
+        </div>
+      : <List
+          key={`library-management-bar-${libraryId}`}
+          listRef={listRef}
+          defaultHeight={height}
+          rowCount={sortedContents.length}
+          rowHeight={getRowHeight}
+          rowComponent={VirtualizedContentRow}
+          rowProps={rowProps}
+          overscanCount={2}
+          onRowsRendered={handleRowsRendered}
+          className="scrollbar-hide"
+        />
+      }
 
-      <ScrollEdgeIndicators scrollContainer={scrollContainer} isEmpty={false} />
+      <ScrollEdgeIndicators
+        scrollContainer={effectiveLayoutMode === "split" ? gridScrollContainer : scrollContainer}
+        isEmpty={false}
+      />
 
       {(isLoading || errorMessage) && (
         <div className="w-full overflow-y-auto scrollbar-hide flex flex-col gap-4">

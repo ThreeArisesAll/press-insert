@@ -15,16 +15,18 @@ import { ScrollEdgeIndicators } from "./ScrollEdgeIndicators";
 import { executeOrderedContentInsert } from "../utils/insertExecution";
 import { resolveOrderedSelectionActionContentIds } from "../utils/actionTargets";
 import { updateContentsPositions } from "../api";
-import { useContentSortMode, useContentDataStore, useModalStore, useInputModeStore } from "../store";
+import { useContentSortMode, useContentDataStore, useModalStore, useInputModeStore, useLayoutMode } from "../store";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { useResolvedElement } from "../hooks/useResolvedElement";
 import { useContentListActions } from "../hooks/useContentListActions";
 import { orderSearchResultStarToggleUpdates } from "../utils/starToggle";
+import { resolveEffectiveLayoutMode } from "../utils/layoutMode";
 
 interface SearchResultsListProps {
   results: Content[];
   selectedContentId: ContentId | null;
   height: number;
+  containerWidth?: number;
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
   sortMode?: SearchResultsSortMode;
@@ -38,6 +40,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   results,
   selectedContentId,
   height,
+  containerWidth,
   showContentItemTooltip,
   aiEngineConfig,
   sortMode = "global-search-recent",
@@ -45,6 +48,12 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 }) => {
   const { t } = useI18n();
   const contentSortMode = useContentSortMode();
+  const layoutMode = useLayoutMode();
+  const effectiveWidth =
+    containerWidth ?? (typeof window !== "undefined" && window.innerWidth > 0 ? window.innerWidth : 800);
+  const effectiveLayoutMode = resolveEffectiveLayoutMode(layoutMode, effectiveWidth);
+  const gridColumns = effectiveLayoutMode === "split" ? 2 : 1;
+  const [gridScrollContainer, setGridScrollContainer] = React.useState<HTMLDivElement | null>(null);
   const inputMode = useInputModeStore((state) => state.inputMode);
   const updateContent = useContentDataStore((state) => state.updateContent);
   const focusContentId = useContentDataStore((state) => state.focusContentId);
@@ -117,6 +126,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     updatingStarIds,
     handleSwapActivate,
     handleSwapExecute,
+    handleDragDropReorder,
     handleListBackgroundMouseDown,
     handleMiddleClickInsert,
     pruneSelectedContentIds,
@@ -146,6 +156,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     onSelectResult,
     contentIdToIndex,
     selectedContentId,
+    columns: gridColumns,
     filterInteractiveMiddleClick: true,
   });
 
@@ -278,6 +289,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       libraryId: 0 as LibraryId,
       aiOverlayOpenContentId,
       selectedContentId,
+      focusContentId,
       selectedContentIds: orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
@@ -298,11 +310,13 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       isSwapSourceStarred,
       onSwapActivate: actions.onSwapActivate,
       onSwapExecute: actions.onSwapExecute,
+      onDragDropReorder: handleDragDropReorder,
     }),
     [
       results,
       aiOverlayOpenContentId,
       selectedContentId,
+      focusContentId,
       orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
@@ -316,6 +330,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       contentSortMode,
       swapSourceContentIds,
       isSwapSourceStarred,
+      handleDragDropReorder,
     ],
   );
 
@@ -326,13 +341,19 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       return;
     }
 
+    if (effectiveLayoutMode === "split") {
+      const cardEl = gridScrollContainer?.querySelector<HTMLElement>(`[data-content-id="${targetId}"]`);
+      cardEl?.scrollIntoView?.({ block: "nearest" });
+      return;
+    }
+
     const index = contentIdToIndex.get(targetId);
     if (index === undefined) {
       return;
     }
 
     listRef.current?.scrollToRow({ index, align: "center" });
-  }, [results, selectedContentId, focusContentId, contentIdToIndex]);
+  }, [results, selectedContentId, focusContentId, contentIdToIndex, effectiveLayoutMode, gridScrollContainer]);
 
   if (results.length === 0) {
     return (
@@ -343,19 +364,49 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
   }
 
   return (
-    <div className="relative w-full" style={{ height }} onMouseDownCapture={handleListBackgroundMouseDown}>
-      <List
-        listRef={listRef}
-        defaultHeight={height}
-        rowCount={results.length}
-        rowHeight={getRowHeight}
-        rowComponent={VirtualizedContentRow}
-        rowProps={rowProps}
-        overscanCount={2}
-        className="scrollbar-hide"
-      />
+    <div
+      className="relative w-full"
+      style={{ height }}
+      onMouseDownCapture={handleListBackgroundMouseDown}
+      data-layout-mode={effectiveLayoutMode}
+    >
+      {effectiveLayoutMode === "split" ?
+        <div
+          ref={setGridScrollContainer}
+          data-testid="search-results-grid-split"
+          data-layout-mode="split"
+          className="w-full overflow-y-auto scrollbar-hide pr-4"
+          style={{ height }}
+        >
+          <div role="list" className="grid gap-3 pb-2" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
+            {results.map((content, index) => (
+              <VirtualizedContentRow
+                key={content.id}
+                index={index}
+                style={{}}
+                ariaAttributes={{ "aria-posinset": index + 1, "aria-setsize": results.length, role: "listitem" }}
+                {...rowProps}
+                isGridCard
+              />
+            ))}
+          </div>
+        </div>
+      : <List
+          listRef={listRef}
+          defaultHeight={height}
+          rowCount={results.length}
+          rowHeight={getRowHeight}
+          rowComponent={VirtualizedContentRow}
+          rowProps={rowProps}
+          overscanCount={2}
+          className="scrollbar-hide"
+        />
+      }
 
-      <ScrollEdgeIndicators scrollContainer={activeScrollContainer} isEmpty={false} />
+      <ScrollEdgeIndicators
+        scrollContainer={effectiveLayoutMode === "split" ? gridScrollContainer : activeScrollContainer}
+        isEmpty={false}
+      />
     </div>
   );
 };

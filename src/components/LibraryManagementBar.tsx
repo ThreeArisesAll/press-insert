@@ -11,6 +11,8 @@ import { playSound } from "../utils/sound";
 import { smartTruncate } from "../utils/textTruncation";
 import { detectOS } from "../lib/detectOS";
 import { dropdownTransitionClass } from "../hooks/useMountedTransition";
+import { endContentDrag, readContentDrag } from "../utils/dragTransfer";
+import type { ContentId } from "../types";
 
 interface Library {
   id: string;
@@ -31,6 +33,7 @@ interface LibraryManagementBarProps {
   onMoveLibraryLeft?: (libraryId: string) => void;
   onMoveLibraryRight?: (libraryId: string) => void;
   onTransferToLibrary?: (libraryId: string) => void;
+  onDropContentsToLibrary?: (contentIds: ContentId[], libraryId: string) => void;
   onOpenSettings?: () => void;
 }
 
@@ -240,6 +243,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
   onMoveLibraryLeft,
   onMoveLibraryRight,
   onTransferToLibrary,
+  onDropContentsToLibrary,
   onOpenSettings,
 }) => {
   const { t } = useI18n();
@@ -270,6 +274,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
   const [hideLeftEdgeFade, setHideLeftEdgeFade] = useState(false);
   const [hideRightEdgeFade, setHideRightEdgeFade] = useState(false);
+  const [dragOverLibraryId, setDragOverLibraryId] = useState<string | null>(null);
 
   const listStripRef = useRef<HTMLDivElement>(null);
   const isScrollRafPendingRef = useRef(false);
@@ -388,6 +393,42 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
     };
   }, [selectedLibraryId, libraries]);
 
+  const handleLibraryDragOver = useCallback(
+    (targetLibraryId: string, event: React.DragEvent<HTMLDivElement>) => {
+      if (!onDropContentsToLibrary) return;
+      const payload = readContentDrag(event.dataTransfer);
+      if (!payload || payload.contentIds.length === 0) return;
+      if (payload.sourceLibraryId?.toString() === targetLibraryId) return;
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = "move";
+      }
+      setDragOverLibraryId((current) => (current === targetLibraryId ? current : targetLibraryId));
+    },
+    [onDropContentsToLibrary],
+  );
+
+  const handleLibraryDragLeave = useCallback((targetLibraryId: string, event: React.DragEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setDragOverLibraryId((current) => (current === targetLibraryId ? null : current));
+    }
+  }, []);
+
+  const handleLibraryDrop = useCallback(
+    (targetLibraryId: string, event: React.DragEvent<HTMLDivElement>) => {
+      setDragOverLibraryId(null);
+      if (!onDropContentsToLibrary) return;
+      const payload = readContentDrag(event.dataTransfer);
+      endContentDrag();
+      if (!payload || payload.contentIds.length === 0) return;
+      if (payload.sourceLibraryId?.toString() === targetLibraryId) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onDropContentsToLibrary(payload.contentIds, targetLibraryId);
+    },
+    [onDropContentsToLibrary],
+  );
+
   const handleSelectWithSwap = useCallback(
     (libraryId: string) => {
       if (isSwapModeActive && onTransferToLibrary) {
@@ -451,8 +492,12 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 isSelected={selectedLibraryId === clipboardLibrary.id}
                 isClipboardHistory
                 isDisabled={isSwapModeActive && sharedSwapSourceLibraryId?.toString() === clipboardLibrary.id}
+                isDropTarget={dragOverLibraryId === clipboardLibrary.id}
                 onSelect={() => handleSelectWithSwap(clipboardLibrary.id)}
                 onContextMenu={(e) => onLibraryContextMenu?.(clipboardLibrary.id, e)}
+                onDragOver={(e) => handleLibraryDragOver(clipboardLibrary.id, e)}
+                onDragLeave={(e) => handleLibraryDragLeave(clipboardLibrary.id, e)}
+                onDrop={(e) => handleLibraryDrop(clipboardLibrary.id, e)}
               />
             )}
             {customLibraries.map((library) => (
@@ -463,8 +508,12 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 contentCount={library.contentCount}
                 isSelected={selectedLibraryId === library.id}
                 isDisabled={isSwapModeActive && sharedSwapSourceLibraryId?.toString() === library.id}
+                isDropTarget={dragOverLibraryId === library.id}
                 onSelect={() => handleSelectWithSwap(library.id)}
                 onContextMenu={(e) => onLibraryContextMenu?.(library.id, e)}
+                onDragOver={(e) => handleLibraryDragOver(library.id, e)}
+                onDragLeave={(e) => handleLibraryDragLeave(library.id, e)}
+                onDrop={(e) => handleLibraryDrop(library.id, e)}
               />
             ))}
           </div>

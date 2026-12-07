@@ -12,13 +12,19 @@ import { useEffect } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useShallow } from "zustand/react/shallow";
-import { setWindowBehavior } from "../api";
+import { setSetting, setWindowBehavior } from "../api";
 import type { ThemeMode, WindowBehavior } from "../types";
 import type { SortMode, SortDirection } from "../utils/contentReorder";
+import { UI_LAYOUT_MODE_SETTING_KEY, type UiLayoutMode, parseUiLayoutMode } from "../utils/layoutMode";
 
 const UI_STORAGE_KEY = "press-insert-ui-storage";
 const DEFAULT_THEME_MODE: ThemeMode = "system";
 let windowBehaviorApplyRequestSeq = 0;
+let layoutModeWriteSeq = 0;
+
+export function getLayoutModeWriteSeq(): number {
+  return layoutModeWriteSeq;
+}
 
 export function isThemeMode(value: unknown): value is ThemeMode {
   return value === "light" || value === "dark" || value === "system";
@@ -77,6 +83,7 @@ export function initializeThemeFromStore(): void {
 
 export interface UiPreferencesStoreState {
   theme: ThemeMode;
+  layoutMode: UiLayoutMode;
   windowBehavior: WindowBehavior;
   // ponytail: name kept from the old "auto-space" toggle; now gates the custom
   // multiTokenSeparator below (on → join parts with it, off → direct concat).
@@ -92,6 +99,7 @@ export interface UiPreferencesStoreState {
   contentSortDirection: SortDirection;
 
   setTheme: (theme: ThemeMode) => void;
+  setLayoutMode: (mode: UiLayoutMode) => void;
   setWindowBehavior: (behavior: WindowBehavior) => void;
   setAutoAppendMultiTokenSpace: (enabled: boolean) => void;
   setMultiTokenSeparator: (separator: string) => void;
@@ -107,6 +115,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
   persist(
     (set, get) => ({
       theme: "system",
+      layoutMode: "single",
       windowBehavior: "normal",
       autoAppendMultiTokenSpace: true,
       multiTokenSeparator: " ",
@@ -118,6 +127,15 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
       contentSortDirection: "asc" as SortDirection,
 
       setTheme: (theme) => set({ theme }),
+
+      setLayoutMode: (mode) => {
+        const normalized = parseUiLayoutMode(mode);
+        layoutModeWriteSeq += 1;
+        set({ layoutMode: normalized });
+        void Promise.resolve(setSetting(UI_LAYOUT_MODE_SETTING_KEY, normalized)).catch((error) => {
+          console.error("[useUiPreferencesStore] Failed to persist ui_layout_mode:", error);
+        });
+      },
 
       setWindowBehavior: async (windowBehavior) => {
         const previousWindowBehavior = get().windowBehavior;
@@ -151,6 +169,7 @@ export const useUiPreferencesStore = create<UiPreferencesStoreState>()(
 );
 
 export const useTheme = () => useUiPreferencesStore((state) => state.theme);
+export const useLayoutMode = () => useUiPreferencesStore((state) => state.layoutMode);
 export const useWindowBehavior = () => useUiPreferencesStore((state) => state.windowBehavior);
 export const useAutoAppendMultiTokenSpace = () => useUiPreferencesStore((state) => state.autoAppendMultiTokenSpace);
 export const useMultiTokenSeparator = () => useUiPreferencesStore((state) => state.multiTokenSeparator);
@@ -175,6 +194,7 @@ export const useUIActions = () =>
   useUiPreferencesStore(
     useShallow((state) => ({
       setTheme: state.setTheme,
+      setLayoutMode: state.setLayoutMode,
       setWindowBehavior: state.setWindowBehavior,
       setAutoAppendMultiTokenSpace: state.setAutoAppendMultiTokenSpace,
       setMultiTokenSeparator: state.setMultiTokenSeparator,

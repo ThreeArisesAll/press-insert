@@ -5,7 +5,7 @@ import { useContentUiStore, useNotificationStore } from "../../store";
 import { useContentSortMode } from "../../store/useUiPreferencesStore";
 import { useExternalDialogRegistration } from "../useExternalDialogRegistration";
 import { useI18n } from "../../i18n";
-import { computeSingleItemSwap } from "../../utils/contentReorder";
+import { computeSingleItemSwap, resolveSwapSourceStarred } from "../../utils/contentReorder";
 import { playSound } from "../../utils/sound";
 
 export interface UseSwapActionsInput {
@@ -19,6 +19,7 @@ export interface UseSwapActionsInput {
 export interface UseSwapActionsReturn {
   handleSwapActivate: (contentId: ContentId) => void;
   handleSwapExecute: (targetContentId: ContentId) => Promise<void>;
+  handleDragDropReorder: (sourceIds: ContentId[], targetContentId: ContentId) => Promise<void>;
   swapSourceContentIds: ContentId[];
   setSwapSourceContentIds: React.Dispatch<React.SetStateAction<ContentId[]>>;
 }
@@ -59,9 +60,8 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
     [orderedSelectedContentIds, swapSourceContentIds, contentById, resolveSwapSourceLibraryId],
   );
 
-  const handleSwapExecute = useCallback(
-    async (targetContentId: ContentId) => {
-      const sourceIds = swapSourceContentIds;
+  const executeReorder = useCallback(
+    async (sourceIds: ContentId[], targetContentId: ContentId, options?: { clearSwapState?: boolean }) => {
       if (sourceIds.length === 0) return;
 
       const targetContent = contentById.get(targetContentId);
@@ -87,8 +87,10 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
         if (!swapResult) return;
 
         useContentDataStore.getState().setContents(swapResult.updated);
-        setSwapSourceContentIds([]);
-        useContentUiStore.getState().clearSharedSwapContentIds();
+        if (options?.clearSwapState) {
+          setSwapSourceContentIds([]);
+          useContentUiStore.getState().clearSharedSwapContentIds();
+        }
 
         try {
           const sourceContent = contentById.get(sourceIds[0]);
@@ -153,8 +155,10 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
       });
 
       useContentDataStore.getState().setContents(updatedContents);
-      setSwapSourceContentIds([]);
-      useContentUiStore.getState().clearSharedSwapContentIds();
+      if (options?.clearSwapState) {
+        setSwapSourceContentIds([]);
+        useContentUiStore.getState().clearSharedSwapContentIds();
+      }
 
       try {
         const libraries = new Map<LibraryId, { id: ContentId; position: number }[]>();
@@ -172,7 +176,31 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
         useContentDataStore.getState().setContents(allContents);
       }
     },
-    [swapSourceContentIds, contentById, scope, persistPositions, contentSortMode, t],
+    [contentById, scope, persistPositions, contentSortMode, t],
+  );
+
+  const handleSwapExecute = useCallback(
+    async (targetContentId: ContentId) => {
+      await executeReorder(swapSourceContentIds, targetContentId, { clearSwapState: true });
+    },
+    [executeReorder, swapSourceContentIds],
+  );
+
+  const handleDragDropReorder = useCallback(
+    async (sourceIds: ContentId[], targetContentId: ContentId) => {
+      const targetContent = contentById.get(targetContentId);
+      if (!targetContent || sourceIds.length === 0 || sourceIds.includes(targetContentId)) return;
+
+      const sourceStarred = resolveSwapSourceStarred(sourceIds, contentById);
+      if (sourceStarred !== null && targetContent.is_starred !== sourceStarred) {
+        playSound("/sounds/cancel-1.mp3");
+        useNotificationStore.getState().enqueue({ message: t("contentItem.swapCrossGroupDisabled"), type: "error" });
+        return;
+      }
+
+      await executeReorder(sourceIds, targetContentId, { clearSwapState: false });
+    },
+    [contentById, executeReorder, t],
   );
   useExternalDialogRegistration(swapSourceContentIds.length > 0);
 
@@ -214,5 +242,11 @@ export function useSwapActions(input: UseSwapActionsInput): UseSwapActionsReturn
     };
   }, [scope]);
 
-  return { handleSwapActivate, handleSwapExecute, swapSourceContentIds, setSwapSourceContentIds };
+  return {
+    handleSwapActivate,
+    handleSwapExecute,
+    handleDragDropReorder,
+    swapSourceContentIds,
+    setSwapSourceContentIds,
+  };
 }

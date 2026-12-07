@@ -124,6 +124,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
               noteText={content.note_text || ""}
               rapidAlias={content.rapid_alias}
               isSelected={isSelected}
+              content={content}
             />
           </div>
         </div>
@@ -147,6 +148,7 @@ export const UrlPreview: React.FC<UrlPreviewProps> = ({ content, isSelected }) =
               noteText={content.note_text || ""}
               rapidAlias={content.rapid_alias}
               isSelected={isSelected}
+              content={content}
             />
           </div>
         </div>

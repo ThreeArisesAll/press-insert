@@ -1,13 +1,14 @@
-import React, { Suspense } from "react";
-import { asLibraryId } from "./types";
+import React, { Suspense, useMemo } from "react";
+import { asLibraryId, type Content, type ContentId } from "./types";
 import { LIBRARY_TYPE_CLIPBOARD } from "./constants/library";
 import { useAppShellData } from "./hooks/useAppShellData";
 import { useAppShellHandlers } from "./hooks/useAppShellHandlers";
 import { useLibraryHandlers } from "./hooks/useLibraryHandlers";
 import { QuickSettingsBar } from "./components/QuickSettingsBar";
-import { useContentUiStore, useQuickSettingsBarVisible } from "./store";
+import { useContentUiStore, useQuickSettingsBarVisible, useSelectionStore } from "./store";
 import { LibraryManagementBar } from "./components/LibraryManagementBar";
 import { ContentList } from "./components/ContentList/ContentList";
+import { MultiSelectionChordBar } from "./components/MultiSelectionChordBar";
 import { NotificationCenter } from "./components";
 import { SearchBar } from "./components/SearchBar";
 import { EmptyState } from "./components/EmptyState";
@@ -26,6 +27,8 @@ export function AppShell() {
   const data = useAppShellData();
   const quickSettingsBarVisible = useQuickSettingsBarVisible();
   const isSwapModeActive = useContentUiStore((state) => state.sharedSwapContentIds.length > 0);
+  const selectedContentIds = useSelectionStore((state) => state.selectedContentIds);
+  const selectionScope = useSelectionStore((state) => state.selectionScope);
 
   const handlers = useAppShellHandlers({
     sortedSearchResults: data.sortedSearchResults,
@@ -38,6 +41,7 @@ export function AppShell() {
     handleDeleteLibrary,
     handleClearLibrarySuccess,
     handleTransferToLibrary,
+    handleTransferContentIdsToLibrary,
     handleMoveLibraryLeft,
     handleMoveLibraryRight,
     handleRenameLibraryClick,
@@ -54,6 +58,16 @@ export function AppShell() {
   });
 
   const isListEmpty = data.isSearchActive ? data.searchResults.length === 0 : data.currentContents.length === 0;
+  const activeSelectionScope = data.isSearchActive ? "search-results" : "content-list";
+  const activeContentsById = useMemo(() => {
+    const source = data.isSearchActive ? data.sortedSearchResults : data.currentContents;
+    const map = new Map<ContentId, Content>();
+    for (const item of source) {
+      map.set(item.id, item);
+    }
+    return map;
+  }, [data.isSearchActive, data.sortedSearchResults, data.currentContents]);
+  const showChordBar = !isSwapModeActive && selectionScope === activeSelectionScope && selectedContentIds.length >= 2;
 
   return (
     <AppInitializer isSearchActive={data.isSearchActive}>
@@ -71,6 +85,7 @@ export function AppShell() {
                 <QuickSettingsBar
                   onUserGuideClick={data.handleOpenUserGuide}
                   onLicenseClick={handlers.openLicenseManager}
+                  containerWidth={data.contentListWidth}
                 />
               </div>
             )}
@@ -91,6 +106,7 @@ export function AppShell() {
                       onMoveLibraryLeft={handleMoveLibraryLeft}
                       onMoveLibraryRight={handleMoveLibraryRight}
                       onTransferToLibrary={handleTransferToLibrary}
+                      onDropContentsToLibrary={handleTransferContentIdsToLibrary}
                       onOpenSettings={handlers.openSettingsCenter}
                     />
                   </div>
@@ -121,6 +137,14 @@ export function AppShell() {
                     />
                   </div>
 
+                  {showChordBar && (
+                    <MultiSelectionChordBar
+                      selectedContentIds={selectedContentIds}
+                      selectionScope={activeSelectionScope}
+                      contentsById={activeContentsById}
+                    />
+                  )}
+
                   {!data.isSearchActive && data.currentContents.length === 0 ?
                     <EmptyState
                       type={
@@ -143,6 +167,7 @@ export function AppShell() {
                             results={data.sortedSearchResults}
                             selectedContentId={data.selectedContentId}
                             height={data.contentListHeight}
+                            containerWidth={data.contentListWidth}
                             showContentItemTooltip={data.contentItemTooltipEnabled}
                             aiEngineConfig={data.aiEngineConfig}
                             sortMode={data.searchResultsSortMode}
@@ -154,6 +179,7 @@ export function AppShell() {
                           libraryId={asLibraryId(data.selectedLibraryId ?? 0)}
                           aiEngineConfig={data.aiEngineConfig}
                           height={data.contentListHeight}
+                          containerWidth={data.contentListWidth}
                           isLoading={data.transferState.isLoading}
                           errorMessage={data.transferState.errorMessage}
                           showContentItemTooltip={data.contentItemTooltipEnabled}

@@ -11,8 +11,12 @@ export interface LibraryItemProps {
   isClipboardHistory?: boolean;
   disableHoverStyle?: boolean;
   isDisabled?: boolean;
+  isDropTarget?: boolean;
   onSelect: () => void;
   onContextMenu?: (e: React.MouseEvent) => void;
+  onDragOver?: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDragLeave?: (e: React.DragEvent<HTMLDivElement>) => void;
+  onDrop?: (e: React.DragEvent<HTMLDivElement>) => void;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -28,8 +32,12 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
   isClipboardHistory = false,
   disableHoverStyle = false,
   isDisabled = false,
+  isDropTarget = false,
   onSelect,
   onContextMenu,
+  onDragOver,
+  onDragLeave,
+  onDrop,
   className = "",
   style = {},
 }) => {
@@ -70,6 +78,10 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
     );
   }
 
+  if (isDropTarget) {
+    baseClasses.push("ring-2", "ring-primary", "ring-inset", "!bg-primary/20", "!text-foreground");
+  }
+
   if (className) {
     baseClasses.push(className);
   }
@@ -78,11 +90,15 @@ export const LibraryItem: React.FC<LibraryItemProps> = ({
     <div
       id={`desktop-e2e-library-${id}`}
       data-library-item={id}
+      data-drop-target={isDropTarget || undefined}
       className={baseClasses.join(" ")}
       style={style}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
       onContextMenu={onContextMenu}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
       tabIndex={isSelected ? 0 : -1}
       aria-selected={isSelected}
       aria-disabled={isDisabled || undefined}

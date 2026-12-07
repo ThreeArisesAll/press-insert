@@ -18,13 +18,29 @@ import { smartTruncate } from "../../utils/textTruncation";
 import { CONTENT_ITEM_TOOLTIP_MAX_LENGTH, CONTENT_ITEM_TOOLTIP_MAX_LINES } from "./constants";
 import { isDesktopE2EMode } from "../../utils/desktopE2E";
 
-const getDefaultContainerClassName = (isSelected: boolean, contentType: Content["content_type"]): string => {
-  const base = "relative flex items-center rounded-l-xl rounded-r-none perfect-flat";
+const GRID_TYPE_LEFT_BORDER: Record<string, string> = {
+  primary: "border-l-primary",
+  secondary: "border-l-secondary",
+  tertiary: "border-l-tertiary",
+  "surface-variant": "border-l-surface-variant",
+};
+
+const getDefaultContainerClassName = (
+  isSelected: boolean,
+  contentType: Content["content_type"],
+  options?: { isGridCard?: boolean; isFocused?: boolean; isDragOver?: boolean },
+): string => {
   const def = contentTypeRegistry.get(contentType);
   const borderColor = def?.borderColor ?? "tertiary";
-  const typeBorder = `border-l-4 border-${borderColor}`;
+  const shapeAndBorder =
+    options?.isGridCard ?
+      `rounded-xl border border-border/25 border-l-4 ${GRID_TYPE_LEFT_BORDER[borderColor] ?? "border-l-tertiary"}`
+    : `rounded-l-xl rounded-r-none border-l-4 border-${borderColor}`;
+  const base = `group/card relative flex items-center ${shapeAndBorder} perfect-flat transition-shadow duration-150`;
   const surfaceState = isSelected ? "bg-secondary text-foreground" : "bg-surface";
-  return `${base} ${typeBorder} ${surfaceState}`.trim();
+  const focusRing = options?.isFocused ? "ring-2 ring-primary/90 ring-inset" : "";
+  const dragOverRing = options?.isDragOver ? "ring-2 ring-primary bg-primary/10" : "";
+  return `${base} ${surfaceState} ${focusRing} ${dragOverRing}`.trim();
 };
 
 const DEFAULT_ID_LABEL_CLASSNAME =
@@ -54,14 +70,27 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   contentSortMode,
   swapSourceContentIds,
 }) => {
-  const { isSelected, containerClassName, idLabelClassName, style, containerProps = {} } = config;
+  const {
+    isSelected,
+    isFocused = false,
+    isGridCard = false,
+    isDragOver = false,
+    selectionOrder,
+    containerClassName,
+    idLabelClassName,
+    style,
+    containerProps = {},
+  } = config;
   const desktopE2EMode = isDesktopE2EMode();
 
   // ponytail: disables hover bg + click in non-manual sort during swap (see index.css).
   const swapClickDisabled = contentSortMode !== "manual" && swapSourceContentIds.length > 0;
 
   // Merge default and custom class names
-  const finalContainerClassName = [getDefaultContainerClassName(isSelected, content.content_type), containerClassName]
+  const finalContainerClassName = [
+    getDefaultContainerClassName(isSelected, content.content_type, { isGridCard, isFocused, isDragOver }),
+    containerClassName,
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -120,12 +149,27 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         data-content-id={content.id}
         data-is-starred={content.is_starred}
         data-selected={isSelected}
+        data-focused={isFocused || undefined}
+        data-drag-over={isDragOver || undefined}
         data-swap-disabled={swapClickDisabled}
         {...restContainerProps}
       >
+        {isGridCard && isFocused && (
+          <span
+            data-testid="card-optical-reticle"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 rounded-xl"
+          >
+            <span className="absolute top-1 left-1 w-2 h-2 border-t-2 border-l-2 border-primary/90 rounded-tl-[2px]" />
+            <span className="absolute top-1 right-1 w-2 h-2 border-t-2 border-r-2 border-primary/90 rounded-tr-[2px]" />
+            <span className="absolute bottom-1 left-1 w-2 h-2 border-b-2 border-l-2 border-primary/90 rounded-bl-[2px]" />
+            <span className="absolute bottom-1 right-1 w-2 h-2 border-b-2 border-r-2 border-primary/90 rounded-br-[2px]" />
+          </span>
+        )}
         <BaseContentItemBody
           content={content}
           isSelected={isSelected}
+          selectionOrder={selectionOrder}
           idLabelClassName={finalIdLabelClassName}
           actions={actions}
           isStarUpdating={isStarUpdating}
