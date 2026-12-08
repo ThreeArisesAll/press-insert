@@ -8,52 +8,58 @@ struct MainView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
+        GeometryReader { geo in
+            let windowWidth = geo.size.width
+            let isSplitActive = model.layoutMode.isSplitEffective(forWidth: Double(windowWidth))
+
+            ZStack(alignment: .bottom) {
                 VStack(spacing: 0) {
-                    libraryBar
-                    searchBar
-                    if model.preferences.quickSettings { quickBar }
+                    topHeaderBar(windowWidth: windowWidth)
+
+                    if isSplitActive {
+                        HStack(spacing: 0) {
+                            splitLibrarySidebar
+                                .frame(width: CGFloat(AppLayoutMode.sidebarWidth))
+                            workspaceColumn(availableWidth: max(320, windowWidth - CGFloat(AppLayoutMode.sidebarWidth)), showHorizontalLibraries: false)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        workspaceColumn(availableWidth: windowWidth, showHorizontalLibraries: true)
+                    }
                 }
-                .background(NativeTheme.chromeSurface)
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(NativeTheme.borderSubtle).frame(height: 1)
+                .background(NativeTheme.appBackground)
+
+                if model.quickActive {
+                    quickOverlay
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
                 }
 
-                contentList
-            }
-            .background(NativeTheme.appBackground)
+                if model.menuContentID != nil {
+                    contextMenu
+                }
 
-            if !model.swapIDs.isEmpty {
-                swapBanner
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 14)
-            } else if !model.selection.isEmpty && !model.quickActive {
-                comboDock
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 14)
+                if let toast = model.toast {
+                    Text(toast)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(NativeTheme.oledForeground)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(NativeTheme.oledBackground)
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(NativeTheme.oledBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .shadow(color: Color.black.opacity(0.22), radius: 10, y: 4)
+                        .padding(.bottom, toastBottomPadding)
+                }
             }
-
-            if model.quickActive {
-                quickOverlay
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .onAppear {
+                if abs(model.contentViewportWidth - windowWidth) > 1 {
+                    DispatchQueue.main.async { model.contentViewportWidth = windowWidth }
+                }
             }
-
-            if model.menuContentID != nil {
-                contextMenu
-            }
-
-            if let toast = model.toast {
-                Text(toast)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(NativeTheme.oledForeground)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(NativeTheme.oledBackground)
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(NativeTheme.oledBorder, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .shadow(color: Color.black.opacity(0.22), radius: 10, y: 4)
-                    .padding(.bottom, toastBottomPadding)
+            .onChange(of: windowWidth) { newWidth in
+                if abs(model.contentViewportWidth - newWidth) > 1 {
+                    DispatchQueue.main.async { model.contentViewportWidth = newWidth }
+                }
             }
         }
         .environment(\.locale, Locale(identifier: model.preferences.locale))
@@ -84,45 +90,67 @@ struct MainView: View {
         Binding(get: { model.dialog }, set: { model.dialog = $0 })
     }
 
-    private var libraryBar: some View {
-        HStack(spacing: 8) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 6) {
-                    ForEach(model.displayedLibraries) { library in
-                        let isSelected = library.id == model.selectedLibraryID
-                        AXButton(
-                            title: library.name,
-                            identifier: "desktop-e2e-library-\(library.id)",
-                            prominent: isSelected,
-                            accentTint: isSelected,
-                            onDropIDs: { ids in model.handleLibraryDrop(sourceIDs: ids, targetLibraryID: library.id) }
-                        ) {
-                            model.selectLibrary(library.id)
-                        }
-                        .fixedSize(horizontal: true, vertical: false)
-                        .frame(height: 28)
-                        .contextMenu {
-                            if library.kind == .custom {
-                                Button(model.tr("edit")) { model.draftName = library.name; model.dialog = .renameLibrary(library.id) }
-                                Button(model.tr("delete")) { model.dialog = .deleteLibrary(library.id) }
-                            }
-                            Button(model.tr("clearLibrary")) { model.dialog = .clearLibrary(library.id) }
-                        }
-                    }
+    // MARK: - Full-Width Top Header Bar (Brand + Quick Settings + Original | Split Switch)
 
-                    AXButton(title: model.tr("createLibrary"), identifier: "desktop-e2e-create-library", prominent: false) {
-                        model.draftName = ""
-                        model.dialog = .createLibrary
-                    }
-                    .fixedSize(horizontal: true, vertical: false)
-                    .frame(height: 28)
+    private func topHeaderBar(windowWidth: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 6) {
+                Text("PI")
+                    .font(.system(size: 10.5, weight: .heavy, design: .monospaced))
+                    .foregroundStyle(NativeTheme.appBackground)
+                    .frame(width: 24, height: 24)
+                    .background(NativeTheme.inkPrimary)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+                if windowWidth >= 720 {
+                    Text("PressInsert")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NativeTheme.inkPrimary)
                 }
-                .padding(.vertical, 8)
-                .padding(.leading, 10)
             }
 
+            if model.preferences.quickSettings {
+                HStack(spacing: 5) {
+                    quickPill(title: themeDisplayLabel, active: false, identifier: "desktop-e2e-theme-toggle") {
+                        let all = ThemeChoice.allCases
+                        let index = all.firstIndex(of: model.preferences.theme) ?? 0
+                        model.preferences.theme = all[(index + 1) % all.count]
+                        model.savePreferences()
+                    }
+                    quickPill(
+                        title: model.windowBehavior.macOSPresentation == .alwaysOnTop ? model.tr("top") : model.tr("normal"),
+                        active: model.windowBehavior.macOSPresentation == .alwaysOnTop
+                    ) {
+                        model.cycleWindow()
+                    }
+                    quickPill(title: model.tr("sound"), active: model.preferences.soundEnabled) {
+                        model.preferences.soundEnabled.toggle()
+                        model.savePreferences()
+                    }
+                    quickPill(title: model.tr("separator"), active: model.preferences.separatorGroup) {
+                        model.preferences.separatorGroup.toggle()
+                        model.savePreferences()
+                    }
+                    if windowWidth >= 860 {
+                        quickPill(title: model.tr("findLost"), active: false) {
+                            model.findLost(directories: nil)
+                        }
+                    }
+                }
+            }
+
+            Spacer(minLength: 4)
+
             layoutModeToggle
-                .padding(.trailing, 10)
+
+            quickPill(title: model.tr("settings"), active: false, identifier: "desktop-e2e-settings-button") {
+                model.showSettings = true
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(NativeTheme.chromeSurface)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(NativeTheme.borderSubtle).frame(height: 1)
         }
     }
 
@@ -138,7 +166,7 @@ struct MainView: View {
             layoutSegmentButton(
                 mode: .split,
                 title: model.tr("layoutSplit"),
-                symbol: "square.grid.2x2",
+                symbol: "sidebar.left",
                 identifier: "desktop-e2e-layout-split",
                 showLock: model.layoutMode == .split && !model.isSplitAllowed
             )
@@ -158,6 +186,7 @@ struct MainView: View {
         showLock: Bool
     ) -> some View {
         let isActive = model.layoutMode == mode
+        let isDimmed = mode == .split && !model.isSplitAllowed
         return Button {
             model.setLayoutMode(mode)
         } label: {
@@ -173,6 +202,7 @@ struct MainView: View {
                 }
             }
             .foregroundStyle(isActive ? NativeTheme.accentText : NativeTheme.inkMuted)
+            .opacity(isDimmed ? 0.55 : 1.0)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(isActive ? NativeTheme.cardBackground : Color.clear)
@@ -186,85 +216,312 @@ struct MainView: View {
         .accessibilityIdentifier(identifier)
     }
 
-    private var searchBar: some View {
-        HStack(spacing: 6) {
+    // MARK: - Master-Detail Two-Pane Left Library Sidebar (214pt, matches Windows TwoPaneSplit)
+
+    private var splitLibrarySidebar: some View {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
+                Text(model.tr("sidebarLibraries"))
+                    .font(.system(size: 10.5, weight: .bold, design: .monospaced))
                     .foregroundStyle(NativeTheme.inkMuted)
-                TextField(model.tr("searchPlaceholder"), text: $model.search.query)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12.5))
-                    .accessibilityIdentifier("desktop-e2e-search-input")
-                if !model.search.query.isEmpty {
-                    Button {
-                        model.search.query = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
-                            .foregroundStyle(NativeTheme.inkMuted)
+                Text("\(model.displayedLibraries.count)")
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(NativeTheme.inkMuted)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(NativeTheme.surfaceVariant)
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                Spacer()
+            }
+            .padding(.horizontal, 12)
+            .padding(.top, 11)
+            .padding(.bottom, 6)
+
+            ScrollView(.vertical, showsIndicators: true) {
+                LazyVStack(spacing: 2) {
+                    ForEach(model.displayedLibraries) { library in
+                        SidebarLibraryRowView(
+                            title: library.name,
+                            count: model.contentCount(in: library.id),
+                            identifier: "desktop-e2e-library-\(library.id)",
+                            selected: library.id == model.selectedLibraryID,
+                            swapActive: !model.swapIDs.isEmpty,
+                            onSelect: { model.selectLibrary(library.id) },
+                            onDropIDs: { ids in model.handleLibraryDrop(sourceIDs: ids, targetLibraryID: library.id) }
+                        )
+                        .frame(height: 34)
+                        .contextMenu {
+                            libraryContextMenuItems(for: library)
+                        }
                     }
-                    .buttonStyle(.plain)
                 }
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 28)
-            .background(NativeTheme.cardBackground)
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(NativeTheme.borderSubtle, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 7))
-
-            Picker("", selection: Binding(get: { model.search.scopeIsGlobal }, set: { model.search.scopeIsGlobal = $0 })) {
-                Text(model.tr("scopeCurrent")).tag(false)
-                Text(model.tr("scopeGlobal")).tag(true)
-            }
-            .labelsHidden()
-            .frame(width: 114)
-
-            HStack(spacing: 3) {
-                kindPill(.text, model.tr("text"))
-                kindPill(.url, model.tr("url"))
-                kindPill(.file, model.tr("file"))
+                .padding(.bottom, 8)
             }
 
-            Picker("", selection: Binding(get: { model.preferences.sortMode }, set: { model.preferences.sortMode = $0; model.savePreferences() })) {
-                Text(model.tr("manual")).tag(SortMode.manual.rawValue)
-                Text(model.tr("sortType")).tag(SortMode.contentType.rawValue)
-                Text(model.tr("sortNote")).tag(SortMode.note.rawValue)
-                Text(model.tr("sortRapidID")).tag(SortMode.rapidID.rawValue)
-                Text(model.tr("sortAlias")).tag(SortMode.rapidAlias.rawValue)
-            }
-            .labelsHidden()
-            .frame(width: 96)
+            Rectangle()
+                .fill(NativeTheme.borderSubtle)
+                .frame(height: 1)
 
-            if model.preferences.sortMode != SortMode.manual.rawValue {
-                Button(model.preferences.sortDirection == "asc" ? "↑" : "↓") {
-                    model.preferences.sortDirection = model.preferences.sortDirection == "asc" ? "desc" : "asc"
-                    model.savePreferences()
+            libraryCrudBar(compact: true)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 8)
+        }
+        .frame(maxHeight: .infinity)
+        .background(NativeTheme.chromeSurface)
+        .overlay(alignment: .trailing) {
+            Rectangle().fill(NativeTheme.borderSubtle).frame(width: 1)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("desktop-e2e-split-sidebar")
+    }
+
+    // MARK: - Right Workspace (Single-Column Cards + Flush-Top Search in Split / Horizontal Libraries in Original)
+
+    private func workspaceColumn(availableWidth: CGFloat, showHorizontalLibraries: Bool) -> some View {
+        ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                if showHorizontalLibraries {
+                    horizontalLibraryBar
                 }
-                .frame(width: 24, height: 26)
+                searchBar(availableWidth: availableWidth)
+                contentList
             }
 
+            if !model.swapIDs.isEmpty {
+                swapBanner
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+            } else if !model.selection.isEmpty && !model.quickActive {
+                comboDock
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 14)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(NativeTheme.appBackground)
+    }
+
+    private var horizontalLibraryBar: some View {
+        HStack(spacing: 8) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(model.displayedLibraries) { library in
+                        let isSelected = library.id == model.selectedLibraryID
+                        AXButton(
+                            title: library.name,
+                            identifier: "desktop-e2e-library-\(library.id)",
+                            prominent: isSelected,
+                            accentTint: isSelected,
+                            onDropIDs: { ids in model.handleLibraryDrop(sourceIDs: ids, targetLibraryID: library.id) }
+                        ) {
+                            model.selectLibrary(library.id)
+                        }
+                        .fixedSize(horizontal: true, vertical: false)
+                        .frame(height: 28)
+                        .contextMenu {
+                            libraryContextMenuItems(for: library)
+                        }
+                    }
+                }
+                .padding(.vertical, 7)
+                .padding(.leading, 12)
+            }
+
+            libraryCrudBar(compact: false)
+                .padding(.trailing, 12)
+        }
+        .background(NativeTheme.chromeSurface)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(NativeTheme.borderSubtle).frame(height: 1)
+        }
+    }
+
+    private func libraryCrudBar(compact: Bool) -> some View {
+        HStack(spacing: 4) {
             AXButton(
-                title: model.tr("createContent"),
-                identifier: "desktop-e2e-create-content",
-                prominent: true,
-                accentTint: true
+                title: compact ? "+" : model.tr("createLibrary"),
+                identifier: "desktop-e2e-create-library",
+                prominent: false
             ) {
-                model.editingID = nil
-                model.createKind = .text
-                model.draftText = ""
-                model.draftAlias = ""
-                model.draftNote = ""
-                model.draftTags = ""
-                model.draftURL = ""
-                model.draftFile = ""
-                model.dialog = .createContent
+                model.draftName = ""
+                model.dialog = .createLibrary
             }
             .fixedSize(horizontal: true, vertical: false)
-            .frame(height: 28)
+            .frame(height: compact ? 24 : 28)
+            .help(model.tr("createLibrary"))
+
+            sidebarActionButton(
+                title: model.tr("rename"),
+                enabled: model.canRenameOrDeleteSelectedLibrary
+            ) {
+                if let lib = model.selectedLibrary {
+                    model.draftName = lib.name
+                    model.dialog = .renameLibrary(lib.id)
+                }
+            }
+
+            sidebarActionButton(
+                title: model.tr("clear"),
+                enabled: model.selectedLibraryID != nil
+            ) {
+                if let id = model.selectedLibraryID {
+                    model.dialog = .clearLibrary(id)
+                }
+            }
+
+            sidebarActionButton(
+                title: model.tr("delete"),
+                enabled: model.canRenameOrDeleteSelectedLibrary,
+                destructive: true
+            ) {
+                if let id = model.selectedLibraryID {
+                    model.dialog = .deleteLibrary(id)
+                }
+            }
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 8)
+    }
+
+    private func sidebarActionButton(
+        title: String,
+        enabled: Bool,
+        destructive: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 10.5, weight: .medium))
+                .foregroundStyle(destructive ? NativeTheme.accentText : NativeTheme.inkSecondary)
+                .lineLimit(1)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(NativeTheme.cardBackground.opacity(enabled ? 1 : 0.45))
+                .overlay(RoundedRectangle(cornerRadius: 5).stroke(NativeTheme.borderSubtle, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 5))
+                .opacity(enabled ? 1.0 : 0.45)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+    }
+
+    @ViewBuilder
+    private func libraryContextMenuItems(for library: LibraryRecord) -> some View {
+        if library.kind == .custom {
+            Button(model.tr("rename")) { model.draftName = library.name; model.dialog = .renameLibrary(library.id) }
+            Button(model.tr("delete")) { model.dialog = .deleteLibrary(library.id) }
+        }
+        Button(model.tr("clearLibrary")) { model.dialog = .clearLibrary(library.id) }
+    }
+
+    // MARK: - Search & Filter Bar
+
+    private func searchBar(availableWidth: CGFloat) -> some View {
+        let stacked = availableWidth < 680
+        return VStack(spacing: 6) {
+            if stacked {
+                HStack(spacing: 6) {
+                    searchInputBox
+                    createContentButton
+                }
+                HStack(spacing: 6) {
+                    filterControls
+                    Spacer(minLength: 0)
+                }
+            } else {
+                HStack(spacing: 6) {
+                    searchInputBox
+                    filterControls
+                    createContentButton
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(NativeTheme.appBackground)
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(NativeTheme.borderSubtle).frame(height: 1)
+        }
+    }
+
+    private var searchInputBox: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 12))
+                .foregroundStyle(NativeTheme.inkMuted)
+            TextField(model.tr("searchPlaceholder"), text: $model.search.query)
+                .textFieldStyle(.plain)
+                .font(.system(size: 12.5))
+                .accessibilityIdentifier("desktop-e2e-search-input")
+            if !model.search.query.isEmpty {
+                Button {
+                    model.search.query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 12))
+                        .foregroundStyle(NativeTheme.inkMuted)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(height: 28)
+        .background(NativeTheme.cardBackground)
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(NativeTheme.borderSubtle, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 7))
+    }
+
+    @ViewBuilder
+    private var filterControls: some View {
+        Picker("", selection: Binding(get: { model.search.scopeIsGlobal }, set: { model.search.scopeIsGlobal = $0 })) {
+            Text(model.tr("scopeCurrent")).tag(false)
+            Text(model.tr("scopeGlobal")).tag(true)
+        }
+        .labelsHidden()
+        .frame(width: 108)
+
+        HStack(spacing: 3) {
+            kindPill(.text, model.tr("text"))
+            kindPill(.url, model.tr("url"))
+            kindPill(.file, model.tr("file"))
+        }
+
+        Picker("", selection: Binding(get: { model.preferences.sortMode }, set: { model.preferences.sortMode = $0; model.savePreferences() })) {
+            Text(model.tr("manual")).tag(SortMode.manual.rawValue)
+            Text(model.tr("sortType")).tag(SortMode.contentType.rawValue)
+            Text(model.tr("sortNote")).tag(SortMode.note.rawValue)
+            Text(model.tr("sortRapidID")).tag(SortMode.rapidID.rawValue)
+            Text(model.tr("sortAlias")).tag(SortMode.rapidAlias.rawValue)
+        }
+        .labelsHidden()
+        .frame(width: 92)
+
+        if model.preferences.sortMode != SortMode.manual.rawValue {
+            Button(model.preferences.sortDirection == "asc" ? "↑" : "↓") {
+                model.preferences.sortDirection = model.preferences.sortDirection == "asc" ? "desc" : "asc"
+                model.savePreferences()
+            }
+            .frame(width: 24, height: 26)
+        }
+    }
+
+    private var createContentButton: some View {
+        AXButton(
+            title: model.tr("createContent"),
+            identifier: "desktop-e2e-create-content",
+            prominent: true,
+            accentTint: true
+        ) {
+            model.editingID = nil
+            model.createKind = .text
+            model.draftText = ""
+            model.draftAlias = ""
+            model.draftNote = ""
+            model.draftTags = ""
+            model.draftURL = ""
+            model.draftFile = ""
+            model.dialog = .createContent
+        }
+        .fixedSize(horizontal: true, vertical: false)
+        .frame(height: 28)
     }
 
     private func kindPill(_ kind: ContentKind, _ title: String) -> some View {
@@ -291,40 +548,6 @@ struct MainView: View {
         .buttonStyle(.plain)
     }
 
-    private var quickBar: some View {
-        HStack(spacing: 8) {
-            quickPill(title: themeDisplayLabel, active: false) {
-                let all = ThemeChoice.allCases
-                let index = all.firstIndex(of: model.preferences.theme) ?? 0
-                model.preferences.theme = all[(index + 1) % all.count]
-                model.savePreferences()
-            }
-            quickPill(
-                title: model.windowBehavior.macOSPresentation == .alwaysOnTop ? model.tr("top") : model.tr("normal"),
-                active: model.windowBehavior.macOSPresentation == .alwaysOnTop
-            ) {
-                model.cycleWindow()
-            }
-            quickPill(title: model.tr("sound"), active: model.preferences.soundEnabled) {
-                model.preferences.soundEnabled.toggle()
-                model.savePreferences()
-            }
-            quickPill(title: model.tr("separator"), active: model.preferences.separatorGroup) {
-                model.preferences.separatorGroup.toggle()
-                model.savePreferences()
-            }
-            quickPill(title: model.tr("findLost"), active: false) {
-                model.findLost(directories: nil)
-            }
-            Spacer()
-            quickPill(title: model.tr("settings"), active: false) {
-                model.showSettings = true
-            }
-        }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 7)
-    }
-
     private var themeDisplayLabel: String {
         switch model.preferences.theme {
         case .system: return model.tr("themeSystem")
@@ -333,7 +556,7 @@ struct MainView: View {
         }
     }
 
-    private func quickPill(title: String, active: Bool, action: @escaping () -> Void) -> some View {
+    private func quickPill(title: String, active: Bool, identifier: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 4) {
                 if active {
@@ -344,9 +567,10 @@ struct MainView: View {
                 Text(title)
                     .font(.system(size: 11, weight: active ? .medium : .regular))
                     .foregroundStyle(active ? NativeTheme.inkPrimary : NativeTheme.inkMuted)
+                    .lineLimit(1)
             }
             .padding(.horizontal, 7)
-            .padding(.vertical, 3)
+            .padding(.vertical, 3.5)
             .background(active ? NativeTheme.cardBackground : Color.clear)
             .overlay(
                 RoundedRectangle(cornerRadius: 5)
@@ -355,58 +579,47 @@ struct MainView: View {
             .clipShape(RoundedRectangle(cornerRadius: 5))
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier ?? "")
     }
 
+    // MARK: - Single-Column Full-Width Card Stream (Always Full Width in Both Original & Split Modes)
+
     private var contentList: some View {
-        GeometryReader { geo in
-            let viewportWidth = geo.size.width
-            let columns = model.layoutMode.effectiveColumnCount(forWidth: Double(viewportWidth))
-            let items = model.displayedContents
-            let starred = items.filter(\.isStarred)
-            let regular = items.filter { !$0.isStarred }
-            let showSections = !starred.isEmpty && !regular.isEmpty
-            let bottomInset: CGFloat = (!model.swapIDs.isEmpty || (!model.selection.isEmpty && !model.quickActive)) ? 88 : 18
+        let items = model.displayedContents
+        let starred = items.filter(\.isStarred)
+        let regular = items.filter { !$0.isStarred }
+        let showSections = !starred.isEmpty && !regular.isEmpty
+        let bottomInset: CGFloat = (!model.swapIDs.isEmpty || (!model.selection.isEmpty && !model.quickActive)) ? 88 : 18
 
-            ScrollView {
-                if items.isEmpty {
-                    VStack(spacing: 8) {
-                        Text(model.search.isActive ? model.tr("emptySearch") : model.tr("emptyLibrary"))
-                            .font(.system(size: 13.5, weight: .medium))
-                            .foregroundStyle(NativeTheme.inkMuted)
+        return ScrollView {
+            if items.isEmpty {
+                VStack(spacing: 8) {
+                    Text(model.search.isActive ? model.tr("emptySearch") : model.tr("emptyLibrary"))
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundStyle(NativeTheme.inkMuted)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 80)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    if showSections {
+                        sectionHeader(title: model.tr("starredSection"), count: starred.count, starred: true)
+                        cardStack(items: starred)
+
+                        Rectangle()
+                            .fill(NativeTheme.borderSubtle)
+                            .frame(height: 1)
+                            .padding(.vertical, 2)
+
+                        sectionHeader(title: model.tr("allItemsSection"), count: regular.count, starred: false)
+                        cardStack(items: regular)
+                    } else {
+                        cardStack(items: items)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 80)
-                } else {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if showSections {
-                            sectionHeader(title: model.tr("starredSection"), count: starred.count, starred: true)
-                            cardCollection(items: starred, columns: columns)
-
-                            Rectangle()
-                                .fill(NativeTheme.borderSubtle)
-                                .frame(height: 1)
-                                .padding(.vertical, 2)
-
-                            sectionHeader(title: model.tr("allItemsSection"), count: regular.count, starred: false)
-                            cardCollection(items: regular, columns: columns)
-                        } else {
-                            cardCollection(items: items, columns: columns)
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.top, 10)
-                    .padding(.bottom, bottomInset)
                 }
-            }
-            .onAppear {
-                if abs(model.contentViewportWidth - viewportWidth) > 1 {
-                    DispatchQueue.main.async { model.contentViewportWidth = viewportWidth }
-                }
-            }
-            .onChange(of: viewportWidth) { newWidth in
-                if abs(model.contentViewportWidth - newWidth) > 1 {
-                    DispatchQueue.main.async { model.contentViewportWidth = newWidth }
-                }
+                .padding(.horizontal, 12)
+                .padding(.top, 10)
+                .padding(.bottom, bottomInset)
             }
         }
     }
@@ -433,30 +646,16 @@ struct MainView: View {
         .padding(.horizontal, 4)
     }
 
-    @ViewBuilder
-    private func cardCollection(items: [ContentRecord], columns: Int) -> some View {
-        if columns >= 2 {
-            let gridColumns = [
-                GridItem(.flexible(), spacing: 10),
-                GridItem(.flexible(), spacing: 10),
-            ]
-            LazyVGrid(columns: gridColumns, spacing: 10) {
-                ForEach(items) { content in
-                    contentCard(content, isCompactSplit: true)
-                        .frame(height: 104)
-                }
-            }
-        } else {
-            LazyVStack(spacing: 8) {
-                ForEach(items) { content in
-                    contentCard(content, isCompactSplit: false)
-                        .frame(height: 86)
-                }
+    private func cardStack(items: [ContentRecord]) -> some View {
+        LazyVStack(spacing: 8) {
+            ForEach(items) { content in
+                contentCard(content)
+                    .frame(height: 92)
             }
         }
     }
 
-    private func contentCard(_ content: ContentRecord, isCompactSplit: Bool) -> some View {
+    private func contentCard(_ content: ContentRecord) -> some View {
         let allowAutoFocus = model.menuContentID == nil && model.dialog == nil && !model.showSettings && !model.showGuide && !model.showOnboarding && !model.showLicense
         return ContentCardView(
             content: content,
@@ -466,7 +665,6 @@ struct MainView: View {
             focused: model.focusID == content.id,
             allowAutoFocus: allowAutoFocus,
             swapping: model.swapIDs.contains(content.id),
-            isCompactSplit: isCompactSplit,
             isEditingAlias: model.editingAliasContentID == content.id,
             addAliasTitle: model.tr("addAlias"),
             aliasPlaceholder: model.tr("aliasPlaceholder"),
@@ -490,6 +688,8 @@ struct MainView: View {
         )
         .help(model.preferences.tooltips ? content.previewText : "")
     }
+
+    // MARK: - On-Demand Ordered Multi-Select Combo Dock & Overlays
 
     private var comboDock: some View {
         let ordered = model.selectedRecordsInOrder

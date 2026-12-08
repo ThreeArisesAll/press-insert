@@ -106,6 +106,231 @@ struct AXButton: NSViewRepresentable {
     }
 }
 
+struct SidebarLibraryRowView: NSViewRepresentable {
+    var title: String
+    var count: Int
+    var identifier: String
+    var selected: Bool
+    var swapActive: Bool
+    var onSelect: () -> Void
+    var onDropIDs: ([Int64]) -> Void
+
+    func makeNSView(context: Context) -> SidebarLibraryRowNSView {
+        let view = SidebarLibraryRowNSView()
+        apply(to: view)
+        return view
+    }
+
+    func updateNSView(_ view: SidebarLibraryRowNSView, context: Context) {
+        apply(to: view)
+    }
+
+    private func apply(to view: SidebarLibraryRowNSView) {
+        view.title = title
+        view.count = count
+        view.selected = selected
+        view.swapActive = swapActive
+        view.onSelect = onSelect
+        view.onDropIDs = onDropIDs
+        view.setAccessibilityIdentifier(identifier)
+        view.setAccessibilityElement(true)
+        view.setAccessibilityRole(.button)
+        view.setAccessibilityTitle(title)
+        view.needsDisplay = true
+    }
+}
+
+final class SidebarLibraryRowNSView: NSView {
+    var title: String = ""
+    var count: Int = 0
+    var selected: Bool = false
+    var swapActive: Bool = false
+    var onSelect: () -> Void = {}
+    var onDropIDs: ([Int64]) -> Void = { _ in }
+
+    private var hoverTrackingArea: NSTrackingArea?
+    private var isHovered = false
+    private var isDropTarget = false
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        registerForDraggedTypes([contentDragPasteboardType])
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        registerForDraggedTypes([contentDragPasteboardType])
+    }
+
+    override var isFlipped: Bool { true }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let existing = hoverTrackingArea {
+            removeTrackingArea(existing)
+        }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(area)
+        hoverTrackingArea = area
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        isHovered = true
+        needsDisplay = true
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isHovered = false
+        needsDisplay = true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onSelect()
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        onSelect()
+        return true
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard !parseDraggedContentIDs(from: sender.draggingPasteboard).isEmpty else { return [] }
+        isDropTarget = true
+        needsDisplay = true
+        return .move
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        guard !parseDraggedContentIDs(from: sender.draggingPasteboard).isEmpty else { return [] }
+        return .move
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        isDropTarget = false
+        needsDisplay = true
+    }
+
+    override func draggingEnded(_ sender: NSDraggingInfo) {
+        isDropTarget = false
+        needsDisplay = true
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        isDropTarget = false
+        needsDisplay = true
+        let ids = parseDraggedContentIDs(from: sender.draggingPasteboard)
+        guard !ids.isEmpty else { return false }
+        onDropIDs(ids)
+        return true
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let rowRect = bounds.insetBy(dx: 8, dy: 2)
+        let rowPath = NSBezierPath(roundedRect: rowRect, xRadius: 7, yRadius: 7)
+
+        if isDropTarget {
+            NativeTheme.accentSoftNS.setFill()
+            rowPath.fill()
+            NativeTheme.accentPrimaryNS.setStroke()
+            rowPath.lineWidth = 2.0
+            rowPath.stroke()
+        } else if swapActive && isHovered {
+            NativeTheme.accentSoftNS.setFill()
+            rowPath.fill()
+            NativeTheme.accentPrimaryNS.setStroke()
+            rowPath.lineWidth = 1.5
+            rowPath.stroke()
+        } else if selected {
+            NativeTheme.cardBackgroundNS.setFill()
+            rowPath.fill()
+            NativeTheme.borderSubtleNS.setStroke()
+            rowPath.lineWidth = 1.0
+            rowPath.stroke()
+        } else if isHovered {
+            NativeTheme.surfaceVariantNS.setFill()
+            rowPath.fill()
+        }
+
+        // 3pt left signal terracotta vertical rail (matches Windows VerticalSidebarLibraryTabTemplate)
+        if selected {
+            let railRect = NSRect(
+                x: rowRect.minX + 1,
+                y: rowRect.minY + 6,
+                width: 3,
+                height: max(10, rowRect.height - 12)
+            )
+            let railPath = NSBezierPath(roundedRect: railRect, xRadius: 1.5, yRadius: 1.5)
+            NativeTheme.accentFocalNS.setFill()
+            railPath.fill()
+        }
+
+        // Right-aligned tabular monospace count badge
+        let countText = "\(count)"
+        let countFont = NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .bold)
+        let countSize = (countText as NSString).size(withAttributes: [.font: countFont])
+        let badgeW = max(22, ceil(countSize.width) + 10)
+        let badgeH: CGFloat = 18
+        let badgeRect = NSRect(
+            x: rowRect.maxX - badgeW - 8,
+            y: rowRect.minY + floor((rowRect.height - badgeH) / 2),
+            width: badgeW,
+            height: badgeH
+        )
+        let badgePath = NSBezierPath(roundedRect: badgeRect, xRadius: 4, yRadius: 4)
+        let badgeFill: NSColor
+        let badgeFg: NSColor
+        if isDropTarget {
+            badgeFill = NativeTheme.accentPrimaryNS
+            badgeFg = .white
+        } else if selected {
+            badgeFill = NativeTheme.accentSoftNS
+            badgeFg = NativeTheme.accentTextNS
+        } else {
+            badgeFill = NativeTheme.surfaceVariantNS
+            badgeFg = NativeTheme.inkMutedNS
+        }
+        badgeFill.setFill()
+        badgePath.fill()
+
+        let countAttrs: [NSAttributedString.Key: Any] = [
+            .font: countFont,
+            .foregroundColor: badgeFg,
+        ]
+        let countX = badgeRect.minX + floor((badgeRect.width - countSize.width) / 2)
+        let countY = badgeRect.minY + floor((badgeRect.height - countSize.height) / 2)
+        NSAttributedString(string: countText, attributes: countAttrs).draw(at: NSPoint(x: countX, y: countY))
+
+        // Left-aligned library title
+        let titleFont = NSFont.systemFont(ofSize: 12, weight: selected ? .semibold : .medium)
+        let titleColor: NSColor
+        if isDropTarget {
+            titleColor = NativeTheme.accentTextNS
+        } else if selected || isHovered {
+            titleColor = NativeTheme.inkPrimaryNS
+        } else {
+            titleColor = NativeTheme.inkSecondaryNS
+        }
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.lineBreakMode = .byTruncatingTail
+        let titleAttrs: [NSAttributedString.Key: Any] = [
+            .font: titleFont,
+            .foregroundColor: titleColor,
+            .paragraphStyle: paragraph,
+        ]
+        let titleHeight = ceil(titleFont.ascender - titleFont.descender)
+        let titleX = rowRect.minX + 12
+        let titleW = max(24, badgeRect.minX - titleX - 8)
+        let titleY = rowRect.minY + floor((rowRect.height - titleHeight) / 2)
+        NSAttributedString(string: title, attributes: titleAttrs)
+            .draw(in: NSRect(x: titleX, y: titleY, width: titleW, height: titleHeight + 1))
+    }
+}
+
 struct AXTextField: NSViewRepresentable {
     var identifier: String
     var placeholder: String
@@ -161,7 +386,6 @@ struct ContentCardView: NSViewRepresentable {
     var focused: Bool
     var allowAutoFocus: Bool
     var swapping: Bool
-    var isCompactSplit: Bool
     var isEditingAlias: Bool
     var addAliasTitle: String
     var aliasPlaceholder: String
@@ -244,7 +468,6 @@ struct ContentCardView: NSViewRepresentable {
         view.orderNumber = orderNumber
         view.isCardFocused = focused
         view.swapping = swapping
-        view.isCompactSplit = isCompactSplit
         view.isEditingAlias = isEditingAlias
         view.addAliasTitle = addAliasTitle
         view.aliasPlaceholder = aliasPlaceholder
@@ -357,7 +580,6 @@ final class CardContainer: NSView, NSDraggingSource, NSTextFieldDelegate {
     var orderNumber: Int?
     var isCardFocused = false
     var swapping = false
-    var isCompactSplit = false
     var isEditingAlias = false
     var addAliasTitle = "+ Alias"
     var aliasPlaceholder = "alias_name"
@@ -441,7 +663,7 @@ final class CardContainer: NSView, NSDraggingSource, NSTextFieldDelegate {
         let revealActions = isHovered || isCardFocused || selected || swapping
         insertButton?.alphaValue = revealActions ? 1.0 : 0.0
         swapButton?.alphaValue = revealActions ? 1.0 : 0.0
-        editButton?.alphaValue = (revealActions && !isCompactSplit) ? 1.0 : 0.0
+        editButton?.alphaValue = revealActions ? 1.0 : 0.0
         starButton?.alphaValue = (revealActions || isStarred) ? 1.0 : 0.0
     }
 
@@ -632,19 +854,13 @@ final class CardContainer: NSView, NSDraggingSource, NSTextFieldDelegate {
 
         swapButton?.frame = NSRect(x: rightEdge - btnW, y: btnY, width: btnW, height: btnH)
         starButton?.frame = NSRect(x: rightEdge - (btnW * 2 + gap), y: btnY, width: btnW, height: btnH)
-        if isCompactSplit {
-            editButton?.frame = .zero
-            insertButton?.frame = NSRect(x: rightEdge - (btnW * 3 + gap * 2), y: btnY, width: btnW, height: btnH)
-        } else {
-            editButton?.frame = NSRect(x: rightEdge - (btnW * 3 + gap * 2), y: btnY, width: btnW, height: btnH)
-            insertButton?.frame = NSRect(x: rightEdge - (btnW * 4 + gap * 3), y: btnY, width: btnW, height: btnH)
-        }
+        editButton?.frame = NSRect(x: rightEdge - (btnW * 3 + gap * 2), y: btnY, width: btnW, height: btnH)
+        insertButton?.frame = NSRect(x: rightEdge - (btnW * 4 + gap * 3), y: btnY, width: btnW, height: btnH)
 
         let aliasX = computeAliasStartX()
-        let actionSlotWidth: CGFloat = isCompactSplit ? 86 : 112
         let buttonMinX = insertButton?.frame.minX ?? 0
-        let actionLeft = (buttonMinX > 0 ? buttonMinX : (bounds.width - actionSlotWidth)) - 8
-        let maxAliasW = max(60, min(164, actionLeft - aliasX))
+        let actionLeft = (buttonMinX > 0 ? buttonMinX : (bounds.width - 112)) - 8
+        let maxAliasW = max(60, min(180, actionLeft - aliasX))
         if isEditingAlias {
             inlineAliasField?.frame = NSRect(x: aliasX, y: 6, width: maxAliasW, height: 22)
         }
@@ -800,10 +1016,9 @@ final class CardContainer: NSView, NSDraggingSource, NSTextFieldDelegate {
             x += varW + 6
         }
 
-        let actionSlotWidth: CGFloat = isCompactSplit ? 86 : 112
         let buttonMinX = insertButton?.frame.minX ?? 0
-        let actionLeft = (buttonMinX > 0 ? buttonMinX : (bounds.width - actionSlotWidth)) - 8
-        let maxAliasW = max(0, min(164, actionLeft - x))
+        let actionLeft = (buttonMinX > 0 ? buttonMinX : (bounds.width - 112)) - 8
+        let maxAliasW = max(0, min(180, actionLeft - x))
         updateAliasPillRect(startX: x, maxWidth: maxAliasW)
 
         if !isEditingAlias && !aliasPillRect.isEmpty {
@@ -824,15 +1039,15 @@ final class CardContainer: NSView, NSDraggingSource, NSTextFieldDelegate {
             }
         }
 
-        // Body Row
+        // Body Row (generous vertical spacing for 92pt card height so RGBA 2-line swatch clears footer cleanly)
         let hasFooter = (noteText?.isEmpty == false) || !tags.isEmpty
-        let bodyY: CGFloat = 33
-        let footerReserve: CGFloat = hasFooter ? 20 : 8
+        let bodyY: CGFloat = 32
+        let footerReserve: CGFloat = hasFooter ? 22 : 8
         let bodyHeight = max(20, cardRect.maxY - bodyY - footerReserve)
         var bodyX: CGFloat = 14
 
         if let swatch = colorSwatch {
-            let swatchSize: CGFloat = 26
+            let swatchSize: CGFloat = 28
             let swatchRect = NSRect(x: bodyX, y: bodyY + 1, width: swatchSize, height: swatchSize)
             drawPhysicalColorSwatch(swatch, in: swatchRect)
             bodyX += swatchSize + 10
@@ -842,7 +1057,7 @@ final class CardContainer: NSView, NSDraggingSource, NSTextFieldDelegate {
                 .foregroundColor: NativeTheme.inkPrimaryNS,
             ]
             NSAttributedString(string: swatch.normalizedHex, attributes: hexAttrs)
-                .draw(at: NSPoint(x: bodyX, y: bodyY + 2))
+                .draw(at: NSPoint(x: bodyX, y: bodyY + 1))
 
             if swatch.rawText.lowercased() != swatch.normalizedHex.lowercased() {
                 let rawAttrs: [NSAttributedString.Key: Any] = [
@@ -850,7 +1065,7 @@ final class CardContainer: NSView, NSDraggingSource, NSTextFieldDelegate {
                     .foregroundColor: NativeTheme.inkMutedNS,
                 ]
                 NSAttributedString(string: swatch.rawText, attributes: rawAttrs)
-                    .draw(in: NSRect(x: bodyX, y: bodyY + 19, width: max(40, cardRect.maxX - bodyX - 12), height: 15))
+                    .draw(in: NSRect(x: bodyX, y: bodyY + 17, width: max(40, cardRect.maxX - bodyX - 12), height: 15))
             }
         } else {
             if let thumbPath = thumbnailPath, let thumbImage = ThumbnailImageCache.shared.image(forPath: thumbPath) {
@@ -892,7 +1107,7 @@ final class CardContainer: NSView, NSDraggingSource, NSTextFieldDelegate {
                 .paragraphStyle: footerParagraph,
             ]
             NSAttributedString(string: footerLine, attributes: footerAttrs)
-                .draw(in: NSRect(x: 14, y: cardRect.maxY - 18, width: max(40, cardRect.width - 28), height: 14))
+                .draw(in: NSRect(x: 14, y: cardRect.maxY - 17, width: max(40, cardRect.width - 28), height: 14))
         }
     }
 

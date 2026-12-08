@@ -288,11 +288,18 @@ func testExtractTriggerParsesIDsAliasesAndTheRightmostPrefix() {
         expectEqual(AppLayoutMode.parseSetting("\"split\""), .split)
         expectEqual(AppLayoutMode.parseSetting("unexpected"), .single)
 
-        expectEqual(AppLayoutMode.split.effectiveColumnCount(forWidth: 759), 1)
-        expectEqual(AppLayoutMode.split.effectiveColumnCount(forWidth: 760), 1)
-        expectEqual(AppLayoutMode.split.effectiveColumnCount(forWidth: 761), 2)
-        expectEqual(AppLayoutMode.split.effectiveColumnCount(forWidth: 1120), 2)
-        expectEqual(AppLayoutMode.single.effectiveColumnCount(forWidth: 1120), 1)
+        expectEqual(AppLayoutMode.sidebarWidth, 214.0)
+        expectFalse(AppLayoutMode.split.isSplitEffective(forWidth: 759))
+        expectFalse(AppLayoutMode.split.isSplitEffective(forWidth: 760))
+        expectTrue(AppLayoutMode.split.isSplitEffective(forWidth: 761))
+        expectTrue(AppLayoutMode.split.isSplitEffective(forWidth: 1120))
+        expectFalse(AppLayoutMode.single.isSplitEffective(forWidth: 1120))
+
+        expectEqual(AppLayoutMode.split.effectiveSidebarWidth(forWidth: 759), 0.0)
+        expectEqual(AppLayoutMode.split.effectiveSidebarWidth(forWidth: 760), 0.0)
+        expectEqual(AppLayoutMode.split.effectiveSidebarWidth(forWidth: 761), 214.0)
+        expectEqual(AppLayoutMode.split.effectiveSidebarWidth(forWidth: 980), 214.0)
+        expectEqual(AppLayoutMode.single.effectiveSidebarWidth(forWidth: 1120), 0.0)
 
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let database = try PressInsertDatabase(dataDirectory: directory)

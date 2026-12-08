@@ -95,8 +95,20 @@ final class AppModel: ObservableObject {
         Double(contentViewportWidth) > AppLayoutMode.narrowSplitLockThreshold
     }
 
-    var effectiveColumnCount: Int {
-        layoutMode.effectiveColumnCount(forWidth: Double(contentViewportWidth))
+    var isSplitSidebarActive: Bool {
+        layoutMode.isSplitEffective(forWidth: Double(contentViewportWidth))
+    }
+
+    var selectedLibrary: LibraryRecord? {
+        libraries.first { $0.id == selectedLibraryID }
+    }
+
+    var canRenameOrDeleteSelectedLibrary: Bool {
+        selectedLibrary?.kind == .custom
+    }
+
+    func contentCount(in libraryID: Int64) -> Int {
+        contents.reduce(0) { $0 + ($1.libraryID == libraryID ? 1 : 0) }
     }
 
     var selectedRecordsInOrder: [ContentRecord] {
@@ -706,16 +718,16 @@ final class AppModel: ObservableObject {
             maxTokens: provider.maxTokens,
             timeout: TimeInterval(provider.timeoutMs) / 1000
         )
-        Task { @MainActor in
+        Task { @MainActor [weak self] in
             do {
                 let result = try await AIClient.stream(request) { [weak self] text in
                     Task { @MainActor in self?.aiText = text }
                 }
-                self.aiText = result
+                self?.aiText = result
             } catch {
-                self.notify(String(describing: error))
+                self?.notify(String(describing: error))
             }
-            self.aiRunning = false
+            self?.aiRunning = false
         }
     }
 
