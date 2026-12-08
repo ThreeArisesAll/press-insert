@@ -747,6 +747,7 @@ export const zhCN = {
 
   libraryManagementBar: {
     title: "库列表",
+    sidebarHeader: "内容库",
     titleShortcutHint: "库列表（{{shortcut}}）",
     searchPlaceholder: "搜索库...",
     noResults: "没有匹配的库。",

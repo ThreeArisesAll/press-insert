@@ -22,20 +22,8 @@ const KEY_TO_DIRECTION: Record<string, NavigationDirection> = {
 
 type NavigateCallback = (direction: NavigationDirection, modifiers: { ctrlKey: boolean; shiftKey: boolean }) => void;
 
-function handleNavigationKey(
-  event: KeyboardEvent,
-  navigate: NavigateCallback,
-  deleteHandler: () => void,
-  options?: { allowHorizontalGridArrows?: boolean },
-): boolean {
-  let direction = KEY_TO_DIRECTION[event.key];
-  if (!direction && options?.allowHorizontalGridArrows && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    if (event.key === "ArrowLeft") {
-      direction = "left";
-    } else if (event.key === "ArrowRight") {
-      direction = "right";
-    }
-  }
+function handleNavigationKey(event: KeyboardEvent, navigate: NavigateCallback, deleteHandler: () => void): boolean {
+  const direction = KEY_TO_DIRECTION[event.key];
   if (direction) {
     event.preventDefault();
     stopGlobalKeydownDispatch(event);
@@ -68,7 +56,6 @@ export interface UseKeyboardNavigationInput {
   ) => void;
   contentIdToIndex?: Map<ContentId, number>;
   selectedContentId?: ContentId | null;
-  columns?: number;
 }
 
 export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
@@ -81,7 +68,6 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
     onSelectResult,
     contentIdToIndex,
     selectedContentId,
-    columns = 1,
   } = input;
 
   const isAnyModalOpen = useModalStore((s) => s.isAnyModalOpen);
@@ -124,7 +110,6 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
           event,
           (direction, modifiers) => navigateSelection(direction, modifiers.shiftKey),
           buildDeleteHandler(currentSelectedContentId),
-          { allowHorizontalGridArrows: columns > 1 && currentSelectedContentId !== null },
         );
         return;
       }
@@ -134,23 +119,13 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
         handleNavigationKey(
           event,
           (direction, modifiers) => {
-            const targetIndex = resolveNavigationTarget(
-              currentIndex,
-              direction,
-              contents.length,
-              PAGE_JUMP_SIZE,
-              columns,
-            );
+            const targetIndex = resolveNavigationTarget(currentIndex, direction, contents.length, PAGE_JUMP_SIZE);
             if (targetIndex !== null) {
-              const ctrlKey =
-                direction === "prev" || direction === "next" || direction === "left" || direction === "right" ?
-                  modifiers.ctrlKey
-                : false;
+              const ctrlKey = direction === "prev" || direction === "next" ? modifiers.ctrlKey : false;
               onSelectResult(contents[targetIndex], { ctrlKey, shiftKey: modifiers.shiftKey, isNavigation: true });
             }
           },
           buildDeleteHandler(selectedContentId),
-          { allowHorizontalGridArrows: columns > 1 && selectedContentId !== null },
         );
       }
     },
@@ -163,7 +138,6 @@ export function useKeyboardNavigation(input: UseKeyboardNavigationInput): void {
       onSelectResult,
       contentIdToIndex,
       selectedContentId,
-      columns,
       openDeleteContentModal,
       setSwapSourceContentIds,
     ],

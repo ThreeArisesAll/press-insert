@@ -18,27 +18,21 @@ import { smartTruncate } from "../../utils/textTruncation";
 import { CONTENT_ITEM_TOOLTIP_MAX_LENGTH, CONTENT_ITEM_TOOLTIP_MAX_LINES } from "./constants";
 import { isDesktopE2EMode } from "../../utils/desktopE2E";
 
-const GRID_TYPE_LEFT_BORDER: Record<string, string> = {
-  primary: "border-l-primary",
-  secondary: "border-l-secondary",
-  tertiary: "border-l-tertiary",
-  "surface-variant": "border-l-surface-variant",
-};
-
 const getDefaultContainerClassName = (
   isSelected: boolean,
   contentType: Content["content_type"],
-  options?: { isGridCard?: boolean; isFocused?: boolean; isDragOver?: boolean },
+  options?: { isFocused?: boolean; isDragOver?: boolean },
 ): string => {
   const def = contentTypeRegistry.get(contentType);
   const borderColor = def?.borderColor ?? "tertiary";
-  const shapeAndBorder =
-    options?.isGridCard ?
-      `rounded-xl border border-border/25 border-l-4 ${GRID_TYPE_LEFT_BORDER[borderColor] ?? "border-l-tertiary"}`
-    : `rounded-l-xl rounded-r-none border-l-4 border-${borderColor}`;
+  const shapeAndBorder = `rounded-l-xl rounded-r-none border-l-4 border-${borderColor}`;
   const base = `group/card relative flex items-center ${shapeAndBorder} perfect-flat transition-shadow duration-150`;
   const surfaceState = isSelected ? "bg-secondary text-foreground" : "bg-surface";
-  const focusRing = options?.isFocused ? "ring-2 ring-primary/90 ring-inset" : "";
+  const focusRing =
+    options?.isFocused ?
+      isSelected ? "ring-2 ring-foreground/85 dark:ring-background/90 ring-inset"
+      : "ring-2 ring-primary/90 ring-inset"
+    : "";
   const dragOverRing = options?.isDragOver ? "ring-2 ring-primary bg-primary/10" : "";
   return `${base} ${surfaceState} ${focusRing} ${dragOverRing}`.trim();
 };
@@ -73,7 +67,6 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
   const {
     isSelected,
     isFocused = false,
-    isGridCard = false,
     isDragOver = false,
     selectionOrder,
     containerClassName,
@@ -88,7 +81,7 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
 
   // Merge default and custom class names
   const finalContainerClassName = [
-    getDefaultContainerClassName(isSelected, content.content_type, { isGridCard, isFocused, isDragOver }),
+    getDefaultContainerClassName(isSelected, content.content_type, { isFocused, isDragOver }),
     containerClassName,
   ]
     .filter(Boolean)
@@ -154,16 +147,32 @@ export const BaseContentItem: React.FC<BaseContentItemProps> = ({
         data-swap-disabled={swapClickDisabled}
         {...restContainerProps}
       >
-        {isGridCard && isFocused && (
+        {isFocused && (
           <span
             data-testid="card-optical-reticle"
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-xl"
+            className="pointer-events-none absolute inset-0 rounded-l-xl"
           >
-            <span className="absolute top-1 left-1 w-2 h-2 border-t-2 border-l-2 border-primary/90 rounded-tl-[2px]" />
-            <span className="absolute top-1 right-1 w-2 h-2 border-t-2 border-r-2 border-primary/90 rounded-tr-[2px]" />
-            <span className="absolute bottom-1 left-1 w-2 h-2 border-b-2 border-l-2 border-primary/90 rounded-bl-[2px]" />
-            <span className="absolute bottom-1 right-1 w-2 h-2 border-b-2 border-r-2 border-primary/90 rounded-br-[2px]" />
+            <span
+              className={`absolute top-1 left-1 w-2 h-2 border-t-2 border-l-2 rounded-tl-[2px] ${
+                isSelected ? "border-foreground/90 dark:border-background/90" : "border-primary/90"
+              }`}
+            />
+            <span
+              className={`absolute top-1 right-1 w-2 h-2 border-t-2 border-r-2 rounded-tr-[2px] ${
+                isSelected ? "border-foreground/90 dark:border-background/90" : "border-primary/90"
+              }`}
+            />
+            <span
+              className={`absolute bottom-1 left-1 w-2 h-2 border-b-2 border-l-2 rounded-bl-[2px] ${
+                isSelected ? "border-foreground/90 dark:border-background/90" : "border-primary/90"
+              }`}
+            />
+            <span
+              className={`absolute bottom-1 right-1 w-2 h-2 border-b-2 border-r-2 rounded-br-[2px] ${
+                isSelected ? "border-foreground/90 dark:border-background/90" : "border-primary/90"
+              }`}
+            />
           </span>
         )}
         <BaseContentItemBody

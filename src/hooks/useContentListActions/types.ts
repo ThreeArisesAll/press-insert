@@ -19,7 +19,6 @@ export interface ContentListActionsConfig {
   ) => void;
   contentIdToIndex?: Map<ContentId, number>;
   selectedContentId?: ContentId | null;
-  columns?: number;
   blurOnBackgroundClick?: boolean;
   filterInteractiveMiddleClick?: boolean;
 }

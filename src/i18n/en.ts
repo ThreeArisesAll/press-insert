@@ -793,6 +793,7 @@ export const en: typeof zhCN = {
 
   libraryManagementBar: {
     title: "Library Management Bar",
+    sidebarHeader: "LIBRARIES",
     titleShortcutHint: "Library Management Bar ({{shortcut}})",
     searchPlaceholder: "Search libraries...",
     noResults: "No matching libraries.",

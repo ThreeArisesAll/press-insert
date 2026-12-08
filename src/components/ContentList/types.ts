@@ -19,8 +19,6 @@ export interface ContentItemRenderConfig {
   isSelected: boolean;
   /** Whether this card is the active single-focus / keyboard cursor item */
   isFocused?: boolean;
-  /** Whether rendered inside the 2-column split card grid */
-  isGridCard?: boolean;
   /** Whether another dragged card is currently hovering over this card */
   isDragOver?: boolean;
   /** 1-based selection sequence order (#1, #2...) when multi-selected */
@@ -120,7 +118,6 @@ export interface VirtualizedRowProps {
   onSwapActivate: (contentId: ContentId) => void;
   onSwapExecute: (targetContentId: ContentId) => void;
   onDragDropReorder?: (sourceIds: ContentId[], targetContentId: ContentId) => void;
-  isGridCard?: boolean;
 }
 
 /**
@@ -131,7 +128,6 @@ export interface ContentListProps {
   libraryId: LibraryId;
   aiEngineConfig?: AiEngineConfig;
   height?: number;
-  containerWidth?: number;
   isLoading?: boolean;
   errorMessage?: string | null;
   showContentItemTooltip?: boolean;

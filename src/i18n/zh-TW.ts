@@ -754,6 +754,7 @@ export const zhTW: typeof zhCN = {
 
   libraryManagementBar: {
     title: "庫管理欄",
+    sidebarHeader: "內容庫",
     titleShortcutHint: "庫管理欄（{{shortcut}}）",
     searchPlaceholder: "搜尋庫...",
     noResults: "沒有符合的庫。",

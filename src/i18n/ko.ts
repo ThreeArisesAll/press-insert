@@ -98,10 +98,10 @@ export const ko: typeof zhCN = {
     translationTargetLanguage: "번역 대상 언어: {{language}}",
     toggleTranslationTargetLanguage: "번역 대상 언어 전환",
     devTogglePremium: "Dev: Pro / Free 전환",
-    layoutSingle: "단일",
-    layoutSplit: "2열",
-    toggleLayoutMode: "레이아웃 전환(단일 / 2열)",
-    layoutNarrowLocked: "좁은 창(≤760px)에서는 단일 열로 자동 고정됩니다",
+    layoutSingle: "기본",
+    layoutSplit: "분할",
+    toggleLayoutMode: "레이아웃 전환(기본 / 분할)",
+    layoutNarrowLocked: "좁은 창(≤760px)에서는 단일 보기로 자동 고정됩니다",
   },
   shell: {
     shortcutLabel: "녹음 단축키",
@@ -773,6 +773,7 @@ export const ko: typeof zhCN = {
 
   libraryManagementBar: {
     title: "라이브러리 관리 바",
+    sidebarHeader: "라이브러리",
     titleShortcutHint: "라이브러리 관리 바 ({{shortcut}})",
     searchPlaceholder: "라이브러리 검색...",
     noResults: "일치하는 라이브러리가 없습니다.",

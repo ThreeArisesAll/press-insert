@@ -24,7 +24,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     onSelectResult,
     contentIdToIndex,
     selectedContentId,
-    columns = 1,
     blurOnBackgroundClick = false,
     filterInteractiveMiddleClick = false,
   } = config;
@@ -55,7 +54,6 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     onSelectResult,
     contentIdToIndex,
     selectedContentId,
-    columns,
   });
 
   const { handleMiddleClickInsert } = useMiddleClickInsert({

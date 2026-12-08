@@ -92,10 +92,10 @@ export const ja: typeof zhCN = {
     translationTargetLanguage: "翻訳ターゲット：{{language}}",
     toggleTranslationTargetLanguage: "翻訳ターゲット言語を切り替え",
     devTogglePremium: "Dev: Pro / Free を切り替え",
-    layoutSingle: "単列",
-    layoutSplit: "2列",
-    toggleLayoutMode: "レイアウト切替（単列 / 2列）",
-    layoutNarrowLocked: "狭いウィンドウ（≤760px）では単列に自動固定されます",
+    layoutSingle: "標準",
+    layoutSplit: "分割",
+    toggleLayoutMode: "レイアウト切替（標準 / 分割）",
+    layoutNarrowLocked: "狭いウィンドウ（≤760px）では単一ペインに自動固定されます",
   },
   shell: {
     shortcutLabel: "録音ショートカット",
@@ -778,6 +778,7 @@ export const ja: typeof zhCN = {
 
   libraryManagementBar: {
     title: "ライブラリ管理バー",
+    sidebarHeader: "ライブラリ",
     titleShortcutHint: "ライブラリ管理バー（{{shortcut}}）",
     searchPlaceholder: "ライブラリを検索...",
     noResults: "一致するライブラリがありません。",

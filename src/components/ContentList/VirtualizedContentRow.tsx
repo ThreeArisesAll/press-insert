@@ -58,7 +58,6 @@ export const VirtualizedContentRow = ({
   onSwapActivate,
   onSwapExecute,
   onDragDropReorder,
-  isGridCard = false,
 }: RowComponentProps<VirtualizedRowProps>): React.ReactElement | null => {
   const { t } = useI18n();
   const [isDragOver, setIsDragOver] = useState(false);
@@ -160,13 +159,9 @@ export const VirtualizedContentRow = ({
       config={{
         isSelected,
         isFocused,
-        isGridCard,
         isDragOver,
         selectionOrder: selectionOrder > 0 ? selectionOrder : undefined,
-        containerClassName:
-          isGridCard ?
-            "cursor-pointer select-none gap-2.5 px-3 py-2.5 h-full min-h-[82px]"
-          : "cursor-pointer touch-none select-none gap-3 px-4 py-3 h-full",
+        containerClassName: "cursor-pointer touch-none select-none gap-3 px-4 py-3 h-full",
         containerProps: {
           onClick: handleSelect,
           onMouseDownCapture: handleMiddleClickInsert,
@@ -190,18 +185,6 @@ export const VirtualizedContentRow = ({
       swapSourceContentIds={swapSourceContentIds}
     />
   );
-
-  if (isGridCard) {
-    return (
-      <div
-        className="min-w-0 h-full"
-        style={{ zIndex: isAiOverlayOpenOnRow ? 80 : undefined }}
-        data-library-id={libraryId}
-      >
-        {item}
-      </div>
-    );
-  }
 
   return (
     <div

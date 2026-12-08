@@ -10,7 +10,8 @@ export interface DetectedColorSwatch {
 }
 
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
-const RGB_COLOR_RE = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+|1\.0+))?\s*\)$/i;
+const RGB_COLOR_RE =
+  /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(0|1|0?\.\d+|1\.0+|\d{1,3}(?:\.\d+)?%))?\s*\)$/i;
 
 function toHexByte(value: number): string {
   return value.toString(16).toUpperCase().padStart(2, "0");
@@ -66,7 +67,14 @@ export function detectColorSwatch(text: string | null | undefined): DetectedColo
     if (isRgba && alphaRaw === undefined) return null;
     if (!isRgba && alphaRaw !== undefined) return null;
 
-    const alphaFloat = alphaRaw !== undefined ? Number(alphaRaw) : 1;
+    let alphaFloat = 1;
+    if (alphaRaw !== undefined) {
+      if (alphaRaw.endsWith("%")) {
+        alphaFloat = Number(alphaRaw.slice(0, -1)) / 100;
+      } else {
+        alphaFloat = Number(alphaRaw);
+      }
+    }
     if (!Number.isFinite(alphaFloat) || alphaFloat < 0 || alphaFloat > 1) return null;
 
     const a = Math.round(alphaFloat * 255);

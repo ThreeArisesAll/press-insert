@@ -2,7 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "./testUtils";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asContentId, asLibraryId, type Content } from "../types";
-import { createContent } from "./helpers/contentFactory";
+import { createContent, createLibrary } from "./helpers/contentFactory";
 import {
   NARROW_SPLIT_LOCK_WIDTH_PX,
   UI_LAYOUT_MODE_SETTING_KEY,
@@ -13,9 +13,9 @@ import {
 import { detectColorSwatch } from "../utils/colorSwatch";
 import { extractPinyinInitials, matchesTextOrPinyin } from "../utils/pinyinMatch";
 import { filterContentsForSearch } from "../utils/contentSearch";
-import { resolveNavigationTarget } from "../components/ContentList/keyboardNavigation";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { useContentDataStore } from "../store/useContentDataStore";
+import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentUiStore } from "../store/useContentStore";
 import { useSelectionStore } from "../store/useSelectionStore";
 import { useNotificationStore } from "../store/useNotificationStore";
@@ -28,6 +28,7 @@ import { RapidAliasInlineEditor } from "../components/ContentList/RapidAliasInli
 import { MultiSelectionChordBar } from "../components/MultiSelectionChordBar";
 import { ContentList } from "../components/ContentList/ContentList";
 import { LibraryManagementBar } from "../components/LibraryManagementBar";
+import { AppShell } from "../AppShell";
 import { beginContentDrag, endContentDrag } from "../utils/dragTransfer";
 
 const mockInvoke = vi.fn();
@@ -37,6 +38,8 @@ vi.mock("@tauri-apps/api/core", () => ({
   invoke: (...args: unknown[]) => mockInvoke(...args),
   convertFileSrc: (path: string) => path,
 }));
+
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 
 vi.mock("../state/HotkeySettingsContext", () => ({
   useHotkeySettings: () => ({
@@ -57,6 +60,65 @@ vi.mock("../utils/insertExecution", () => ({
 
 vi.mock("../components/ScrollEdgeIndicators", () => ({ ScrollEdgeIndicators: () => null }));
 
+vi.mock("react-window", async () => {
+  const ReactModule = await vi.importActual<typeof import("react")>("react");
+  const List = ({
+    listRef,
+    rowCount,
+    rowComponent: RowComponent,
+    rowProps,
+    className,
+    defaultHeight,
+  }: {
+    listRef?: React.MutableRefObject<{ readonly element: HTMLDivElement | null; scrollToRow: () => void } | null>;
+    rowCount: number;
+    rowComponent: React.ComponentType<{
+      index: number;
+      style: React.CSSProperties;
+      ariaAttributes: { "aria-posinset": number; "aria-setsize": number; role: "listitem" };
+      [key: string]: unknown;
+    }>;
+    rowProps?: Record<string, unknown>;
+    className?: string;
+    defaultHeight?: number;
+  }) => {
+    const elementRef = ReactModule.useRef<HTMLDivElement | null>(null);
+    ReactModule.useLayoutEffect(() => {
+      if (!listRef) return;
+      listRef.current = {
+        get element() {
+          return elementRef.current;
+        },
+        scrollToRow: () => {},
+      };
+      return () => {
+        if (listRef.current?.element === elementRef.current) {
+          listRef.current = null;
+        }
+      };
+    }, [listRef, rowCount]);
+
+    return (
+      <div ref={elementRef} className={className} style={{ height: defaultHeight }}>
+        {Array.from({ length: rowCount }, (_, index) => (
+          <RowComponent
+            key={index}
+            index={index}
+            style={{}}
+            ariaAttributes={{ "aria-posinset": index + 1, "aria-setsize": rowCount, role: "listitem" }}
+            {...(rowProps ?? {})}
+          />
+        ))}
+      </div>
+    );
+  };
+  return { List };
+});
+
+function setViewportWidth(width: number) {
+  Object.defineProperty(window, "innerWidth", { configurable: true, writable: true, value: width });
+}
+
 function resetStores() {
   useUiPreferencesStore.setState({
     theme: "light",
@@ -69,6 +131,7 @@ function resetStores() {
     contentSortDirection: "asc",
     quickSettingsBarVisible: true,
   });
+  useLibraryStore.setState({ libraries: [], selectedLibraryId: null });
   useContentDataStore.setState({ contents: [], selectedContentId: null, focusContentId: null });
   useSelectionStore.getState().clearSelection();
   useContentUiStore.getState().clearSharedSwapContentIds();
@@ -83,6 +146,7 @@ describe("Track B v4 — layout mode contract & narrow auto-lock", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
+    setViewportWidth(980);
     resetStores();
   });
 
@@ -98,7 +162,7 @@ describe("Track B v4 — layout mode contract & narrow auto-lock", () => {
     expect(parseUiLayoutMode("unknown")).toBe("single");
   });
 
-  it("auto-locks split layout to single when container width <= 760px", () => {
+  it("auto-locks split layout to single when shell width <= 760px", () => {
     expect(NARROW_SPLIT_LOCK_WIDTH_PX).toBe(760);
     expect(isSplitWidthAllowed(760)).toBe(false);
     expect(isSplitWidthAllowed(640)).toBe(false);
@@ -153,85 +217,122 @@ describe("Track B v4 — layout mode contract & narrow auto-lock", () => {
   });
 });
 
-describe("Track B v4 — 2-column split card grid, 2D keyboard navigation & drag-and-drop", () => {
+describe("Track B v4 — Master-Detail Two-Pane Split sidebar, narrow lock & drag-and-drop", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvoke.mockResolvedValue(undefined);
+    setViewportWidth(980);
     resetStores();
   });
 
-  it("computes 2D grid navigation indices cleanly when columns = 2", () => {
-    expect(resolveNavigationTarget(0, "right", 5, 10, 2)).toBe(1);
-    expect(resolveNavigationTarget(1, "left", 5, 10, 2)).toBe(0);
-    expect(resolveNavigationTarget(0, "next", 5, 10, 2)).toBe(2);
-    expect(resolveNavigationTarget(2, "next", 5, 10, 2)).toBe(4);
-    expect(resolveNavigationTarget(4, "next", 5, 10, 2)).toBe(0);
-    expect(resolveNavigationTarget(1, "next", 5, 10, 2)).toBe(3);
-    expect(resolveNavigationTarget(3, "next", 5, 10, 2)).toBe(1);
-    expect(resolveNavigationTarget(1, "prev", 5, 10, 2)).toBe(3);
+  it("renders 214px vertical sidebar with active rail, counts, CRUD footer, and accepts cross-library card drops", () => {
+    const onDropContentsToLibrary = vi.fn();
+    render(
+      <LibraryManagementBar
+        variant="sidebar"
+        libraries={[
+          { id: "1", name: "Clipboard", contentCount: 3, isClipboardHistory: true },
+          { id: "2", name: "Launch Deck", contentCount: 5 },
+        ]}
+        selectedLibraryId="2"
+        onSelectLibrary={vi.fn()}
+        onCreateLibrary={vi.fn()}
+        onRenameLibrary={vi.fn()}
+        onClearLibrary={vi.fn()}
+        onDeleteLibrary={vi.fn()}
+        onDropContentsToLibrary={onDropContentsToLibrary}
+      />,
+    );
+
+    const sidebar = screen.getByTestId("split-library-sidebar");
+    expect(sidebar.id).toBe("desktop-e2e-split-sidebar");
+    expect(sidebar.className).toContain("w-[214px]");
+    expect(screen.getByTestId("split-sidebar-header")).toBeTruthy();
+    expect(screen.getByTestId("sidebar-active-rail")).toBeTruthy();
+    expect(screen.getByTestId("sidebar-library-count-2").textContent).toBe("5");
+    expect(screen.getByTestId("split-sidebar-actions")).toBeTruthy();
+
+    // Drag a card from library 2 and drop onto library 1 in the left sidebar
+    beginContentDrag(undefined, [asContentId(101), asContentId(102)], asLibraryId(2));
+    const targetTab = document.querySelector('[data-library-item="1"]') as HTMLElement;
+    fireEvent.dragOver(targetTab);
+    expect(targetTab.getAttribute("data-drop-target")).toBe("true");
+    fireEvent.drop(targetTab);
+    expect(onDropContentsToLibrary).toHaveBeenCalledWith([101, 102], "1");
   });
 
-  it("renders 2-column CSS grid in split mode at 920px and falls back to single at 760px", () => {
+  it("switches AppShell between horizontal bar (single), 214px Master-Detail sidebar (split > 760px), and narrow fallback (<= 760px)", async () => {
+    const lib1 = createLibrary({ id: asLibraryId(1), name: "Default", position: 0 });
+    const lib2 = createLibrary({ id: asLibraryId(2), name: "Design Tokens", position: 1 });
     const contents: Content[] = [
-      createContent({ id: asContentId(1), position: 0, text_value: "Card A" }),
-      createContent({ id: asContentId(2), position: 1, text_value: "Card B" }),
-      createContent({ id: asContentId(3), position: 2, text_value: "Card C" }),
-      createContent({ id: asContentId(4), position: 3, text_value: "Card D" }),
+      createContent({ id: asContentId(1), library_id: asLibraryId(1), position: 0, text_value: "Card A" }),
+      createContent({ id: asContentId(2), library_id: asLibraryId(1), position: 1, text_value: "Card B" }),
     ];
-    useUiPreferencesStore.setState({ layoutMode: "split" });
+
+    mockInvoke.mockImplementation(async (cmd: string) => {
+      if (cmd === "get_libraries") return [lib1, lib2];
+      if (cmd === "get_contents_bulk" || cmd === "get_all_contents") return contents;
+      if (cmd === "get_setting") return null;
+      return undefined;
+    });
+
+    useLibraryStore.setState({ libraries: [lib1, lib2], selectedLibraryId: asLibraryId(1) });
     useContentDataStore.setState({ contents, selectedContentId: asContentId(1), focusContentId: asContentId(1) });
     useSelectionStore.getState().setSelectedContentIds([asContentId(1)], "content-list");
 
-    const { rerender } = render(
-      <ContentList contents={contents} libraryId={asLibraryId(1)} height={500} containerWidth={920} />,
-    );
+    render(<AppShell />);
 
-    const gridInner = screen.getByTestId("content-grid-split-inner");
-    expect(gridInner.style.gridTemplateColumns).toBe("repeat(2, minmax(0, 1fr))");
-    expect(screen.getByTestId("card-optical-reticle")).toBeTruthy();
+    // Default SingleColumn: horizontal bar visible, no split sidebar, single-column content list
+    expect(screen.getByTestId("horizontal-library-bar")).toBeTruthy();
+    expect(screen.queryByTestId("split-library-sidebar")).toBeNull();
+    expect(screen.getByTestId("content-list-container")).toBeTruthy();
 
-    // 2D keyboard nav: ArrowRight 1 -> 2, ArrowDown 2 -> 4, ArrowLeft 4 -> 3, ArrowUp 3 -> 1
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
-    });
-    expect(useContentDataStore.getState().selectedContentId).toBe(2);
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
-    });
-    expect(useContentDataStore.getState().selectedContentId).toBe(4);
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
-    });
-    expect(useContentDataStore.getState().selectedContentId).toBe(3);
-
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
-    });
-    expect(useContentDataStore.getState().selectedContentId).toBe(1);
-
-    // Narrow lock at <= 760px switches cleanly back to single column
-    rerender(<ContentList contents={contents} libraryId={asLibraryId(1)} height={500} containerWidth={760} />);
+    // Click Split toggle at 980px -> Master-Detail TwoPaneSplit activates
+    fireEvent.click(screen.getByTestId("layout-mode-split"));
+    expect(screen.getByTestId("split-workspace-shell")).toBeTruthy();
+    expect(screen.getByTestId("split-library-sidebar")).toBeTruthy();
+    expect(screen.getByTestId("split-right-workspace")).toBeTruthy();
+    expect(screen.queryByTestId("horizontal-library-bar")).toBeNull();
+    // Right pane ALWAYS renders single-column full-width list (no 2-column card grid)
     expect(screen.queryByTestId("content-grid-split")).toBeNull();
-    expect(screen.getByTestId("content-list-container").getAttribute("data-layout-mode")).toBe("single");
+    expect(screen.getByTestId("content-list-container")).toBeTruthy();
+
+    // Shrink window to 760px -> auto-locks back to horizontal bar while preserving persisted "split"
+    act(() => {
+      setViewportWidth(760);
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(screen.queryByTestId("split-library-sidebar")).toBeNull();
+    expect(screen.getByTestId("horizontal-library-bar")).toBeTruthy();
+    expect(useUiPreferencesStore.getState().layoutMode).toBe("split");
+
+    // Widen back to 980px -> sidebar immediately restores
+    act(() => {
+      setViewportWidth(980);
+      window.dispatchEvent(new Event("resize"));
+    });
+    expect(screen.getByTestId("split-library-sidebar")).toBeTruthy();
   });
 
-  it("supports drag-and-drop card reorder in split grid and cross-library drop on library tab", async () => {
+  it("renders high-contrast optical reticle on selected single-column card and supports drag-and-drop reorder", async () => {
     const contents: Content[] = [
       createContent({ id: asContentId(10), library_id: asLibraryId(1), position: 0, text_value: "Alpha" }),
       createContent({ id: asContentId(20), library_id: asLibraryId(1), position: 1, text_value: "Beta" }),
     ];
-    useUiPreferencesStore.setState({ layoutMode: "split" });
-    useContentDataStore.setState({ contents, selectedContentId: null, focusContentId: null });
+    useContentDataStore.setState({ contents, selectedContentId: asContentId(10), focusContentId: asContentId(10) });
+    useSelectionStore.getState().setSelectedContentIds([asContentId(10)], "content-list");
 
-    render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={400} containerWidth={900} />);
+    render(<ContentList contents={contents} libraryId={asLibraryId(1)} height={400} />);
+
+    // High-contrast reticle on selected bg-secondary card (never low-contrast border-primary)
+    const reticle = screen.getByTestId("card-optical-reticle");
+    const cornerBracket = reticle.firstElementChild as HTMLElement;
+    expect(cornerBracket.className).toContain("border-foreground/90");
+    expect(cornerBracket.className).toContain("dark:border-background/90");
+    expect(cornerBracket.className).not.toContain("border-primary");
 
     const card10 = document.querySelector('[data-content-id="10"]') as HTMLElement;
     const card20 = document.querySelector('[data-content-id="20"]') as HTMLElement;
-    expect(card10).toBeTruthy();
-    expect(card20).toBeTruthy();
-
     fireEvent.dragStart(card10);
     fireEvent.dragOver(card20);
     await act(async () => {
@@ -250,31 +351,10 @@ describe("Track B v4 — 2-column split card grid, 2D keyboard navigation & drag
         ],
       },
     });
-
-    // Cross-library drop onto LibraryManagementBar tab
-    const onDropContentsToLibrary = vi.fn();
-    render(
-      <LibraryManagementBar
-        libraries={[
-          { id: "1", name: "Source", contentCount: 2 },
-          { id: "2", name: "Target", contentCount: 0 },
-        ]}
-        selectedLibraryId="1"
-        onSelectLibrary={vi.fn()}
-        onDropContentsToLibrary={onDropContentsToLibrary}
-      />,
-    );
-
-    beginContentDrag(undefined, [asContentId(10)], asLibraryId(1));
-    const targetTab = document.querySelector('[data-library-item="2"]') as HTMLElement;
-    fireEvent.dragOver(targetTab);
-    expect(targetTab.getAttribute("data-drop-target")).toBe("true");
-    fireEvent.drop(targetTab);
-    expect(onDropContentsToLibrary).toHaveBeenCalledWith([10], "2");
   });
 });
 
-describe("Track B v4 — MultiSelectionChordBar, inline alias, color swatch & Pinyin search", () => {
+describe("Track B v4 — MultiSelectionChordBar, inline alias lock, color swatch & Pinyin search", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockInvoke.mockResolvedValue(undefined);
@@ -317,55 +397,58 @@ describe("Track B v4 — MultiSelectionChordBar, inline alias, color swatch & Pi
     });
   });
 
-  it("edits rapid_alias inline, validates errors, and persists via update_content_rapid_alias", async () => {
+  it("edits rapid_alias inline, prevents Enter+blur double-submit, validates errors, and persists via update_content_rapid_alias", async () => {
     const item = createContent({ id: asContentId(7), rapid_alias: "old_tag", text_value: "Sample" });
     useContentDataStore.setState({ contents: [item] });
 
-    mockInvoke.mockImplementation(async (cmd: string, args: { input: { rapid_alias: string | null } }) => {
+    let resolveSave!: (value: Content) => void;
+    mockInvoke.mockImplementation((cmd: string, args: { input: { rapid_alias: string | null } }) => {
       if (cmd === "update_content_rapid_alias") {
-        return { ...item, rapid_alias: args.input.rapid_alias, updated_at: 999 };
+        return new Promise<Content>((resolve) => {
+          resolveSave = () => resolve({ ...item, rapid_alias: args.input.rapid_alias, updated_at: 999 });
+        });
       }
-      return undefined;
+      return Promise.resolve(undefined);
     });
 
     render(<RapidAliasInlineEditor content={item} isSelected={false} />);
 
-    // Click existing --old_tag pill
+    // Invalid (digits only) rejects without calling backend
     fireEvent.click(screen.getByTestId("inline-alias-pill"));
     const input = screen.getByTestId("inline-alias-input") as HTMLInputElement;
-    expect(input.value).toBe("old_tag");
-
-    // Invalid (digits only) rejects and does not call backend
     fireEvent.change(input, { target: { value: "12345" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(mockInvoke).not.toHaveBeenCalled();
     expect(useNotificationStore.getState().notifications.length).toBe(1);
 
-    // Valid alias commits via backend and updates store
+    // Valid alias: Enter + immediate blur must only fire update_content_rapid_alias ONCE
     fireEvent.click(screen.getByTestId("inline-alias-pill"));
     const input2 = screen.getByTestId("inline-alias-input") as HTMLInputElement;
     fireEvent.change(input2, { target: { value: "brand_red" } });
     fireEvent.keyDown(input2, { key: "Enter" });
+    fireEvent.blur(input2);
 
-    await waitFor(() => {
-      expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_alias", {
-        input: { id: 7, rapid_alias: "brand_red" },
-      });
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    expect(mockInvoke).toHaveBeenCalledWith("update_content_rapid_alias", {
+      input: { id: 7, rapid_alias: "brand_red" },
     });
-    expect(useContentDataStore.getState().contents[0].rapid_alias).toBe("brand_red");
+
+    await act(async () => {
+      resolveSave(item);
+    });
+    await waitFor(() => {
+      expect(useContentDataStore.getState().contents[0].rapid_alias).toBe("brand_red");
+    });
   });
 
-  it("detects HEX/RGB color values and renders a sharp 0px square color swatch preview", () => {
+  it("detects HEX/RGB/RGBA (including % alpha) color values and renders a sharp 0px square color swatch preview", () => {
     const hexSwatch = detectColorSwatch("#C23B22");
-    expect(hexSwatch).not.toBeNull();
     expect(hexSwatch?.canonicalHex).toBe("#C23B22");
     expect(hexSwatch?.detailSpec).toBe("rgb(194, 59, 34)");
 
-    const shortSwatch = detectColorSwatch("#fff");
-    expect(shortSwatch?.canonicalHex).toBe("#FFFFFF");
-
-    const rgbaSwatch = detectColorSwatch("rgba(194, 59, 34, 0.5)");
-    expect(rgbaSwatch?.canonicalHex).toBe("#C23B2280");
+    expect(detectColorSwatch("#fff")?.canonicalHex).toBe("#FFFFFF");
+    expect(detectColorSwatch("rgba(194, 59, 34, 0.5)")?.canonicalHex).toBe("#C23B2280");
+    expect(detectColorSwatch("rgba(194, 59, 34, 50%)")?.canonicalHex).toBe("#C23B2280");
     expect(detectColorSwatch("not a color")).toBeNull();
 
     const colorItem = createContent({ id: asContentId(33), text_value: "#C23B22" });

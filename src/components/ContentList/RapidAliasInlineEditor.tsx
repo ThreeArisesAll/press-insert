@@ -16,9 +16,11 @@ interface RapidAliasInlineEditorProps {
 export const RapidAliasInlineEditor: React.FC<RapidAliasInlineEditorProps> = ({ content, isSelected }) => {
   const { t } = useI18n();
   const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelNextBlurRef = useRef(false);
+  const isSavingRef = useRef(false);
 
   const currentAlias = content.rapid_alias?.trim() || "";
 
@@ -32,6 +34,7 @@ export const RapidAliasInlineEditor: React.FC<RapidAliasInlineEditorProps> = ({ 
   const startEdit = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
+      if (isSavingRef.current) return;
       cancelNextBlurRef.current = false;
       setDraft(currentAlias);
       setIsEditing(true);
@@ -40,6 +43,9 @@ export const RapidAliasInlineEditor: React.FC<RapidAliasInlineEditorProps> = ({ 
   );
 
   const commitEdit = useCallback(async () => {
+    if (isSavingRef.current) {
+      return;
+    }
     if (cancelNextBlurRef.current) {
       cancelNextBlurRef.current = false;
       return;
@@ -63,6 +69,9 @@ export const RapidAliasInlineEditor: React.FC<RapidAliasInlineEditorProps> = ({ 
       return;
     }
 
+    isSavingRef.current = true;
+    cancelNextBlurRef.current = true;
+    setIsSaving(true);
     try {
       const nextAlias = trimmed.length > 0 ? trimmed : null;
       const updated = await updateContentRapidAlias(content.id, nextAlias);
@@ -75,12 +84,19 @@ export const RapidAliasInlineEditor: React.FC<RapidAliasInlineEditorProps> = ({ 
       useNotificationStore.getState().enqueue({ message, type: "error" });
       setDraft(currentAlias);
       setIsEditing(false);
+    } finally {
+      isSavingRef.current = false;
+      setIsSaving(false);
     }
   }, [content.id, currentAlias, draft, t]);
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       e.stopPropagation();
+      if (isSavingRef.current) {
+        e.preventDefault();
+        return;
+      }
       if (e.key === "Enter" && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
         void commitEdit();
@@ -106,13 +122,14 @@ export const RapidAliasInlineEditor: React.FC<RapidAliasInlineEditorProps> = ({ 
           ref={inputRef}
           type="text"
           value={draft}
+          disabled={isSaving}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
           onBlur={() => void commitEdit()}
           data-testid="inline-alias-input"
           aria-label={t("contentItem.clickToEditRapidAlias")}
           maxLength={MAX_RAPID_ALIAS_LENGTH}
-          className="bg-transparent text-[11px] font-mono text-foreground w-24 outline-none perfect-flat"
+          className="bg-transparent text-[11px] font-mono text-foreground w-24 outline-none perfect-flat disabled:opacity-60"
         />
       </span>
     );
