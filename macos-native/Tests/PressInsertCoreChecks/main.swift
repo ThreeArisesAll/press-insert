@@ -1,5 +1,6 @@
 import Foundation
 import PressInsertCore
+import SQLite3
 
 private var failures: [String] = []
 
@@ -276,6 +277,231 @@ func testExtractTriggerParsesIDsAliasesAndTheRightmostPrefix() {
         expectFalse(CustomAIAction(id: "1", name: "n", description: "", enabled: true, providerID: "p", systemPrompt: "", userPrompt: "no placeholder", variableDefaults: [:]).canRun)
     }
 
+    func testLayoutModeSettingParsingFallbackAndSchemaInvariant() throws {
+        expectEqual(AppLayoutMode.parseSetting(nil), .single)
+        expectEqual(AppLayoutMode.parseSetting(""), .single)
+        expectEqual(AppLayoutMode.parseSetting("single"), .single)
+        expectEqual(AppLayoutMode.parseSetting("split"), .split)
+        expectEqual(AppLayoutMode.parseSetting("TWO-PANE"), .split)
+        expectEqual(AppLayoutMode.parseSetting("two_pane"), .split)
+        expectEqual(AppLayoutMode.parseSetting("twopane"), .split)
+        expectEqual(AppLayoutMode.parseSetting("\"split\""), .split)
+        expectEqual(AppLayoutMode.parseSetting("unexpected"), .single)
+
+        expectEqual(AppLayoutMode.sidebarWidth, 214.0)
+        expectFalse(AppLayoutMode.split.isSplitEffective(forWidth: 759))
+        expectFalse(AppLayoutMode.split.isSplitEffective(forWidth: 760))
+        expectTrue(AppLayoutMode.split.isSplitEffective(forWidth: 761))
+        expectTrue(AppLayoutMode.split.isSplitEffective(forWidth: 1120))
+        expectFalse(AppLayoutMode.single.isSplitEffective(forWidth: 1120))
+
+        expectEqual(AppLayoutMode.split.effectiveSidebarWidth(forWidth: 759), 0.0)
+        expectEqual(AppLayoutMode.split.effectiveSidebarWidth(forWidth: 760), 0.0)
+        expectEqual(AppLayoutMode.split.effectiveSidebarWidth(forWidth: 761), 214.0)
+        expectEqual(AppLayoutMode.split.effectiveSidebarWidth(forWidth: 980), 214.0)
+        expectEqual(AppLayoutMode.single.effectiveSidebarWidth(forWidth: 1120), 0.0)
+
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let database = try PressInsertDatabase(dataDirectory: directory)
+        defer { database.close() }
+
+        expectEqual(try database.layoutMode(), .single)
+        try database.setLayoutMode(.split)
+        expectEqual(try database.setting(AppLayoutMode.settingKey), "split")
+        expectEqual(try database.layoutMode(), .split)
+        try database.setLayoutMode(.single)
+        expectEqual(try database.setting(AppLayoutMode.settingKey), "single")
+        expectEqual(try database.layoutMode(), .single)
+
+        // Verify pi.db retains the exact canonical 4 tables and 4 explicit indexes
+        var db: OpaquePointer?
+        expectEqual(sqlite3_open_v2(database.path, &db, SQLITE_OPEN_READONLY, nil), SQLITE_OK)
+        defer { if let db { sqlite3_close(db) } }
+
+        func queryNames(_ sql: String) -> [String] {
+            var stmt: OpaquePointer?
+            var names: [String] = []
+            if sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK {
+                while sqlite3_step(stmt) == SQLITE_ROW {
+                    if let cstr = sqlite3_column_text(stmt, 0) {
+                        names.append(String(cString: cstr))
+                    }
+                }
+                sqlite3_finalize(stmt)
+            }
+            return names.sorted()
+        }
+
+        let tables = queryNames("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+        expectEqual(tables, ["contents", "libraries", "license", "settings"])
+        let indexes = queryNames("SELECT name FROM sqlite_master WHERE type='index' AND sql IS NOT NULL")
+        expectEqual(indexes, [
+            "idx_contents_library_fingerprint",
+            "idx_contents_library_position",
+            "idx_contents_rapid_alias_lower",
+            "idx_contents_rapid_id",
+        ])
+    }
+
+    func testColorSwatchDetectorHexAndRgb() {
+        let shortHex = ColorSwatchDetector.detect("#f60")
+        expectEqual(shortHex?.normalizedHex, "#FF6600")
+        expectEqual(shortHex?.red, 255)
+        expectEqual(shortHex?.green, 102)
+        expectEqual(shortHex?.blue, 0)
+        expectEqual(shortHex?.alpha, 255)
+        expectEqual(shortHex?.isTranslucent, false)
+
+        let shortHexAlpha = ColorSwatchDetector.detect("#0f8c")
+        expectEqual(shortHexAlpha?.normalizedHex, "#00FF88CC")
+        expectEqual(shortHexAlpha?.alpha, 204)
+        expectEqual(shortHexAlpha?.isTranslucent, true)
+
+        let fullHex = ColorSwatchDetector.detect("  #c23b22  ")
+        expectEqual(fullHex?.normalizedHex, "#C23B22")
+        expectEqual(fullHex?.rawText, "#c23b22")
+
+        let hexAlpha = ColorSwatchDetector.detect("#11223380")
+        expectEqual(hexAlpha?.normalizedHex, "#11223380")
+        expectEqual(hexAlpha?.alpha, 128)
+
+        let rgb = ColorSwatchDetector.detect("RGB( 194 , 59 , 34 )")
+        expectEqual(rgb?.normalizedHex, "#C23B22")
+        expectEqual(rgb?.alpha, 255)
+
+        let rgbaDecimal = ColorSwatchDetector.detect("rgba(194, 59, 34, 0.5)")
+        expectEqual(rgbaDecimal?.normalizedHex, "#C23B2280")
+        expectEqual(rgbaDecimal?.alpha, 128)
+
+        let rgbaPercent = ColorSwatchDetector.detect("rgba(0, 128, 255, 50%)")
+        expectEqual(rgbaPercent?.normalizedHex, "#0080FF80")
+        expectEqual(rgbaPercent?.alpha, 128)
+
+        expectNil(ColorSwatchDetector.detect(nil))
+        expectNil(ColorSwatchDetector.detect(""))
+        expectNil(ColorSwatchDetector.detect("#12"))
+        expectNil(ColorSwatchDetector.detect("#12345"))
+        expectNil(ColorSwatchDetector.detect("#GGGGGG"))
+        expectNil(ColorSwatchDetector.detect("rgb(256, 0, 0)"))
+        expectNil(ColorSwatchDetector.detect("rgba(1, 2, 3)"))
+        expectNil(ColorSwatchDetector.detect("rgba(1, 2, 3, 1.5)"))
+        expectNil(ColorSwatchDetector.detect("rgba(1, 2, 3, 120%)"))
+        expectNil(ColorSwatchDetector.detect("color: #C23B22"))
+        expectNil(ColorSwatchDetector.detect("#C23B22\n#000000"))
+    }
+
+    func testPinyinMatcherHanziPolyphonesAndSearchIntegration() {
+        expectTrue(PinyinMatcher.indexedHanziCount >= 3700)
+        expectEqual(PinyinMatcher.initials(of: "发布开场白"), "fbkcb")
+        expectTrue(PinyinMatcher.matches("发布开场白", query: "fb"))
+        expectTrue(PinyinMatcher.matches("发布开场白", query: "FBK"))
+        expectTrue(PinyinMatcher.matches("发布开场白", query: "kcb"))
+        expectTrue(PinyinMatcher.matches("重新发布", query: "cx"))
+        expectTrue(PinyinMatcher.matches("重新发布", query: "zx"))
+        expectTrue(PinyinMatcher.matches("银行卡号", query: "yh"))
+        expectTrue(PinyinMatcher.matches("银行卡号", query: "yx"))
+        expectTrue(PinyinMatcher.matches("调整参数", query: "tz"))
+        expectTrue(PinyinMatcher.matches("调整参数", query: "dz"))
+        expectTrue(PinyinMatcher.matches("V4发布说明", query: "v4fb"))
+        expectTrue(PinyinMatcher.matches("V4发布说明", query: "fb-sm"))
+        expectFalse(PinyinMatcher.matches("发布开场白", query: "xyz"))
+        expectFalse(PinyinMatcher.matches("发布开场白", query: "fb!"))
+
+        let rows = [
+            ContentRecord(id: 1, rapidID: 1, libraryID: 10, kind: .text, textValue: "发布开场白模板", noteText: "直播用语", tags: ["运营"], position: 0, createdAt: 1, updatedAt: 1),
+            ContentRecord(id: 2, rapidID: 2, libraryID: 10, kind: .text, textValue: "Hello World", noteText: "英文问候", tags: ["greeting"], position: 1, createdAt: 2, updatedAt: 2),
+        ]
+        var filters = SearchFilters()
+        filters.libraryID = 10
+        filters.query = "fbkcb"
+        let matchedText = ContentSearch.filter(rows, filters: filters, libraryNames: [10: "Snippets"])
+        expectEqual(matchedText.map(\.id), [1])
+
+        filters.query = "ywwh"
+        let matchedNote = ContentSearch.filter(rows, filters: filters, libraryNames: [10: "Snippets"])
+        expectEqual(matchedNote.map(\.id), [2])
+    }
+
+    func testInlineAliasUpdateValidationAndClear() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let database = try PressInsertDatabase(dataDirectory: directory)
+        defer { database.close() }
+
+        let lib = try database.createLibrary(name: "InlineAlias")
+        let a = try database.createText(libraryID: lib.id, text: "Alpha")
+        let b = try database.createText(libraryID: lib.id, text: "Beta")
+
+        let updatedA = try database.updateRapidAlias(id: a.id, alias: "  Intro_A  ")
+        expectEqual(updatedA.rapidAlias, "Intro_A")
+
+        expectThrows(DatabaseError.validation("Rapid Alias is already in use")) {
+            _ = try database.updateRapidAlias(id: b.id, alias: "intro_a")
+        }
+
+        // Updating casing on the same record must succeed
+        let recasedA = try database.updateRapidAlias(id: a.id, alias: "intro_a")
+        expectEqual(recasedA.rapidAlias, "intro_a")
+
+        expectThrows(DatabaseError.validation("Rapid Alias must contain a letter and only use letters, numbers, _ and -")) {
+            _ = try database.updateRapidAlias(id: b.id, alias: "12345")
+        }
+
+        let clearedA = try database.updateRapidAlias(id: a.id, alias: "   ")
+        expectNil(clearedA.rapidAlias)
+    }
+
+    func testMoveByDragReorderCrossStarGroupAndCrossLibrary() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let database = try PressInsertDatabase(dataDirectory: directory)
+        defer { database.close() }
+
+        let lib1 = try database.createLibrary(name: "Primary")
+        let lib2 = try database.createLibrary(name: "Archive")
+
+        // createText inserts at top of unstarred group, so create in reverse order to get u1, u2, u3
+        let u3 = try database.createText(libraryID: lib1.id, text: "u3")
+        let u2 = try database.createText(libraryID: lib1.id, text: "u2")
+        let u1 = try database.createText(libraryID: lib1.id, text: "u1")
+        let s1 = try database.createText(libraryID: lib1.id, text: "s1")
+        _ = try database.setStarred(id: s1.id, starred: true)
+
+        func orderedIDs(in libID: Int64) throws -> [Int64] {
+            let rows = try database.contents(in: libID)
+            return ContentOrdering.display(rows, mode: .manual, direction: .asc).map(\.id)
+        }
+
+        expectEqual(try orderedIDs(in: lib1.id), [s1.id, u1.id, u2.id, u3.id])
+
+        // Drag u1 down onto u3 -> [s1, u2, u3, u1]
+        try database.moveByDrag(sourceIDs: [u1.id], toTargetID: u3.id)
+        expectEqual(try orderedIDs(in: lib1.id), [s1.id, u2.id, u3.id, u1.id])
+
+        // Drag u1 up onto u2 -> [s1, u1, u2, u3]
+        try database.moveByDrag(sourceIDs: [u1.id], toTargetID: u2.id)
+        expectEqual(try orderedIDs(in: lib1.id), [s1.id, u1.id, u2.id, u3.id])
+
+        // Drag multi-select [u1, u2] down onto u3 -> [s1, u3, u1, u2]
+        try database.moveByDrag(sourceIDs: [u1.id, u2.id], toTargetID: u3.id)
+        expectEqual(try orderedIDs(in: lib1.id), [s1.id, u3.id, u1.id, u2.id])
+
+        // Cross-star-group drag: drag unstarred u3 onto starred s1 -> u3 becomes starred!
+        try database.moveByDrag(sourceIDs: [u3.id], toTargetID: s1.id)
+        let afterStarDrag = try database.contents(in: lib1.id)
+        expectEqual(afterStarDrag.first(where: { $0.id == u3.id })?.isStarred, true)
+        expectEqual(try orderedIDs(in: lib1.id), [u3.id, s1.id, u1.id, u2.id])
+        expectEqual(afterStarDrag.map(\.position).sorted(), [0, 1, 2, 3])
+
+        // Cross-star-group unstar drag: drag starred u3 onto unstarred u1 -> u3 becomes unstarred
+        try database.moveByDrag(sourceIDs: [u3.id], toTargetID: u1.id)
+        expectEqual(try database.content(id: u3.id).isStarred, false)
+
+        // Cross-library drag onto an item in lib2
+        let targetInLib2 = try database.createText(libraryID: lib2.id, text: "other")
+        try database.moveByDrag(sourceIDs: [u3.id], toTargetID: targetInLib2.id)
+        expectEqual(try database.contents(in: lib1.id).count, 3)
+        expectEqual(try database.contents(in: lib2.id).count, 2)
+    }
+
 @main
 enum PressInsertCoreCheckRunner {
     static func main() {
@@ -288,6 +514,11 @@ enum PressInsertCoreCheckRunner {
             try testDatabaseSchemaAllocationAliasLimitDedupAndEviction()
             try testArchiveRoundTripKeepsClipboardAndSkipsDuplicateFingerprints()
             testAIPromptUsesOverrideOrTheBuiltinDefault()
+            try testLayoutModeSettingParsingFallbackAndSchemaInvariant()
+            testColorSwatchDetectorHexAndRgb()
+            testPinyinMatcherHanziPolyphonesAndSearchIntegration()
+            try testInlineAliasUpdateValidationAndClear()
+            try testMoveByDragReorderCrossStarGroupAndCrossLibrary()
         } catch {
             failures.append("uncaught \(error)")
         }
