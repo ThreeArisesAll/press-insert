@@ -62,7 +62,7 @@ export function useAppShellData() {
     return sortContentsForDisplay(searchResults, contentSortMode, contentSortDirection);
   }, [searchResults, contentSortMode, contentSortDirection, isSearchActive]);
 
-  const { contentListAreaRef, contentListHeight } = useContentListHeight();
+  const { contentListAreaRef, contentListHeight, contentListWidth } = useContentListHeight();
 
   const currentLibraryContentIds = useMemo(() => currentContents.map((c) => c.id), [currentContents]);
 
@@ -82,6 +82,7 @@ export function useAppShellData() {
     contentItemTooltipEnabled,
     contentListAreaRef,
     contentListHeight,
+    contentListWidth,
     contentSortDirection,
     contentSortMode,
     currentContents,

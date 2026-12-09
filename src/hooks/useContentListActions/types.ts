@@ -31,6 +31,7 @@ export interface ContentListActionsReturn {
   updatingStarIds: Set<ContentId>;
   handleSwapActivate: (contentId: ContentId) => void;
   handleSwapExecute: (targetContentId: ContentId) => Promise<void>;
+  handleDragDropReorder: (sourceIds: ContentId[], targetContentId: ContentId) => Promise<void>;
   handleListBackgroundMouseDown: (e: React.MouseEvent<HTMLDivElement>) => void;
   handleMiddleClickInsert: (contentId: ContentId, e: React.MouseEvent) => Promise<void>;
   pruneSelectedContentIds: () => void;

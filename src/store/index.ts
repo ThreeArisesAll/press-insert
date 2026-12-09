@@ -31,6 +31,7 @@ export type { ContentDataStoreState } from "./useContentDataStore";
 export {
   useUiPreferencesStore,
   useTheme,
+  useLayoutMode,
   useWindowBehavior,
   useAutoAppendMultiTokenSpace,
   useMultiTokenSeparator,

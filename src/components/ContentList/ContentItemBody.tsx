@@ -19,6 +19,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
   ({
     content,
     isSelected,
+    selectionOrder,
     idLabelClassName,
     actions,
     isStarUpdating,
@@ -74,8 +75,21 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
 
     return (
       <>
-        <div ref={contextMenuAnchorRef} className={`${idLabelClassName}${isSwapPending ? " pointer-events-none" : ""}`}>
-          <RapidIdInlineEditor content={content} />
+        <div className="flex items-center gap-1 flex-shrink-0">
+          {selectionOrder !== undefined && selectionOrder > 0 && (
+            <span
+              data-testid="selection-order-badge"
+              className="inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground font-mono text-[10px] font-bold px-1.5 py-0.5 leading-none select-none"
+            >
+              #{selectionOrder}
+            </span>
+          )}
+          <div
+            ref={contextMenuAnchorRef}
+            className={`${idLabelClassName}${isSwapPending ? " pointer-events-none" : ""}`}
+          >
+            <RapidIdInlineEditor content={content} />
+          </div>
         </div>
 
         <div className={`contents${isSwapPending ? " pointer-events-none" : ""}`}>
@@ -223,6 +237,7 @@ export const BaseContentItemBody: React.FC<BaseContentItemBodyProps> = React.mem
     return (
       contentEquals &&
       prev.isSelected === next.isSelected &&
+      prev.selectionOrder === next.selectionOrder &&
       prev.idLabelClassName === next.idLabelClassName &&
       prev.isStarUpdating === next.isStarUpdating &&
       prev.aiEngineConfig === next.aiEngineConfig &&

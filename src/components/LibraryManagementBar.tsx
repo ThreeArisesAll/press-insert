@@ -11,6 +11,8 @@ import { playSound } from "../utils/sound";
 import { smartTruncate } from "../utils/textTruncation";
 import { detectOS } from "../lib/detectOS";
 import { dropdownTransitionClass } from "../hooks/useMountedTransition";
+import { endContentDrag, readContentDrag } from "../utils/dragTransfer";
+import type { ContentId } from "../types";
 
 interface Library {
   id: string;
@@ -22,6 +24,7 @@ interface Library {
 interface LibraryManagementBarProps {
   libraries: Library[];
   selectedLibraryId: string;
+  variant?: "horizontal" | "sidebar";
   onSelectLibrary: (libraryId: string) => void;
   onCreateLibrary?: () => void;
   onLibraryContextMenu?: (libraryId: string, event: React.MouseEvent) => void;
@@ -31,6 +34,7 @@ interface LibraryManagementBarProps {
   onMoveLibraryLeft?: (libraryId: string) => void;
   onMoveLibraryRight?: (libraryId: string) => void;
   onTransferToLibrary?: (libraryId: string) => void;
+  onDropContentsToLibrary?: (contentIds: ContentId[], libraryId: string) => void;
   onOpenSettings?: () => void;
 }
 
@@ -41,6 +45,7 @@ interface AllLibrariesDropdownProps {
   onToggle: () => void;
   onSelectLibrary: (libraryId: string) => void;
   hasFollowingButtons?: boolean;
+  compact?: boolean;
 }
 
 export function computeEdgeFadeVisibility({
@@ -64,6 +69,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
   onToggle,
   onSelectLibrary,
   hasFollowingButtons = false,
+  compact = false,
 }) => {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
@@ -151,7 +157,14 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           onClick={onToggle}
-          className={`
+          className={
+            compact ?
+              `h-7 w-7 rounded-md text-xs font-semibold perfect-flat transition-colors duration-150 flex items-center justify-center ${
+                isOpen ? "bg-secondary text-background" : (
+                  "text-foreground-variant hover:text-foreground hover:bg-surface-variant/70"
+                )
+              }`
+            : `
             h-10 px-3 ${
               hasFollowingButtons ? "rounded-l-xl" : "rounded-xl"
             } text-xs font-semibold perfect-flat transition-colors duration-200
@@ -162,9 +175,10 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
                 "bg-secondary text-background border-secondary"
               : "bg-surface text-foreground hover:bg-surface-variant"
             }
-          `}
+          `
+          }
         >
-          <List className="w-4 h-4" />
+          <List className={compact ? "w-3.5 h-3.5" : "w-4 h-4"} />
         </button>
       </Tooltip>
 
@@ -173,7 +187,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
         role="dialog"
         aria-label={t("libraryManagementBar.title")}
         aria-hidden={!isOpen}
-        className={`absolute right-0 top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(isOpen)}`}
+        className={`absolute ${compact ? "left-0" : "right-0"} top-full mt-2 z-30 w-64 rounded-xl bg-surface-variant/80 backdrop-blur-[2px] perfect-flat overflow-hidden ${dropdownTransitionClass(isOpen)}`}
       >
         <div className="p-2 border-b border-border/20">
           <input
@@ -231,6 +245,7 @@ const AllLibrariesDropdown: React.FC<AllLibrariesDropdownProps> = ({
 export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
   libraries,
   selectedLibraryId,
+  variant = "horizontal",
   onSelectLibrary,
   onCreateLibrary,
   onLibraryContextMenu,
@@ -240,6 +255,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
   onMoveLibraryLeft,
   onMoveLibraryRight,
   onTransferToLibrary,
+  onDropContentsToLibrary,
   onOpenSettings,
 }) => {
   const { t } = useI18n();
@@ -270,6 +286,7 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
   const [isAllLibrariesMenuOpen, setIsAllLibrariesMenuOpen] = useState(false);
   const [hideLeftEdgeFade, setHideLeftEdgeFade] = useState(false);
   const [hideRightEdgeFade, setHideRightEdgeFade] = useState(false);
+  const [dragOverLibraryId, setDragOverLibraryId] = useState<string | null>(null);
 
   const listStripRef = useRef<HTMLDivElement>(null);
   const isScrollRafPendingRef = useRef(false);
@@ -388,6 +405,42 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
     };
   }, [selectedLibraryId, libraries]);
 
+  const handleLibraryDragOver = useCallback(
+    (targetLibraryId: string, event: React.DragEvent<HTMLDivElement>) => {
+      if (!onDropContentsToLibrary) return;
+      const payload = readContentDrag(event.dataTransfer);
+      if (!payload || payload.contentIds.length === 0) return;
+      if (payload.sourceLibraryId?.toString() === targetLibraryId) return;
+      event.preventDefault();
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = "move";
+      }
+      setDragOverLibraryId((current) => (current === targetLibraryId ? current : targetLibraryId));
+    },
+    [onDropContentsToLibrary],
+  );
+
+  const handleLibraryDragLeave = useCallback((targetLibraryId: string, event: React.DragEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+      setDragOverLibraryId((current) => (current === targetLibraryId ? null : current));
+    }
+  }, []);
+
+  const handleLibraryDrop = useCallback(
+    (targetLibraryId: string, event: React.DragEvent<HTMLDivElement>) => {
+      setDragOverLibraryId(null);
+      if (!onDropContentsToLibrary) return;
+      const payload = readContentDrag(event.dataTransfer);
+      endContentDrag();
+      if (!payload || payload.contentIds.length === 0) return;
+      if (payload.sourceLibraryId?.toString() === targetLibraryId) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onDropContentsToLibrary(payload.contentIds, targetLibraryId);
+    },
+    [onDropContentsToLibrary],
+  );
+
   const handleSelectWithSwap = useCallback(
     (libraryId: string) => {
       if (isSwapModeActive && onTransferToLibrary) {
@@ -419,8 +472,192 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
     };
   }, []);
 
+  if (variant === "sidebar") {
+    const sidebarActionBtnBase =
+      "h-7 flex-1 min-w-[28px] rounded-md text-xs font-semibold perfect-flat transition-colors duration-150 flex items-center justify-center border border-border/25";
+
+    return (
+      <aside
+        id="desktop-e2e-split-sidebar"
+        data-testid="split-library-sidebar"
+        className="w-[214px] flex-shrink-0 h-full border-r border-border/25 bg-surface flex flex-col min-h-0"
+      >
+        <div className="flex items-center justify-between gap-1 px-3 pt-2.5 pb-1.5 flex-shrink-0">
+          <span
+            data-testid="split-sidebar-header"
+            className="text-[11px] font-mono font-bold tracking-wider uppercase text-foreground-variant select-none truncate"
+          >
+            {t("libraryManagementBar.sidebarHeader")}
+          </span>
+          <div className={`flex items-center gap-0.5${isSwapModeActive ? " pointer-events-none opacity-40" : ""}`}>
+            <AllLibrariesDropdown
+              isOpen={isAllLibrariesMenuOpen}
+              libraries={libraries}
+              selectedLibraryId={selectedLibraryId}
+              onToggle={handleToggleAllLibrariesMenu}
+              onSelectLibrary={onSelectLibrary}
+              compact
+            />
+            {onOpenSettings && (
+              <Tooltip content={t("nav.settings")} placement="bottom">
+                <button
+                  type="button"
+                  aria-label={t("nav.openSettings")}
+                  onClick={onOpenSettings}
+                  className="h-7 w-7 rounded-md perfect-flat transition-colors duration-150 flex items-center justify-center text-foreground-variant hover:text-primary hover:bg-surface-variant/70"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                </button>
+              </Tooltip>
+            )}
+          </div>
+        </div>
+
+        <div
+          ref={listStripRef}
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label={t("libraryManagementBar.title")}
+          className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-2 py-1 space-y-1"
+        >
+          {clipboardLibrary && (
+            <LibraryItem
+              key={clipboardLibrary.id}
+              id={clipboardLibrary.id}
+              name={clipboardLibrary.name}
+              contentCount={clipboardLibrary.contentCount}
+              isSelected={selectedLibraryId === clipboardLibrary.id}
+              isClipboardHistory
+              variant="sidebar"
+              isDisabled={isSwapModeActive && sharedSwapSourceLibraryId?.toString() === clipboardLibrary.id}
+              isDropTarget={dragOverLibraryId === clipboardLibrary.id}
+              onSelect={() => handleSelectWithSwap(clipboardLibrary.id)}
+              onContextMenu={(e) => onLibraryContextMenu?.(clipboardLibrary.id, e)}
+              onDragOver={(e) => handleLibraryDragOver(clipboardLibrary.id, e)}
+              onDragLeave={(e) => handleLibraryDragLeave(clipboardLibrary.id, e)}
+              onDrop={(e) => handleLibraryDrop(clipboardLibrary.id, e)}
+            />
+          )}
+          {customLibraries.map((library) => (
+            <LibraryItem
+              key={library.id}
+              id={library.id}
+              name={library.name}
+              contentCount={library.contentCount}
+              isSelected={selectedLibraryId === library.id}
+              variant="sidebar"
+              isDisabled={isSwapModeActive && sharedSwapSourceLibraryId?.toString() === library.id}
+              isDropTarget={dragOverLibraryId === library.id}
+              onSelect={() => handleSelectWithSwap(library.id)}
+              onContextMenu={(e) => onLibraryContextMenu?.(library.id, e)}
+              onDragOver={(e) => handleLibraryDragOver(library.id, e)}
+              onDragLeave={(e) => handleLibraryDragLeave(library.id, e)}
+              onDrop={(e) => handleLibraryDrop(library.id, e)}
+            />
+          ))}
+        </div>
+
+        <div
+          data-testid="split-sidebar-actions"
+          className={`border-t border-border/25 px-2 py-2 flex items-center gap-1 flex-shrink-0${
+            isSwapModeActive ? " pointer-events-none opacity-40" : ""
+          }`}
+        >
+          {onCreateLibrary && (
+            <Tooltip content={createNewTooltipContent} placement="top">
+              <button
+                id="desktop-e2e-create-library"
+                type="button"
+                aria-label={t("libraryManagementBar.createNew")}
+                onClick={onCreateLibrary}
+                className={`${sidebarActionBtnBase} bg-background text-foreground hover:bg-surface-variant cursor-pointer`}
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
+          )}
+          {onRenameLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
+            <Tooltip content={t("libraryItem.rename")} placement="top">
+              <button
+                type="button"
+                aria-label={t("libraryItem.rename")}
+                onClick={() => onRenameLibrary(selectedLibraryId)}
+                className={`${sidebarActionBtnBase} bg-background text-foreground hover:bg-surface-variant cursor-pointer`}
+              >
+                <Edit className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
+          )}
+          {onMoveLibraryLeft && !isSelectedLibraryClipboard && (
+            <Tooltip content={moveLeftTooltipContent} placement="top">
+              <button
+                type="button"
+                aria-label={t("libraryItem.moveLeft")}
+                onClick={() => onMoveLibraryLeft(selectedLibraryId)}
+                disabled={!canMoveLibraryLeft}
+                className={`${sidebarActionBtnBase} ${
+                  !canMoveLibraryLeft ?
+                    "bg-surface text-foreground-variant/40 cursor-not-allowed"
+                  : "bg-background text-foreground hover:bg-surface-variant cursor-pointer"
+                }`}
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
+          )}
+          {onMoveLibraryRight && !isSelectedLibraryClipboard && (
+            <Tooltip content={moveRightTooltipContent} placement="top">
+              <button
+                type="button"
+                aria-label={t("libraryItem.moveRight")}
+                onClick={() => onMoveLibraryRight(selectedLibraryId)}
+                disabled={!canMoveLibraryRight}
+                className={`${sidebarActionBtnBase} ${
+                  !canMoveLibraryRight ?
+                    "bg-surface text-foreground-variant/40 cursor-not-allowed"
+                  : "bg-background text-foreground hover:bg-surface-variant cursor-pointer"
+                }`}
+              >
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
+          )}
+          {onClearLibrary && (
+            <Tooltip content={t("clearLibrary.title")} placement="top">
+              <button
+                type="button"
+                aria-label={t("clearLibrary.title")}
+                onClick={onClearLibrary}
+                disabled={isSelectedLibraryEmpty}
+                className={`${sidebarActionBtnBase} ${
+                  isSelectedLibraryEmpty ?
+                    "bg-surface text-foreground-variant/40 cursor-not-allowed"
+                  : "bg-background text-foreground hover:bg-surface-variant cursor-pointer"
+                }`}
+              >
+                <Eraser className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
+          )}
+          {onDeleteLibrary && selectedLibraryId && !isSelectedLibraryClipboard && (
+            <Tooltip content={t("libraryItem.delete")} placement="top">
+              <button
+                type="button"
+                aria-label={t("libraryItem.delete")}
+                onClick={() => onDeleteLibrary(selectedLibraryId)}
+                className={`${sidebarActionBtnBase} bg-background text-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer`}
+              >
+                <Trash className="w-3.5 h-3.5" />
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      </aside>
+    );
+  }
+
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-4" data-testid="horizontal-library-bar">
       <div className="relative flex-1 min-w-0">
         {!hideLeftEdgeFade && (
           <div
@@ -451,8 +688,12 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 isSelected={selectedLibraryId === clipboardLibrary.id}
                 isClipboardHistory
                 isDisabled={isSwapModeActive && sharedSwapSourceLibraryId?.toString() === clipboardLibrary.id}
+                isDropTarget={dragOverLibraryId === clipboardLibrary.id}
                 onSelect={() => handleSelectWithSwap(clipboardLibrary.id)}
                 onContextMenu={(e) => onLibraryContextMenu?.(clipboardLibrary.id, e)}
+                onDragOver={(e) => handleLibraryDragOver(clipboardLibrary.id, e)}
+                onDragLeave={(e) => handleLibraryDragLeave(clipboardLibrary.id, e)}
+                onDrop={(e) => handleLibraryDrop(clipboardLibrary.id, e)}
               />
             )}
             {customLibraries.map((library) => (
@@ -463,8 +704,12 @@ export const LibraryManagementBar: React.FC<LibraryManagementBarProps> = ({
                 contentCount={library.contentCount}
                 isSelected={selectedLibraryId === library.id}
                 isDisabled={isSwapModeActive && sharedSwapSourceLibraryId?.toString() === library.id}
+                isDropTarget={dragOverLibraryId === library.id}
                 onSelect={() => handleSelectWithSwap(library.id)}
                 onContextMenu={(e) => onLibraryContextMenu?.(library.id, e)}
+                onDragOver={(e) => handleLibraryDragOver(library.id, e)}
+                onDragLeave={(e) => handleLibraryDragLeave(library.id, e)}
+                onDrop={(e) => handleLibraryDrop(library.id, e)}
               />
             ))}
           </div>

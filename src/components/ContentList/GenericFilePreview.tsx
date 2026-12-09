@@ -52,6 +52,7 @@ export const GenericFilePreview: React.FC<GenericFilePreviewProps> = ({ content,
           noteText={content.note_text || ""}
           rapidAlias={content.rapid_alias}
           isSelected={isSelected}
+          content={content}
         />
       </div>
 

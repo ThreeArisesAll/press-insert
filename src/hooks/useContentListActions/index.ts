@@ -37,13 +37,13 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     persistPositions,
   });
 
-  const { handleSwapActivate, handleSwapExecute, swapSourceContentIds, setSwapSourceContentIds } = useSwapActions({
-    scope,
-    contentById,
-    orderedSelectedContentIds,
-    resolveSwapSourceLibraryId,
-    persistPositions,
-  });
+  const {
+    handleSwapActivate,
+    handleSwapExecute,
+    handleDragDropReorder,
+    swapSourceContentIds,
+    setSwapSourceContentIds,
+  } = useSwapActions({ scope, contentById, orderedSelectedContentIds, resolveSwapSourceLibraryId, persistPositions });
 
   useKeyboardNavigation({
     contents,
@@ -94,6 +94,7 @@ export function useContentListActions(config: ContentListActionsConfig): Content
     updatingStarIds,
     handleSwapActivate,
     handleSwapExecute,
+    handleDragDropReorder,
     handleListBackgroundMouseDown,
     handleMiddleClickInsert,
     pruneSelectedContentIds,

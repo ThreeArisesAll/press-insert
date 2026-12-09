@@ -24,6 +24,9 @@
     <sys:String x:Key="Str.QuickSettings.Theme.System">主题：跟随系统</sys:String>
     <sys:String x:Key="Str.QuickSettings.Theme.Light">主题：浅色</sys:String>
     <sys:String x:Key="Str.QuickSettings.Theme.Dark">主题：深色</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Skin.Original">皮肤：原版</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Skin.Juice1">皮肤：Juice-1</sys:String>
+    <sys:String x:Key="Str.QuickSettings.Skin.Gestalt">皮肤：Gestalt</sys:String>
     <sys:String x:Key="Str.QuickSettings.Language">中文</sys:String>
     <sys:String x:Key="Str.QuickSettings.WindowMode.Normal">窗口：普通</sys:String>
     <sys:String x:Key="Str.QuickSettings.WindowMode.Minimize">窗口：插入后最小化</sys:String>
@@ -42,6 +45,8 @@
     <sys:String x:Key="Str.Library.Rename">重命名库</sys:String>
     <sys:String x:Key="Str.Library.Clear">清空库</sys:String>
     <sys:String x:Key="Str.Library.Delete">删除库</sys:String>
+    <sys:String x:Key="Str.Library.MoveEarlier">前移</sys:String>
+    <sys:String x:Key="Str.Library.MoveLater">后移</sys:String>
     <sys:String x:Key="Str.Library.NameLabel">库名称</sys:String>
     <sys:String x:Key="Str.Library.NamePlaceholder">输入库名称...</sys:String>
     <sys:String x:Key="Str.Library.ConfirmDeleteTitle">删除库</sys:String>
@@ -71,11 +76,14 @@
     <!-- Content List & Cards -->
     <sys:String x:Key="Str.Content.Empty">暂无内容，点击右下角 + 或按 Ctrl+N 创建内容。</sys:String>
     <sys:String x:Key="Str.Content.SearchEmpty">没有找到匹配的内容。</sys:String>
-    <sys:String x:Key="Str.Content.StarredDivider">其他内容</sys:String>
+    <sys:String x:Key="Str.Content.StarredHeader">置顶</sys:String>
+    <sys:String x:Key="Str.Content.StarredDivider">常规</sys:String>
     <sys:String x:Key="Str.Content.Star">标星</sys:String>
     <sys:String x:Key="Str.Content.Unstar">取消标星</sys:String>
     <sys:String x:Key="Str.Content.SwapPosition">调整位置</sys:String>
-    <sys:String x:Key="Str.Content.Duplicate">复制条目</sys:String>
+    <sys:String x:Key="Str.Content.MoveToLibrary">移动到分组</sys:String>
+    <sys:String x:Key="Str.Content.NoOtherLibraries">（无其他分组）</sys:String>
+    <sys:String x:Key="Str.Content.Duplicate">创建副本</sys:String>
     <sys:String x:Key="Str.Content.MissingFile">文件缺失</sys:String>
     <sys:String x:Key="Str.Content.NewTooltip">新建内容 (Ctrl+N)</sys:String>
     <sys:String x:Key="Str.Content.ConfirmDeleteTitle">删除内容</sys:String>
@@ -103,6 +111,13 @@
     <sys:String x:Key="Str.Template.Subtitle">插入前请填写以下模板占位符，首尾空白字符将按原样保留。</sys:String>
     <sys:String x:Key="Str.Template.Confirm">确认插入 (Enter)</sys:String>
     <sys:String x:Key="Str.Template.Hint">Enter 确认插入 · Shift+Enter 换行 · Esc 取消</sys:String>
+
+    <!-- Hardware Keycap Hint Labels -->
+    <sys:String x:Key="Str.KeyHint.Combine">组合</sys:String>
+    <sys:String x:Key="Str.KeyHint.Undo">回退</sys:String>
+    <sys:String x:Key="Str.KeyHint.Insert">插入</sys:String>
+    <sys:String x:Key="Str.KeyHint.Newline">换行</sys:String>
+    <sys:String x:Key="Str.KeyHint.Cancel">取消</sys:String>
 
     <!-- Content Editor Dialog -->
     <sys:String x:Key="Str.Editor.CreateTitle">新建内容</sys:String>
@@ -146,6 +161,11 @@
     <sys:String x:Key="Str.Settings.Appearance">外观与行为</sys:String>
     <sys:String x:Key="Str.Settings.Theme">主题外观</sys:String>
     <sys:String x:Key="Str.Settings.ThemeDesc">在跟随系统、浅色与深色模式之间切换。</sys:String>
+    <sys:String x:Key="Str.Settings.Skin">界面皮肤</sys:String>
+    <sys:String x:Key="Str.Settings.SkinDesc">在原版 Fluent、Juice-1 瑞士编辑风与 Gestalt 感知工作台之间实时切换。</sys:String>
+    <sys:String x:Key="Str.Settings.SkinOriginal">原版 (Original)</sys:String>
+    <sys:String x:Key="Str.Settings.SkinJuice1">Juice-1</sys:String>
+    <sys:String x:Key="Str.Settings.SkinGestalt">Gestalt</sys:String>
     <sys:String x:Key="Str.Settings.Language">界面语言</sys:String>
     <sys:String x:Key="Str.Settings.LanguageDesc">实时切换中文或英文界面。</sys:String>
     <sys:String x:Key="Str.Settings.WindowBehavior">窗口模式</sys:String>
@@ -208,4 +228,137 @@
     <sys:String x:Key="Str.Toast.LostFilesFound">找到 {0} 个可恢复文件。</sys:String>
     <sys:String x:Key="Str.Toast.LostFilesNone">未找到可恢复的缺失文件。</sys:String>
     <sys:String x:Key="Str.Toast.LostFilesRelinked">已重新关联 {0} 个文件。</sys:String>
+
+    <!-- UE Upgrades: Inline Card Actions, Selection Command Dock, Drop Zone & Status Bar -->
+    <sys:String x:Key="Str.Card.QuickInsert">插入</sys:String>
+    <sys:String x:Key="Str.Card.TriggerTooltip">在任意输入框输入 {0} 回车直接插入（点击复制触发词）</sys:String>
+    <sys:String x:Key="Str.Toast.TriggerCopied">已复制直插触发词：{0}</sys:String>
+    <sys:String x:Key="Str.Dock.SelectedSingle">已选 1 项 (#1)</sys:String>
+    <sys:String x:Key="Str.Dock.SelectedMulti">已选 {0} 项 ({1})</sys:String>
+    <sys:String x:Key="Str.Dock.InsertSingle">插入 (Enter)</sys:String>
+    <sys:String x:Key="Str.Dock.InsertOrdered">按序插入 (Enter)</sys:String>
+    <sys:String x:Key="Str.Dock.Swap">换位</sys:String>
+    <sys:String x:Key="Str.Drop.Title">松手即可添加到「{0}」</sys:String>
+    <sys:String x:Key="Str.Drop.Subtitle">支持图片、视频、音频与任意本地文件（自动生成缩略图与快插 ID）</sys:String>
+    <sys:String x:Key="Str.Toast.FilesDropped">已添加 {0} 个文件到「{1}」。</sys:String>
+    <sys:String x:Key="Str.Status.HotkeyHint">唤出: Insert / Ctrl+Alt+I</sys:String>
+    <sys:String x:Key="Str.Status.TriggerHint">直插: -- / =- / *-</sys:String>
+    <sys:String x:Key="Str.Status.DropHint">双击插入 · 拖放文件入库</sys:String>
+    <sys:String x:Key="Str.Status.ClipboardOn">剪贴板监听: 开</sys:String>
+    <sys:String x:Key="Str.Status.ClipboardOff">剪贴板监听: 关</sys:String>
+    <sys:String x:Key="Str.Status.ItemCount">{0} 项</sys:String>
+    <sys:String x:Key="Str.Sidebar.LibrariesHeader">内容库</sys:String>
+    <sys:String x:Key="Str.Layout.Single">原稿</sys:String>
+    <sys:String x:Key="Str.Layout.Split">二分栏</sys:String>
+    <sys:String x:Key="Str.Layout.ToggleTooltip">切换布局：原稿单栏 / 二分栏</sys:String>
+    <sys:String x:Key="Str.QuickInsert.Button">快插</sys:String>
+    <sys:String x:Key="Str.QuickInsert.Launch">立即发射</sys:String>
+    <sys:String x:Key="Str.Card.AddAlias">+ 设别名</sys:String>
+    <sys:String x:Key="Str.Card.AddAliasTooltip">点击行内设置别名（如 intro_a）· 任意输入框敲 --别名 回车直插</sys:String>
+    <sys:String x:Key="Str.Card.EditAliasTooltip">点击行内修改别名 · 任意输入框敲 {0} 回车直插</sys:String>
+    <sys:String x:Key="Str.Card.CopyTriggerMenu">复制直插触发词</sys:String>
+    <sys:String x:Key="Str.Toast.AliasSaved">已设置别名：--{0}</sys:String>
+    <sys:String x:Key="Str.Toast.AliasCleared">已清除别名。</sys:String>
+    <sys:String x:Key="Str.Toast.AliasInvalid">别名无效：{0}</sys:String>
+    <sys:String x:Key="Str.Toast.AliasTooLong">别名长度不能超过 {0} 个字符。</sys:String>
+    <sys:String x:Key="Str.Toast.AliasNumericOnly">别名不能为纯数字，须至少包含 1 个英文字母。</sys:String>
+    <sys:String x:Key="Str.Toast.AliasInvalidChars">别名仅支持英文字母、数字、下划线或连字符，且须至少包含 1 个字母。</sys:String>
+    <sys:String x:Key="Str.Toast.AliasDuplicate">别名「{0}」已被占用。</sys:String>
+    <sys:String x:Key="Str.Theme.ShortLight">浅色</sys:String>
+    <sys:String x:Key="Str.Theme.ShortDark">深色</sys:String>
+    <sys:String x:Key="Str.Theme.ShortSystem">跟随</sys:String>
+    <sys:String x:Key="Str.Card.TagFilterTooltip">点击按此标签筛选（再次点击取消）</sys:String>
+    <sys:String x:Key="Str.Card.TagFilterTooltipWithName">{0} · 点击按此标签筛选（再次点击取消）</sys:String>
+    <sys:String x:Key="Str.Toast.CardsMovedToLibrary">已将 {0} 条内容移动到「{1}」</sys:String>
+    <sys:String x:Key="Str.Toast.TargetLibraryFull">目标库「{0}」容量已达上限（最多 {1} 条），未执行移动。</sys:String>
+    <sys:String x:Key="Str.Toast.CopyFailed">复制到剪贴板失败。</sys:String>
+    <sys:String x:Key="Str.Toast.PasteIgnoredClipboardLibrary">剪贴板历史库会自动捕获剪贴板内容</sys:String>
+    <sys:String x:Key="Str.Toast.PasteEmptyClipboard">剪贴板暂无可粘贴的内容</sys:String>
+    <sys:String x:Key="Str.Toast.PastedToLibrary">已从剪贴板粘贴到「{0}」</sys:String>
+    <sys:String x:Key="Str.Toast.PastedFilesToLibrary">已从剪贴板粘贴 {0} 个文件到「{1}」</sys:String>
+    <sys:String x:Key="Str.Drag.HintMoveToLibrary">➜ 移入「{0}」</sys:String>
+    <sys:String x:Key="Str.Drag.HintInsertHere">⇅ 插入此处</sys:String>
+    <sys:String x:Key="Str.Drag.HintDefault">拖到目标分组或卡片间</sys:String>
+
+    <!-- v4 Optical Frameless Focal Plane, Chord Assembly Rail, Paste Stack, K8 Status Bar, Quick Look & Caret Popup -->
+    <sys:String x:Key="Str.Search.PlaceholderV4">搜文本、拼音首字母、OCR 文字，或键入 *-a+b 组合直插...</sys:String>
+    <sys:String x:Key="Str.Layout.NarrowLockedTooltip">窄窗模式（≤760px）自动保持单列以确保卡片清晰可读</sys:String>
+    <sys:String x:Key="Str.Card.AddToChord">+ 入轨</sys:String>
+    <sys:String x:Key="Str.Card.AddToChordTooltip">点击将该资产加入磁吸和弦装配轨</sys:String>
+    <sys:String x:Key="Str.Card.InChordTooltip">点击将该资产加入磁吸和弦装配轨</sys:String>
+    <sys:String x:Key="Str.Card.QuickLookButton">检视</sys:String>
+    <sys:String x:Key="Str.Card.QuickLookTooltip">快速检视 (Space)</sys:String>
+    <sys:String x:Key="Str.Card.OcrBadge">OCR</sys:String>
+    <sys:String x:Key="Str.Card.ColorSwatchTooltip">颜色资产：{0}</sys:String>
+
+    <sys:String x:Key="Str.Chord.IdleHint">和弦轨 · Ctrl+点选多项、点「+ 入轨」或顶部键入 *-a+b 按序组合发射</sys:String>
+    <sys:String x:Key="Str.Chord.ModeTooltip">切换发射模式：*- 多模态原样 / -- 标准 / =- 纯文本与 OCR 降级</sys:String>
+    <sys:String x:Key="Str.Chord.ModeMultimodal">多模态</sys:String>
+    <sys:String x:Key="Str.Chord.ModeStandard">标准</sys:String>
+    <sys:String x:Key="Str.Chord.ModePlainText">纯文本降级</sys:String>
+    <sys:String x:Key="Str.Chord.LaunchCount">发射 {0} 项 (Ctrl+↵)</sys:String>
+    <sys:String x:Key="Str.Chord.BlockedSyntax">语法不完整（已拦截）</sys:String>
+    <sys:String x:Key="Str.Chord.BlockedUnknown">未知别名（已拦截）</sys:String>
+    <sys:String x:Key="Str.Chord.ToQueue">入队列</sys:String>
+    <sys:String x:Key="Str.Chord.ToQueueTooltip">将当前和弦序列装入 Paste Stack 顺序队列</sys:String>
+    <sys:String x:Key="Str.Chord.MoveLeftTooltip">前移一项</sys:String>
+    <sys:String x:Key="Str.Chord.MoveRightTooltip">后移一项</sys:String>
+    <sys:String x:Key="Str.Chord.RemoveTooltip">从和弦轨移除</sys:String>
+    <sys:String x:Key="Str.Chord.ErrorSyntaxPrefix">语法错误：{0}，已阻断发射</sys:String>
+    <sys:String x:Key="Str.Chord.ErrorUnknownPrefix">未找到别名 {0}：已阻断发射，请修正或移除未知项</sys:String>
+    <sys:String x:Key="Str.Chord.SyntaxEmptySegment">表达式包含非法空段（前导 + 或连续 ++）</sys:String>
+    <sys:String x:Key="Str.Chord.SyntaxTrailingPlus">表达式末尾存在未闭合的 + 连接符</sys:String>
+    <sys:String x:Key="Str.Chord.SyntaxMissingAlias">表达式缺少资产别名或 ID</sys:String>
+
+    <sys:String x:Key="Str.PasteStack.Empty">Paste Stack：空</sys:String>
+    <sys:String x:Key="Str.PasteStack.Armed">Paste Stack：待命 {0}/{1}</sys:String>
+    <sys:String x:Key="Str.PasteStack.Exhausted">Paste Stack：已耗尽并停止 ({0}/{0})</sys:String>
+    <sys:String x:Key="Str.PasteStack.PopNext">出队粘贴 ({0}/{1})</sys:String>
+    <sys:String x:Key="Str.PasteStack.ExhaustedButton">队列已耗尽并停止</sys:String>
+    <sys:String x:Key="Str.PasteStack.Reset">重新装填</sys:String>
+    <sys:String x:Key="Str.PasteStack.Clear">清空队列</sys:String>
+    <sys:String x:Key="Str.PasteStack.Enqueued">已装入 Paste Stack（共 {0} 项待出队）</sys:String>
+    <sys:String x:Key="Str.PasteStack.EnqueuedPlain">已装入 Paste Stack（共 {0} 项 · 保留 =- 纯文本/OCR 降级模式）</sys:String>
+    <sys:String x:Key="Str.PasteStack.ExhaustedToast">Paste Stack 队列已耗尽并停止，不会自动循环回第 1 项</sys:String>
+    <sys:String x:Key="Str.PasteStack.PoppedToast">已出队 #{0}（剩余 {1} 项）· 原剪贴板已无损还原</sys:String>
+
+    <sys:String x:Key="Str.K8.CaptureListening">监听中</sys:String>
+    <sys:String x:Key="Str.K8.CapturePaused">已暂停</sys:String>
+    <sys:String x:Key="Str.K8.CaptureFaulted">采集异常</sys:String>
+    <sys:String x:Key="Str.K8.CaptureUnknown">采集未知</sys:String>
+    <sys:String x:Key="Str.K8.PrivacyReady">隐私盾：就绪</sys:String>
+    <sys:String x:Key="Str.K8.PrivacyReadyCount">隐私盾：就绪（累计拦截 {0} 次）</sys:String>
+    <sys:String x:Key="Str.K8.PrivacyBlocked">已拦截 {0}（未落盘 · {1} 次）</sys:String>
+    <sys:String x:Key="Str.K8.PrivacyUnknown">隐私盾：未知</sys:String>
+    <sys:String x:Key="Str.K8.ClipboardGuardReady">原剪贴板已守护</sys:String>
+    <sys:String x:Key="Str.K8.ClipboardGuardRestored">已发射 · 原剪贴板已无损还原</sys:String>
+    <sys:String x:Key="Str.K8.ClipboardGuardDegraded">已纯文本/OCR 降级 · 原剪贴板已守护</sys:String>
+    <sys:String x:Key="Str.K8.ClipboardGuardBlocked">发射已拦截 · 原剪贴板未改动</sys:String>
+
+    <sys:String x:Key="Str.QuickLook.Title">资产检视</sys:String>
+    <sys:String x:Key="Str.QuickLook.CloseHint">关闭 (Space / Esc)</sys:String>
+    <sys:String x:Key="Str.QuickLook.NoAlias">未设别名</sys:String>
+    <sys:String x:Key="Str.QuickLook.OcrHeader">离线 OCR 提取文字</sys:String>
+    <sys:String x:Key="Str.QuickLook.CopyOcr">OCR 提取文字</sys:String>
+    <sys:String x:Key="Str.QuickLook.OcrCopied">已复制离线 OCR 提取文字</sys:String>
+    <sys:String x:Key="Str.QuickLook.OcrPending">正在使用 Windows 离线 OCR 识别图片文字...</sys:String>
+    <sys:String x:Key="Str.QuickLook.OcrEmpty">未识别到文字或离线 OCR 不可用</sys:String>
+    <sys:String x:Key="Str.QuickLook.TemplateVarsHeader">动态模板实时求值</sys:String>
+    <sys:String x:Key="Str.QuickLook.ClipboardSource">当前 {{clipboard}} 实时注入源</sys:String>
+    <sys:String x:Key="Str.QuickLook.ClipboardEmpty">（当前剪贴板无文本内容）</sys:String>
+    <sys:String x:Key="Str.QuickLook.LivePreview">实时求值预览（含 {{cursor}} 落点标记）</sys:String>
+    <sys:String x:Key="Str.QuickLook.CursorPin">光标落点</sys:String>
+    <sys:String x:Key="Str.QuickLook.AddChord">+ 加入和弦轨</sys:String>
+    <sys:String x:Key="Str.QuickLook.DegradeLaunch">=- 纯文本 / OCR 降级发射</sys:String>
+    <sys:String x:Key="Str.QuickLook.FireNow">立即发射</sys:String>
+    <sys:String x:Key="Str.QuickLook.ColorLabel">颜色资产</sys:String>
+
+    <sys:String x:Key="Str.Caret.Title">别名候选微窗</sys:String>
+    <sys:String x:Key="Str.Caret.Hint">↑↓ 选定 · Tab 补全 · + 续接 · Enter 直插 · Esc 关闭</sys:String>
+    <sys:String x:Key="Str.Caret.Count">{0} 项</sys:String>
+    <sys:String x:Key="Str.Caret.AutoSuggestTag">候选建议</sys:String>
+    <sys:String x:Key="Str.Caret.ConfirmedTag">已选定</sys:String>
+    <sys:String x:Key="Str.Caret.NonExactWarn">非精确别名 --{0}：按 ↑↓ 选定候选，直接 Enter 将拦截防误插</sys:String>
+    <sys:String x:Key="Str.Caret.UnknownWarn">未匹配别名 --{0}（Enter 将拦截，绝不模糊误插）</sys:String>
+    <sys:String x:Key="Str.Caret.SyntaxWarn">语法错误：含空段或未闭合 +（Enter 将拦截）</sys:String>
 </ResourceDictionary>

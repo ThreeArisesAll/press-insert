@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <RootNamespace>PressInsert.App</RootNamespace>
     <AssemblyName>PressInsert</AssemblyName>
@@ -12,6 +12,10 @@
   <ItemGroup>
     <ProjectReference Include="..\PressInsert.Core\PressInsert.Core.csproj" />
     <ProjectReference Include="..\PressInsert.Win32\PressInsert.Win32.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="PressInsert.App.Tests" />
   </ItemGroup>
 
   <ItemGroup>

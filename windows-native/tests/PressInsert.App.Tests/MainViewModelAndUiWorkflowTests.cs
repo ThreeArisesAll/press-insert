@@ -265,7 +265,9 @@ public sealed class MainViewModelAndUiWorkflowTests(WpfStaTestHost host)
 
                         Assert.Equal(3, vm.ContentList.Count);
                         Assert.True(vm.ContentList[0].IsStarred, $"Expected index 0 starred for {mode}/{dir}");
+                        Assert.True(vm.ContentList[0].IsFirstStarred, $"Expected pinned header on first starred card for {mode}/{dir}");
                         Assert.True(vm.ContentList[1].IsStarred, $"Expected index 1 starred for {mode}/{dir}");
+                        Assert.False(vm.ContentList[1].IsFirstStarred, $"Expected pinned header only on first starred card for {mode}/{dir}");
                         Assert.False(vm.ContentList[2].IsStarred, $"Expected index 2 unstarred for {mode}/{dir}");
                         Assert.True(vm.ContentList[2].IsFirstUnstarred, $"Expected divider on first unstarred card for {mode}/{dir}");
                     }
@@ -551,24 +553,42 @@ public sealed class MainViewModelAndUiWorkflowTests(WpfStaTestHost host)
                     window.Arrange(new Rect(0, 0, 800, 960));
                     window.UpdateLayout();
 
-                    // Light -> Dark -> Light
-                    theme.ApplyTheme(AppThemeMode.Light);
-                    var lightBg = (SolidColorBrush)Application.Current.FindResource("AppBackgroundBrush");
-                    Assert.Equal(Color.FromRgb(0xFF, 0xFF, 0xFF), lightBg.Color);
+                    // Live hot-swap across Original (v4 Optical Frameless Focal Plane) -> Juice-1 -> Gestalt in Light and Dark modes
+                    theme.Apply(AppThemeMode.Light, AppSkin.Original);
+                    Assert.Equal(Color.FromRgb(0xF7, 0xF5, 0xF1), ((SolidColorBrush)Application.Current.FindResource("AppBackgroundBrush")).Color);
+                    theme.Apply(AppThemeMode.Dark, AppSkin.Original);
+                    Assert.Equal(Color.FromRgb(0x0F, 0x11, 0x15), ((SolidColorBrush)Application.Current.FindResource("AppBackgroundBrush")).Color);
 
-                    theme.ApplyTheme(AppThemeMode.Dark);
-                    var darkBg = (SolidColorBrush)Application.Current.FindResource("AppBackgroundBrush");
-                    Assert.Equal(Color.FromRgb(0x18, 0x17, 0x1C), darkBg.Color);
+                    theme.Apply(AppThemeMode.Light, AppSkin.Juice1);
+                    Assert.Equal(Color.FromRgb(0xFA, 0xFA, 0xFA), ((SolidColorBrush)Application.Current.FindResource("AppBackgroundBrush")).Color);
+                    theme.Apply(AppThemeMode.Dark, AppSkin.Juice1);
+                    Assert.Equal(Color.FromRgb(0x0E, 0x10, 0x13), ((SolidColorBrush)Application.Current.FindResource("AppBackgroundBrush")).Color);
+
+                    theme.Apply(AppThemeMode.Light, AppSkin.Gestalt);
+                    Assert.Equal(Color.FromRgb(0xF4, 0xF6, 0xFA), ((SolidColorBrush)Application.Current.FindResource("AppBackgroundBrush")).Color);
+                    theme.Apply(AppThemeMode.Dark, AppSkin.Gestalt);
+                    Assert.Equal(Color.FromRgb(0x0B, 0x0F, 0x17), ((SolidColorBrush)Application.Current.FindResource("AppBackgroundBrush")).Color);
                     Assert.True(theme.IsDarkEffective);
+
+                    // CycleSkin persists ui_skin setting and updates localized labels
+                    theme.ApplySkin(AppSkin.Original);
+                    vm.CycleSkinCommand.Execute(null);
+                    Assert.Equal(AppSkin.Juice1, vm.CurrentSkin);
+                    Assert.Equal("juice1", services.Database.GetSetting(AppSkinExtensions.SettingKey));
+                    vm.CycleSkinCommand.Execute(null);
+                    Assert.Equal(AppSkin.Gestalt, vm.CurrentSkin);
+                    Assert.Equal("gestalt", services.Database.GetSetting(AppSkinExtensions.SettingKey));
 
                     // Localization en <-> zh-CN live switch
                     loc.ApplyLocale("en");
                     Assert.Equal("Clipboard History", vm.Libraries[0].DisplayName);
                     Assert.Equal("EN", vm.LanguageButtonText);
+                    Assert.Equal("Skin: Gestalt", vm.SkinButtonText);
 
                     loc.ApplyLocale("zh-CN");
                     Assert.Equal("剪贴板历史", vm.Libraries[0].DisplayName);
                     Assert.Equal("中文", vm.LanguageButtonText);
+                    Assert.Equal("皮肤：Gestalt", vm.SkinButtonText);
                 }
                 finally
                 {
@@ -955,6 +975,154 @@ public sealed class MainViewModelAndUiWorkflowTests(WpfStaTestHost host)
         });
     }
 
+    [Fact]
+    public void AllThreeSkins_ResolveAllBrushesAndStyles_AndMeetWcag21AaContrastInLightAndDark()
+    {
+        host.Run(() =>
+        {
+            using var services = new TestAppServices();
+            var theme = new ThemeManager(services.DwmHelper, services.Logger);
+            try
+            {
+                string[] requiredBrushes =
+                [
+                    "AccentPrimaryBrush", "AccentPrimaryHoverBrush", "AccentPrimaryPressedBrush",
+                    "AccentSecondaryBrush", "AccentTertiaryBrush", "AccentTextBrush",
+                    "AccentSoftBrush", "AccentBorderBrush", "AccentForegroundBrush",
+                    "UrlAccentTextBrush", "UrlAccentSoftBrush", "UrlAccentBorderBrush",
+                    "MediaTypeBgBrush", "MediaTypeBorderBrush", "MediaTypeFgBrush",
+                    "TemplateVarBgBrush", "TemplateVarBorderBrush", "TemplateVarFgBrush",
+                    "AppBackgroundBrush", "SurfaceBrush", "SurfaceHoverBrush", "SurfaceVariantBrush",
+                    "InputBackgroundBrush", "CardBackgroundBrush", "CardHoverBackgroundBrush",
+                    "CardSelectedBackgroundBrush", "CardSelectedBorderBrush",
+                    "ForegroundBrush", "ForegroundSecondaryBrush", "ForegroundVariantBrush",
+                    "BorderSubtleBrush", "BorderStrongBrush",
+                    "DestructiveBrush", "DestructiveSoftBrush", "DestructiveBorderBrush",
+                    "SuccessBrush", "SuccessSoftBrush", "WarningBrush", "WarningSoftBrush", "StarActiveBrush",
+                    "BackdropBrush", "OverlayCardBrush", "OverlaySurfaceBrush", "OverlayFooterBrush",
+                    "OverlayInputBufferBrush", "OverlayForegroundBrush", "OverlayMutedBrush",
+                    "ToastBackgroundBrush", "ToastForegroundBrush",
+                    "KeycapBackgroundBrush", "KeycapBorderBrush", "KeycapForegroundBrush",
+                    "QuickBarBackgroundBrush", "QuickBarBorderBrush",
+                    "LibraryBarBackgroundBrush", "LibraryBarBorderBrush",
+                    "LibraryDockBackgroundBrush", "LibraryDockBorderBrush",
+                    "SearchBarBackgroundBrush", "SearchBarBorderBrush",
+                    "FilterDockBackgroundBrush", "SectionHeaderPillBgBrush",
+                    "TabUnselectedBackgroundBrush", "TabUnselectedBorderBrush", "TabUnselectedForegroundBrush",
+                    "TabUnselectedCountBgBrush", "TabUnselectedCountFgBrush",
+                    "TabSelectedBackgroundBrush", "TabSelectedBorderBrush", "TabSelectedForegroundBrush",
+                    "TabSelectedCountBgBrush", "TabSelectedCountFgBrush", "TabActiveIndicatorBrush",
+                    "CardLipBrush", "SignalLipBrush",
+                    "OledBackgroundBrush", "OledBorderBrush", "OledForegroundBrush",
+                    "OledMutedBrush", "OledMintLedBrush", "OledAmberLedBrush",
+                ];
+
+                string[] requiredStyles =
+                [
+                    "QuickPillButtonStyle", "FilterChipToggleStyle", "FabButtonStyle",
+                    "LibraryActionButtonStyle", "LibraryDeleteButtonStyle",
+                ];
+
+                (string Fg, string Bg, double MinRatio)[] contrastPairs =
+                [
+                    ("ForegroundBrush", "AppBackgroundBrush", 4.5),
+                    ("ForegroundBrush", "CardBackgroundBrush", 4.5),
+                    ("ForegroundBrush", "CardSelectedBackgroundBrush", 4.5),
+                    ("ForegroundBrush", "InputBackgroundBrush", 4.5),
+                    ("ForegroundSecondaryBrush", "SurfaceBrush", 4.5),
+                    ("ForegroundSecondaryBrush", "CardBackgroundBrush", 4.5),
+                    ("ForegroundVariantBrush", "CardBackgroundBrush", 4.5),
+                    ("ForegroundVariantBrush", "SurfaceBrush", 4.5),
+                    ("ForegroundVariantBrush", "SurfaceVariantBrush", 4.5),
+                    ("ForegroundVariantBrush", "CardSelectedBackgroundBrush", 4.5),
+                    ("AccentForegroundBrush", "AccentPrimaryBrush", 4.5),
+                    ("AccentForegroundBrush", "AccentPrimaryHoverBrush", 4.5),
+                    ("AccentForegroundBrush", "AccentPrimaryPressedBrush", 4.5),
+                    ("AccentTextBrush", "CardBackgroundBrush", 4.5),
+                    ("AccentTextBrush", "SurfaceBrush", 4.5),
+                    ("AccentTextBrush", "AccentSoftBrush", 4.5),
+                    ("AccentTextBrush", "CardSelectedBackgroundBrush", 4.5),
+                    ("UrlAccentTextBrush", "UrlAccentSoftBrush", 4.5),
+                    ("UrlAccentTextBrush", "CardBackgroundBrush", 4.5),
+                    ("MediaTypeFgBrush", "MediaTypeBgBrush", 4.5),
+                    ("TemplateVarFgBrush", "TemplateVarBgBrush", 4.5),
+                    ("TabUnselectedCountFgBrush", "TabUnselectedCountBgBrush", 4.5),
+                    ("TabSelectedCountFgBrush", "TabSelectedCountBgBrush", 4.5),
+                    ("DestructiveBrush", "DestructiveSoftBrush", 4.5),
+                    ("DestructiveBrush", "CardBackgroundBrush", 4.5),
+                    ("SuccessBrush", "SuccessSoftBrush", 4.5),
+                    ("WarningBrush", "WarningSoftBrush", 4.5),
+                    ("StarActiveBrush", "CardBackgroundBrush", 3.0),
+                    ("StarActiveBrush", "CardSelectedBackgroundBrush", 3.0),
+                    ("KeycapForegroundBrush", "KeycapBackgroundBrush", 4.5),
+                    ("OverlayForegroundBrush", "OverlayCardBrush", 4.5),
+                    ("OverlayForegroundBrush", "OverlaySurfaceBrush", 4.5),
+                    ("OverlayForegroundBrush", "OverlayInputBufferBrush", 4.5),
+                    ("OverlayMutedBrush", "OverlayCardBrush", 4.5),
+                    ("OledForegroundBrush", "OledBackgroundBrush", 4.5),
+                    ("OledMutedBrush", "OledBackgroundBrush", 4.5),
+                    ("OledMintLedBrush", "OledBackgroundBrush", 4.5),
+                    ("ToastForegroundBrush", "ToastBackgroundBrush", 4.5),
+                ];
+
+                foreach (var skin in new[] { AppSkin.Original, AppSkin.Juice1, AppSkin.Gestalt })
+                {
+                    foreach (var mode in new[] { AppThemeMode.Light, AppThemeMode.Dark })
+                    {
+                        theme.Apply(mode, skin);
+
+                        foreach (var key in requiredBrushes)
+                        {
+                            var brush = Application.Current.TryFindResource(key) as SolidColorBrush;
+                            Assert.True(brush is not null, $"Missing SolidColorBrush '{key}' in {skin}/{mode}.");
+                        }
+
+                        foreach (var key in requiredStyles)
+                        {
+                            var style = Application.Current.TryFindResource(key) as Style;
+                            Assert.True(style is not null, $"Missing Style '{key}' in {skin}/{mode}.");
+                        }
+
+                        foreach (var (fgKey, bgKey, minRatio) in contrastPairs)
+                        {
+                            var fg = ((SolidColorBrush)Application.Current.FindResource(fgKey)).Color;
+                            var bg = ((SolidColorBrush)Application.Current.FindResource(bgKey)).Color;
+                            var ratio = ComputeWcagContrast(fg, bg);
+                            Assert.True(
+                                ratio >= minRatio,
+                                $"WCAG AA contrast failed in {skin}/{mode} for {fgKey} ({fg}) on {bgKey} ({bg}): {ratio:F2}:1 < {minRatio:F1}:1");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                theme.Apply(AppThemeMode.Light, AppSkin.Original);
+                theme.Dispose();
+            }
+        });
+    }
+
+    private static double ComputeWcagContrast(Color fg, Color bg)
+    {
+        var l1 = RelativeLuminance(fg);
+        var l2 = RelativeLuminance(bg);
+        var lighter = Math.Max(l1, l2);
+        var darker = Math.Min(l1, l2);
+        return (lighter + 0.05) / (darker + 0.05);
+    }
+
+    private static double RelativeLuminance(Color c)
+    {
+        static double Channel(byte v)
+        {
+            var s = v / 255.0;
+            return s <= 0.03928 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+        }
+
+        return (0.2126 * Channel(c.R)) + (0.7152 * Channel(c.G)) + (0.0722 * Channel(c.B));
+    }
+
     private static void AssertImmDetached(nint hwnd)
     {
         var himc = ImmGetContext(hwnd);
@@ -975,6 +1143,710 @@ public sealed class MainViewModelAndUiWorkflowTests(WpfStaTestHost host)
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern nint SendMessageW(nint hWnd, uint msg, nint wParam, nint lParam);
 
+    [Fact]
+    public void UeUpgrades_SelectionCommandDock_CopyTrigger_DropFiles_ClipboardToggle_AndFirstCardSelect()
+    {
+        host.Run(() =>
+        {
+            using var services = new TestAppServices();
+            var (vm, theme, _, sound, _, _) = CreateVmStack(services);
+            try
+            {
+                vm.CreateLibrary("UeLib");
+                var libId = vm.SelectedLibrary!.Id;
+                var rec1 = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "First snippet", RapidAlias: "intro_a"));
+                var rec2 = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Second snippet"));
+                vm.ReloadLibrariesAndContents(libId);
+
+                var card1 = vm.ContentList.Single(c => c.Id == rec1.Id);
+                var card2 = vm.ContentList.Single(c => c.Id == rec2.Id);
+
+                // UE #6: Direct-insert trigger pill syntax + click-to-copy
+                Assert.Equal("--intro_a", card1.DirectTriggerSyntax);
+                Assert.Equal($"--{rec2.RapidId}", card2.DirectTriggerSyntax);
+                Assert.Contains("--intro_a", card1.DirectTriggerTooltip);
+
+                vm.CopyDirectTrigger(card1);
+                Assert.Equal("--intro_a", services.ClipboardEngineSpy.LastText);
+                Assert.Contains(vm.Toasts, t => t.Message.Contains("--intro_a", StringComparison.Ordinal));
+
+                // UE #3: Floating Selection Command Dock visibility, summary, Copy Selected, Clear, Swap suppression
+                Assert.False(vm.IsSelectionDockVisible);
+                vm.HandleCardClick(card1, isCtrl: false, isShift: false);
+                Assert.True(vm.IsSelectionDockVisible);
+                Assert.Contains("1", vm.SelectionDockSummaryText);
+                Assert.Contains("Enter", vm.DockInsertButtonText);
+
+                vm.HandleCardClick(card2, isCtrl: true, isShift: false);
+                Assert.True(vm.IsSelectionDockVisible);
+                Assert.Contains("#1 → #2", vm.SelectionDockSummaryText);
+
+                vm.CopySelectedCommand.Execute(null);
+                Assert.Equal("First snippet Second snippet", services.ClipboardEngineSpy.LastText);
+
+                // Swap Mode suppresses Selection Command Dock so banners never conflict
+                vm.ToggleSwapMode();
+                Assert.True(vm.IsSwapMode);
+                Assert.False(vm.IsSelectionDockVisible);
+                vm.CancelSwapMode();
+                Assert.True(vm.IsSelectionDockVisible);
+
+                vm.ClearSelectionCommand.Execute(null);
+                Assert.Equal(0, vm.SelectedCount);
+                Assert.False(vm.IsSelectionDockVisible);
+
+                // UE #5: Raycast Ctrl+F -> Down selects first visible card
+                Assert.True(vm.SelectFirstVisibleCard());
+                Assert.Equal(1, vm.SelectedCount);
+                Assert.True(vm.ContentList[0].IsSelected);
+
+                // UE #4: Drag & Drop real local files straight onto MainWindow (skips folders)
+                var dropFile = Path.Combine(services.TempRoot, "dropped-note.txt");
+                var dropDir = Path.Combine(services.TempRoot, "ignored-folder");
+                File.WriteAllText(dropFile, "drag drop payload");
+                Directory.CreateDirectory(dropDir);
+
+                var imported = vm.ImportDroppedFiles([dropFile, dropDir]);
+                Assert.Equal(1, imported);
+                Assert.Contains(vm.ContentList, c => c.ContentType == ContentType.File && string.Equals(c.Record.FilePath, dropFile, StringComparison.OrdinalIgnoreCase));
+
+                // UE #7: Clipboard Monitor status toggle persists cleanly
+                var initialMonitor = vm.IsClipboardMonitoringEnabled;
+                vm.ToggleClipboardMonitoringCommand.Execute(null);
+                Assert.Equal(!initialMonitor, vm.IsClipboardMonitoringEnabled);
+                Assert.False(string.IsNullOrWhiteSpace(vm.ClipboardMonitorStatusText));
+                Assert.False(string.IsNullOrWhiteSpace(vm.ActiveItemCountText));
+            }
+            finally
+            {
+                vm.Dispose();
+                sound.Dispose();
+                theme.Dispose();
+            }
+        });
+    }
+
+    [Fact]
+    public void ThreeSkinLayouts_RenderAt800x960And560x560_WithZeroDuplicateAutomationIds()
+    {
+        host.Run(() =>
+        {
+            using var services = new TestAppServices();
+            var (vm, theme, _, sound, _, _) = CreateVmStack(services);
+            vm.CreateLibrary("LayoutLib");
+            var libId = vm.SelectedLibrary!.Id;
+            services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Pinned card", RapidAlias: "pin_a", IsStarred: true));
+            services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Url, UrlValue: "https://example.org", RapidAlias: "web_u", IsStarred: false));
+            vm.ReloadLibrariesAndContents(libId);
+            vm.SelectFirstVisibleCard();
+
+            var window = new MainWindow(vm) { ShowActivated = false };
+            try
+            {
+                window.Show();
+
+                string[] uniqueAutomationIds =
+                [
+                    "QuickSettingsBar",
+                    "LibraryManagementBar",
+                    "SearchBar",
+                    "ContentList",
+                    "SearchResultsList",
+                    "SelectionCommandDock",
+                    "DockInsertSelectedButton",
+                    "BottomStatusBar",
+                    "ClipboardMonitorStatusButton",
+                    "FileDropOverlay",
+                    "CreateLibraryButton",
+                    "CreateContentButton",
+                    "ThemeCycleButton",
+                    "SkinCycleButton",
+                    "SearchInput",
+                ];
+
+                foreach (var skin in new[] { AppSkin.Original, AppSkin.Juice1, AppSkin.Gestalt })
+                {
+                    theme.Apply(AppThemeMode.Light, skin);
+
+                    foreach (var (w, h) in new[] { (800.0, 960.0), (560.0, 560.0) })
+                    {
+                        window.Width = w;
+                        window.Height = h;
+                        window.Measure(new Size(w, h));
+                        window.Arrange(new Rect(0, 0, w, h));
+                        window.UpdateLayout();
+                        WpfStaTestHost.PumpDispatcher();
+
+                        foreach (var aid in uniqueAutomationIds)
+                        {
+                            var matches = FindAllVisualChildrenByAutomationId(window, aid);
+                            Assert.True(
+                                matches.Count == 1,
+                                $"Expected exactly 1 element with AutomationId '{aid}' in skin={skin} at {w}x{h}, found {matches.Count}.");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                window.AllowFinalClose();
+                window.Close();
+                vm.Dispose();
+                sound.Dispose();
+                theme.Dispose();
+            }
+        });
+    }
+
+    [Fact]
+    public void InlineRapidAlias_AddEditClear_RejectsInvalidAndDuplicate_AndKeepsImeDisabledOnTextBox()
+    {
+        host.Run(() =>
+        {
+            using var services = new TestAppServices();
+            var (vm, theme, _, sound, _, _) = CreateVmStack(services);
+            vm.CreateLibrary("AliasLib");
+            var libId = vm.SelectedLibrary!.Id;
+            var recAliased = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Existing aliased", RapidAlias: "intro_a"));
+            var recPlain = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "No alias yet"));
+            vm.ReloadLibrariesAndContents(libId);
+
+            var window = new MainWindow(vm) { ShowActivated = false };
+            try
+            {
+                window.Show();
+                WpfStaTestHost.PumpDispatcher();
+
+                var plainCard = vm.ContentList.Single(c => c.Id == recPlain.Id);
+                Assert.True(plainCard.HasNoRapidAlias);
+                Assert.True(plainCard.ShowAddAliasButton);
+                Assert.False(plainCard.ShowExistingAliasPill);
+
+                // 1. Begin inline edit on unaliased card (+ Alias) and verify realized TextBox keeps IME OFF
+                plainCard.BeginEditRapidAliasCommand!.Execute(null);
+                Assert.True(plainCard.IsEditingRapidAlias);
+                Assert.False(plainCard.ShowAddAliasButton);
+                window.UpdateLayout();
+                WpfStaTestHost.PumpDispatcher();
+
+                var contentList = FindVisualChildByAutomationId<ListBox>(window, "ContentList")!;
+                var plainContainer = (ListBoxItem)contentList.ItemContainerGenerator.ContainerFromItem(plainCard);
+                Assert.NotNull(plainContainer);
+                var aliasBox = FindVisualChildByAutomationId<TextBox>(plainContainer, "InlineAliasInput");
+                Assert.NotNull(aliasBox);
+                Assert.False(InputMethod.GetIsInputMethodEnabled(aliasBox!));
+                Assert.Equal(InputMethodState.Off, InputMethod.GetPreferredImeState(aliasBox));
+
+                // 2. Commit new alias inline and verify persisted in pi.db
+                Assert.True(vm.CommitInlineRapidAliasEdit(plainCard, "cli_qa"));
+                var updatedFromDb = services.Database.GetContent(recPlain.Id)!;
+                Assert.Equal("cli_qa", updatedFromDb.RapidAlias);
+                var refreshedPlain = vm.ContentList.Single(c => c.Id == recPlain.Id);
+                Assert.True(refreshedPlain.HasRapidAlias);
+                Assert.Equal("--cli_qa", refreshedPlain.DirectTriggerSyntax);
+
+                // 3. Reject numeric-only invalid alias (123) and preserve prior alias
+                vm.Toasts.Clear();
+                Assert.False(vm.CommitInlineRapidAliasEdit(refreshedPlain, "123"));
+                Assert.Equal("cli_qa", services.Database.GetContent(recPlain.Id)!.RapidAlias);
+                Assert.Contains(vm.Toasts, t => t.IsError);
+
+                // 4. Reject case-insensitive duplicate alias (INTRO_A) and preserve prior alias
+                vm.Toasts.Clear();
+                Assert.False(vm.CommitInlineRapidAliasEdit(refreshedPlain, "INTRO_A"));
+                Assert.Equal("cli_qa", services.Database.GetContent(recPlain.Id)!.RapidAlias);
+                Assert.Contains(vm.Toasts, t => t.IsError);
+
+                // 5. Edit existing alias inline -> updates pi.db
+                Assert.True(vm.CommitInlineRapidAliasEdit(refreshedPlain, "qa_gate"));
+                Assert.Equal("qa_gate", services.Database.GetContent(recPlain.Id)!.RapidAlias);
+
+                // 6. Clear alias inline (empty string -> null)
+                var editedCard = vm.ContentList.Single(c => c.Id == recPlain.Id);
+                Assert.True(vm.CommitInlineRapidAliasEdit(editedCard, "   "));
+                Assert.Null(services.Database.GetContent(recPlain.Id)!.RapidAlias);
+                var clearedCard = vm.ContentList.Single(c => c.Id == recPlain.Id);
+                Assert.True(clearedCard.HasNoRapidAlias);
+                Assert.True(clearedCard.ShowAddAliasButton);
+                _ = recAliased;
+            }
+            finally
+            {
+                window.AllowFinalClose();
+                window.Close();
+                vm.Dispose();
+                sound.Dispose();
+                theme.Dispose();
+            }
+        });
+    }
+
+    [Fact]
+    public void LayoutModeToggle_PersistsSetting_KeepsUniqueAutomationIds_AndPreservesHiddenUiaPreview()
+    {
+        host.Run(() =>
+        {
+            using var services = new TestAppServices();
+            var (vm, theme, _, sound, _, _) = CreateVmStack(services);
+            vm.CreateLibrary("LayoutModeLib");
+            var libId = vm.SelectedLibrary!.Id;
+            services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Alpha payload", RapidAlias: "intro_a", IsStarred: true));
+            services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Url, UrlValue: "https://example.org"));
+            vm.ReloadLibrariesAndContents(libId);
+            vm.SelectFirstVisibleCard();
+
+            var window = new MainWindow(vm) { ShowActivated = false };
+            try
+            {
+                window.Show();
+                WpfStaTestHost.PumpDispatcher();
+
+                // Default layout mode = SingleColumn
+                Assert.Equal(AppLayoutMode.SingleColumn, vm.LayoutMode);
+                Assert.True(vm.IsSingleColumnMode);
+                Assert.False(vm.IsSplitSidebarActive);
+
+                // Toggle via real LayoutModeToggleButton -> persists "split" in SQLite settings
+                var toggleBtn = FindVisualChildByAutomationId<Button>(window, "LayoutModeToggleButton");
+                Assert.NotNull(toggleBtn);
+                toggleBtn!.Command!.Execute(null);
+                Assert.Equal(AppLayoutMode.TwoPaneSplit, vm.LayoutMode);
+                Assert.Equal("split", services.Database.GetSetting(AppLayoutModeExtensions.SettingKey));
+
+                // Toggle back -> persists "single"
+                toggleBtn.Command.Execute(null);
+                Assert.Equal(AppLayoutMode.SingleColumn, vm.LayoutMode);
+                Assert.Equal("single", services.Database.GetSetting(AppLayoutModeExtensions.SettingKey));
+
+                // Verify unique AutomationIds across both layout modes at 800x960 and 560x560
+                string[] coreIds =
+                [
+                    "QuickSettingsBar", "LayoutModeToggleButton", "ThemeCycleButton", "SoundToggleButton",
+                    "QuickInsertTriggerButton", "SettingsButton", "SkinCycleButton", "LibraryManagementBar",
+                    "SearchBar", "ContentList", "SearchResultsList", "SelectionCommandDock",
+                    "DockInsertSelectedButton", "BottomStatusBar", "ClipboardMonitorStatusButton",
+                    "FileDropOverlay", "CreateLibraryButton", "CreateContentButton", "SearchInput",
+                ];
+
+                foreach (var mode in new[] { AppLayoutMode.SingleColumn, AppLayoutMode.TwoPaneSplit })
+                {
+                    vm.LayoutMode = mode;
+                    foreach (var (w, h) in new[] { (800.0, 960.0), (560.0, 560.0) })
+                    {
+                        window.Width = w;
+                        window.Height = h;
+                        window.Measure(new Size(w, h));
+                        window.Arrange(new Rect(0, 0, w, h));
+                        window.UpdateLayout();
+                        WpfStaTestHost.PumpDispatcher();
+
+                        foreach (var aid in coreIds)
+                        {
+                            var matches = FindAllVisualChildrenByAutomationId(window, aid);
+                            Assert.True(matches.Count == 1, $"Expected 1 '{aid}' in LayoutMode={mode} at {w}x{h}, found {matches.Count}.");
+                        }
+                    }
+                }
+
+                // Verify InputIndicatorPreview is 0-height hidden visually while still exposing exact PreviewText for UIA E2E
+                foreach (var ch in "intro_a") vm.QuickInsert.AppendChar(ch);
+                window.UpdateLayout();
+                WpfStaTestHost.PumpDispatcher();
+                var previewTb = FindVisualChildByAutomationId<TextBlock>(window, "InputIndicatorPreview");
+                Assert.NotNull(previewTb);
+                Assert.Equal(Visibility.Visible, previewTb!.Visibility);
+                Assert.Equal(0.0, previewTb.Height);
+                Assert.Equal(0.0, previewTb.Opacity);
+                Assert.Equal("Alpha payload", previewTb.Text);
+                vm.QuickInsert.Reset();
+            }
+            finally
+            {
+                window.AllowFinalClose();
+                window.Close();
+                vm.Dispose();
+                sound.Dispose();
+                theme.Dispose();
+            }
+        });
+    }
+
+    [Fact]
+    public void QaRegression_560x560SixStates_OledSyncCardHeadersLongAliasDock_AndOpacityWcagAa_AndZhToast()
+    {
+        host.Run(() =>
+        {
+            using var services = new TestAppServices();
+            var (vm, theme, loc, sound, _, _) = CreateVmStack(services);
+            try
+            {
+                // QA-05: Chinese invalid alias toast must be 100% localized (zero English validation phrases)
+                loc.ApplyLocale("zh-CN");
+                vm.CreateLibrary("QaProbeLib");
+                var libId = vm.SelectedLibrary!.Id;
+
+                var longRec1 = services.Database.CreateContent(new CreateContentRequest(
+                    libId, ContentType.Text, TextValue: "First pinned long alias item",
+                    RapidAlias: "long_alias_alpha_segment_0001", IsStarred: true));
+                var longRec2 = services.Database.CreateContent(new CreateContentRequest(
+                    libId, ContentType.Text, TextValue: "Second long alias item for dock check",
+                    RapidAlias: "long_alias_beta_segment_0002", IsStarred: false));
+                services.Database.CreateContent(new CreateContentRequest(
+                    libId, ContentType.Url, UrlValue: "https://github.com/ThreeArisesAll/press-insert",
+                    RapidAlias: "repo_url_check"));
+                services.Database.CreateContent(new CreateContentRequest(
+                    libId, ContentType.Text, TextValue: "Unaliased item for + 设别名 check",
+                    RapidAlias: null));
+                for (var i = 0; i < 6; i++)
+                {
+                    services.Database.CreateContent(new CreateContentRequest(
+                        libId, ContentType.Text, TextValue: $"Scroll filler card #{i + 1} to verify bottom dock clearance",
+                        RapidAlias: $"fill_item_{i + 1}"));
+                }
+
+                vm.ReloadLibrariesAndContents(libId);
+
+                var plainCard = vm.ContentList.First(c => c.HasNoRapidAlias);
+                foreach (var badAlias in new[] { "123", "bad alias!", new string('a', 65) })
+                {
+                    vm.Toasts.Clear();
+                    Assert.False(vm.CommitInlineRapidAliasEdit(plainCard, badAlias));
+                    var errToast = Assert.Single(vm.Toasts, t => t.IsError).Message;
+                    Assert.DoesNotContain("Rapid", errToast, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("alias", errToast, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("numeric", errToast, StringComparison.OrdinalIgnoreCase);
+                    Assert.DoesNotContain("character", errToast, StringComparison.OrdinalIgnoreCase);
+                }
+
+                // Select the two long-alias cards so SelectionCommandDock displays both long pins
+                var c1 = vm.ContentList.Single(c => c.Id == longRec1.Id);
+                var c2 = vm.ContentList.Single(c => c.Id == longRec2.Id);
+                vm.HandleCardClick(c1, isCtrl: false, isShift: false);
+                vm.HandleCardClick(c2, isCtrl: true, isShift: false);
+
+                var window = new MainWindow(vm)
+                {
+                    Width = 560,
+                    Height = 560,
+                    WindowStartupLocation = WindowStartupLocation.Manual,
+                    Left = 40,
+                    Top = 40,
+                    ShowActivated = false,
+                };
+
+                try
+                {
+                    window.Show();
+                    WpfStaTestHost.PumpDispatcher();
+
+                    // QA-01, QA-02, QA-03: Probe all 6 (Skin x LayoutMode) combinations at 560x560 DIP client size
+                    foreach (var skin in new[] { AppSkin.Original, AppSkin.Juice1, AppSkin.Gestalt })
+                    {
+                        foreach (var layout in new[] { AppLayoutMode.SingleColumn, AppLayoutMode.TwoPaneSplit })
+                        {
+                            theme.Apply(AppThemeMode.Light, skin);
+                            vm.LayoutMode = layout;
+
+                            if (window.Content is FrameworkElement rootFe && rootFe.ActualWidth > 0 && rootFe.ActualHeight > 0)
+                            {
+                                window.Width += 560.0 - rootFe.ActualWidth;
+                                window.Height += 560.0 - rootFe.ActualHeight;
+                            }
+                            vm.UpdateWindowWidth(560.0);
+                            window.UpdateLayout();
+                            WpfStaTestHost.PumpDispatcher();
+
+                            var rootContent = (FrameworkElement)window.Content;
+                            var rootW = rootContent.ActualWidth;
+
+                            // QA-01: Top OLED SYNC:ON button must sit fully inside window without clipping
+                            var syncBtn = FindVisualChildByAutomationId<Button>(window, "ClipboardMonitorStatusButton");
+                            Assert.NotNull(syncBtn);
+                            var syncRect = syncBtn!.TransformToAncestor(rootContent)
+                                .TransformBounds(new Rect(0, 0, syncBtn.ActualWidth, syncBtn.ActualHeight));
+                            Assert.True(syncBtn.ActualWidth >= 50, $"SYNC:ON button too narrow ({syncBtn.ActualWidth:F1}) in {skin}/{layout}");
+                            Assert.True(syncRect.Right <= rootW + 1.0, $"SYNC:ON clipped right ({syncRect.Right:F1} > {rootW:F1}) in {skin}/{layout}");
+
+                            // QA-02: Realized card headers (Alias / + Alias & QuickInsertBtn & StarBtn) must have zero right-edge clipping
+                            var contentList = FindVisualChildByAutomationId<ListBox>(window, "ContentList")!;
+                            contentList.UpdateLayout();
+                            WpfStaTestHost.PumpDispatcher();
+
+                            var firstItem = contentList.ItemContainerGenerator.ContainerFromIndex(0) as ListBoxItem;
+                            Assert.NotNull(firstItem);
+                            var itemW = firstItem!.ActualWidth;
+                            foreach (var namedChild in new[] { "QuickInsertBtn", "StarBtn" })
+                            {
+                                var el = FindVisualChildByName<FrameworkElement>(firstItem, namedChild);
+                                Assert.NotNull(el);
+                                var rel = el!.TransformToAncestor(firstItem)
+                                    .TransformBounds(new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+                                Assert.True(
+                                    rel.Right <= itemW + 1.5,
+                                    $"Card child '{namedChild}' clipped ({rel.Right:F1} > {itemW:F1}) in {skin}/{layout} at 560x560");
+                            }
+
+                            // QA-04: Verify realized card action opacities meet WCAG AA thresholds
+                            var qiBtn = FindVisualChildByName<FrameworkElement>(firstItem, "QuickInsertBtn")!;
+                            var secActions = FindVisualChildByName<FrameworkElement>(firstItem, "SecondaryActions")!;
+                            var starBtn = FindVisualChildByName<FrameworkElement>(firstItem, "StarBtn")!;
+                            Assert.Equal(1.0, qiBtn.Opacity, precision: 2);
+                            Assert.True(secActions.Opacity >= 0.90, $"SecondaryActions Opacity {secActions.Opacity} < 0.90 in {skin}/{layout}");
+                            Assert.True(starBtn.Opacity >= 0.90, $"StarBtn Opacity {starBtn.Opacity} < 0.90 in {skin}/{layout}");
+
+                            // QA-03: Scroll to very bottom -> last card bottom must stay strictly above SelectionCommandDock (>= +8 DIP)
+                            var sv = FindVisualChildByType<ScrollViewer>(contentList);
+                            Assert.NotNull(sv);
+                            sv!.ScrollToEnd();
+                            window.UpdateLayout();
+                            WpfStaTestHost.PumpDispatcher();
+                            sv.ScrollToEnd();
+                            window.UpdateLayout();
+                            WpfStaTestHost.PumpDispatcher();
+
+                            var dock = FindVisualChildByAutomationId<FrameworkElement>(window, "SelectionCommandDock")!;
+                            var dockRect = dock.TransformToAncestor(rootContent)
+                                .TransformBounds(new Rect(0, 0, dock.ActualWidth, dock.ActualHeight));
+                            var lastIdx = vm.ContentList.Count - 1;
+                            var lastItem = contentList.ItemContainerGenerator.ContainerFromIndex(lastIdx) as ListBoxItem;
+                            Assert.NotNull(lastItem);
+                            var lastRect = lastItem!.TransformToAncestor(rootContent)
+                                .TransformBounds(new Rect(0, 0, lastItem.ActualWidth, lastItem.ActualHeight));
+
+                            var clearance = dockRect.Top - lastRect.Bottom;
+                            Assert.True(
+                                clearance >= 8.0,
+                                $"Last card overlaps or crowds SelectionCommandDock ({clearance:F1} DIP < 8.0) in {skin}/{layout} at 560x560");
+                        }
+                    }
+
+                    // QA-04: Alpha-composited WCAG AA check for resting unselected card actions across all 6 Skin x Theme states
+                    foreach (var skin in new[] { AppSkin.Original, AppSkin.Juice1, AppSkin.Gestalt })
+                    {
+                        foreach (var mode in new[] { AppThemeMode.Light, AppThemeMode.Dark })
+                        {
+                            theme.Apply(mode, skin);
+                            var cardBg = ((SolidColorBrush)Application.Current.FindResource("CardBackgroundBrush")).Color;
+                            var accentSoft = ((SolidColorBrush)Application.Current.FindResource("AccentSoftBrush")).Color;
+                            var accentText = ((SolidColorBrush)Application.Current.FindResource("AccentTextBrush")).Color;
+                            var fgSec = ((SolidColorBrush)Application.Current.FindResource("ForegroundSecondaryBrush")).Color;
+                            var fgVar = ((SolidColorBrush)Application.Current.FindResource("ForegroundVariantBrush")).Color;
+
+                            var qiRatio = ComputeWcagContrast(CompositeOver(accentText, accentSoft, 1.0), CompositeOver(accentSoft, cardBg, 1.0));
+                            Assert.True(qiRatio >= 4.5, $"QuickInsertBtn Opacity=1.0 contrast {qiRatio:F2}:1 < 4.5 in {skin}/{mode}");
+
+                            var secIconRatio = ComputeWcagContrast(CompositeOver(fgSec, cardBg, 0.92), cardBg);
+                            Assert.True(secIconRatio >= 3.0, $"SecondaryActions Opacity=0.92 contrast {secIconRatio:F2}:1 < 3.0 in {skin}/{mode}");
+
+                            var starRatio = ComputeWcagContrast(CompositeOver(fgVar, cardBg, 0.92), cardBg);
+                            Assert.True(starRatio >= 3.0, $"StarBtn Opacity=0.92 contrast {starRatio:F2}:1 < 3.0 in {skin}/{mode}");
+                        }
+                    }
+                }
+                finally
+                {
+                    window.AllowFinalClose();
+                    window.Close();
+                }
+            }
+            finally
+            {
+                vm.Dispose();
+                sound.Dispose();
+                theme.Dispose();
+            }
+        });
+    }
+
+    [Fact]
+    public void TactileDeckCards_E2EClickTargetHitTest_ClearsAllInteractiveControlsAndDock_AndCtrlClickOrdersCorrectly()
+    {
+        host.Run(() =>
+        {
+            using var services = new TestAppServices();
+            var (vm, theme, _, sound, _, _) = CreateVmStack(services);
+            try
+            {
+                vm.CreateLibrary("E2E Native Library");
+                var libId = vm.SelectedLibrary!.Id;
+                var pngPath = WpfStaTestHost.CreateSamplePreviewPng(Path.Combine(services.TempRoot, "sample-e2e.png"));
+
+                // Exact E2E Step 2 creation order: Card_1 (intro_a), Card_2 (site_u), Card_3 (pic_f), Card_4 (tpl_greet)
+                // plus an unaliased Card_5 (+ Alias) to verify neither EditAliasButton nor AddAliasButton intercepts clicks.
+                var r1 = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Alpha intro text", RapidAlias: "intro_a", NoteText: "E2E intro text", Tags: ["e2e", "text"]));
+                var r2 = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Url, UrlValue: "https://pressinsert.example.test/docs", RapidAlias: "site_u", NoteText: "E2E docs url", Tags: ["e2e", "url"]));
+                var r3 = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.File, FilePath: pngPath, RapidAlias: "pic_f", NoteText: "E2E sample png", Tags: ["e2e", "image"]));
+                var r4 = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Hello {{user}} in {{city}}!", RapidAlias: "tpl_greet", NoteText: "E2E template greeting", Tags: ["e2e", "template"]));
+                var r5 = services.Database.CreateContent(new CreateContentRequest(libId, ContentType.Text, TextValue: "Unaliased snippet with + Alias pill", RapidAlias: null, Tags: ["e2e"]));
+                vm.ReloadLibrariesAndContents(libId);
+
+                var window = new MainWindow(vm)
+                {
+                    Width = 800,
+                    Height = 960,
+                    WindowStartupLocation = WindowStartupLocation.Manual,
+                    Left = 40,
+                    Top = 20,
+                    ShowActivated = false,
+                };
+
+                try
+                {
+                    window.Show();
+                    WpfStaTestHost.PumpDispatcher();
+
+                    foreach (var (targetW, targetH) in new[] { (800.0, 960.0), (800.0, 672.0) })
+                    {
+                        vm.ClearSelection();
+                        if (window.Content is FrameworkElement fe && fe.ActualWidth > 0 && fe.ActualHeight > 0)
+                        {
+                            window.Width += targetW - fe.ActualWidth;
+                            window.Height += targetH - fe.ActualHeight;
+                        }
+                        vm.UpdateWindowWidth(targetW);
+                        window.UpdateLayout();
+                        WpfStaTestHost.PumpDispatcher();
+
+                        var rootContent = (FrameworkElement)window.Content;
+                        var contentList = FindVisualChildByAutomationId<ListBox>(window, "ContentList")!;
+
+                        static void AssertSafeCardHitPoint(FrameworkElement root, ListBox list, long rapidId, string stage)
+                        {
+                            var item = FindVisualChildByAutomationId<ListBoxItem>(list, $"ContentCard_{rapidId}");
+                            Assert.NotNull(item);
+                            item!.BringIntoView();
+                            root.UpdateLayout();
+                            WpfStaTestHost.PumpDispatcher();
+
+                            var rect = item.TransformToAncestor(root)
+                                .TransformBounds(new Rect(0, 0, item.ActualWidth, item.ActualHeight));
+                            foreach (var yRatio in new[] { 0.60, 0.65 })
+                            {
+                                var clickPt = new Point(rect.Left + (rect.Width * 0.45), rect.Top + (rect.Height * yRatio));
+                                var hit = root.InputHitTest(clickPt) as DependencyObject;
+                                Assert.NotNull(hit);
+
+                                // Walk up from hit visual: must NOT land inside any ButtonBase, TextBoxBase, or SelectionCommandDock,
+                                // and MUST land inside the target CardRoot!
+                                var hitInsideCardRoot = false;
+                                var chain = new List<string>();
+                                DependencyObject? cur = hit;
+                                while (cur is not null)
+                                {
+                                    var feCur = cur as FrameworkElement;
+                                    chain.Add($"{cur.GetType().Name}({feCur?.Name ?? ""}/{AutomationProperties.GetAutomationId(cur)})");
+                                    Assert.False(
+                                        cur is System.Windows.Controls.Primitives.ButtonBase or System.Windows.Controls.Primitives.TextBoxBase,
+                                        $"InputHitTest at (0.45w,{yRatio:F2}h) on ContentCard_{rapidId} ({stage}) landed inside interactive control {cur.GetType().Name} ('{AutomationProperties.GetAutomationId(cur)}').");
+                                    Assert.False(
+                                        string.Equals(AutomationProperties.GetAutomationId(cur), "SelectionCommandDock", StringComparison.Ordinal),
+                                        $"InputHitTest at (0.45w,{yRatio:F2}h) on ContentCard_{rapidId} ({stage}) was intercepted by SelectionCommandDock!");
+                                    if (cur is Border { Name: "CardRoot" })
+                                    {
+                                        hitInsideCardRoot = true;
+                                    }
+                                    if (ReferenceEquals(cur, item))
+                                    {
+                                        break;
+                                    }
+                                    cur = VisualTreeHelper.GetParent(cur);
+                                }
+
+                                Assert.True(
+                                    hitInsideCardRoot,
+                                    $"InputHitTest at ({clickPt.X:F1},{clickPt.Y:F1}) in rect=({rect.Left:F1},{rect.Top:F1},{rect.Width:F1}x{rect.Height:F1}) on ContentCard_{rapidId} ({stage}) missed CardRoot; chain=[{string.Join(" -> ", chain)}]");
+                            }
+                        }
+
+                        // Verify all 5 cards (4 E2E + 1 unaliased) have clean hit targets before selection
+                        foreach (var rec in new[] { r5, r4, r3, r2, r1 })
+                        {
+                            AssertSafeCardHitPoint(rootContent, contentList, rec.RapidId, $"{targetW}x{targetH}-initial");
+                        }
+
+                        // Verify EditAliasButton AutomationPeer preserves underscores verbatim ("--intro_a", never stripped to "--introa")
+                        var card1Item = FindVisualChildByAutomationId<ListBoxItem>(contentList, $"ContentCard_{r1.RapidId}")!;
+                        var editAliasBtn = FindVisualChildByAutomationId<Button>(card1Item, "EditAliasButton");
+                        Assert.NotNull(editAliasBtn);
+                        var aliasPeer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(editAliasBtn!);
+                        Assert.Equal("--intro_a", aliasPeer.GetName());
+
+                        // Step 3 simulation: Click Card_2 (WithCtrl=False) -> SelectionCommandDock appears!
+                        var card2 = vm.ContentList.Single(c => c.Id == r2.Id);
+                        var card1 = vm.ContentList.Single(c => c.Id == r1.Id);
+                        var card3 = vm.ContentList.Single(c => c.Id == r3.Id);
+                        var card4 = vm.ContentList.Single(c => c.Id == r4.Id);
+
+                        vm.HandleCardClick(card2, isCtrl: false, isShift: false);
+                        window.UpdateLayout();
+                        WpfStaTestHost.PumpDispatcher();
+                        Assert.True(vm.IsSelectionDockVisible);
+                        Assert.Equal("selected", card2.SelectionOrderStatus);
+
+                        // While SelectionCommandDock is visible, ContentCard_1's (0.45w, 0.60h) hit point must STILL clear Dock!
+                        AssertSafeCardHitPoint(rootContent, contentList, r1.RapidId, $"{targetW}x{targetH}-dock-visible");
+
+                        // Ctrl+Click Card_1 -> Card_2 becomes #1, Card_1 becomes #2!
+                        vm.HandleCardClick(card1, isCtrl: true, isShift: false);
+                        window.UpdateLayout();
+                        WpfStaTestHost.PumpDispatcher();
+                        Assert.Equal("#1", card2.SelectionOrderStatus);
+                        Assert.Equal("#2", card1.SelectionOrderStatus);
+                        Assert.Equal(string.Empty, card3.SelectionOrderStatus);
+                        Assert.Equal(string.Empty, card4.SelectionOrderStatus);
+                    }
+                }
+                finally
+                {
+                    window.AllowFinalClose();
+                    window.Close();
+                }
+            }
+            finally
+            {
+                vm.Dispose();
+                sound.Dispose();
+                theme.Dispose();
+            }
+        });
+    }
+
+    private static Color CompositeOver(Color fg, Color bg, double opacity)
+    {
+        var a = Math.Clamp((fg.A / 255.0) * opacity, 0.0, 1.0);
+        static byte Blend(byte f, byte b, double alpha) => (byte)Math.Round((f * alpha) + (b * (1.0 - alpha)));
+        return Color.FromRgb(Blend(fg.R, bg.R, a), Blend(fg.G, bg.G, a), Blend(fg.B, bg.B, a));
+    }
+
+    private static T? FindVisualChildByName<T>(DependencyObject root, string name) where T : FrameworkElement
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T typed && string.Equals(typed.Name, name, StringComparison.Ordinal))
+            {
+                return typed;
+            }
+            var found = FindVisualChildByName<T>(child, name);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    private static T? FindVisualChildByType<T>(DependencyObject root) where T : DependencyObject
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T typed) return typed;
+            var found = FindVisualChildByType<T>(child);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
     private static T? FindVisualChildByAutomationId<T>(DependencyObject root, string automationId) where T : FrameworkElement
     {
         var count = VisualTreeHelper.GetChildrenCount(root);
@@ -990,5 +1862,27 @@ public sealed class MainViewModelAndUiWorkflowTests(WpfStaTestHost host)
             if (found is not null) return found;
         }
         return null;
+    }
+
+    private static List<FrameworkElement> FindAllVisualChildrenByAutomationId(DependencyObject root, string automationId)
+    {
+        var results = new List<FrameworkElement>();
+        CollectVisualChildrenByAutomationId(root, automationId, results);
+        return results;
+    }
+
+    private static void CollectVisualChildrenByAutomationId(DependencyObject root, string automationId, List<FrameworkElement> results)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is FrameworkElement fe &&
+                string.Equals(AutomationProperties.GetAutomationId(fe), automationId, StringComparison.Ordinal))
+            {
+                results.Add(fe);
+            }
+            CollectVisualChildrenByAutomationId(child, automationId, results);
+        }
     }
 }

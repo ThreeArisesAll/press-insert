@@ -99,6 +99,10 @@ export const en: typeof zhCN = {
     translationTargetLanguage: "Translation Target: {{language}}",
     toggleTranslationTargetLanguage: "Toggle Translation Target Language",
     devTogglePremium: "Dev: Toggle Pro / Free",
+    layoutSingle: "Single",
+    layoutSplit: "Split",
+    toggleLayoutMode: "Toggle Layout (Single / Split)",
+    layoutNarrowLocked: "Narrow window (≤760px) auto-locks single column",
   },
 
   shell: {
@@ -789,6 +793,7 @@ export const en: typeof zhCN = {
 
   libraryManagementBar: {
     title: "Library Management Bar",
+    sidebarHeader: "LIBRARIES",
     titleShortcutHint: "Library Management Bar ({{shortcut}})",
     searchPlaceholder: "Search libraries...",
     noResults: "No matching libraries.",
@@ -873,6 +878,15 @@ export const en: typeof zhCN = {
     toggleStarStatusTooltip: "Toggle star status",
     starShortcutHint: "{{action}} (press {{shortcut}} when selected)",
     clickToEditRapidId: "Click to edit Rapid ID",
+    clickToEditRapidAlias: "Click to edit Rapid Alias inline",
+    addRapidAlias: "+ Alias",
+    rapidAliasInvalidChars: "Alias may only contain letters, digits, underscores, and hyphens",
+    rapidAliasNoLetter: "Alias must include at least one letter",
+    rapidAliasTooLong: "Alias must be at most {{max}} characters",
+    colorSwatchLabel: "Color swatch {{hex}}",
+    selectionChordInsert: "Insert ({{count}})",
+    selectionChordClear: "Clear",
+    selectionChordRemove: "Remove from selection",
     swapPosition: "Swap position",
     swapPositionShortcutHint: "Swap position or move to another library (press {{shortcut}} when selected)",
     moveCrossLibraryShortcutHint: "Move to another library (press {{shortcut}} when selected)",

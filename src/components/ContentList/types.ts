@@ -17,6 +17,12 @@ export type ContainerProps = React.PropsWithoutRef<React.HTMLAttributes<HTMLDivE
 export interface ContentItemRenderConfig {
   /** Whether selected */
   isSelected: boolean;
+  /** Whether this card is the active single-focus / keyboard cursor item */
+  isFocused?: boolean;
+  /** Whether another dragged card is currently hovering over this card */
+  isDragOver?: boolean;
+  /** 1-based selection sequence order (#1, #2...) when multi-selected */
+  selectionOrder?: number;
   /** Additional container class name */
   containerClassName?: string;
   /** ID label additional class name */
@@ -70,6 +76,7 @@ export interface ContentItemTooltipProps {
 export interface BaseContentItemBodyProps {
   content: Content;
   isSelected: boolean;
+  selectionOrder?: number;
   idLabelClassName: string;
   actions: ContentItemActions;
   isStarUpdating: boolean;
@@ -88,6 +95,7 @@ export interface VirtualizedRowProps {
   libraryId: LibraryId;
   aiOverlayOpenContentId: ContentId | null;
   selectedContentId: ContentId | null;
+  focusContentId?: ContentId | null;
   selectedContentIds: ContentId[];
   showContentItemTooltip: boolean;
   aiEngineConfig: AiEngineConfig;
@@ -109,6 +117,7 @@ export interface VirtualizedRowProps {
   isSwapSourceStarred: boolean | null;
   onSwapActivate: (contentId: ContentId) => void;
   onSwapExecute: (targetContentId: ContentId) => void;
+  onDragDropReorder?: (sourceIds: ContentId[], targetContentId: ContentId) => void;
 }
 
 /**

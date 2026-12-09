@@ -95,28 +95,6 @@ export interface PlanSelectionOutput {
   mode: SelectionMode;
 }
 
-/**
- * Pure: decide which row the selection should land on and whether to apply
- * a single or range update. The caller applies the result.
- *
- * The base index used for navigation is `currentIndex` for plain (non-shift)
- * navigation and `focusIndex` for shift+nav — this matches the historical
- * ContentList switch, where non-shift cases only consulted
- * `currentSelectedContentId` and shift cases consulted the focus ID.
- *
- * Range mode is only chosen when ALL of these hold:
- * - `shift` is pressed
- * - there is an existing anchor (`currentSelectedContentId !== null`)
- * - the focus index resolves to a valid row in the sorted list
- *
- * This preserves the historical ContentList behavior: shift+arrow with no
- * anchor (or with an invalid focus) collapses to a single selection at the
- * resolved target, instead of producing an empty range. The single fallback
- * is computed from `currentIndex`, not `focusIndex`, mirroring the
- * original code.
- *
- * Returns `null` when the sorted list is empty (nothing to navigate to).
- */
 export function planSelectionAction(input: PlanSelectionInput): PlanSelectionOutput | null {
   const {
     direction,

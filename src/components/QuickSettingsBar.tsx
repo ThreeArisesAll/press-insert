@@ -30,6 +30,7 @@ import { detectOS } from "../lib/detectOS";
 import { useHotkeySettings } from "../state/HotkeySettingsContext";
 import {
   useTheme,
+  useLayoutMode,
   useWindowBehavior,
   useAutoAppendMultiTokenSpace,
   useContentItemTooltipEnabled,
@@ -41,6 +42,7 @@ import {
 } from "../store";
 import { useUiPreferencesStore } from "../store/useUiPreferencesStore";
 import { dropdownTransitionClass } from "../hooks/useMountedTransition";
+import { isSplitWidthAllowed, resolveEffectiveLayoutMode } from "../utils/layoutMode";
 const QUICK_SETTINGS_BUTTON_CLASS =
   "flex items-center justify-center transition-colors duration-200 perfect-flat hover:text-primary";
 
@@ -68,6 +70,7 @@ const blurAfterClick = (e: React.MouseEvent<HTMLButtonElement>) => {
 export interface QuickSettingsBarProps {
   onUserGuideClick: () => void;
   onLicenseClick: () => void;
+  containerWidth?: number;
 }
 
 /**
@@ -77,16 +80,39 @@ export interface QuickSettingsBarProps {
  * Self-governing: reads UI preferences from stores directly.
  * Only navigation callbacks are accepted as props.
  */
-export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideClick, onLicenseClick }) => {
+export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({
+  onUserGuideClick,
+  onLicenseClick,
+  containerWidth,
+}) => {
   const theme = useTheme();
+  const layoutMode = useLayoutMode();
   const windowBehavior = useWindowBehavior();
   const autoAppendMultiTokenSpace = useAutoAppendMultiTokenSpace();
   const contentItemTooltipEnabled = useContentItemTooltipEnabled();
   const soundEnabled = useSoundEnabled();
   const isPro = useIsPro();
   const devTogglePremium = useLicenseStore((state) => state.devTogglePremium);
-  const { setTheme, setWindowBehavior, setAutoAppendMultiTokenSpace, setContentItemTooltipEnabled, setSoundEnabled } =
-    useUIActions();
+  const {
+    setTheme,
+    setLayoutMode,
+    setWindowBehavior,
+    setAutoAppendMultiTokenSpace,
+    setContentItemTooltipEnabled,
+    setSoundEnabled,
+  } = useUIActions();
+  const [measuredWindowWidth, setMeasuredWindowWidth] = useState<number>(() =>
+    typeof window !== "undefined" && window.innerWidth > 0 ? window.innerWidth : 800,
+  );
+  useEffect(() => {
+    if (containerWidth !== undefined) return;
+    const onResize = () => setMeasuredWindowWidth(window.innerWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [containerWidth]);
+  const activeWidth = containerWidth ?? measuredWindowWidth;
+  const splitWidthAllowed = isSplitWidthAllowed(activeWidth);
+  const effectiveLayoutMode = resolveEffectiveLayoutMode(layoutMode, activeWidth);
   const { prefs, updatePrefs } = useHotkeySettings();
   const triggerMode = prefs?.hotkey.mode ?? "toggle";
   const openModal = useModalStore((s) => s.openModal);
@@ -304,6 +330,54 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
   return (
     <nav className="flex items-center justify-center px-4 py-2 bg-surface border-b border-border/20">
       <div className="flex items-center gap-2">
+        {/* Original Single | Two-Column Split Segmented Rocker (shared ui_layout_mode KV in pi.db) */}
+        <Tooltip
+          content={splitWidthAllowed ? t("nav.toggleLayoutMode") : t("nav.layoutNarrowLocked")}
+          placement="bottom"
+        >
+          <div
+            role="group"
+            aria-label={t("nav.toggleLayoutMode")}
+            data-testid="layout-mode-toggle"
+            data-effective-layout={effectiveLayoutMode}
+            className="inline-flex items-center rounded-lg border border-border/30 bg-background/70 p-0.5 mr-1"
+          >
+            <button
+              id="desktop-e2e-layout-single"
+              type="button"
+              data-testid="layout-mode-single"
+              aria-pressed={effectiveLayoutMode === "single"}
+              onClick={() => setLayoutMode("single")}
+              onFocus={blurOnFocus}
+              onMouseDown={blurAfterClick}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors duration-150 perfect-flat cursor-pointer ${
+                effectiveLayoutMode === "single" ?
+                  "bg-surface text-foreground shadow-sm border border-border/30"
+                : "text-foreground-variant hover:text-foreground border border-transparent"
+              }`}
+            >
+              {t("nav.layoutSingle")}
+            </button>
+            <button
+              id="desktop-e2e-layout-split"
+              type="button"
+              data-testid="layout-mode-split"
+              aria-pressed={effectiveLayoutMode === "split"}
+              aria-disabled={!splitWidthAllowed || undefined}
+              onClick={() => setLayoutMode("split")}
+              onFocus={blurOnFocus}
+              onMouseDown={blurAfterClick}
+              className={`px-2 py-0.5 rounded-md text-[11px] font-semibold transition-colors duration-150 perfect-flat cursor-pointer ${
+                effectiveLayoutMode === "split" ?
+                  "bg-surface text-foreground shadow-sm border border-border/30"
+                : "text-foreground-variant hover:text-foreground border border-transparent"
+              } ${!splitWidthAllowed ? "opacity-45" : ""}`}
+            >
+              {t("nav.layoutSplit")}
+            </button>
+          </div>
+        </Tooltip>
+
         <Tooltip
           content={t("nav.theme", {
             mode: t(
@@ -315,6 +389,7 @@ export const QuickSettingsBar: React.FC<QuickSettingsBarProps> = ({ onUserGuideC
           placement="bottom"
         >
           <button
+            id="desktop-e2e-theme-toggle"
             type="button"
             onClick={handleThemeToggle}
             onFocus={blurOnFocus}

@@ -117,6 +117,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
     updatingStarIds,
     handleSwapActivate,
     handleSwapExecute,
+    handleDragDropReorder,
     handleListBackgroundMouseDown,
     handleMiddleClickInsert,
     pruneSelectedContentIds,
@@ -278,6 +279,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       libraryId: 0 as LibraryId,
       aiOverlayOpenContentId,
       selectedContentId,
+      focusContentId,
       selectedContentIds: orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
@@ -298,11 +300,13 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       isSwapSourceStarred,
       onSwapActivate: actions.onSwapActivate,
       onSwapExecute: actions.onSwapExecute,
+      onDragDropReorder: handleDragDropReorder,
     }),
     [
       results,
       aiOverlayOpenContentId,
       selectedContentId,
+      focusContentId,
       orderedSelectedContentIds,
       showContentItemTooltip,
       aiEngineConfig,
@@ -316,6 +320,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
       contentSortMode,
       swapSourceContentIds,
       isSwapSourceStarred,
+      handleDragDropReorder,
     ],
   );
 

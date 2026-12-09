@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { Library } from "../types";
+import type { ContentId, Library } from "../types";
 import { asLibraryId, type LibraryId } from "../types";
 import { useLibraryStore } from "../store/useLibraryStore";
 import { useContentDataStore } from "../store/useContentDataStore";
@@ -83,13 +83,14 @@ export function useLibraryHandlers({
     contentState.setContents(remainingContents);
   }, [selectedLibraryId]);
 
-  const handleTransferToLibrary = useCallback((libraryId: string) => {
-    const { sharedSwapContentIds } = useContentUiStore.getState();
-    if (sharedSwapContentIds.length === 0) return;
+  const handleTransferContentIdsToLibrary = useCallback((contentIds: ContentId[], libraryId: string) => {
+    if (contentIds.length === 0) return;
 
     const targetLibraryId = parseInt(libraryId, 10);
+    if (Number.isNaN(targetLibraryId)) return;
+
     useContentUiStore.getState().setTransferState({ isLoading: true, errorMessage: null });
-    void transferContentsToLibrary(sharedSwapContentIds, asLibraryId(targetLibraryId)).then((result) => {
+    void transferContentsToLibrary(contentIds, asLibraryId(targetLibraryId)).then((result) => {
       if (result.ok) {
         useContentUiStore.getState().clearTransferState();
         playSound("/sounds/success-3.mp3");
@@ -99,6 +100,14 @@ export function useLibraryHandlers({
       useContentUiStore.getState().clearSharedSwapContentIds();
     });
   }, []);
+
+  const handleTransferToLibrary = useCallback(
+    (libraryId: string) => {
+      const { sharedSwapContentIds } = useContentUiStore.getState();
+      handleTransferContentIdsToLibrary(sharedSwapContentIds, libraryId);
+    },
+    [handleTransferContentIdsToLibrary],
+  );
 
   // ponytail: left/right were near-duplicates differing only in swap direction.
   const reorderLibrary = useCallback(async (libraryId: string, direction: -1 | 1) => {
@@ -158,6 +167,7 @@ export function useLibraryHandlers({
     handleDeleteLibrary,
     handleClearLibrarySuccess,
     handleTransferToLibrary,
+    handleTransferContentIdsToLibrary,
     handleMoveLibraryLeft,
     handleMoveLibraryRight,
     handleRenameLibraryClick,

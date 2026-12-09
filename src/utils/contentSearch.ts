@@ -2,6 +2,7 @@ import { CONTENT_TYPE } from "../constants/contentType";
 import type { Content } from "../types";
 import { compareContentPosition, compareContentStarGroup } from "./contentReorder";
 import { getContentRapidId } from "./contentRapidId";
+import { matchesTextOrPinyin } from "./pinyinMatch";
 import { normalizeTag } from "./tags";
 
 export type SearchScope = "global" | "current";
@@ -166,7 +167,7 @@ export function filterContentsForSearch(
       querySources.push(content.rapid_alias);
     }
 
-    return querySources.some((value) => value.toLowerCase().includes(normalizedQuery));
+    return querySources.some((value) => matchesTextOrPinyin(value, normalizedQuery));
   });
 
   const resolvedSortContext: ContentSearchSortContext = {
